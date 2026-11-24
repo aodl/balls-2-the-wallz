@@ -15,6 +15,13 @@ one compatible recovery upgrade, temporary chunk storage and contingency using
 the current cycles and freezing requirement. Verify the installed hash and
 certified delivery after each installation. Keep the backend running.
 
+For an explicitly authorised embedded frontend upgrade, use the existing
+`codex_local` DFX controller identity and target the existing frontend
+canister ID with `dfx canister install --mode upgrade --wasm`. DFX authenticates
+the management request through that identity. A separate signing ceremony or
+artifact signature is unnecessary. Use the command-scoped
+`DFX_WARNING=-mainnet_plaintext_identity` acknowledgement documented below.
+
 Backend and persistent-state changes still require a separately authorised,
 rehearsed migration and a compatible recovery procedure that preserves live
 state, paid history and source position. A stored Wasm restores executable code.
