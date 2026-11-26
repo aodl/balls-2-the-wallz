@@ -6,6 +6,7 @@ import {MAX_MANUFACTURING_SITES} from './manufacturing.mjs';
 import {STRUCTURE_BOUNDS} from './structure-geometry.mjs';
 
 const UP=new T.Vector3(0,1,0);
+const DRONES_PER_SITE=2;
 export function fabricationPose(seconds,index){
  const phase=seconds*(index===0?.89:-.69)+index*Math.PI;
  return {x:Math.cos(phase)*.69,z:Math.sin(phase)*.69,
@@ -35,7 +36,8 @@ export function createManufacturingLayer(scene,structures){
  const shell=new T.MeshLambertMaterial({color:0x36434c,flatShading:true});
  const hot=new T.MeshBasicMaterial({color:0xf1fbff,toneMapped:false,depthWrite:false});
  const track=new T.MeshBasicMaterial({color:0x081419,transparent:true,depthTest:false,depthWrite:false,toneMapped:false});
- const delta=new T.Vector3(),contact=new T.Vector3(),axis=new T.Vector3(0,1,0);
+ const delta=new T.Vector3(),contact=new T.Vector3(),emitter=new T.Vector3();
+ const transform=new T.Object3D();
  const slots=Array.from({length:MAX_MANUFACTURING_SITES},()=>{
   const root=new T.Group(),{material,scan}=fabricationMaterial();
   const accent=new T.MeshBasicMaterial({transparent:true,opacity:.54,depthWrite:false,toneMapped:false});
@@ -46,26 +48,26 @@ export function createManufacturingLayer(scene,structures){
    root.add(base,upper);
    return [kind,{base,upper}];
   }));
-  const drones=Array.from({length:2},()=>{
-   const craft=new T.Group(),body=new T.Mesh(hull,shell),stripe=new T.Mesh(rail,indicator);
-   body.scale.set(.118,.054,.085);stripe.scale.set(.014,.012,.164);stripe.position.y=-.02;
-   craft.add(body,stripe);
-   const outer=new T.Mesh(beam,accent),core=new T.Mesh(beam,hot);
-   root.add(craft,outer,core);
-   return {craft,outer,core};
-  });
+  // Both drones at a site share four batches. Site culling occurs before
+  // projection, so moving instance matrices need no per-frame bounds pass.
+  function batch(geometry,material){
+   const mesh=new T.InstancedMesh(geometry,material,DRONES_PER_SITE);
+   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+   mesh.frustumCulled=false;
+   root.add(mesh);
+   return mesh;
+  }
+  const body=batch(hull,shell),stripe=batch(rail,indicator),outer=batch(beam,accent),core=batch(beam,hot);
   const progress=new T.Group(),background=new T.Mesh(bar,track),light=new T.Mesh(bar,pulse);
   background.renderOrder=6;light.renderOrder=7;
   light.position.z=.001;
   progress.add(background,light);
   root.add(progress);root.visible=false;scene.add(root);
-  return {root,shapes,drones,progress,light,material,accent,indicator,pulse,scan};
+  return {root,shapes,body,stripe,outer,core,batches:[body,stripe,outer,core],progress,light,material,accent,indicator,pulse,scan,account:null,kind:null};
  });
- function moveBeam(mesh,start,end,radius){
-  delta.subVectors(end,start);
-  mesh.position.copy(start).lerp(end,.5);
-  mesh.quaternion.setFromUnitVectors(UP,axis.copy(delta).normalize());
-  mesh.scale.set(radius,delta.length(),radius);
+ function putInstance(mesh,index){
+  transform.updateMatrix();
+  mesh.setMatrixAt(index,transform.matrix);
  }
  function contactOnMesh(mesh,s,theta){
   const g=mesh.geometry,index=g.index,positions=g.attributes.position,count=index.count/3;
@@ -83,20 +85,41 @@ export function createManufacturingLayer(scene,structures){
     slot.root.visible=Boolean(site);
     if(!site)continue;
     const s=reducedMotion?1.1:wallMs/1000+i*1.7;
-    const tint=luminousAccent(accountColor(site.account));
     slot.root.position.set(site.x,0,site.y);
-    slot.material.color.set(tint);slot.accent.color.set(tint);slot.indicator.color.set(tint);slot.pulse.color.set(tint);
+    if(slot.account!==site.account){
+     slot.account=site.account;
+     const tint=luminousAccent(accountColor(site.account));
+     for(const material of [slot.material,slot.accent,slot.indicator,slot.pulse])material.color.set(tint);
+    }
     const [hx,hy]=heading(site.heading),theta=Math.atan2(hy,hx),shape=slot.shapes[site.kind];
-    for(const [kind,parts] of Object.entries(slot.shapes))parts.base.visible=parts.upper.visible=kind===site.kind;
+    if(slot.kind!==site.kind){
+     slot.kind=site.kind;
+     for(const [kind,parts] of Object.entries(slot.shapes))parts.base.visible=parts.upper.visible=kind===site.kind;
+    }
     shape.upper.rotation.y=-theta;
     slot.scan.value=(.5-.5*Math.cos(s*.99))*STRUCTURE_BOUNDS[site.kind].height;
-    for(let j=0;j<slot.drones.length;j++){
-     const {craft,outer,core}=slot.drones[j],pose=fabricationPose(s,j);
-     craft.position.set(pose.x,pose.y,pose.z);craft.rotation.y=-pose.phase+Math.PI/2;
+    for(let j=0;j<DRONES_PER_SITE;j++){
+     const pose=fabricationPose(s,j);
+     emitter.set(pose.x,pose.y,pose.z);
+     transform.position.copy(emitter);
+     transform.rotation.set(0,-pose.phase+Math.PI/2,0);
+     transform.scale.set(.118,.054,.085);
+     putInstance(slot.body,j);
+     transform.position.y-=.02;
+     transform.scale.set(.014,.012,.164);
+     putInstance(slot.stripe,j);
      const upper=j===0||Math.sin(s*.77)>.05;
      contactOnMesh(upper?shape.upper:shape.base,s+j*3.9,upper?theta:0);
-     moveBeam(outer,craft.position,contact,.020);moveBeam(core,craft.position,contact,.008);
+     transform.position.copy(emitter).lerp(contact,.5);
+     delta.subVectors(contact,emitter);
+     const length=delta.length();
+     transform.quaternion.setFromUnitVectors(UP,delta.normalize());
+     transform.scale.set(.020,length,.020);
+     putInstance(slot.outer,j);
+     transform.scale.set(.008,length,.008);
+     putInstance(slot.core,j);
     }
+    for(const mesh of slot.batches)mesh.instanceMatrix.needsUpdate=true;
     slot.progress.position.set(0,.99,0);
     slot.progress.quaternion.copy(ortho.quaternion);
     slot.progress.scale.set(Math.max(28,Math.min(54,scale*1.35))/scale,5/scale,1);
@@ -108,7 +131,9 @@ export function createManufacturingLayer(scene,structures){
   },
   dispose(){
    for(const slot of slots){
-    scene.remove(slot.root);slot.material.dispose();slot.accent.dispose();slot.indicator.dispose();slot.pulse.dispose();
+    scene.remove(slot.root);
+    for(const mesh of slot.batches)mesh.dispose();
+    slot.material.dispose();slot.accent.dispose();slot.indicator.dispose();slot.pulse.dispose();
    }
    for(const resource of [hull,rail,beam,bar,shell,hot,track])resource.dispose();
   },
