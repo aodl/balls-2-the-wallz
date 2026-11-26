@@ -989,11 +989,18 @@ fn persist_inner(
     let mut evicted = Vec::<RetainedMeta>::new();
     #[cfg(feature = "cost-profile")]
     let retention_prepare = cost_profile::span("persist.retention_prepare");
-    if let Some(old) = old.filter(|old| old.publication_hash != view.sha256) {
-        let old_bytes = unhex(&old.publication_hex)?;
-        let old_publication: Publication = decode(&old_bytes)?;
-        if publication_segment(&old_publication)?.is_some() {
-            let meta = retained_meta(&old_bytes, &old_publication)?;
+    // Retention and current-slot writes refer to the same immutable catalog.
+    // Decode it once so the chunk sizes and digest comparisons share that input.
+    let previous = old
+        .map(|root| -> AppResult<_> {
+            let bytes = unhex(&root.publication_hex)?;
+            let publication = decode::<Publication>(&bytes)?;
+            Ok((bytes, publication))
+        })
+        .transpose()?;
+    if let Some((old_bytes, old_publication)) = previous.as_ref().filter(|_| publication_changed) {
+        if publication_segment(old_publication)?.is_some() {
+            let meta = retained_meta(old_bytes, old_publication)?;
             if retention
                 .history
                 .last()
@@ -1100,10 +1107,7 @@ fn persist_inner(
     if certified_root.len() != 32 {
         return Err("certified root shape".into());
     }
-    let old_descriptors = old
-        .map(|r| decode::<Publication>(&unhex(&r.publication_hex)?))
-        .transpose()?
-        .map(|p| p.artifacts);
+    let old_descriptors = previous.map(|(_, publication)| publication.artifacts);
     let mut writes = vec![(0u64, image)];
     for (index, bytes) in view.artifacts.into_iter().enumerate() {
         // The publication builder already computes this exact artifact digest.
