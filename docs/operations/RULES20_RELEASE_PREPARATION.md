@@ -11,20 +11,20 @@ both installations. Re-evaluate paid state, resources and compatibility
 against the actual live journals before any mutation.
 [Immutable combined bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-prelaunch-combined-2026-11-28) ·
 [Exact installation and recovery procedure](https://github.com/aodl/balls-2-the-wallz/releases/download/candidate/europe-rules20-prelaunch-combined-2026-11-28/installation-and-recovery.md) ·
-[Qualification and current production hold](../../evidence/B2Z/development-programme/RULES20_COMBINED_RELEASE_2026-11-28.md).
+[Historical qualification and initial production hold](../../evidence/B2Z/development-programme/RULES20_COMBINED_RELEASE_2026-11-28.md).
 
 ## Historical separate direct-root candidate
 
 This is a candidate procedure, **not production authorization**. Refresh every
 identity and budget against the live canisters before a later owner decision.
-The installed paid backend remains Rules19; the installed frontend remains the
-manufacturing build at the permanent
+At the time of this separate candidate, the paid backend was Rules19 and
+the manufacturing frontend served at the permanent
 `https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io` origin.
 
 | Role | Exact raw Wasm SHA-256 | Evidence and compatibility |
 | --- | --- | --- |
-| Installed Rules19 backend | `b19e4ba3a11339b71dc20134bcfac525f63530461f11a593d7d880eb86b5bc90` | Current paid state; valid rollback only before the first durable Rules19 recovery or Rules20 transition boundary. |
-| Installed manufacturing frontend | `1a22f9aca323738492db1df02acf021753b665dd468c9d3b916d23289057dff5` | Immediate frontend rollback candidate before backend identity changes, subject to a fresh same-ID preflight. |
+| Historical Rules19 predecessor | `b19e4ba3a11339b71dc20134bcfac525f63530461f11a593d7d880eb86b5bc90` | Historical paid state. Rollback was compatible before the first durable Rules19 recovery or Rules20 transition boundary. |
+| Historical manufacturing frontend | `1a22f9aca323738492db1df02acf021753b665dd468c9d3b916d23289057dff5` | Immediate frontend rollback candidate before backend identity changes, subject to a fresh same-ID preflight. |
 | Rules20 capped-Trickle backend candidate | `5c373613320ce733de51da958a1cf16f0e1febc8b788791afe0fc312d7c61a18` | Frozen B2Z `995bbb962c3fe01da98775bbadffc2ba7491f4d1`, pinned DTR 0.16.0 at `1c7fa8b3bd2c3973a9dc6525b2fe8bb744f21e2e`; all 28 named installed cases PASS in developer run 46115172920. The same executable supports the dedicated obstructed Rules19 recovery epoch and subsequent Rules20 identity. |
 | Rules20 public frontend candidate | `c029a5b5d52ba132dcc8981e98bf5445218cc75075a4dea8e6b37c5b6da2fc6c` | Frozen B2Z `995bbb962c3fe01da98775bbadffc2ba7491f4d1`; 91 public assets and matching independent build. It must be retained as its own recovery executable after a Rules20 backend boundary. |
 
@@ -46,7 +46,7 @@ Rules19-only frontend is not an acceptable recovery target after a Rules20
 backend identity is committed. The optional certified burn feature remains
 disabled in this backend candidate, so publication uses the direct root.
 
-## Later production decision sequence
+## Historical Rules19-to-Rules20 installation sequence
 
 1. Recheck certified backend and frontend executable identities, paid state,
    source binding, admitted and retired frontiers, pending queue, reservations,

@@ -20,7 +20,7 @@ available. The controller restored the previously verified owner binding
 at 17:09:52 UTC. Full Speed remains inactive. Real Internet Identity
 sign-in is an owner acceptance task.
 
-At 16:34:35 UTC, the backend held **1.724T
+At the 16:34:35 UTC activation closeout, the backend held **1.724T
 liquid cycles** and the frontend held **0.580T
 total cycles**. The established production meter reported **605.139B
 cycles/day**, within **0.312%** of the matched independent
@@ -30,6 +30,22 @@ ReserveProtection. At 320px the compact Cycles
 line clips and the Fire payment scrollport is short. The complete rate
 remains available in the status detail.
 [Production operating observation](evidence/B2Z/development-programme/RULES20_EUROPE_PRODUCTION_2026-11-28_OPERATING.json).
+
+## Corrective frontend candidate
+
+The qualified frontend-only artifact is
+`50d22892bc163b09b3d996ced62c7d0473fc27447762337c246a629414f3aa44`. It corrects the 320px Cycles line and the
+240px normal Fire scrollport. The installed developer frontend is the
+exact compatible recovery executable. A fresh owner authorization and
+frontend funding preflight are required before a same-ID upgrade.
+[Candidate](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-mobile-frontend-2026-11-28) · [Qualification and resource review](evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_2026-11-28.md)
+
+At 23:40:22 UTC, settled resources were 1.544T liquid
+backend cycles and 0.578T total frontend cycles. The frontend
+allowance shortfall was 76.011B. Backend net decline was
+0.611T/day, giving 21.4 hours of conditional runway to
+ReserveProtection. The [operating record](evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_2026-11-28_OPERATING.json)
+includes separate seven-day requirements.
 
 ## Qualification for the installed combined release
 

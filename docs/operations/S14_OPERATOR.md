@@ -24,6 +24,14 @@ and paid backend continuity. Keep the backend operating during ordinary
 frontend-only maintenance. Recovery uses the same-ID upgrade with the
 verified compatible executable.
 
+### Rules20 mobile corrective candidate
+
+The [qualified frontend-only bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-mobile-frontend-2026-11-28) carries the two mobile
+layout fixes and the exact installed combined developer recovery
+frontend. Confirm fresh cycle and freezing headroom before separate
+owner authorization. Preserve the backend and its composed-root format.
+[Corrective qualification](../../evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_2026-11-28.md)
+
 ## Rules20 prelaunch release
 
 The exact combined Rules20 capped-Trickle backend and embedded developer

@@ -1097,6 +1097,15 @@ and a fully usable payment pane. Status-only changes retain zero panel drift and
 payment values. Normal views preserve the existing240px-or-natural-content scrollport regression;
 keyboard-contracted views preserve the existing96px usable minimum.
 
+On Rules20, the compact Cycles control shows the full balance and available
+rate on one line at 320px, clear of compass and camera hit targets. Its
+detail retains the sample interval, age and net-balance explanation. In a
+normal 320 × 640 Fire view, reserve the 240px-or-natural-content scrollport
+before framing the source and aim on action entry. A status update leaves
+both camera framing and panel geometry stable. The permanent regression in
+`tools/verify_quantity_browser.py --mobile-correction` covers this composition
+under UX-03/11/12 and UXR-04/05/13/17.
+
 Keyboard-contracted views use a reserved safe-area strip computed from measured
 fixed-control exclusions. The toolbar/payment pane cannot occupy that strip. For
 exceptionally short visual viewports (<280 CSS pixels), quantity and Close share

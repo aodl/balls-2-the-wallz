@@ -1,0 +1,130 @@
+{
+  "started_at": "2026-11-28T23:40:19.837Z",
+  "scope": "Read-only certified public and signed operational queries",
+  "observed_at": "2026-11-28T23:40:22.593Z",
+  "backend": {
+    "id": "s5ir5-gqaaa-aaaas-amyna-cai",
+    "module_sha256": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+    "module_certificate_verified": true,
+    "status": {
+      "running": null
+    },
+    "cycles": "1608693306545",
+    "settings": {
+      "freezing_threshold": "2592000"
+    },
+    "idle_cycles_burned_per_day": "2164424251",
+    "reserved_cycles": "0"
+  },
+  "frontend": {
+    "id": "s2jxj-liaaa-aaaas-amynq-cai",
+    "module_sha256": "be06c1aa6d8234b6b69075bc875873846c1c16e7252521799a032bc5f423c298",
+    "module_certificate_verified": true,
+    "status": {
+      "running": null
+    },
+    "cycles": "577725392936",
+    "settings": {
+      "freezing_threshold": "2592000"
+    },
+    "idle_cycles_burned_per_day": "6791228231",
+    "reserved_cycles": "0"
+  },
+  "publication": {
+    "root": "e5fa48811e0ccb2482abc89bda3d4bb4542371735d91c216c6bda9560cd02424",
+    "head": "20370",
+    "logical_time": "20351",
+    "source_cursor": "40647923",
+    "identity": {
+      "config_hash": "cc9a7925c7818976750738aa614d2df6d2972aa5efe57080c4fa021832912f4c",
+      "rules_hash": "4e5ddc6f2108115e567894c5827047d76915d84c74d797f951a518390d62cc21",
+      "schema_hash": "efedaa4a8350dcc126369de4c911c564abc0b61b79d64ddb7a18e43788958778",
+      "source_id": "54d927b945f7f0e99f40544e8e909eb10a3adf93d66d59467f68c5880b3d4125"
+    },
+    "certified_operational_burn": {
+      "quality": "established",
+      "cyclesPerDay": "610805840491",
+      "sampleCount": 12,
+      "startNs": "1795905871479476901",
+      "endNs": "1795909182888036431",
+      "detail": "55-minute sample window ending 0 minutes before certification. Approximate settled net balance decline. Established estimate."
+    },
+    "state_sha256": "69f43740cd5c53e88b9e165467d8e92586ad102d647056045cca192f7ee9d770",
+    "accounts_with_cannons": 1,
+    "cannons": 2,
+    "balls": 2,
+    "diverters": 1,
+    "reservoirs": 4,
+    "source": {
+      "index": "qhbym-qaaaa-aaaaa-aaafq-cai",
+      "ledger": "ryjl3-tyaaa-aaaaa-aaaba-cai",
+      "subaccount": "0",
+      "network": "ic"
+    }
+  },
+  "signed_status": {
+    "run": {
+      "last_error": [],
+      "world_transition": false,
+      "idle": false,
+      "pace": {
+        "nominal_milli": 10,
+        "supported_milli": 10,
+        "mode": "Trickle",
+        "admission_open": true,
+        "performance_limited": false
+      },
+      "segment_ticks": "1",
+      "publication_ticks": "1",
+      "completed_segments": "20351",
+      "running": true
+    },
+    "source": {
+      "last_error": [],
+      "binding_checked": true,
+      "pending_records": 0,
+      "admitted_to_exclusive": "40647923"
+    }
+  },
+  "health": {
+    "observed_at_ns": "1795909221506549256",
+    "runtime_started_ns": "1795879925393971514",
+    "known_treasury_credit_delta": "0",
+    "version": 1,
+    "reservation_gap_end": "64932727530",
+    "total_cycles": "1608693306545",
+    "reservation_gap_start": "64932727530",
+    "liquid_cycles": "1543760579015"
+  },
+  "settlement": {
+    "settled": true,
+    "management_before": "1608693306545",
+    "management_after": "1608693306545",
+    "management_gap": "0",
+    "health_gap": "64932727530",
+    "estimated_freezing": "64932727530",
+    "unexpected_gap": "0"
+  },
+  "runway": {
+    "backend_freezing_estimate_cycles": "64932727530",
+    "frontend_freezing_estimate_cycles": "203736846930",
+    "frontend_install_recovery_headroom_cycles": "-76011453994",
+    "backend_liquid_cycles": "1543760579015",
+    "full_speed_cycle_floor_met": false,
+    "measurement_kind": "Observed settled net decline, with unknown intervening credits possible",
+    "elapsed_ns": "23750452913941",
+    "elapsed_seconds": 23750,
+    "liquid_decline_cycles": "167866320636",
+    "net_cycles_per_day": "610668358852",
+    "publication_delta": "237",
+    "seconds_to_reserve_protection": "76933",
+    "seconds_to_full_speed_floor": "0"
+  },
+  "frontend_allowance_cycles": "450000000000",
+  "frontend_shortfall_cycles": "76011453994",
+  "planning_horizon": {
+    "days": 7,
+    "additional_frontend_cycles": "123550051611",
+    "additional_backend_cycles": "3730917932949"
+  }
+}

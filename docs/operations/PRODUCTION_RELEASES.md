@@ -54,3 +54,10 @@ and [historical Rules19 trial](../../evidence/B2Z/rules19-compact-reservoirs/PRO
 The historical direct-root developer fallback and public-launch candidate
 retain their separate tags. The current combined release preserves their
 provenance and the original Rules19 pre-boundary executables.
+
+## Mobile corrective frontend
+
+The [immutable frontend-only candidate](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-mobile-frontend-2026-11-28) contains the 92-asset
+developer frontend and the exact currently installed combined recovery
+frontend. Production remains on the installed combined pair.
+[Exact qualification and budget](../../evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_2026-11-28.md)

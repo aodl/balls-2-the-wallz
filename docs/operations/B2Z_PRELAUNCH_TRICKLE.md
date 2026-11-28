@@ -18,7 +18,11 @@ The public observer reports the effective pace. The temporary developer frontend
 
 Only the controller-bound owner principal can start Full Speed in this profile. The controller can cancel the window and revoke or rebind its owner. The existing 120-second default, 300-second maximum, performance and cycle reserve checks, and failure fences still apply. Automatic expiry and manual cancellation return to capped Trickle while admission stays open. The heap-only owner binding and any active speed window clear on upgrade or restart. The initial host recovery and low-resource paths keep their existing safeguards.
 
-## Qualification and funding
+## Historical Rules19 qualification and funding
+
+Use the [current settled observation and reserves](../../STATUS.md) for the
+installed Rules20 pair and any future frontend-only upgrade. The figures
+below describe the earlier Rules19 trial.
 
 Use the exact developer frontend and `prelaunch-trickle` Wasm from the exact candidate’s hosted jobs. The plain developer Wasm built by the same job represents the legacy qualification path. The `prelaunch-trickle,test-hooks` Wasm is confined to disposable resource checks. The exact Rules19 predecessor is the published `b258ec…` normal executable.
 

@@ -1,0 +1,42 @@
+{
+  "qualified_source": "54f5e1416982a373fbaea10d9732a9e7e3c69c4d",
+  "prelaunch_profile": "developer Frontend only",
+  "hosted_runs": {
+    "standard": 46171660498,
+    "financial": 46171660423,
+    "developer": 46171660442
+  },
+  "developer_artifacts": {
+    "developer-speed-backend-and-replay": 15275504727,
+    "developer-speed-frontend": 15274430344
+  },
+  "candidate_wasm_sha256": "50d22892bc163b09b3d996ced62c7d0473fc27447762337c246a629414f3aa44",
+  "recovery_wasm_sha256": "be06c1aa6d8234b6b69075bc875873846c1c16e7252521799a032bc5f423c298",
+  "installed_backend_wasm_sha256": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+  "schema": 12,
+  "rules": 20,
+  "adapter": 12,
+  "dtr_source": "1c7fa8b3bd2c3973a9dc6525b2fe8bb744f21e2e",
+  "dtr_client_version": "0.16.0",
+  "installed_frontend_source": "42190e82880bde75cb6517f7fa229fccf077aa8c",
+  "changed_assets": [
+    "/app.mjs",
+    "/style.css"
+  ],
+  "embedded_inventory_sha256": "e9010cece4a5c39b3706f5317a62d79500548ea42d4047a82a799a8018dde91f",
+  "assets": 92,
+  "frontend_canister": "s2jxj-liaaa-aaaas-amynq-cai",
+  "backend_canister": "s5ir5-gqaaa-aaaas-amyna-cai",
+  "internet_identity_origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+  "rehearsal": {
+    "candidate_module": "50d22892bc163b09b3d996ced62c7d0473fc27447762337c246a629414f3aa44",
+    "canister_id": "dllsh-pd777-77776-qaaaa-cai",
+    "install_cycles": "185589813055",
+    "recovery_cycles": "181221541247",
+    "recovery_module": "be06c1aa6d8234b6b69075bc875873846c1c16e7252521799a032bc5f423c298",
+    "scope": "disposable same-ID exact embedded frontend upgrade and recovery",
+    "status": "PASS"
+  },
+  "frontend_install_and_recovery_allowance_cycles": 450000000000,
+  "scope": "Production upgrade awaits fresh funding preflight and separate owner authorization."
+}
