@@ -338,6 +338,10 @@ export function createShell(doc,camera,arcade,onPick){
  }
  function position(){
   if([...quantityPointers.values()].some(p=>p.viewport!==quantityViewport())){quantityClickCancelled=true;clearInput();quantitySlot=null;quantityContext='';}
+  const rules20=Boolean(arcade.rules20Layout?.());
+  if(doc.documentElement.classList.contains('rules20-layout')!==rules20){
+   doc.documentElement.classList.toggle('rules20-layout',rules20);layoutDirty=true;
+  }
   const reserve=Boolean(arcade.launchEditor?.().active&&arcade.aim()),reservation=reserve?(Math.min(camera.viewport.height,globalThis.visualViewport?.height??Infinity)<280?'inline':Math.min(camera.viewport.height,globalThis.visualViewport?.height??Infinity)<520?'strip':'rail'):'none';if(reservation!==quantityReservation){quantityReserved=reserve;quantityReservation=reservation;card.dataset.quantityReserved=reservation;doc.documentElement.classList.toggle('quantity-constrained',reservation==='inline');doc.documentElement.classList.toggle('quantity-rail',reservation==='rail');audioMask=null;layoutDirty=true;}
   const movement=arcade.movementPanel?.();
   const editing=Boolean(doc.activeElement?.closest?.('#action-inputs')),height=Math.min(camera.viewport.height,globalThis.visualViewport?.height??Infinity),short=(editing||arcade.context()==='action')&&height<520;
@@ -421,7 +425,7 @@ export function createShell(doc,camera,arcade,onPick){
    const clear=Math.min(Math.max(narrowAimClearance,narrowAimTop),bottom-m.headerHeight-96);
    y=Math.max(top,clear,Math.min(y,Math.min(panelBottom,narrowAimBottom)-m.headerHeight-240));
    const useful=Math.min(240,Math.max(0,m.desired-m.headerHeight));
-   if(quantityReservation==='rail'&&aim&&arcade.mode()==='ball'&&arcade.structureContexts?.()
+   if(rules20&&quantityReservation==='rail'&&aim&&arcade.mode()==='ball'
       && bottom-y-m.headerHeight<useful){
     // Reserve the normal payment pane before framing the Cannon. The old
     // orbit can otherwise consume the pane's scrollport; the HUD and quantity
@@ -534,6 +538,6 @@ export function createShell(doc,camera,arcade,onPick){
    const announcement=ballSlots.size?`${motion.following?'Following':'Selected'} ball${ballSlots.size===1?'':'s'} ${[...ballSlots.keys()].join(', ')}. Press Escape to clear.`:'';if($('follow-announcement').textContent!==announcement)$('follow-announcement').textContent=announcement;
   },
   update(v,surface){zoomButtons();if(v)lastView=v;if(surface)lastSurface=surface;if(lastView){anchor=anchorCache.resolve(lastView,lastSurface,arcade.account(),arcade.selectedCannon(),{x:camera.x,y:camera.y},{identity:lastIdentity});updateHover();position();map.draw(lastView,lastSurface,arcade.selectedCannon(),arcade.account(),lastPoints.find(b=>b.id===(motion.following?.id??lastSelectedBall())),arcade.moveSelection(),arcade.selectedDeflector?.());drawTrajectory();}},
-  dispose(){audioObserver.disconnect();audioMutation.disconnect();quantityObserver.disconnect();quantityPointers.clear();disposed=true;motion.cancel({follow:true});map.dispose();observer.disconnect();contentObserver.disconnect();cancelAnimationFrame(layoutFrame);clearTimeout(saveTimer);clearHelp();clearTimeout(helpHide);doc.documentElement.classList.remove('cannon-context','quantity-constrained','quantity-rail');for(const fn of cleanups)fn();pointers.clear();},open:()=>arcade.openAccount()
+  dispose(){audioObserver.disconnect();audioMutation.disconnect();quantityObserver.disconnect();quantityPointers.clear();disposed=true;motion.cancel({follow:true});map.dispose();observer.disconnect();contentObserver.disconnect();cancelAnimationFrame(layoutFrame);clearTimeout(saveTimer);clearHelp();clearTimeout(helpHide);doc.documentElement.classList.remove('cannon-context','quantity-constrained','quantity-rail','rules20-layout');for(const fn of cleanups)fn();pointers.clear();},open:()=>arcade.openAccount()
  };
 }
