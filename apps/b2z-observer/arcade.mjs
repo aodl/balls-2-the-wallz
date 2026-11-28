@@ -522,6 +522,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   hasBall:n=>ballIds.has(n),hasCannon:n=>refs.some(c=>c.id===n),selectedCannon:()=>id,account:()=>declaration?.account??null,mode:()=>mode,canPay:()=>status.canPrepare,active:()=>view!==null,selected,angle:()=>degrees,context:()=>view,anchor:()=>view==='action'&&mode==='start'&&!mine().length?null:focusTarget(),
   movementPanel:()=>view==='action'&&['move','deflector_move'].includes(mode)?{source:focusTarget()?.cell,destination:cell}:null,
   intentContext:()=>[context,world?.version,declaration?.account,id,deflectorId,tileSelection,focusTarget()?.cell,mode,intentVersion].join('/'),revision:()=>revision,
+  rules20Layout:()=>world?.version===12&&config?.rules_version===20,
 
   aimAt(dx,dy){
    if(orientationMode()){
