@@ -1,4 +1,5 @@
 /** One local gesture/camera owner. Never touches observation, quotes or clocks. */
+import{displayedOwnership}from'./ownership-inspection.mjs';
 import{resolveInteraction,placementIntent,samePlacementContext,aimingVicinity,arenaClickPair}from'./interaction.mjs';
 import{createMinimap}from'./minimap.mjs';
 import{CameraController,focusedOn,wheelZoom,previewComposition}from'./camera-controller.mjs';
@@ -134,7 +135,25 @@ export function createShell(doc,camera,arcade,onPick){
  function resolveBoard(p,selection){
   return resolveInteraction(camera,onPick.cannons?.()??lastView?.cannons??new Map(),p,selection,arcade.aim(),lastPoints,arcade.structureContexts?.()?lastView?.deflectors:null);
  }
+ let ownershipTarget=null,ownershipIdentity=null;
+ const inspectingOwnership=()=>arcade.context()==='ownership';
+ function updateOwnership(){
+  if(!inspectingOwnership())return;
+  const available=$('render-error').hidden&&lastView;
+  const result=available&&ownershipIdentity===lastIdentity&&displayedOwnership(lastView,ownershipTarget,arcade.account());
+  const text=result?result.subject+' · '+result.label:!available?'The arena must be available to inspect ownership.':ownershipTarget?'This object is no longer displayed.':'Choose an object or tile.';
+  const status=$('ownership-result'),account=$('ownership-account'),details=$('ownership-details');
+  if(status.textContent!==text)status.textContent=text;
+  if(account.textContent!==(result?.account??''))account.textContent=result?.account??'';
+  details.hidden=!result?.account;
+ }
+ listen($('inspect-ownership'),'click',()=>{
+  ownershipTarget=null;ownershipIdentity=null;keyboardTarget=null;cancelTap();stopFollowing();
+  $('ownership-details').open=false;arcade.openOwnership();updateOwnership();
+  canvas.focus({preventScroll:true});
+ });
  function resolve(p){
+  if(inspectingOwnership())return {kind:'ownership',target:resolveBoard(p,null)};
   if(p.additive){const hit=resolveBoard(p,null);if(hit.kind==='ball')return hit;}
   if(aimingVicinity(camera,arcade.aim(),p,p.pointerType??'mouse',arcade.moveSelection(),guideRects(),preferSite))return {kind:'aim'};
   const hit=resolveBoard(p,arcade.moveSelection());
@@ -143,6 +162,9 @@ export function createShell(doc,camera,arcade,onPick){
   return hit;
  }
  function activate(hit,p){
+  if(hit.kind==='ownership'){
+   ownershipTarget=hit.target;ownershipIdentity=lastIdentity;updateOwnership();return;
+  }
   if(hit.kind==='place'||hit.kind==='invalid'){if(hit.cell!==null)arcade.chooseCell(hit.cell);return;}
   if(hit.kind==='cannon'||hit.kind==='deflector'||hit.kind==='tile'){
    stopFollowing();motion.cancel();
@@ -179,7 +201,7 @@ export function createShell(doc,camera,arcade,onPick){
   if(fireContext()&&!pointers.size){hover=null;canvas.dataset.cursor=pointer&&doc.elementFromPoint?.(pointer.x,pointer.y)===canvas?'aim':'camera';return;}
   if(keyboardTarget&&keyboardTarget.context===arcade.intentContext()&&!pointers.size){const selection=arcade.moveSelection(),cell=keyboardTarget.cell;hover=selection?(selection.legal?selection.legal(cell):selection.cells.includes(cell))?{kind:'place',cell}:null:arcade.tileSelectable?.(cell)?{kind:'tile',cell}:null;return;}
   if(disposed||doc.hidden||pointers.size||!pointer){hover=null;canvas.dataset.cursor=owner==='aim'?'aim':pointers.size&&moved?'grabbing':'camera';return;}
-  const node=doc.elementFromPoint?.(pointer.x,pointer.y);hover=node&&node!==canvas?null:resolve(pointer);if(['camera','invalid'].includes(hover?.kind)||hover?.alternate)hover=null;canvas.dataset.cursor=hover?.kind??'camera';
+  const node=doc.elementFromPoint?.(pointer.x,pointer.y);hover=node&&node!==canvas?null:resolve(pointer);if(['camera','invalid','ownership'].includes(hover?.kind)||hover?.alternate)hover=null;canvas.dataset.cursor=hover?.kind??'camera';
  }
  listen(canvas,'pointermove',e=>{if(e.pointerType!=='touch')pointer=point(e);});
  listen(canvas,'pointerleave',()=>{pointer=null;hover=null;canvas.dataset.cursor='camera';});
@@ -210,14 +232,14 @@ export function createShell(doc,camera,arcade,onPick){
  },{passive:false});
  listen(handle,'keydown',e=>{const n={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1}[e.key];if(n){arcade.adjustAngle(n*(e.altKey?.01:e.shiftKey?5:1));e.preventDefault();e.stopPropagation();}});
  listen(canvas,'keydown',e=>{const d={ArrowLeft:[40,0],ArrowRight:[-40,0],ArrowUp:[0,40],ArrowDown:[0,-40]}[e.key];
-  if(d&&e.altKey&&!fireContext()&&(arcade.moveSelection()||arcade.structureContexts?.())){
+  if(d&&e.altKey&&!inspectingOwnership()&&!fireContext()&&(arcade.moveSelection()||arcade.structureContexts?.())){
    cancelTap();stopFollowing();const selection=arcade.moveSelection(),context=arcade.intentContext(),n=keyboardTarget?.context===context?keyboardTarget.cell:selection?.cell??arcade.anchor()?.cell??camera.cell(camera.viewport.width/2,camera.viewport.height/2)??0,step=camera.tileStep(...{ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]),x=(n%camera.width+step[0]+camera.width)%camera.width,y=(Math.floor(n/camera.width)+step[1]+camera.height)%camera.height;
    keyboardTarget={cell:y*camera.width+x,context};pointer=null;const p=camera.cellPoint(keyboardTarget.cell);if(!p.visible)motion.go(motion.target(c=>c.centre(x+.5,y+.5)),{owner:'keyboard'});e.preventDefault();
   }
   else if(d){arcade.cancelEntryNavigation?.();keyboardTarget=null;cancelTap();stopFollowing();motion.go(motion.target(c=>c.pan(...d)),{owner:'keyboard'});e.preventDefault();}
   else if(['+','=','-','Home'].includes(e.key)){if(e.key!=='Home')arcade.cancelEntryNavigation?.();if(e.key==='Home')$('fit').click();else motion.zoom(e.key==='-'?1/1.25:1.25);e.preventDefault();}
-  else if(e.key==='Enter'&&!fireContext()){if(keyboardTarget?.context===arcade.intentContext()){if(arcade.moveSelection())arcade.chooseCell(keyboardTarget.cell);else arcade.selectTile?.(keyboardTarget.cell);}else activate(resolve({x:camera.viewport.width/2,y:camera.viewport.height/2}),{x:camera.viewport.width/2,y:camera.viewport.height/2});e.preventDefault();}
-  else if(e.key.toLowerCase()==='b'&&lastPoints.length){const ids=lastPoints.map(b=>b.id).sort((a,b)=>a-b),id=ids[(ids.indexOf(lastSelectedBall())+1)%ids.length];activate({kind:'ball',id},{x:0,y:0});e.preventDefault();}
+  else if(e.key==='Enter'&&!fireContext()){if(!inspectingOwnership()&&keyboardTarget?.context===arcade.intentContext()){if(arcade.moveSelection())arcade.chooseCell(keyboardTarget.cell);else arcade.selectTile?.(keyboardTarget.cell);}else activate(resolve({x:camera.viewport.width/2,y:camera.viewport.height/2}),{x:camera.viewport.width/2,y:camera.viewport.height/2});e.preventDefault();}
+  else if(e.key.toLowerCase()==='b'&&lastPoints.length){const ids=lastPoints.map(b=>b.id).sort((a,b)=>a-b),current=inspectingOwnership()?ownershipTarget?.id:lastSelectedBall(),id=ids[(ids.indexOf(current)+1)%ids.length];const target={kind:'ball',id};activate(inspectingOwnership()?{kind:'ownership',target}:target,{x:0,y:0});e.preventDefault();}
   else if(['[',']'].includes(e.key)){arcade.adjustAngle((e.key==='['?-1:1)*(e.altKey?.01:e.shiftKey?5:1));e.preventDefault();}
  });
  function visibleBounds(){const v=globalThis.visualViewport,m=measure(),left=(v?.offsetLeft??0)+m.safe.left,top=(v?.offsetTop??0)+m.safe.top;return{left,top,width:Math.max(0,Math.min(camera.viewport.width,v?.width??Infinity)-m.safe.left-m.safe.right),height:Math.max(0,Math.min(camera.viewport.height,v?.height??Infinity)-m.safe.top-m.safe.bottom)};}
@@ -510,7 +532,7 @@ export function createShell(doc,camera,arcade,onPick){
   guideObstacles:guideRects,hover:()=>hover,followedBall:()=>motion.following?.id??null,selectedBalls:()=>ballSlots,controller:motion,mapAnchor:()=>anchor,rebaseFollow(){if(motion.following)followRebase=true;},invalidateFollow(){cancelTap();clearBalls();anchorCache.reset();},overlays(){},
   advance(v,time,now=performance.now(),identity=lastIdentity,points=displayedBalls(v,time)){
    flushAim();
-   if(disposed||doc.hidden)return;lastView=v;lastTime=time;lastPoints=points;lastIdentity=identity;
+   if(disposed||doc.hidden)return;lastView=v;lastTime=time;lastPoints=points;lastIdentity=identity;updateOwnership();
    if(pendingTerritory){const p=pendingTerritory;if(!p.current()||now>p.until)pendingTerritory=null;else if(camera.width===p.world.width&&camera.height===p.world.height){pendingTerritory=null;const m=measure(),bottom=Math.min(camera.viewport.height-24,...[m.mini,m.cycles,m.buttons].filter(r=>r.width).map(r=>r.top-12));motion.territory(accountTerritoryFrame(p.world,p.account,camera.basis),{left:24,right:camera.viewport.width-24,top:m.headerBottom+24,bottom:Math.max(m.headerBottom+100,bottom)});}}
    for(const id of ballSlots.keys())if(!v.balls.has(id))ballSlots.delete(id);
    const following=motion.following;
