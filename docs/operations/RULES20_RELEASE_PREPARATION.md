@@ -1,11 +1,11 @@
 # Rules20 European release preparation
 
 The **combined developer prelaunch release** was installed on 28 November
-2026 through the ordinary drained transition. The current visual developer
-frontend uses the exact mobile corrective developer executable as its
+2026 through the ordinary drained transition. The installed premium developer
+frontend uses the exact former visual developer executable as its
 compatible same-ID recovery. The combined bundle retains the installed
 backend and post-boundary software provenance.
-[Visual production acceptance](../../evidence/B2Z/development-programme/RULES20_VISUAL_FRONTEND_PRODUCTION_2026-11-29.md) ·
+[Premium production acceptance](../../evidence/B2Z/development-programme/RULES20_PREMIUM_FRONTEND_PRODUCTION_2026-11-29.md) ·
 [Historical backend activation](../../evidence/B2Z/development-programme/RULES20_EUROPE_PRODUCTION_2026-11-28.md)
 
 The exact published bundle retains the completed installation procedure. It contains its two successor modules, the compatible
@@ -17,9 +17,9 @@ against the actual live journals before any mutation.
 [Exact installation and recovery procedure](https://github.com/aodl/balls-2-the-wallz/releases/download/candidate/europe-rules20-prelaunch-combined-2026-11-28/installation-and-recovery.md) ·
 [Historical qualification and initial production hold](../../evidence/B2Z/development-programme/RULES20_COMBINED_RELEASE_2026-11-28.md).
 
-## Premium frontend-only candidate
+## Installed premium frontend and same-ID recovery
 
-The qualified developer bundle retains the installed visual frontend as its
+The qualified developer bundle retains the former visual frontend as its
 immediate recovery executable. The same-ID rehearsal checks all 92 certified
 assets. Separate hosted live-consumer checks cover composed-root Rules20
 compatibility. A later authorized installation keeps the backend operating

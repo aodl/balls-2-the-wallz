@@ -1,0 +1,1284 @@
+{
+  "source": "16036c3557e2f93c358e5ce02f25b3d77a41e04f",
+  "qualified_closeout": "346009c5c761bdf5e726345a1181a2e72e957a11",
+  "candidate": "https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-premium-2026-11-29",
+  "production_release": "https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-premium-2026-11-29",
+  "started": "2026-11-29T21:06:28Z",
+  "finished": "2026-11-29T21:06:57Z",
+  "modules": {
+    "frontend": "1b4ebe59347783f781267c974f6495b5cb3fefc019b8d668dd46791e9c843e04",
+    "recovery": "17245a8549b394485a78a160efdead0433be2baa2bb66cb6e74e9f461e2dae26",
+    "backend": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d"
+  },
+  "resources": {
+    "pre": {
+      "backend_freezing_estimate_cycles": "64932727530",
+      "frontend_freezing_estimate_cycles": "203740673010",
+      "frontend_install_recovery_headroom_cycles": "944486313635",
+      "backend_liquid_cycles": "2380461288905",
+      "full_speed_cycle_floor_met": true,
+      "measurement_kind": "Observed settled net decline, with unknown intervening credits possible",
+      "elapsed_ns": "11859111993333",
+      "elapsed_seconds": 11859,
+      "liquid_decline_cycles": "87396547592",
+      "net_cycles_per_day": "636730786942",
+      "publication_delta": "118",
+      "seconds_to_reserve_protection": "187319",
+      "seconds_to_full_speed_floor": "42127"
+    },
+    "post": {
+      "backend_freezing_estimate_cycles": "64932727530",
+      "frontend_freezing_estimate_cycles": "203741163510",
+      "frontend_install_recovery_headroom_cycles": "758825593938",
+      "backend_liquid_cycles": "2376808530687",
+      "full_speed_cycle_floor_met": true,
+      "measurement_kind": "Observed settled net decline, with unknown intervening credits possible",
+      "elapsed_ns": "12373302749612",
+      "elapsed_seconds": 12373,
+      "liquid_decline_cycles": "91049305810",
+      "net_cycles_per_day": "635776896530",
+      "publication_delta": "123",
+      "seconds_to_reserve_protection": "187103",
+      "seconds_to_full_speed_floor": "41694"
+    },
+    "post_at": "2026-11-29T21:14:56.321Z",
+    "frontend_install_balance_delta": 185618404638,
+    "frontend_total": "1412566757448",
+    "backend_total": "2441741258217",
+    "burn": {
+      "quality": "established",
+      "cyclesPerDay": "637821927850",
+      "sampleCount": 12,
+      "startNs": "1795983288692207972",
+      "endNs": "1795986598590437726",
+      "detail": "55-minute sample window ending 4 minutes before certification. Approximate settled net balance decline. Established estimate."
+    }
+  },
+  "identity_origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+  "backend_heap_started_ns": "1795879925393971514",
+  "full_speed_inactive": true,
+  "assets": 92,
+  "representations": 99,
+  "head_requests": 92,
+  "routes": 28,
+  "proof_timeouts": [],
+  "paid_proof": {
+    "status": "PASS",
+    "anchor": "21141",
+    "last": "21145",
+    "inputs": 0,
+    "received_e8s": "108100000",
+    "authorization_hash": "ea088f8172bcb9c122e2c5fe148a433d86045aa94f68a0ac80f7e66d8d542b7a",
+    "source_cursor": "40647923",
+    "independent_replay_rows": [
+      {
+        "segment": "21142",
+        "source_cursor": "40647923",
+        "inputs": 0
+      },
+      {
+        "segment": "21143",
+        "source_cursor": "40647923",
+        "inputs": 0
+      },
+      {
+        "segment": "21144",
+        "source_cursor": "40647923",
+        "inputs": 0
+      },
+      {
+        "segment": "21145",
+        "source_cursor": "40647923",
+        "inputs": 0
+      }
+    ],
+    "anchor_hashes": {
+      "publication": "14cf685c4fbf6ca9a18329d039cd274037db39cd5ff6e2f2266a1f1e4755dac2",
+      "state": "2ae211a4e94ef049b6fd4cec423086df93f0f5130ae94a84f4e7ae5e02c3ffbb",
+      "events": "d1e4dc41bcfc7cb9a0140c9bc3482b3ef150c5737ef484add80fbec1fa7a5467",
+      "scores": "ffcdd7e8bbbc721541b71df7a96d603b90dfad73b333cedad1a376f483bf6f3c"
+    }
+  },
+  "agent": {
+    "status": "PASS",
+    "identity": {
+      "config_hash": "cc9a7925c7818976750738aa614d2df6d2972aa5efe57080c4fa021832912f4c",
+      "rules_hash": "4e5ddc6f2108115e567894c5827047d76915d84c74d797f951a518390d62cc21",
+      "schema_hash": "efedaa4a8350dcc126369de4c911c564abc0b61b79d64ddb7a18e43788958778",
+      "source_id": "54d927b945f7f0e99f40544e8e909eb10a3adf93d66d59467f68c5880b3d4125"
+    },
+    "head": "21142",
+    "burn": {
+      "quality": "established",
+      "cyclesPerDay": "637495085125",
+      "sampleCount": 12,
+      "startNs": "1795982987403660904",
+      "endNs": "1795986297774970197",
+      "detail": "55-minute sample window ending 3 minutes before certification. Approximate settled net balance decline. Established estimate."
+    },
+    "negatives": [
+      "altered operational record",
+      "missing operational record",
+      "wrong canister"
+    ]
+  },
+  "quote": {
+    "status": "PASS",
+    "checked": [
+      {
+        "canonical_memo": "FIRE 1 37.5 1",
+        "amount": "0.0009 ICP",
+        "source_segment": [
+          "21145"
+        ]
+      }
+    ]
+  },
+  "views": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "blocked": [],
+      "errors": [],
+      "cannon": {
+        "id": 1,
+        "cell": 0
+      },
+      "arena": {
+        "resolution": [
+          1264,
+          790
+        ],
+        "camera": [
+          0.07910310643660523,
+          0.07910310643660523,
+          67.2,
+          -4.71238898038469
+        ],
+        "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "head": "21144",
+        "certifiedBurn": "established",
+        "world": {
+          "balls": 2,
+          "cannons": 2,
+          "diverters": 1,
+          "reservoirs": 2
+        }
+      },
+      "audio": {
+        "status": "PASS",
+        "rectangle": [
+          16,
+          722,
+          44,
+          44
+        ],
+        "observed_frames": 49,
+        "playing_ui_elapsed_ms": 7644,
+        "states": [
+          "muted",
+          "playing",
+          "starting"
+        ],
+        "scope": "Live browser state and control interaction with native Web Audio. Physical listening remains owner acceptance."
+      },
+      "cycles": {
+        "line": "Cycles 2.44T ~637B/d",
+        "ink": [
+          {
+            "x": 24,
+            "y": 792.671875,
+            "width": 39.296875,
+            "height": 13,
+            "top": 792.671875,
+            "right": 63.296875,
+            "bottom": 805.671875,
+            "left": 24
+          },
+          {
+            "x": 63.296875,
+            "y": 792.671875,
+            "width": 31.21875,
+            "height": 13,
+            "top": 792.671875,
+            "right": 94.515625,
+            "bottom": 805.671875,
+            "left": 63.296875
+          },
+          {
+            "x": 98.015625,
+            "y": 792.671875,
+            "width": 48.453125,
+            "height": 13,
+            "top": 792.671875,
+            "right": 146.46875,
+            "bottom": 805.671875,
+            "left": 98.015625
+          }
+        ],
+        "clip": {
+          "x": 24,
+          "y": 793.671875,
+          "width": 122.46875,
+          "height": 12.640625,
+          "top": 793.671875,
+          "right": 146.46875,
+          "bottom": 806.3125,
+          "left": 24
+        },
+        "overflow": 0,
+        "obstructed": []
+      },
+      "detail": "Management total cycles. Certified approximate net-balance burn: ~637.82B/day. 55-minute sample window ending 1 minutes before certification. Approximate settled net balance decline. Established estimate.",
+      "pane": {
+        "height": 294,
+        "natural": 294
+      },
+      "payment": [
+        "s5ir5-gqaaa-aaaas-amyna-cai",
+        "0.0009 ICP",
+        "FIRE 1 37.5 1"
+      ],
+      "proposal": {
+        "mode": "ball",
+        "cell": null,
+        "degrees": "167.15",
+        "worldAngle": "37.5",
+        "quantity": 1,
+        "cry": ""
+      },
+      "fire_pose": {
+        "resolution": [
+          1121,
+          701
+        ],
+        "camera": [
+          0.07910310643660523,
+          0.07910310643660523,
+          67.2,
+          -4.71238898038469
+        ],
+        "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "head": "21144",
+        "certifiedBurn": "established",
+        "world": {
+          "balls": 2,
+          "cannons": 2,
+          "diverters": 1,
+          "reservoirs": 2
+        }
+      },
+      "clipboard": "PASS",
+      "status": "PASS"
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "blocked": [],
+      "errors": [],
+      "cannon": {
+        "id": 1,
+        "cell": 0
+      },
+      "arena": {
+        "resolution": [
+          390,
+          844
+        ],
+        "camera": [
+          0.07910310643660523,
+          0.07910310643660523,
+          67.2,
+          -4.71238898038469
+        ],
+        "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "head": "21144",
+        "certifiedBurn": "established",
+        "world": {
+          "balls": 2,
+          "cannons": 2,
+          "diverters": 1,
+          "reservoirs": 2
+        }
+      },
+      "audio": {
+        "status": "PASS",
+        "rectangle": [
+          336,
+          66,
+          44,
+          44
+        ],
+        "observed_frames": 58,
+        "playing_ui_elapsed_ms": 4871,
+        "states": [
+          "muted",
+          "playing",
+          "starting"
+        ],
+        "scope": "Live browser state and control interaction with native Web Audio. Physical listening remains owner acceptance."
+      },
+      "cycles": {
+        "line": "Cycles 2.35T ~637B/d",
+        "ink": [
+          {
+            "x": 18,
+            "y": 746.671875,
+            "width": 39.296875,
+            "height": 13,
+            "top": 746.671875,
+            "right": 57.296875,
+            "bottom": 759.671875,
+            "left": 18
+          },
+          {
+            "x": 57.296875,
+            "y": 746.671875,
+            "width": 31.21875,
+            "height": 13,
+            "top": 746.671875,
+            "right": 88.515625,
+            "bottom": 759.671875,
+            "left": 57.296875
+          },
+          {
+            "x": 92.015625,
+            "y": 746.671875,
+            "width": 48.453125,
+            "height": 13,
+            "top": 746.671875,
+            "right": 140.46875,
+            "bottom": 759.671875,
+            "left": 92.015625
+          }
+        ],
+        "clip": {
+          "x": 18,
+          "y": 747.671875,
+          "width": 122.46875,
+          "height": 12.640625,
+          "top": 747.671875,
+          "right": 140.46875,
+          "bottom": 760.3125,
+          "left": 18
+        },
+        "overflow": 0,
+        "obstructed": []
+      },
+      "detail": "Management total cycles. Certified approximate net-balance burn: ~637.82B/day. 55-minute sample window ending 1 minutes before certification. Approximate settled net balance decline. Established estimate.",
+      "pane": {
+        "height": 240,
+        "natural": 292
+      },
+      "payment": [
+        "s5ir5-gqaaa-aaaas-amyna-cai",
+        "0.0009 ICP",
+        "FIRE 1 37.5 1"
+      ],
+      "proposal": {
+        "mode": "ball",
+        "cell": null,
+        "degrees": "167.15",
+        "worldAngle": "37.5",
+        "quantity": 1,
+        "cry": ""
+      },
+      "fire_pose": {
+        "resolution": [
+          390,
+          844
+        ],
+        "camera": [
+          0.07910310643660523,
+          0.07910310643660523,
+          67.2,
+          -4.71238898038469
+        ],
+        "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "head": "21144",
+        "certifiedBurn": "established",
+        "world": {
+          "balls": 2,
+          "cannons": 2,
+          "diverters": 1,
+          "reservoirs": 2
+        }
+      },
+      "clipboard": "PASS",
+      "status": "PASS"
+    },
+    {
+      "viewport": [
+        320,
+        640
+      ],
+      "blocked": [],
+      "errors": [],
+      "cannon": {
+        "id": 1,
+        "cell": 0
+      },
+      "arena": {
+        "resolution": [
+          320,
+          640
+        ],
+        "camera": [
+          0.07910310643660523,
+          0.07910310643660523,
+          67.2,
+          -4.71238898038469
+        ],
+        "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "head": "21142",
+        "certifiedBurn": "established",
+        "world": {
+          "balls": 2,
+          "cannons": 2,
+          "diverters": 1,
+          "reservoirs": 2
+        }
+      },
+      "audio": {
+        "status": "PASS",
+        "rectangle": [
+          266,
+          66,
+          44,
+          44
+        ],
+        "observed_frames": 68,
+        "playing_ui_elapsed_ms": 7187,
+        "states": [
+          "muted",
+          "playing",
+          "starting"
+        ],
+        "scope": "Live browser state and control interaction with native Web Audio. Physical listening remains owner acceptance."
+      },
+      "cycles": {
+        "line": "Cycles 2.44T ~637B/d",
+        "ink": [
+          {
+            "x": 7,
+            "y": 550.25,
+            "width": 35.71875,
+            "height": 11,
+            "top": 550.25,
+            "right": 42.71875,
+            "bottom": 561.25,
+            "left": 7
+          },
+          {
+            "x": 42.71875,
+            "y": 550.25,
+            "width": 28.375,
+            "height": 11,
+            "top": 550.25,
+            "right": 71.09375,
+            "bottom": 561.25,
+            "left": 42.71875
+          },
+          {
+            "x": 74.28125,
+            "y": 550.25,
+            "width": 44.046875,
+            "height": 11,
+            "top": 550.25,
+            "right": 118.328125,
+            "bottom": 561.25,
+            "left": 74.28125
+          }
+        ],
+        "clip": {
+          "x": 7,
+          "y": 550.25,
+          "width": 111.328125,
+          "height": 11.5,
+          "top": 550.25,
+          "right": 118.328125,
+          "bottom": 561.75,
+          "left": 7
+        },
+        "overflow": 0,
+        "obstructed": []
+      },
+      "detail": "Management total cycles. Certified approximate net-balance burn: ~637.49B/day. 55-minute sample window ending 3 minutes before certification. Approximate settled net balance decline. Established estimate.",
+      "pane": {
+        "height": 240,
+        "natural": 312
+      },
+      "payment": [
+        "s5ir5-gqaaa-aaaas-amyna-cai",
+        "0.0009 ICP",
+        "FIRE 1 37.5 1"
+      ],
+      "proposal": {
+        "mode": "ball",
+        "cell": null,
+        "degrees": "167.15",
+        "worldAngle": "37.5",
+        "quantity": 1,
+        "cry": ""
+      },
+      "fire_pose": {
+        "resolution": [
+          320,
+          640
+        ],
+        "camera": [
+          999.1586749420303,
+          2.767298223809121,
+          67.2,
+          -4.71238898038469
+        ],
+        "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "head": "21142",
+        "certifiedBurn": "established",
+        "world": {
+          "balls": 2,
+          "cannons": 2,
+          "diverters": 1,
+          "reservoirs": 2
+        }
+      },
+      "clipboard": "PASS",
+      "status_check": {
+        "before": {
+          "x": 8,
+          "y": 64,
+          "width": 304,
+          "height": 294
+        },
+        "after": {
+          "x": 8,
+          "y": 64,
+          "width": 304,
+          "height": 294
+        },
+        "same_payment": true,
+        "before_head": "21143",
+        "after_head": "21144"
+      },
+      "status_refresh_geometry": "PASS",
+      "pinch_points": [
+        166,
+        422,
+        245,
+        400
+      ],
+      "native_aim_pinch": "PASS",
+      "status": "PASS"
+    },
+    {
+      "viewport": [
+        320,
+        350
+      ],
+      "blocked": [],
+      "errors": [],
+      "cannon": {
+        "id": 1,
+        "cell": 0
+      },
+      "arena": {
+        "resolution": [
+          320,
+          350
+        ],
+        "camera": [
+          0.07910310643660523,
+          0.07910310643660523,
+          67.2,
+          -4.71238898038469
+        ],
+        "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "head": "21144",
+        "certifiedBurn": "established",
+        "world": {
+          "balls": 2,
+          "cannons": 2,
+          "diverters": 1,
+          "reservoirs": 2
+        }
+      },
+      "audio": {
+        "status": "PASS",
+        "rectangle": [
+          266,
+          66,
+          44,
+          44
+        ],
+        "observed_frames": 85,
+        "playing_ui_elapsed_ms": 6001,
+        "states": [
+          "muted",
+          "playing",
+          "starting"
+        ],
+        "scope": "Live browser state and control interaction with native Web Audio. Physical listening remains owner acceptance."
+      },
+      "cycles": {
+        "line": "Cycles 2.44T ~637B/d",
+        "ink": [
+          {
+            "x": 65,
+            "y": 82.25,
+            "width": 35.71875,
+            "height": 11,
+            "top": 82.25,
+            "right": 100.71875,
+            "bottom": 93.25,
+            "left": 65
+          },
+          {
+            "x": 100.71875,
+            "y": 82.25,
+            "width": 28.375,
+            "height": 11,
+            "top": 82.25,
+            "right": 129.09375,
+            "bottom": 93.25,
+            "left": 100.71875
+          },
+          {
+            "x": 132.28125,
+            "y": 82.25,
+            "width": 44.046875,
+            "height": 11,
+            "top": 82.25,
+            "right": 176.328125,
+            "bottom": 93.25,
+            "left": 132.28125
+          }
+        ],
+        "clip": {
+          "x": 65,
+          "y": 82.25,
+          "width": 111.328125,
+          "height": 11.5,
+          "top": 82.25,
+          "right": 176.328125,
+          "bottom": 93.75,
+          "left": 65
+        },
+        "overflow": 0,
+        "obstructed": []
+      },
+      "detail": "Management total cycles. Certified approximate net-balance burn: ~637.82B/day. 55-minute sample window ending 0 minutes before certification. Approximate settled net balance decline. Established estimate.",
+      "pane": {
+        "height": 116,
+        "natural": 312
+      },
+      "payment": [
+        "s5ir5-gqaaa-aaaas-amyna-cai",
+        "0.0009 ICP",
+        "FIRE 1 37.5 1"
+      ],
+      "proposal": {
+        "mode": "ball",
+        "cell": null,
+        "degrees": "167.15",
+        "worldAngle": "37.5",
+        "quantity": 1,
+        "cry": ""
+      },
+      "fire_pose": {
+        "resolution": [
+          320,
+          350
+        ],
+        "camera": [
+          3.2908022953615728,
+          0.1924893766625928,
+          67.2,
+          -4.71238898038469
+        ],
+        "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "head": "21144",
+        "certifiedBurn": "established",
+        "world": {
+          "balls": 2,
+          "cannons": 2,
+          "diverters": 1,
+          "reservoirs": 2
+        }
+      },
+      "clipboard": "PASS",
+      "status": "PASS"
+    }
+  ],
+  "visual": {
+    "arena": {
+      "cannons": [
+        {
+          "cell": 0,
+          "color": "#b4e17f"
+        },
+        {
+          "cell": 4,
+          "color": "#b4e17f"
+        }
+      ],
+      "diverters": [
+        {
+          "cell": 996000,
+          "orientation": "NW",
+          "color": "#b4e17f"
+        }
+      ],
+      "reservoirs": [
+        998000,
+        998001,
+        999000,
+        999001
+      ],
+      "pose": {
+        "resolution": [
+          1121,
+          701
+        ],
+        "camera": [
+          1.5,
+          999.5,
+          90,
+          0
+        ],
+        "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "head": "21142",
+        "certifiedBurn": "established",
+        "world": {
+          "balls": 2,
+          "cannons": 2,
+          "diverters": 1,
+          "reservoirs": 2
+        }
+      }
+    },
+    "compass": [
+      {
+        "width": 44,
+        "fill": "rgb(19, 37, 46)",
+        "disabled": true,
+        "ink": "rgb(212, 245, 250)"
+      },
+      {
+        "width": 44,
+        "fill": "rgb(37, 54, 63)",
+        "disabled": false,
+        "ink": "rgb(239, 245, 246)"
+      },
+      {
+        "width": 44,
+        "fill": "rgb(37, 54, 63)",
+        "disabled": false,
+        "ink": "rgb(239, 245, 246)"
+      },
+      {
+        "width": 44,
+        "fill": "rgb(37, 54, 63)",
+        "disabled": false,
+        "ink": "rgb(239, 245, 246)"
+      }
+    ],
+    "reservoir_proposal": {
+      "status": "PASS",
+      "cell": 993999,
+      "memo": "RESERVOIR 993999",
+      "amount": "0.1 ICP",
+      "spacing_reasons": {
+        "new": "STRUCTURE_TOO_CLOSE",
+        "deflect": "STRUCTURE_TOO_CLOSE"
+      },
+      "activation_count": 3,
+      "copy": "exact",
+      "pose": {
+        "resolution": [
+          1121,
+          701
+        ],
+        "camera": [
+          999.5,
+          993.5,
+          78,
+          0
+        ],
+        "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "head": "21143",
+        "certifiedBurn": "established",
+        "world": {
+          "balls": 2,
+          "cannons": 2,
+          "diverters": 1,
+          "reservoirs": 2
+        }
+      },
+      "draw_calls": [
+        10,
+        14
+      ]
+    },
+    "manufacturing": [
+      {
+        "kind": "new",
+        "status": "PASS",
+        "memo": "NEW 225 1 991991",
+        "amount": "0.09 ICP",
+        "cell": 991991,
+        "manufacturing_sites": 1,
+        "pose": {
+          "resolution": [
+            1121,
+            701
+          ],
+          "camera": [
+            991.5,
+            991.5,
+            78,
+            0
+          ],
+          "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "head": "21143",
+          "certifiedBurn": "established",
+          "world": {
+            "balls": 2,
+            "cannons": 2,
+            "diverters": 1,
+            "reservoirs": 2
+          }
+        },
+        "stage": "Cannon. Construction planned in wallet instructions",
+        "scope": "Manual-copy local plan with no submission."
+      },
+      {
+        "kind": "deflect",
+        "status": "PASS",
+        "memo": "DEFLECT 991992 N",
+        "amount": "0.004 ICP",
+        "cell": 991992,
+        "manufacturing_sites": 2,
+        "pose": {
+          "resolution": [
+            1121,
+            701
+          ],
+          "camera": [
+            992.5,
+            991.5,
+            78,
+            0
+          ],
+          "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "head": "21143",
+          "certifiedBurn": "established",
+          "world": {
+            "balls": 2,
+            "cannons": 2,
+            "diverters": 1,
+            "reservoirs": 2
+          }
+        },
+        "stage": "Diverter. Construction planned in wallet instructions. Cannon. Construction planned in wallet instructions",
+        "scope": "Manual-copy local plan with no submission."
+      }
+    ],
+    "trajectory": {
+      "status": "PASS",
+      "ball": 1,
+      "offscreen": true,
+      "type": "heading",
+      "before": {
+        "resolution": [
+          1121,
+          701
+        ],
+        "camera": [
+          991.1905046526199,
+          114.31770319734392,
+          62,
+          0
+        ],
+        "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "head": "21144",
+        "certifiedBurn": "established",
+        "world": {
+          "balls": 2,
+          "cannons": 2,
+          "diverters": 1,
+          "reservoirs": 2
+        }
+      },
+      "after": {
+        "resolution": [
+          1121,
+          701
+        ],
+        "camera": [
+          977.7729682353802,
+          127.84430580420121,
+          62,
+          0
+        ],
+        "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "head": "21144",
+        "certifiedBurn": "established",
+        "world": {
+          "balls": 2,
+          "cannons": 2,
+          "diverters": 1,
+          "reservoirs": 2
+        }
+      },
+      "labelled_cards": 0
+    },
+    "owner_ui": {
+      "status": "PASS",
+      "official_gateway": "id.ai",
+      "full_speed_started": false
+    },
+    "status": "PASS",
+    "blocked": [],
+    "browser_errors": []
+  },
+  "bare_heading": {
+    "trajectory": {
+      "status": "PASS",
+      "ball": 1,
+      "offscreen": true,
+      "type": "heading",
+      "before": {
+        "pose": {
+          "resolution": [
+            1121,
+            701
+          ],
+          "camera": [
+            30.256396073156566,
+            75.0501301792192,
+            62,
+            0
+          ],
+          "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "head": "21145",
+          "certifiedBurn": "established",
+          "world": {
+            "balls": 2,
+            "cannons": 2,
+            "diverters": 1,
+            "reservoirs": 2
+          }
+        },
+        "kind": "world",
+        "world_stroke_css_pixels": "2.1"
+      },
+      "after": {
+        "resolution": [
+          1121,
+          701
+        ],
+        "camera": [
+          16.858121812462286,
+          88.60395571953109,
+          62,
+          0
+        ],
+        "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "head": "21145",
+        "certifiedBurn": "established",
+        "world": {
+          "balls": 2,
+          "cannons": 2,
+          "diverters": 1,
+          "reservoirs": 2
+        }
+      },
+      "labelled_cards": 0
+    },
+    "status": "PASS",
+    "blocked": [],
+    "browser_errors": []
+  },
+  "degraded": {
+    "status": "PASS",
+    "rows": [
+      {
+        "viewport": [
+          1440,
+          900
+        ],
+        "panel": {
+          "x": 1072,
+          "y": 127,
+          "width": 360,
+          "height": 494
+        },
+        "status": {
+          "kind": "render-error",
+          "label": "Arena unavailable",
+          "detail": "The renderer could not display the verified game.",
+          "canPrepare": false,
+          "centralWaiting": false
+        }
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "panel": {
+          "x": 22,
+          "y": 124,
+          "width": 360,
+          "height": 494
+        },
+        "status": {
+          "kind": "render-error",
+          "label": "Arena unavailable",
+          "detail": "The renderer could not display the verified game.",
+          "canPrepare": false,
+          "centralWaiting": false
+        }
+      },
+      {
+        "viewport": [
+          320,
+          640
+        ],
+        "panel": {
+          "x": 8,
+          "y": 124,
+          "width": 304,
+          "height": 350
+        },
+        "status": {
+          "kind": "render-error",
+          "label": "Arena unavailable",
+          "detail": "The renderer could not display the verified game.",
+          "canPrepare": false,
+          "centralWaiting": false
+        }
+      },
+      {
+        "viewport": [
+          320,
+          350
+        ],
+        "panel": {
+          "x": 8,
+          "y": 114,
+          "width": 304,
+          "height": 151
+        },
+        "status": {
+          "kind": "render-error",
+          "label": "Arena unavailable",
+          "detail": "The renderer could not display the verified game.",
+          "canPrepare": false,
+          "centralWaiting": false
+        }
+      }
+    ],
+    "blocked": []
+  },
+  "trickle": {
+    "heads": [
+      "21142",
+      "21143",
+      "21144",
+      "21145"
+    ],
+    "labels": {
+      "Trickle": 71,
+      "Verification delayed": 3
+    },
+    "waiting": {
+      "at": 1795987077280,
+      "head": "21147",
+      "status": {
+        "kind": "delivery",
+        "label": "Connection delayed \u00b7 retrying",
+        "detail": "The last verified game remains available. Payment copying is temporarily unavailable.",
+        "canPrepare": false,
+        "centralWaiting": true
+      },
+      "playback": {
+        "wall_ms": 106596.7,
+        "frame_ms": 16.69999999999709,
+        "verified_ticks": 21127,
+        "consumed_ticks": 21127,
+        "admitted_ticks": 0,
+        "played_ticks": 1,
+        "buffer_ticks": 0,
+        "buffer_target_ticks": 1,
+        "buffer_bytes": 0,
+        "queue_segments": 0,
+        "certificate_time_ns": "1795986983103124646",
+        "certificate_age_ms": 1326,
+        "catchup_segments": 0,
+        "catchup_ms": 0,
+        "phase": "STALLED",
+        "rate": 1,
+        "elastic": {
+          "samples": 0,
+          "factor": 1,
+          "expected_period_seconds": null,
+          "confidence_seconds": null,
+          "arrival_jitter_seconds": 0,
+          "max_delivery_seconds": 0,
+          "last_distinct_at": 2812
+        },
+        "presentation_lag_ticks": 0,
+        "nominal_rate": 0.01,
+        "supported_rate": 0.01,
+        "presentation_rate": 0.01,
+        "target_rate": 0.01,
+        "performance_limited": false,
+        "fetch_ms": 527.3000000119209,
+        "verify_ms": 39.599999994039536,
+        "artifact_ms": 4.5999999940395355,
+        "derive_ms": 0,
+        "artifact_bundle": true,
+        "artifact_bundle_fallbacks": 0,
+        "artifact_bundle_error": null,
+        "delivery_failures": 8,
+        "delivery_error": "Failed to fetch HTTP request: TypeError: Failed to fetch\n    at https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/app.mjs:59:18823",
+        "backend_segments": 21127,
+        "segment_ticks": 1
+      },
+      "waiting": true
+    },
+    "transport": {
+      "at": 1795986991538,
+      "head": "21147",
+      "status": {
+        "kind": "delivery",
+        "label": "Connection delayed \u00b7 retrying",
+        "detail": "The last verified game remains available. Payment copying is temporarily unavailable.",
+        "canPrepare": false,
+        "centralWaiting": false
+      },
+      "playback": {
+        "wall_ms": 20766.7,
+        "frame_ms": 66.60000000000218,
+        "verified_ticks": 21127,
+        "consumed_ticks": 21126.180158999807,
+        "admitted_ticks": 0,
+        "played_ticks": 0.18015899980673566,
+        "buffer_ticks": 0.8198410001932643,
+        "buffer_target_ticks": 1,
+        "buffer_bytes": 86895,
+        "queue_segments": 1,
+        "certificate_time_ns": "1795986983103124646",
+        "certificate_age_ms": 1326,
+        "catchup_segments": 0,
+        "catchup_ms": 0,
+        "phase": "PLAYING",
+        "rate": 1,
+        "elastic": {
+          "samples": 0,
+          "factor": 1,
+          "expected_period_seconds": null,
+          "confidence_seconds": null,
+          "arrival_jitter_seconds": 0,
+          "max_delivery_seconds": 0,
+          "last_distinct_at": 2812
+        },
+        "presentation_lag_ticks": 0.8198410001932643,
+        "nominal_rate": 0.01,
+        "supported_rate": 0.01,
+        "presentation_rate": 0.01,
+        "target_rate": 0.01,
+        "performance_limited": false,
+        "fetch_ms": 527.3000000119209,
+        "verify_ms": 39.599999994039536,
+        "artifact_ms": 4.5999999940395355,
+        "derive_ms": 0,
+        "artifact_bundle": true,
+        "artifact_bundle_fallbacks": 0,
+        "artifact_bundle_error": null,
+        "delivery_failures": 3,
+        "delivery_error": "Failed to fetch HTTP request: TypeError: Failed to fetch\n    at https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/app.mjs:59:18823",
+        "backend_segments": 21127,
+        "segment_ticks": 1
+      },
+      "waiting": false
+    },
+    "recovered": {
+      "at": 1795987086641,
+      "head": "21148",
+      "status": {
+        "kind": "slow",
+        "label": "Trickle",
+        "detail": "",
+        "canPrepare": true,
+        "centralWaiting": false
+      },
+      "playback": {
+        "wall_ms": 115862.9,
+        "frame_ms": 83.29999999998836,
+        "verified_ticks": 21128,
+        "consumed_ticks": 21127.07416299993,
+        "admitted_ticks": 1,
+        "played_ticks": 1.074162999928376,
+        "buffer_ticks": 0.9258370000716241,
+        "buffer_target_ticks": 1,
+        "buffer_bytes": 87344,
+        "queue_segments": 1,
+        "certificate_time_ns": "1795987083127983673",
+        "certificate_age_ms": 1107,
+        "catchup_segments": 0,
+        "catchup_ms": 0,
+        "phase": "PLAYING",
+        "rate": 1,
+        "elastic": {
+          "samples": 1,
+          "factor": 1,
+          "expected_period_seconds": null,
+          "confidence_seconds": null,
+          "arrival_jitter_seconds": 0,
+          "max_delivery_seconds": 0.6231000000238418,
+          "last_distinct_at": 108490.20000001788
+        },
+        "presentation_lag_ticks": 0.9258370000716241,
+        "nominal_rate": 0.01,
+        "supported_rate": 0.01,
+        "presentation_rate": 0.01,
+        "target_rate": 0.01,
+        "performance_limited": false,
+        "fetch_ms": 420.80000001192093,
+        "verify_ms": 43.099999994039536,
+        "artifact_ms": 234.2999999821186,
+        "derive_ms": 28.700000017881393,
+        "artifact_bundle": true,
+        "artifact_bundle_fallbacks": 0,
+        "artifact_bundle_error": null,
+        "delivery_failures": 0,
+        "delivery_error": null,
+        "backend_segments": 21128,
+        "segment_ticks": 1
+      },
+      "waiting": false
+    }
+  }
+}

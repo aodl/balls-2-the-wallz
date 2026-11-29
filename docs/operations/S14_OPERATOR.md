@@ -24,13 +24,13 @@ and paid backend continuity. Keep the backend operating during ordinary
 frontend-only maintenance. Recovery uses the same-ID upgrade with the
 verified compatible executable.
 
-### Installed Rules20 visual frontend
+### Installed Rules20 premium frontend
 
-The [immutable frontend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-visual-2026-11-29) carries the installed
-visual developer frontend and the exact mobile corrective developer
+The [immutable frontend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-premium-2026-11-29) carries the installed
+premium developer frontend and the exact prior visual developer
 frontend for compatible same-ID recovery. Keep the permanent Internet
 Identity origin and repeat fresh resource preflight for separately
-authorized maintenance. [Production acceptance](../../evidence/B2Z/development-programme/RULES20_VISUAL_FRONTEND_PRODUCTION_2026-11-29.md)
+authorized maintenance. [Production acceptance](../../evidence/B2Z/development-programme/RULES20_PREMIUM_FRONTEND_PRODUCTION_2026-11-29.md)
 
 ## Rules20 prelaunch release
 

@@ -1,39 +1,36 @@
 # B2Z current status
 
-**29 November 2026.** The European Rules20 visual developer frontend is
-installed and accepted for controlled playtesting. The backend serves
-Rules20 / Schema12 / Adapter12 at capped Trickle **0.01 ticks/s** with
-DTR 0.16.0 and certified operational burn.
-[Production acceptance](evidence/B2Z/development-programme/RULES20_VISUAL_FRONTEND_PRODUCTION_2026-11-29.md) · [Live gallery and review ZIP](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-visual-2026-11-29)
+**29 November 2026.** The premium developer frontend is installed and accepted for
+controlled European playtesting. The backend serves Rules20 / Schema12 /
+Adapter12 at capped Trickle **0.01 ticks/s** with DTR 0.16.0 and certified
+operational burn.
+[Production acceptance](evidence/B2Z/development-programme/RULES20_PREMIUM_FRONTEND_PRODUCTION_2026-11-29.md) · [Live gallery and review ZIP](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-premium-2026-11-29)
 
-| Role | Canister | Certified raw Wasm SHA-256 |
+| Role | Canister | Raw Wasm SHA-256 |
 | --- | --- | --- |
-| Rules20 capped-Trickle backend | `s5ir5-gqaaa-aaaas-amyna-cai` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
-| Visual developer frontend at the permanent Internet Identity origin | `s2jxj-liaaa-aaaas-amynq-cai` | `17245a8549b394485a78a160efdead0433be2baa2bb66cb6e74e9f461e2dae26` |
-| Compatible same-ID mobile corrective recovery frontend | `s2jxj-liaaa-aaaas-amynq-cai` | `50d22892bc163b09b3d996ced62c7d0473fc27447762337c246a629414f3aa44` |
+| Installed premium developer frontend | `s2jxj-liaaa-aaaas-amynq-cai` | `1b4ebe59347783f781267c974f6495b5cb3fefc019b8d668dd46791e9c843e04` |
+| Immediate same-ID visual recovery | `s2jxj-liaaa-aaaas-amynq-cai` | `17245a8549b394485a78a160efdead0433be2baa2bb66cb6e74e9f461e2dae26` |
+| Installed Rules20 backend | `s5ir5-gqaaa-aaaas-amyna-cai` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
 
-The visual frontend source is `83d5beffa730924145493f78c37a58ccdd11ad21`. The
-recovery frontend source is `54f5e1416982a373fbaea10d9732a9e7e3c69c4d`.
-The backend source is `42190e82880bde75cb6517f7fa229fccf077aa8c`.
-[Exact frontend executables and inventories](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-visual-2026-11-29) · [Permanent origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io)
+The frontend source is `16036c3557e2f93c358e5ce02f25b3d77a41e04f`. The recovery source is
+`83d5beffa730924145493f78c37a58ccdd11ad21` and the backend source is
+`42190e82880bde75cb6517f7fa229fccf077aa8c`.
+[Immutable frontend and recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-premium-2026-11-29) · [Permanent origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io)
 
-At **17:48:42 UTC**, the frontend held **1.599T** total cycles with
-**203.741B** estimated freezing and **945.398B** beyond the
-450B upgrade and recovery allowance. The backend held **2.468T**
-liquid cycles. Its **639.392B/day** observed settled net decline projects
-**2.3 days** to ReserveProtection under the same workload. Capped Trickle
-continues with healthy source reconciliation. Full Speed is inactive.
-[Premium presentation closeout](evidence/B2Z/development-programme/RULES20_PREMIUM_PRESENTATION_2026-11-29.md)
+At **21:14:56 UTC on 29 November 2026**, the frontend held **1.413T** total
+cycles with **203.741B** estimated freezing and **758.826B** beyond the 450B
+installation-and-recovery allowance. The backend held **2.377T**
+liquid cycles with **64.933B** estimated freezing. The observed
+settled decline of **635.777B/day** projects **2.17 days** to
+ReserveProtection under the sampled workload. Certified operational burn
+showed **637.822B/day**. Capped Trickle is running with open admission and
+zero pending records. Full Speed is inactive.
+The restored owner binding has runtime continuity.
+[Machine-readable acceptance](evidence/B2Z/development-programme/RULES20_PREMIUM_FRONTEND_PRODUCTION_2026-11-29_ACCEPTANCE.json)
 
-An independently qualified premium developer frontend is frozen for a separate
-frontend-only decision. Source `16036c3557e2f93c358e5ce02f25b3d77a41e04f` and Wasm `1b4ebe59347783f781267c974f6495b5cb3fefc019b8d668dd46791e9c843e04`.
-The installed visual frontend is the immediate recovery executable for that
-candidate. [Immutable candidate](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-premium-2026-11-29) · [Matched review](https://github.com/aodl/balls-2-the-wallz/releases/tag/review/europe-rules20-premium-2026-11-29)
-
-Owner visual review and actual play now drive follow-up. Physical-device
-frame pacing, colour-vision review, listening, audio P09 and instrumented
-BFCache remain outside this acceptance.
-[Visual qualification and limits](evidence/B2Z/development-programme/RULES20_VISUAL_REFINEMENT_2026-11-29.md)
+Owner playtesting drives further presentation changes. Physical GPU and phone
+pacing, colour-vision, listening, audio P09 and instrumented BFCache retain
+their separate qualification status. [Owner device review](docs/operations/B2Z_PREMIUM_DEVICE_REVIEW.md)
 
 ## Qualification for the historical combined installation
 
@@ -88,9 +85,8 @@ interrupted/restart cases also passed.
 [release and compatibility procedure](docs/operations/RULES20_RELEASE_PREPARATION.md) ·
 [dated closeout](evidence/B2Z/development-programme/FINAL_QUALIFICATION_2026-11-28.md).
 
-The combined Rules20 backend is active. The exact mobile corrective
-developer frontend is the same-ID recovery executable for the installed
-visual frontend. The original combined frontend, prior paid Rules19
+The combined Rules20 backend is active. The exact former visual developer
+frontend is the same-ID recovery executable for the installed premium frontend. The original combined frontend, prior paid Rules19
 executables and direct-root candidate retain their release history.
 [Installation and recovery](docs/operations/RULES20_RELEASE_PREPARATION.md).
 
