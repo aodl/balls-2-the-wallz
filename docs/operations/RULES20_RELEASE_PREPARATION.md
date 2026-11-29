@@ -1,11 +1,12 @@
 # Rules20 European release preparation
 
 The **combined developer prelaunch release** was installed on 28 November
-2026 through the ordinary drained transition. Use the exact combined bundle
-for post-boundary software recovery. The mobile corrective developer
-frontend is now installed. Its same-ID recovery is the original combined
-developer executable. [Mobile production acceptance](../../evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_PRODUCTION_2026-11-29.md) ·
-[Production activation](../../evidence/B2Z/development-programme/RULES20_EUROPE_PRODUCTION_2026-11-28.md)
+2026 through the ordinary drained transition. The current visual developer
+frontend uses the exact mobile corrective developer executable as its
+compatible same-ID recovery. The combined bundle retains the installed
+backend and post-boundary software provenance.
+[Visual production acceptance](../../evidence/B2Z/development-programme/RULES20_VISUAL_FRONTEND_PRODUCTION_2026-11-29.md) ·
+[Historical backend activation](../../evidence/B2Z/development-programme/RULES20_EUROPE_PRODUCTION_2026-11-28.md)
 
 The exact published bundle retains the completed installation procedure. It contains its two successor modules, the compatible
 pre-boundary Rules19 backend and manufacturing frontend, exact inventories,

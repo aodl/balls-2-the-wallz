@@ -1,25 +1,22 @@
 # European executable retention
 
-The current European Rules20 backend is the combined capped-Trickle
-release. The installed frontend is the qualified mobile corrective
-developer build. The preceding combined developer frontend is the
-compatible same-ID frontend recovery executable.
-[Frontend production acceptance](../../evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_PRODUCTION_2026-11-29.md)
+The current European game serves the visual developer frontend over the
+combined Rules20 capped-Trickle backend. The mobile corrective developer
+build is the exact compatible same-ID frontend recovery executable.
+[Production acceptance](../../evidence/B2Z/development-programme/RULES20_VISUAL_FRONTEND_PRODUCTION_2026-11-29.md) · [Live production gallery](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-visual-2026-11-29)
 
-| Role | Exact raw Wasm SHA-256 |
-| --- | --- |
-| Installed backend | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
-| Installed developer frontend | `50d22892bc163b09b3d996ced62c7d0473fc27447762337c246a629414f3aa44` |
-| Compatible frontend recovery | `be06c1aa6d8234b6b69075bc875873846c1c16e7252521799a032bc5f423c298` |
+| Role | Qualified source | Exact raw Wasm SHA-256 |
+| --- | --- | --- |
+| Installed backend | `42190e82880bde75cb6517f7fa229fccf077aa8c` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
+| Installed visual developer frontend | `83d5beffa730924145493f78c37a58ccdd11ad21` | `17245a8549b394485a78a160efdead0433be2baa2bb66cb6e74e9f461e2dae26` |
+| Compatible mobile corrective recovery frontend | `54f5e1416982a373fbaea10d9732a9e7e3c69c4d` | `50d22892bc163b09b3d996ced62c7d0473fc27447762337c246a629414f3aa44` |
 
-[Both frontend Wasm files and inventories](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-mobile-frontend-2026-11-28) ·
-[Combined backend and its recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-prelaunch-combined-2026-11-28).
+[Exact visual and recovery frontend executables and inventories](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-visual-2026-11-29) ·
+[Combined backend and its recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-prelaunch-combined-2026-11-28)
 
-## Qualified visual review candidate
-
-The [visual developer frontend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-visual-2026-11-29) retains the exact
-candidate and the installed mobile corrective recovery frontend.
-[Production preparation and budget](../../evidence/B2Z/development-programme/RULES20_VISUAL_REFINEMENT_2026-11-29.md)
+The original combined developer frontend is retained with its historical
+[mobile corrective installation record](../../evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_PRODUCTION_2026-11-29.md).
+[Visual qualification and budget](../../evidence/B2Z/development-programme/RULES20_VISUAL_REFINEMENT_2026-11-29.md)
 
 ## Historical Rules19
 

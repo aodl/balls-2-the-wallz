@@ -24,22 +24,22 @@ and paid backend continuity. Keep the backend operating during ordinary
 frontend-only maintenance. Recovery uses the same-ID upgrade with the
 verified compatible executable.
 
-### Installed Rules20 mobile frontend
+### Installed Rules20 visual frontend
 
-The [immutable frontend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-mobile-frontend-2026-11-28) carries the installed corrective
-developer frontend and the exact preceding Rules20 combined frontend for
-compatible recovery. Keep the permanent Internet Identity origin and use
-fresh cycle and freezing preflight for separately authorized maintenance.
-[Production acceptance](../../evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_PRODUCTION_2026-11-29.md)
+The [immutable frontend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-visual-2026-11-29) carries the installed
+visual developer frontend and the exact mobile corrective developer
+frontend for compatible same-ID recovery. Keep the permanent Internet
+Identity origin and repeat fresh resource preflight for separately
+authorized maintenance. [Production acceptance](../../evidence/B2Z/development-programme/RULES20_VISUAL_FRONTEND_PRODUCTION_2026-11-29.md)
 
 ## Rules20 prelaunch release
 
-The exact combined Rules20 capped-Trickle backend remains installed. The
-ordinary drained transition is complete. The exact combined developer
-frontend is retained for post-boundary frontend recovery. The direct-root
-developer fallback and public-launch frontend are separately frozen.
+The combined Rules20 capped-Trickle backend remains installed after the
+ordinary drained transition. The original combined developer frontend is
+retained as historical executable evidence. The direct-root developer
+fallback and public-launch frontend are separately frozen.
 [Backend activation](../../evidence/B2Z/development-programme/RULES20_EUROPE_PRODUCTION_2026-11-28.md) ·
-[Recovery procedure](RULES20_RELEASE_PREPARATION.md).
+[Recovery procedure](RULES20_RELEASE_PREPARATION.md)
 
 ## Backend and epoch changes
 
