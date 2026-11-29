@@ -326,7 +326,7 @@ def verify_million_scene(page,context,out,record,report,save,stop_capture,sustai
     # Require Slow only once verified presentation actually advances; never let
     # producer wording conceal buffering, a delivery failure or an auth error.
     report['lifeline_status_before_settle']=page.evaluate('()=>({label:document.querySelector("#arena-note").textContent,status:__b2zExperience.status,playback:__dtrLive.playback})')
-    wait_until(page,lambda:page.evaluate('''()=>{const p=__dtrLive.playback,s=__b2zExperience.status;const delayed=p.presentation_lag_ticks/.05>10,expected=delayed?'Playback delayed':'Slow';return p.target_rate===.05&&p.consumed_ticks<p.verified_ticks&&['PLAYING','DEGRADED_BUFFER'].includes(p.phase)&&s.kind===(delayed?'delayed':'slow')&&s.label===expected&&document.querySelector('#arena-note').textContent===expected;}'''),15000)
+    wait_until(page,lambda:page.evaluate('''()=>{const p=__dtrLive.playback,s=__b2zExperience.status;const excess=Math.max(0,p.presentation_lag_ticks-p.buffer_target_ticks-p.segment_ticks,p.presentation_lag_ticks-p.buffer_ticks);const delayed=excess/.05>10||__b2zExperience.session.catchingUp||__b2zExperience.session.returning,expected=delayed?'Playback delayed':'Slow';return p.target_rate===.05&&p.consumed_ticks<p.verified_ticks&&['PLAYING','DEGRADED_BUFFER'].includes(p.phase)&&s.kind===(delayed?'delayed':'slow')&&s.label===expected&&document.querySelector('#arena-note').textContent===expected;}'''),15000)
     record('UX-06-lifeline-label-follows-advancing-verified-presentation')
     page.wait_for_timeout(4000)
     measure_mode('lifeline',50,.035,.065)
