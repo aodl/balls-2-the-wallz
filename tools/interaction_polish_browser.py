@@ -291,11 +291,15 @@ def compass_and_turret(page, screen):
     positions = """()=>[...document.querySelectorAll('#board-compass button')].map(n=>{
         const b=n.getBoundingClientRect(),f=getComputedStyle(n,'::before');
         return {x:b.x+b.width/2,y:b.y+b.height/2,hit:b.width,face:parseFloat(f.width)+parseFloat(f.borderLeftWidth)+parseFloat(f.borderRightWidth),
-                fill:f.backgroundColor,disabled:n.disabled,pressed:n.getAttribute('aria-pressed')};
+                fill:f.backgroundColor,ink:getComputedStyle(n).color,disabled:n.disabled,pressed:n.getAttribute('aria-pressed')};
     })"""
-    fills=["rgb(18, 21, 23)","rgb(240, 242, 242)","rgb(240, 242, 242)","rgb(240, 242, 242)"]
+    # The instrument face uses graphite for every direction, with a distinct
+    # North face and consistent light labels on each available target.
+    fills=["rgb(19, 37, 46)"]+["rgb(37, 54, 63)"]*3
+    inks=["rgb(212, 245, 250)"]+["rgb(239, 245, 246)"]*3
     controls=page.evaluate(positions)
     assert [c["fill"] for c in controls]==fills and all(c["face"]==34 and c["hit"]==44 for c in controls), controls
+    assert [c["ink"] for c in controls]==inks and [c["disabled"] for c in controls]==[True,False,False,False],controls
     button(1).hover()
     assert button(1).evaluate("b=>getComputedStyle(b,'::before').outlineStyle")=="solid"
     page.locator("#board").focus()
@@ -331,6 +335,7 @@ def compass_and_turret(page, screen):
                 assert settled[0]["disabled"] and settled[0]["pressed"]=="true"
                 assert abs(settled[0]["x"]-first[direction]["x"])+abs(settled[0]["y"]-first[direction]["y"])<1
                 assert [c["fill"] for c in settled]==fills
+                assert [c["ink"] for c in settled]==inks and not any(c["disabled"] for c in settled[1:])
                 timings.append([start,end])
             page.evaluate("q=>{fixture.camera.angle=-q*Math.PI/2;fixture.draw()}",start)
             screen(page,f"compass-settled-{'NESW'[start]}")
