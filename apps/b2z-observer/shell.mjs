@@ -4,9 +4,9 @@ import{createMinimap}from'./minimap.mjs';
 import{CameraController,focusedOn,wheelZoom,previewComposition}from'./camera-controller.mjs';
 import{playerAnchor}from'./player-anchor.mjs';
 import{accountTerritoryFrame}from'./territory-entry.mjs';
-import{aimingArrow,movementArrow,trajectoryDirection,trajectoryGuide}from'./guide-clearance.mjs';
+import{aimingArrow,movementArrow,headingIndicator,trajectoryDirection,trajectoryGuide}from'./guide-clearance.mjs';
 import{quantityPlacement,quantityDockStrip}from'./quantity-placement.mjs';
-import{displayedBall,displayedBalls,selectTrajectory,trajectoryChip,trajectoryColors}from'./ball-presentation.mjs';
+import{displayedBall,displayedBalls,selectTrajectory,trajectoryColors}from'./ball-presentation.mjs';
 export function createShell(doc,camera,arcade,onPick){
  const $=id=>doc.getElementById(id),canvas=$('board'),card=$('workspace'),handle=$('aim-handle'),ring=$('aim-ring'),cleanups=[];
  let hover=null,pointer=null,cardSide=null,saveTimer=null,disposed=false,lastView=null,lastSurface=null,lastPoints=[],lastTime=0,lastIdentity='',positionKey='',lastViewport='',layoutDirty=true,layout=null,cardBounds=null,wasShort=false,anchor=null,pendingTap=null,lastTap=null,followRebase=false,gestureSequence=0,doubleHandled=false,nativePairWorld=null,compositionKey='',locateGeneration=0,completedTouch=null,narrowPositionKey='',narrowY=null,narrowAimClearance=0,narrowAimTop=0,narrowAimBottom=Infinity,narrowQuarter=camera.quarter;
@@ -468,49 +468,35 @@ export function createShell(doc,camera,arcade,onPick){
  const trajectories=trajectoryColors.map((color,slot)=>{
   const group=slot?template.cloneNode(true):template;
   if(slot)layer.append(group);
-  const gradient=group.querySelector('linearGradient'),line=group.querySelector('line'),tip=group.querySelector('path');
+  const gradient=group.querySelector('linearGradient'),line=group.querySelector('line');
   group.style.color=color;gradient.id='trajectory-fade-'+slot;line.setAttribute('stroke','url(#'+gradient.id+')');
-  const chip=doc.createElement('div'),label=doc.createElement('span');
-  const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg'),arrow=doc.createElementNS(svg.namespaceURI,'path');
-  svg.setAttribute('viewBox','0 0 16 16');arrow.setAttribute('d','M1 8h13m-5-5 5 5-5 5');
-  arrow.setAttribute('fill','none');arrow.setAttribute('stroke','currentColor');arrow.setAttribute('stroke-width','1.8');
-  svg.append(arrow);chip.append(svg,label);chip.className='trajectory-chip';chip.hidden=true;chip.style.color=color;
-  $('trajectory-hud').append(chip);
-  return {group,gradient,line,tip,chip,label,svg,key:''};
+  const arrow=group.querySelector('.trajectory-heading'),wing=group.querySelector('.trajectory-wing');
+  return {group,gradient,line,wing,arrow,key:''};
  });
- let chipLayoutKey='',chipLayout=[];
  function drawTrajectory(){
   layer.toggleAttribute('hidden',!ballSlots.size);
-  if(!ballSlots.size){for(const i of trajectories){i.group.toggleAttribute('hidden',true);i.chip.hidden=true;}return;}
+  if(!ballSlots.size)return;
   const m=measure(),rects=[...m.guideObstacles,$('centre-cannon').getBoundingClientRect(),...compassRects(m),m.mini,m.cycles,m.buttons,m.sound,!card.hidden&&cardBounds,quantitySlot?.rect,!handle.hidden&&handle.getBoundingClientRect()].filter(r=>r&&r.right>r.left&&r.bottom>r.top);
   const bounds=visibleBounds(),ids=[];
   bounds.right=bounds.left+bounds.width;bounds.bottom=bounds.top+bounds.height;
-  const key=[bounds.left,bounds.top,bounds.right,bounds.bottom,...rects.flatMap(r=>[r.left,r.top,r.right,r.bottom])].join('/');
-  if(chipLayoutKey!==key){chipLayoutKey=key;chipLayout=[];}
-  let chipIndex=0;
   for(const [id,slot] of ballSlots)ids[slot]=id;
   for(const [slot,i] of trajectories.entries()){
    const id=ids[slot],velocity=lastView?.balls.get(id),ball=displayedBall(lastView,velocity,lastTime);
-   const guide=trajectoryGuide(camera,ball,velocity,rects,lastView);
-   i.group.toggleAttribute('hidden',!guide);
+   const guide=trajectoryGuide(camera,ball,velocity,rects,lastView,bounds);
+   const direction=guide?null:trajectoryDirection(camera,velocity);
+   const position=ball&&direction?headingIndicator(camera.point(ball.x,ball.y,.14),bounds,rects):null;
+   i.group.toggleAttribute('hidden',!guide&&!position);
    if(guide){
-    i.chip.hidden=true;
-    const {start,end,wings}=guide,key=[id,start.x,start.y,end.x,end.y,Boolean(wings)].join('/');
-    if(i.key===key)continue;i.key=key;i.group.dataset.ballId=String(id);
+    const {start,end,wings}=guide,key=['world',id,start.x,start.y,end.x,end.y,Boolean(wings)].join('/');
+    if(i.key===key)continue;i.key=key;i.group.dataset.ballId=String(id);i.group.dataset.kind='world';
     for(const n of [i.line,i.gradient])for(const [k,v] of Object.entries({x1:start.x,y1:start.y,x2:end.x,y2:end.y}))n.setAttribute(k,v);
-    i.tip.setAttribute('d',wings?`M${wings[0].x} ${wings[0].y}L${end.x} ${end.y}L${wings[1].x} ${wings[1].y}`:'');
-    continue;
+    i.wing.setAttribute('d',wings?`M${wings[0].x} ${wings[0].y}L${end.x} ${end.y}L${wings[1].x} ${wings[1].y}`:'');
+   }else if(position){
+    rects.push(position.rect);
+    const angle=Math.atan2(direction.dy,direction.dx)*180/Math.PI,key=['heading',id,angle,position.x,position.y].join('/');
+    if(i.key===key)continue;i.key=key;i.group.dataset.ballId=String(id);i.group.dataset.kind='heading';
+    i.arrow.setAttribute('transform',`translate(${position.x} ${position.y}) rotate(${angle})`);
    }
-   const direction=trajectoryDirection(camera,velocity);
-   if(!direction){i.chip.hidden=true;continue;}
-   if(chipIndex===chipLayout.length)chipLayout.push(trajectoryChip(bounds,[...rects,...chipLayout.filter(Boolean)]));
-   const position=chipLayout[chipIndex++];
-   i.chip.hidden=!position;
-   if(!position)continue;
-   const angle=Math.atan2(direction.dy,direction.dx),key=[id,angle,position.left,position.top].join('/');
-   if(i.key===key)continue;i.key=key;i.chip.dataset.ballId=String(id);
-   i.label.textContent='Ball '+id;i.chip.style.left=position.left+'px';i.chip.style.top=position.top+'px';
-   i.svg.style.transform='rotate('+angle+'rad)';
   }
  }
  const audioNodes=[doc.querySelector('.arena-chrome'),card,$('minimap'),$('cycles-display'),doc.querySelector('.camera-controls'),doc.querySelector('.audio-controls'),quantityWidget,$('motion-wait'),$('render-error'),$('locate-context')].filter(Boolean);
@@ -525,7 +511,7 @@ export function createShell(doc,camera,arcade,onPick){
    flushAim();
    if(disposed||doc.hidden)return;lastView=v;lastTime=time;lastPoints=points;lastIdentity=identity;
    if(pendingTerritory){const p=pendingTerritory;if(!p.current()||now>p.until)pendingTerritory=null;else if(camera.width===p.world.width&&camera.height===p.world.height){pendingTerritory=null;const m=measure(),bottom=Math.min(camera.viewport.height-24,...[m.mini,m.cycles,m.buttons].filter(r=>r.width).map(r=>r.top-12));motion.territory(accountTerritoryFrame(p.world,p.account,camera.basis),{left:24,right:camera.viewport.width-24,top:m.headerBottom+24,bottom:Math.max(m.headerBottom+100,bottom)});}}
-   for(const id of ballSlots.keys())if(arcade.hasBall?!arcade.hasBall(id):!v.balls.has(id))ballSlots.delete(id);
+   for(const id of ballSlots.keys())if(!v.balls.has(id))ballSlots.delete(id);
    const following=motion.following;
    if(following&&(arcade.selectedCannon()!==null||arcade.selectedDeflector?.()!=null||!ballSlots.has(following.id)||following.identity!==identity))stopFollowing();
    if(pendingTap&&!pointers.size&&now>=pendingTap.due){const t=pendingTap;pendingTap=null;if(samePlacementContext(t.intent,{context:arcade.intentContext(),identity,sequence:gestureSequence})){

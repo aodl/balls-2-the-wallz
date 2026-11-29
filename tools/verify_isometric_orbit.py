@@ -12,6 +12,7 @@ from threading import Thread
 from playwright.sync_api import sync_playwright, expect
 from interaction_polish_browser import point, board_point, compass_and_turret, movement, rotate_to, scene, tile_cases
 from floating_aim_browser import fire_gestures, scout_hover
+from fluid_playability_browser import settled_panel
 
 ROOT = Path(__file__).resolve().parents[1]
 p = argparse.ArgumentParser(description=__doc__)
@@ -19,6 +20,8 @@ p.add_argument("--output", type=Path, required=True)
 p.add_argument("--interaction-polish", action="store_true")
 p.add_argument("--economy-only", action="store_true")
 p.add_argument("--tactical-only", action="store_true")
+p.add_argument("--visual-refinement", action="store_true")
+p.add_argument("--video", action="store_true")
 p.add_argument("--reservoir-only", action="store_true")
 p.add_argument("--floating-aim", action="store_true")
 p.add_argument("--reference", type=Path, help="optional Rules14 checkout for matching before captures")
@@ -510,7 +513,7 @@ def tactical(browser):
             click_ball(balls[2],True)
             assert selection()==balls[:3]
             page.evaluate('fixture.camera.scale=45;fixture.camera.centre(6,4);fixture.draw()')
-            assert page.locator('#trajectory-guide g:not([hidden]), .trajectory-chip:not([hidden])').count()==3
+            assert page.locator('#trajectory-guide g[data-kind]:not([hidden])').count()==3
             screen(page,'tactical-three-balls')
             click_ball(balls[1],True)
             assert selection()==[balls[0],balls[2]]
@@ -518,12 +521,12 @@ def tactical(browser):
             click_ball(balls[3],True)
             assert selection()==balls[3:]
             page.evaluate("fixture.camera.centre(500,500);fixture.draw()")
-            chip=page.locator(f'.trajectory-chip[data-ball-id="{balls[3]}"]')
+            chip=page.locator(f'#trajectory-guide g[data-kind=heading][data-ball-id="{balls[3]}"]')
             expect(chip).to_be_visible()
             assert chip.evaluate("node=>getComputedStyle(node).pointerEvents")== 'none'
-            angle=chip.locator('svg').evaluate("node=>node.style.transform")
+            angle=chip.locator('.trajectory-heading').get_attribute('transform')
             rotate_to(page,1)
-            assert chip.locator('svg').evaluate("node=>node.style.transform") != angle
+            assert chip.locator('.trajectory-heading').get_attribute('transform') != angle
             page.locator('#centre-cannon').click()
             if page.locator('#own-cannons button').is_visible():
                 page.locator('#own-cannons button').first.click()
@@ -534,7 +537,7 @@ def tactical(browser):
             assert selection()==balls[3:]
             expect(chip).to_be_visible()
             screen(page,'tactical-balls-and-move')
-            page.evaluate("fixture.publish('tactical','retired');fixture.draw()")
+            page.evaluate("fixture.publish('tactical','retired',true);fixture.draw()")
             assert selection()==[]
             expect(chip).to_be_hidden()
         assert not errors,errors
@@ -544,12 +547,122 @@ def tactical(browser):
     return rows
 
 
+def visual_refinement(browser):
+    """Use real controls and WebGL with pinned Rules20 presentation data."""
+    rows = []
+    errors = []
+    for width, height in ((1440, 900), (390, 844), (320, 640), (320, 350)):
+        ctx = browser.new_context(
+            viewport={"width": width, "height": max(height, 640)},
+            has_touch=width < 700, permissions=["clipboard-read", "clipboard-write"],
+            reduced_motion="reduce" if height == 350 else "no-preference",
+            record_video_dir=out / "video" if args.video else None)
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url + "/after/?case=rules20Visual&rules20")
+        page.wait_for_function("()=>!!window.fixture")
+        world = page.evaluate("()=>JSON.stringify(fixture.world(), (_,v)=>typeof v==='bigint'?String(v):v)")
+        declare(page)
+
+        def pick(cell, quarter=0):
+            # Explicitly place the exact comparison pose, then use a native click.
+            for x, y in ((width*.72, height*.56), (width*.5, height*.42),
+                         (width*.74, height*.38), (width*.36, height*.7)):
+                scene(page, cell, 70, x, y)
+                page.evaluate("q=>{fixture.camera.angle=-q*Math.PI/2;fixture.draw()}", quarter)
+                at = point(page, cell)
+                if page.evaluate("([x,y])=>document.elementFromPoint(x,y)?.id==='board'", at):
+                    page.mouse.click(*at)
+                    return
+            raise AssertionError(("no usable target", width, height, cell))
+
+        def prepared(cell):
+            expect(page.locator("#reservoir-action")).to_have_attribute("aria-pressed", "true")
+            expect(page.locator("#amount-detail")).to_have_text("1 reservoir")
+            expect(page.locator("#transfer-amount")).to_have_text("0.1 ICP")
+            expect(page.locator("#text-memo")).to_have_text(f"RESERVOIR {cell}")
+            expect(page.locator("#full-recipient")).to_have_text("s5ir5-gqaaa-aaaas-amyna-cai")
+            expect(page.locator("#payment-risk")).to_be_visible()
+            assert page.evaluate("fixture.proposal().cell") == cell
+            assert page.evaluate("fixture.inspect().reservoirProposal") == cell
+
+        targets = (4005, 4006, 4007, 3003, 500499, 6004, 4008, 0, 999, 999000) if width == 1440 else (4005,)
+        for cell in targets:
+            if page.locator("#workspace").is_visible():
+                page.keyboard.press("Escape")
+            pick(cell)
+            if cell == 4008:
+                assert page.evaluate("(cell)=>fixture.inspectSite(cell).quotes.new.startsWith('NEW ')", cell)
+            if cell in (4005, 4006, 4007, 3003, 500499, 6004):
+                prepared(cell)
+                expect(page.locator("#build-action")).to_be_disabled()
+                expect(page.locator("#deflect-action")).to_be_disabled()
+            else:
+                page.locator("#reservoir-action").click()
+                prepared(cell)
+            page.locator("#reservoir-action").click()
+            prepared(cell)
+            if cell == 4005:
+                if height < 640:
+                    page.set_viewport_size({"width": width, "height": height})
+                settled_panel(page)
+                page.locator("[data-copy=text]").click()
+                assert page.evaluate("navigator.clipboard.readText()") == f"RESERVOIR {cell}"
+                settled_panel(page)
+                screen(page, f"reservoir-preview-{width}-{height}")
+        assert page.evaluate("fixture.reservoirs().occupied")==3
+        assert page.evaluate("()=>JSON.stringify(fixture.world(), (_,v)=>typeof v==='bigint'?String(v):v)")==world
+        if width == 1440:
+            page.keyboard.press("Escape")
+            assert page.evaluate("fixture.inspect().reservoirProposal") is None
+            pick(4005)
+            prepared(4005)
+            before=page.evaluate("fixture.summary().camera")
+            page.evaluate("()=>{fixture.render('rules20Visual','placed');fixture.draw()}")
+            assert page.evaluate("fixture.inspect().reservoirProposal") is None
+            assert page.evaluate("fixture.reservoirs().occupied")==4
+            assert page.evaluate("fixture.summary().camera")==before
+            screen(page, "reservoir-displayed-addition-desktop")
+            page.keyboard.press("Escape")
+            ball = page.evaluate("""()=>{
+              const b=fixture.displayedBalls()[0],c=fixture.camera;
+              fixture.shell.controller.cancel();c.angle=0;c.scale=75;c.centre(b.x,b.y);fixture.draw();
+              const p=c.point(b.x,b.y,.14);return {id:b.id,x:p.sx,y:p.sy};
+            }""")
+            page.mouse.click(ball['x'],ball['y'])
+            group=page.locator(f'#trajectory-guide [data-ball-id="{ball["id"]}"]')
+            expect(group).to_have_attribute("data-kind","world")
+            screen(page,"ball-world-guide")
+            page.mouse.move(100,230)
+            page.mouse.down()
+            page.mouse.move(1320,230,steps=15)
+            page.mouse.up()
+            expect(group).to_have_attribute("data-kind","heading")
+            expect(group.locator(".trajectory-heading")).to_be_visible()
+            assert group.evaluate("n=>getComputedStyle(n).pointerEvents")== "none"
+            assert page.locator("#trajectory-hud,.trajectory-chip").count()==0
+            assert page.evaluate("[...fixture.shell.selectedBalls().keys()]")==[ball["id"]]
+            heading=group.locator(".trajectory-heading").get_attribute("transform")
+            rotate_to(page,1)
+            assert group.locator(".trajectory-heading").get_attribute("transform")!=heading
+            screen(page,"ball-edge-heading")
+            page.keyboard.press("Escape")
+            expect(group).to_be_hidden()
+        rows.append({"viewport": [width,height], "reservoir_targets": list(targets),
+                     "copy": "exact", "local_preview_preserved_world": True,
+                     "native_offscreen_heading":width==1440})
+        assert not errors,errors
+        ctx.close()
+    return rows
+
+
 try:
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True, chromium_sandbox=True)
-        report = {"reservoir": reservoir_quotes(browser)} if args.reservoir_only else {} if args.economy_only or args.tactical_only else {"after": [test(browser, "after", w, h, w == 390) for w, h in [(1440,900),(390,844),(320,640)]]}
+        report = {"reservoir": reservoir_quotes(browser)} if args.reservoir_only else {} if args.economy_only or args.tactical_only or args.visual_refinement else {"after": [test(browser, "after", w, h, w == 390) for w, h in [(1440,900),(390,844),(320,640)]]}
         if args.economy_only: report={"economy":economy_quotes(browser)}
         if args.tactical_only: report={"tactical":tactical(browser)}
+        if args.visual_refinement: report={"rules20_visual":visual_refinement(browser)}
         if args.reference:
             report["before"] = [test(browser, "before", 1440, 900)]
         if args.interaction_polish:

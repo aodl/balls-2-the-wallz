@@ -346,6 +346,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   if(tile&&(!['start','deflect','reservoir'].includes(value)||(!selectedSite&&(value!=='reservoir'||strictPlacement())&&tileBuildIssue(buildKind(value)))))return;
   if(!tile&&!d&&(!c||c.account!==declaration?.account||!['ball','move'].includes(value)))return;
   if(moving&&(moveDestination()===null||!moveReady)){refresh();return;}
+  if(tile&&view==='action'&&mode===value)return;
   cancelEntryNavigation();intentVersion++;
   if(view==='action'&&mode===value&&value!=='ball'){if(value!=='deflector_reorient')show('inspect',title());return;}
   rememberDraft();clearDraft();mode=value;siteKey='';

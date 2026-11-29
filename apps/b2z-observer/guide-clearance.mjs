@@ -82,32 +82,67 @@ export function friendlyGuideReach(view,owner,x,y,dx,dy,limit,pad=0){
  return end;
 }
 
-/** Local heading only, starting at the selected ball's verified presentation. */
-export function trajectoryGuide(camera,ball,velocity,obstacles,view){
+// Clip a bounded forward ray in CSS pixels. The entering distance is
+// retained so the territory traversal still starts at the actual Ball.
+function visibleRay(start,{dx,dy},bounds,limit){
+ let enter=0,exit=limit;
+ for(const [p,d,lo,hi] of [[start.x,dx,bounds.left,bounds.right],[start.y,dy,bounds.top,bounds.bottom]]){
+  if(Math.abs(d)<1e-9){if(p<lo||p>hi)return null;}
+  else{
+   const a=(lo-p)/d,b=(hi-p)/d;
+   enter=Math.max(enter,Math.min(a,b));exit=Math.min(exit,Math.max(a,b));
+  }
+ }
+ return exit>enter?{enter,exit}:null;
+}
+
+/** Local heading only, starting at the selected Ball's verified presentation. */
+export function trajectoryGuide(camera,ball,velocity,obstacles,view,bounds=null){
  const direction=trajectoryDirection(camera,velocity);
  if(!ball||!direction)return null;
- const {width,height}=camera.viewport,p=camera.point(ball.x,ball.y,.14);
- const start={x:p.sx,y:p.sy},margin=12;
- if(!p.visible||start.x<margin||start.y<margin||start.x>width-margin||start.y>height-margin)return null;
- const {dx,dy}=direction;
- const edgeX=dx>0?(width-margin-start.x)/dx:dx<0?(margin-start.x)/dx:Infinity;
- const edgeY=dy>0?(height-margin-start.y)/dy:dy<0?(margin-start.y)/dy:Infinity;
- const reach=Math.min(edgeX,edgeY,Math.hypot(width,height)*.72);
- const maxPixels=reach*guideClearance(start,{x:start.x+dx*reach,y:start.y+dy*reach},obstacles);
+ const {width,height}=camera.viewport,p=camera.point(ball.x,ball.y,.14),margin=12;
+ const {dx,dy}=direction,origin={x:p.sx,y:p.sy},at=t=>({x:origin.x+dx*t,y:origin.y+dy*t});
+ const {left=0,top=0,right=width,bottom=height}=bounds??{};
+ const clip=visibleRay(origin,direction,{left:left+margin,top:top+margin,right:right-margin,bottom:bottom-margin},Math.hypot(width,height)*.72);
+ if(!clip||clip.exit-clip.enter<14)return null;
+ const start=at(clip.enter),screenReach=clip.exit-clip.enter;
+ const maxPixels=clip.enter+screenReach*guideClearance(start,at(clip.exit),obstacles);
  const speed=Math.hypot(velocity.vx,velocity.vy),vx=velocity.vx/speed,vy=velocity.vy/speed;
  const projected=camera.basis.project(vx,vy),pixelsPerCell=Math.hypot(projected.x,projected.y)*camera.scale;
- // 0.75 CSS px stroke radius plus rasterization margin, converted through
- // the greatest stretch of the inclined inverse projection.
+ // Convert the stroke radius and rasterization margin with the inverse
+ // projection. The same conservative clearance also bounds both wings.
  const pad=1.25*Math.sqrt(3)/camera.scale;
  const allowed=friendlyGuideReach(view,velocity.owner,ball.x,ball.y,vx,vy,maxPixels/pixelsPerCell,pad);
  const length=allowed*pixelsPerCell-.25;
- if(length<22)return null;
- const x=start.x+dx*length,y=start.y+dy*length;
+ if(length-clip.enter< (clip.enter?14:22))return null;
+ const end=at(length),{x,y}=end;
  const wings=[{x:x-9*dx+4*dy,y:y-9*dy-4*dx},{x:x-9*dx-4*dy,y:y-9*dy+4*dx}];
  const endX=ball.x+length/pixelsPerCell*vx,endY=ball.y+length/pixelsPerCell*vy;
  const room=wings.every(wing=>{
   const v=camera.basis.unproject((wing.x-x)/camera.scale,(wing.y-y)/camera.scale),span=Math.hypot(v.x,v.y);
   return friendlyGuideReach(view,velocity.owner,endX,endY,v.x/span,v.y/span,span,pad)>=span;
  });
- return {start,end:{x,y},wings:room?wings:null};
+ return {start,end,wings:room?wings:null};
+}
+
+/** Place a heading-only glyph at a nearby free edge, independent of its angle. */
+export function headingIndicator(point,bounds,obstacles){
+ const radius=13,step=30,{left,top,right,bottom}=bounds;
+ if(right-left<2*radius||bottom-top<2*radius)return null;
+ const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
+ const x=clamp(point.sx,left+radius,right-radius),y=clamp(point.sy,top+radius,bottom-radius);
+ const edges=[
+  {x:left+radius,y,horizontal:false},
+  {x:right-radius,y,horizontal:false},
+  {x,y:top+radius,horizontal:true},
+  {x,y:bottom-radius,horizontal:true}
+ ];
+ edges.sort((a,b)=>Math.hypot(a.x-point.sx,a.y-point.sy)-Math.hypot(b.x-point.sx,b.y-point.sy));
+ for(const edge of edges)for(const delta of [0,step,-step,2*step,-2*step,3*step,-3*step,4*step,-4*step]){
+  const cx=edge.x+(edge.horizontal?delta:0),cy=edge.y+(edge.horizontal?0:delta);
+  const rect={left:cx-radius,right:cx+radius,top:cy-radius,bottom:cy+radius};
+  if(rect.left<left||rect.right>right||rect.top<top||rect.bottom>bottom)continue;
+  if(obstacles.every(r=>rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom))return {x:cx,y:cy,rect};
+ }
+ return null;
 }

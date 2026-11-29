@@ -211,10 +211,9 @@ input,select,textarea{border-radius:6px}
 #audio-button{position:relative;display:grid;place-items:center;touch-action:manipulation}
 #audio-button .sound-slash{display:none}
 #audio-button[data-muted="true"] .sound-slash{display:block}
-#audio-button{transform:translateX(0);transition:transform 200ms ease,visibility 0s}
-#audio-button[data-available="false"]{transform:translateX(var(--speaker-offset,-72px));visibility:hidden;pointer-events:none;transition:transform 200ms ease,visibility 0s linear 200ms}
-@media(max-width:700px){.audio-controls{--speaker-offset:calc(-100vw - 48px)}.short-edit .audio-controls{--speaker-offset:-72px}}
-@media(prefers-reduced-motion:reduce){#audio-button,#audio-button[data-available="false"]{transition:none}}
+#audio-button .sound-start{display:none}
+#audio-button[data-sound-state="starting"] .sound-start{display:block;color:var(--accent)}
+#audio-button:is([data-sound-state="ready"],[data-sound-state="starting"],[data-sound-state="interrupted"]) svg{opacity:.75}
 @media(max-width:700px){.audio-controls{left:auto;right:10px;top:66px;bottom:auto}.short-edit .audio-controls{left:10px;right:auto}}
 /* One compact financial row. Complete copy data remains in the instruction packet. */
 .wallet-fields{display:flex;flex-wrap:wrap;gap:0 6px;align-items:start}
@@ -447,11 +446,10 @@ canvas[data-cursor=tile],canvas[data-cursor=deflector]{cursor:pointer}
  #board-compass button[data-board-quarter="0"][aria-pressed=true]::after{background:Highlight}
 }
 
-#trajectory-guide,#trajectory-hud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.trajectory-chip{position:absolute;display:flex;align-items:center;gap:6px;justify-content:center;width:100px;height:23px;border:1px solid var(--graphite-edge);border-radius:6px;background:var(--graphite-surface);font-size:.72rem;font-variant-numeric:tabular-nums}
-.trajectory-chip svg{flex:none;width:13px;height:13px}
-.trajectory-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(forced-colors:active){.trajectory-chip{border-color:CanvasText}}
+#trajectory-guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#trajectory-guide [data-kind="world"] .trajectory-heading,
+#trajectory-guide [data-kind="heading"] :is(line,.trajectory-wing){display:none}
+.trajectory-heading{filter:drop-shadow(0 1px 1px #000)}
 
 .payment-setup .button-row{gap:6px}
 .payment-setup button,.direct-pay-controls button{font-size:.875rem}

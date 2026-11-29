@@ -27,9 +27,40 @@ with sync_playwright()as pw:
  b=getattr(pw,a.browser).launch(headless=True,**({'chromium_sandbox':True}if a.browser=='chromium'else{}));c=b.new_context(viewport={'width':390,'height':844},**({'record_video_dir':str(out/'video')}if a.video else{}));
  if a.trace:c.tracing.start(screenshots=True,snapshots=True,sources=True)
  page=c.new_page();page.add_init_script('globalThis.audioContextsQA=[];if(globalThis.AudioContext){const Native=AudioContext;globalThis.AudioContext=new Proxy(Native,{construct(target,args){const context=Reflect.construct(target,args);audioContextsQA.push(context);return context;}})}');page.expose_function('__audioQATelemetry',lambda value:(out/'latest-state.json').write_text(json.dumps(value,indent=2)+'\n'));page.add_init_script("setInterval(()=>{if(globalThis.__b2zAudio)void __audioQATelemetry({audio:__b2zAudio(),hidden:document.hidden,world:__b2zExperience?.visibleTime,ready:__b2zExperience?.session?.ready,gameError:String(__b2zExperience?.session?.error??'')}).catch(()=>{})},1000)");
+ if a.controls_only and a.browser=='chromium':
+  page.add_init_script(path=str(root/'tools/fixtures/audio-output-tap.js'))
  if a.decode_delay_ms:
   assert 0<a.decode_delay_ms<=2000
   page.add_init_script('const native=AudioContext.prototype.decodeAudioData;AudioContext.prototype.decodeAudioData=function(bytes){return native.call(this,bytes).then(buffer=>new Promise(resolve=>setTimeout(()=>resolve(buffer),'+str(a.decode_delay_ms)+')))}')
+ def output_with_stable_control(activate):
+  speaker=page.locator('#audio-button')
+  page.evaluate("""() => {
+    const button=document.getElementById('audio-button');
+    globalThis.soundTransition=[];
+    button.addEventListener('click',event=>{
+      if(!event.isTrusted)return;
+      const sample=()=>{
+        const r=button.getBoundingClientRect();
+        soundTransition.push({x:r.x,y:r.y,w:r.width,h:r.height,visibility:getComputedStyle(button).visibility,
+          actionable:!button.inert&&!button.disabled,focus:document.activeElement===button,state:button.dataset.soundState});
+      };
+      globalThis.soundClick=performance.now();
+      let id;sample();
+      globalThis.soundWatch=()=>cancelAnimationFrame(id);
+      function watch(){sample();id=requestAnimationFrame(watch);}
+      id=requestAnimationFrame(watch);
+    },{once:true,capture:true});
+  }""")
+  activate(speaker)
+  page.wait_for_function("()=>outputQA.rows.some(r=>r.at>=soundClick && r.rms>.001)",timeout=30000)
+  result=page.evaluate("""()=>{
+    soundWatch();
+    return {first_output_ms:outputQA.rows.find(r=>r.at>=soundClick&&r.rms>.001).at-soundClick,frames:soundTransition};
+  }""")
+  rows=result['frames']
+  assert rows and all(r['visibility']=='visible' and r['actionable'] and r['focus'] for r in rows),result
+  assert all(tuple(r[k] for k in ('x','y','w','h'))==tuple(rows[0][k] for k in ('x','y','w','h')) for r in rows),result
+  return result
  report['controlled_native_decode_delay_ms']=a.decode_delay_ms
  requests=[];page.on('request',lambda r:requests.append(r.url));page.on('pageerror',lambda e:report['errors'].append(str(e)))
  try:
@@ -51,8 +82,23 @@ with sync_playwright()as pw:
    assert report['displayed_effects']['stats']['maxVoices']<=8 and report['displayed_effects']['stats']['maxReservedPeak']<=.200000001
    page.locator('#audio-button').click();page.wait_for_function('()=>!__b2zAudio().settings.enabled&&!__b2zAudio().music.active&&__b2zAudio().activeVoices===0');report['muted']=page.evaluate('__b2zAudio()')
    after=sum('/audio/'in u for u in requests);page.wait_for_timeout(1100);assert sum('/audio/'in u for u in requests)==after
+   if a.controls_only and a.browser=='chromium':
+    page.wait_for_function("()=>outputQA.rows.slice(-3).every(r=>r.rms<.001)")
+    report['warm_unmute']=output_with_stable_control(lambda speaker:speaker.click())
+    page.locator('#audio-button').click()
+    page.wait_for_function("()=>!__b2zAudio().settings.enabled&&!__b2zAudio().music.active")
+    page.evaluate("async()=>{for(const key of await caches.keys())if(key.startsWith('b2z-audio-'))await caches.delete(key)}")
    page.reload();page.wait_for_function('()=>__b2zExperience?.session?.ready',timeout=60000);assert not page.evaluate('__b2zAudio().settings.enabled');page.locator('#board').click(position={'x':160,'y':180});assert not page.evaluate('__b2zAudio().settings.enabled')
-   page.locator('#audio-button').click();page.wait_for_function('()=>__b2zAudio().music?.active&&__b2zAudio().fxBuffers===7',timeout=60000);assert page.evaluate('__b2zAudio().settings.enabled');report['checks'].append({'id':'unified-control','status':'PASS','observation':'Ordinary gesture activates both; one icon mutes, survives reload and unrelated gesture; one icon restores both'})
+   if a.controls_only and a.browser=='chromium':
+    speaker=page.locator('#audio-button')
+    speaker.focus()
+    speaker.press('Enter')
+    speaker.press('Enter')
+    page.wait_for_timeout(650)
+    assert not page.evaluate('__b2zAudio().settings.enabled||__b2zAudio().music?.active')
+    report['cold_unmute']=output_with_stable_control(lambda control:control.press('Enter'))
+   else:page.locator('#audio-button').click()
+   page.wait_for_function('()=>__b2zAudio().music?.active&&__b2zAudio().fxBuffers===7',timeout=60000);assert page.evaluate('__b2zAudio().settings.enabled');report['checks'].append({'id':'unified-control','status':'PASS','observation':'Ordinary gesture activates both; one icon mutes, survives reload and unrelated gesture; one icon restores both'})
    verify_audio_lifecycle(page,c,url,out,report)
   if not a.controls_only:
    probe=c.new_page();probe.expose_function('__audioProbePCM',lambda value:(out/Path(value['name']).name).write_bytes(base64.b64decode(value['base64'])));probe.expose_function('__audioProbeRow',lambda value:(out/'codec-progress.json').write_text(json.dumps(value,indent=2)+'\n'));probe.goto(url+'/probe.html');probe.wait_for_function('()=>!!audioNative')

@@ -34,10 +34,22 @@ is 250,000 bytes. Existing cannon, Diverter, ball, ownership, account and
 financial fields retain their encodings.
 
 Orthogonally adjacent tiles share the perimeter and water surface, including
-across both toroidal seams. The observer displays the excavation only from
-verified state or a verified construction event. Local names and quotes follow
-the exact authenticated config. A Rules15 predecessor does not offer the new
-purchase.
+across both toroidal seams. Authoritative excavation comes from a verified
+displayed addition. Local names and quotes follow the exact authenticated
+config. A Rules15 predecessor has no Reservoir purchase.
+
+### Local Rules20 excavation proposal
+
+An active eligible Reservoir action cuts one displayed tile in the ground
+shader through a local position uniform. Four shaded walls, a dark floor
+at the shared excavation depth and a warm rim show an unfilled proposal.
+The renderer uses the exact quoted cell and its nearest toroidal copy.
+Conflict with a displayed object, destination invalidation, payer change,
+or dismissal clears the preview. An authoritative Reservoir displaces
+it and updates the real connected perimeter and waterline. This layer
+has one bounded mesh and no occupancy or ownership atlas. Its static
+appearance is independent of the liquid animation tier. The same
+world, picking, terms, memo and history still govern payment.
 
 ## Cutover and recovery
 

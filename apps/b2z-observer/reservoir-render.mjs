@@ -33,6 +33,53 @@ function geometry(quads, width, height, wall) {
   return mesh;
 }
 
+
+/** One exact-cell local excavation, independent of the authoritative mask. */
+export function createReservoirProposal(scene,mask){
+  const rim=.026, depth=EXCAVATION_DEPTH, positions=[],colors=[];
+  const quad=(corners,top,bottom=top)=>{
+    const tint=top.map(rgb=>new T.Color(rgb));
+    const floor=bottom.map(rgb=>new T.Color(rgb));
+    for(const i of [0,1,2,0,2,3]){
+      positions.push(...corners[i]);
+      const color=(i<2?tint:floor)[i%2];
+      colors.push(color.r,color.g,color.b);
+    }
+  };
+  const edges=[
+    [0,0,1,0,0,rim], [1,0,1,1,-rim,0],
+    [1,1,0,1,0,-rim], [0,1,0,0,rim,0]
+  ];
+  for(const [x,z,u,v,dx,dz] of edges){
+    quad([[x,0,z],[u,0,v],[u,-depth,v],[x,-depth,z]],
+      [0x344147,0x2b373e],[0x101921,0x121c23]);
+    quad([[x,.003,z],[u,.003,v],[u+dx,.003,v+dz],[x+dx,.003,z+dz]],
+      [0xb79b70,0xc9b285],[0x463a30,0x524735]);
+  }
+  quad([[0,-depth,0],[1,-depth,0],[1,-depth,1],[0,-depth,1]],
+    [0x202932,0x243039],[0x172129,0x1b2930]);
+  const meshGeometry=new T.BufferGeometry();
+  meshGeometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  meshGeometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  const material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});
+  const mesh=new T.Mesh(meshGeometry,material);
+  mesh.visible=false;
+  scene.add(mesh);
+  let active=null;
+  return {
+    show(cell,point){
+      active=cell;
+      mesh.visible=point!==null;
+      if(!point){mask.z=0;return;}
+      const x=Math.floor(point.x),z=Math.floor(point.y);
+      mesh.position.set(x,0,z);
+      mask.set(x,z,1);
+    },
+    cell:()=>active,
+    dispose(){mesh.removeFromParent();meshGeometry.dispose();material.dispose();}
+  };
+}
+
 function bounds(quads) {
   let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
   for (const [x, z, endX, endZ] of quads) {

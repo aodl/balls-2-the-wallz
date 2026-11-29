@@ -16,7 +16,11 @@ export function readAudioSettings(storage){
 const automations=new WeakMap();
 function ramp(param,value,time,seconds=.06){const prior=automations.get(param);if(prior?.to===value)return;const mix=prior?Math.max(0,Math.min(1,(time-prior.at)/(prior.end-prior.at))):1,current=prior?prior.from+(prior.to-prior.from)*mix:param.value;param.cancelScheduledValues(time);param.setValueAtTime(current,time);param.linearRampToValueAtTime(value,time+seconds);automations.set(param,{from:current,to:value,at:time,end:time+seconds});}
 const FX_KEYS=['wall-ripple-a','wall-ripple-b','wall-ripple-c','cannon-launch-soft','friendly-contact-a','friendly-contact-b','neutral-contact'];
-export function createAudioEngine({onStatus=()=>{},contextFactory=()=>new(globalThis.AudioContext??globalThis.webkitAudioContext)({sampleRate:48000}),storage,ownershipOptions}={}){
+function nativeContextFactory(){
+ const Context=globalThis.AudioContext??globalThis.webkitAudioContext;
+ return Context?()=>new Context({sampleRate:48000}):null;
+}
+export function createAudioEngine({onStatus=()=>{},contextFactory=nativeContextFactory(),storage,ownershipOptions}={}){
  try{storage??=globalThis.localStorage;}catch{}let settings=readAudioSettings(storage);
  let context=null,loader=null,music=null,manifest=null,master,musicLevel,musicFade,sfxBus,hidden=false,disposed=false,generation=0,loading=false,problem='',musicProblem='',fxProblem='',lastError='',gameReady=false,armed=false,framePrevious=0,activation=0,timer=null,resumeTimer=null,resumeAt=-Infinity,permitted=false,blocked=false,recreated=0,recreatePending=false,allowed=false,nextMusic=0,nextFx=0,musicFailures=0,fxFailures=0,savedPhase=0,loadJob=null,effectsStarted=false;
  const costs=new Float64Array(256);let costCount=0;const events=new DisplayedAudioEvents(),budget=new SoundBudget(),fx=new Map(),voices=new Set(),stats={inspections:0,candidates:0,eligible:0,starts:0,dropped:0,maxVoices:0,frames:0,maxFrameMs:0,maxReservedPeak:0,reconciliations:0,contextCreations:0};
@@ -32,13 +36,14 @@ export function createAudioEngine({onStatus=()=>{},contextFactory=()=>new(global
  function stop(){activation++;generation++;clearTimeout(resumeTimer);resumeTimer=null;loader?.cancel();if(music){music.stop({fade:!hidden&&!disposed});savedPhase=music.phase;}silenceEffects();loading=false;loadJob=null;}
  function levels(){if(!context)return;ramp(master.gain,settings.enabled&&!hidden&&ownership.owns()?AUDIO_MIX.master:0,context.currentTime);ramp(sfxBus.gain,AUDIO_MIX.effects,context.currentTime);ramp(musicLevel.gain,AUDIO_MIX.music,context.currentTime);}
  function ensureContext(reason){
+  if(!contextFactory)return false;
   if(context?.state==='closed'){const meaningful=['gesture','visible','online'].includes(reason);if(loader?.decodePending){recreatePending||=meaningful;return false;}if(recreated>=1||!meaningful&&!recreatePending)return false;recreatePending=false;recreated++;stop();context.onstatechange=null;context=null;fx.clear();}
   if(context)return true;
   try{context=contextFactory();stats.contextCreations++;master=context.createGain();musicLevel=context.createGain();musicFade=context.createGain();sfxBus=context.createGain();master.gain.setValueAtTime(0,context.currentTime);musicFade.connect(musicLevel);musicLevel.connect(master);sfxBus.connect(master);master.connect(context.destination);loader=new AudioLoader(context);music=new AudioMusic(context,loader,musicFade,e=>fault(e,'music'),notify);music.phase=savedPhase;
    context.onstatechange=()=>{if(disposed)return;if(context.state!=='running'){stop();if(!hidden&&settings.enabled&&ownership.owns())blocked=true;}else{permitted=true;blocked=false;problem='';}queueMicrotask(()=>reconcile('context'));notify();};return true;
   }catch(e){fault(e);blocked=true;return false;}
  }
- function resume(reason){const now=performance.now();if(context?.state==='running'){permitted=true;blocked=false;return;}if(!context||context.state==='closed')return;if(reason!=='gesture'&&(!permitted&&blocked||now-resumeAt<2000))return;resumeAt=now;const token=++activation;
+ function resume(reason){const now=performance.now();if(context?.state==='running'){permitted=true;blocked=false;return;}if(!context||context.state==='closed')return;if(reason!=='gesture'&&(!permitted&&blocked||now-resumeAt<2000))return;resumeAt=now;if(reason==='gesture')blocked=false;const token=++activation;
   try{const resumed=context.resume();clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{if(token===activation&&context?.state!=='running'){blocked=true;notify();}},4000);Promise.resolve(resumed).then(()=>{if(disposed||token!==activation)return;clearTimeout(resumeTimer);resumeTimer=null;if(context.state==='running'){permitted=true;blocked=false;problem='';reconcile('resumed');}}).catch(e=>{if(token!==activation||disposed)return;blocked=true;fault(e);});}catch(e){blocked=true;fault(e);}
  }
  function load(){if(loadJob||!context||context.state!=='running'||!allowed)return;const gen=generation;loading=true;notify();
@@ -46,7 +51,7 @@ export function createAudioEngine({onStatus=()=>{},contextFactory=()=>new(global
   const effectsWork=async()=>{if(performance.now()<nextFx)return;let failed=false;for(const key of FX_KEYS){if(gen!==generation)return;if(fx.has(key))continue;try{const spec=manifest.effects[key];if(!spec)continue;const estimate=Math.ceil(spec.decodedFrames*context.sampleRate/48000)*8,used=[...fx.values()].reduce((n,b)=>n+b.length*8,0);if(used+estimate>4*1024*1024)throw Error('Effects memory budget');const buffer=await loader.load(spec);if(gen!==generation)return;fx.set(key,buffer);}catch(e){if(gen!==generation)return;failed=true;fault(e,'effects');}}if(!failed){fxProblem='';fxFailures=0;}};
   loadJob=(async()=>{try{manifest??=await loader.manifest();if(gen!==generation||!allowed)return;await Promise.allSettled([musicWork(),effectsWork()]);}catch(e){if(gen===generation){fault(e,'music');fault(e,'effects');}}finally{if(gen===generation){loading=false;loadJob=null;notify();}}})();
  }
- function schedule(){clearTimeout(timer);timer=null;if(!disposed&&!hidden&&settings.enabled&&gameReady)timer=setTimeout(()=>reconcile('timer'),1000);}
+ function schedule(){clearTimeout(timer);timer=null;if(contextFactory&&!disposed&&!hidden&&settings.enabled&&gameReady)timer=setTimeout(()=>reconcile('timer'),1000);}
  function reconcile(reason='update'){
   if(disposed)return;stats.reconciliations++;ownership.set(settings.enabled&&gameReady,!hidden);ownership.tick();const desired=settings.enabled&&gameReady&&!hidden&&ownership.owns();
   if(!desired){if(allowed){allowed=false;stop();if(context&&context.state==='running')void context.suspend().catch(()=>{});}levels();notify();schedule();return;}
