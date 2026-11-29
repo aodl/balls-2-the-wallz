@@ -525,8 +525,9 @@ def tactical(browser):
             expect(chip).to_be_visible()
             assert chip.evaluate("node=>getComputedStyle(node).pointerEvents")== 'none'
             angle=chip.locator('.trajectory-heading').get_attribute('transform')
-            rotate_to(page,1)
-            assert chip.locator('.trajectory-heading').get_attribute('transform') != angle
+            quarter=page.evaluate("fixture.camera.quarter")
+            rotate_to(page,(quarter+1)%4)
+            expect(chip.locator('.trajectory-heading')).not_to_have_attribute('transform',angle)
             page.locator('#centre-cannon').click()
             if page.locator('#own-cannons button').is_visible():
                 page.locator('#own-cannons button').first.click()

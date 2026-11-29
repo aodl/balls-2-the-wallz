@@ -15,6 +15,12 @@ compatible same-ID frontend recovery executable.
 [Both frontend Wasm files and inventories](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-mobile-frontend-2026-11-28) ·
 [Combined backend and its recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-prelaunch-combined-2026-11-28).
 
+## Qualified visual review candidate
+
+The [visual developer frontend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-visual-2026-11-29) retains the exact
+candidate and the installed mobile corrective recovery frontend.
+[Production preparation and budget](../../evidence/B2Z/development-programme/RULES20_VISUAL_REFINEMENT_2026-11-29.md)
+
 ## Historical Rules19
 
 The capped Trickle installation of 25 November 2026 and its compatible

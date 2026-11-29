@@ -28,6 +28,15 @@ balance discontinuity is outside that window.
 The development programme is closed. Owner sign-in, actual play and
 physical-device feedback inform subsequent product work.
 
+## Qualified visual and interaction candidate
+
+The frontend-only graphite arena, stable speaker control, Reservoir
+selection and excavation preview, and offscreen Ball guides are qualified
+at source `83d5beffa730924145493f78c37a58ccdd11ad21`. Raw candidate Wasm SHA-256
+is `17245a8549b394485a78a160efdead0433be2baa2bb66cb6e74e9f461e2dae26`. The installed mobile corrective
+developer frontend is its exact compatible recovery.
+[Qualification](evidence/B2Z/development-programme/RULES20_VISUAL_REFINEMENT_2026-11-29.md) · [Review gallery](https://github.com/aodl/balls-2-the-wallz/releases/tag/review/europe-rules20-visual-2026-11-29) · [Immutable candidate](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-visual-2026-11-29)
+
 ## Qualification for the historical combined installation
 
 - Capped-Trickle backend `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d`.
