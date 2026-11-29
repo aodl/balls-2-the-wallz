@@ -1417,3 +1417,39 @@ journey covers UX-02/03/08/11/12 and the installed Rules20 control profile.
 The [manufacturing contract](B2Z_MANUFACTURING.md) governs presentation during
 an explicit construction handoff and between a verified receipt and displayed
 birth. Continue to use the existing placement, payment, and recovery contracts.
+
+## Verified lead and renderer availability
+
+UX-06 measures display lag separately from latest-head authority. An
+admitted lead up to the current buffer target plus one whole publication
+is expected. Subtract it in logical ticks, then convert excess to wall
+seconds at the effective pace. Any authenticated head ahead of admitted
+coverage counts towards excess. The existing ten-second excess budget
+applies alongside explicit catch-up and warm-return flags. Diagnostics
+retain total lag, admitted lead, the envelope and excess.
+
+| Condition | Status / prominent waiting |
+| --- | --- |
+| Verified motion within the envelope | Trickle when the effective mode is Trickle, Slow for other slow modes, Live for Normal |
+| Material excess or explicit catch-up | Playback delayed, with the central spinner if motion cannot advance |
+| Cold startup or exhausted active coverage | Catching up with on-chain activity... |
+| Sustained transport interruption | Connection delayed · retrying |
+| Stale witness or pending authority | Verification delayed |
+| Hard verifier error | Integrity error and retry action |
+| Unfresh operation | Copy unavailable |
+| Pause, transition, protection or idle | The corresponding state without the waiting spinner |
+
+Certificate and operational freshness, admission, pending authority,
+render availability and all other existing payment fences continue to
+determine preparation. The display label has no payment authority.
+
+The HTML shell measures the real canvas box during initialization and
+resize, independently of renderer and world availability. WebGL startup
+failure leaves readable Status, Account and keyboard Help. Context loss
+fences the open proposal immediately. Successful context restoration
+recovers its local state under current verified payment readiness.
+
+The selected Ball uses a 2.1 CSS-pixel dashed stroke and solid arrow wings.
+Clearance includes the 1.05px radius plus 1px of filtering allowance, in
+world units through the conservative inverse projection. The separate
+heading-only glyph reserves its own larger screen-space collision box.

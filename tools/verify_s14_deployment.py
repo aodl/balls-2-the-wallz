@@ -640,6 +640,8 @@ def verify_prelaunch_trickle(page, out, record):
     assert page.evaluate('__b2zExperience.session.operational.run.pace.mode')=='Trickle'
     assert page.locator('#direct-pay').is_hidden()
     assert page.locator('#text-memo').text_content().startswith('FIRE ')
+    expect_status = "Boolean(__dtrLive?.playback?.buffer_ticks>0&&__b2zExperience.status.label==='Trickle'&&document.getElementById('motion-wait').hidden)"
+    page.wait_for_function('()=>'+expect_status,timeout=20000)
     page.screenshot(path=str(out/'authenticated-trickle-payment.png'))
     record('authenticated-compact-trickle-and-manual-payment-readiness', {
         'initial_head': held,
@@ -842,7 +844,11 @@ def main():
                     from playability_browser import verify_playability_scene
                     verify_playability_scene(page,context,out,configuration,record,report,save,stop_wire_capture,wire_capture)
                 elif a.paid_v8_scene_only:verify_paid_v8_scene(page,out,record)
-                elif a.prelaunch_trickle_scene_only:verify_prelaunch_trickle(page,out,record)
+                elif a.prelaunch_trickle_scene_only:
+                    verify_prelaunch_trickle(page,out,record)
+                    from premium_shell_browser import verify_context_loss_with_proposal, verify_renderer_unavailable
+                    record('render-failure-recovery-keeps-verified-proposal',verify_context_loss_with_proposal(page,out))
+                    record('native-no-webgl-keeps-status-help-and-copy-fence',verify_renderer_unavailable(pw.chromium,url,out))
                 elif a.compact_reservoir_scene_only:verify_compact_reservoir_transition(page,browser,url,out,record,errors)
                 elif a.transition_only:verify_epoch_transition(page,context,out,record,report,save,errors)
                 elif a.million_scene_only or a.paid_v8_scene_only:verify_million_scene(page,context,out,record,report,save,stop_wire_capture,a.million_sustained,wire_capture)

@@ -102,3 +102,45 @@ the established action and payer roles. Focus and camera policy retain
 their existing inputs. For UX-02/03/08/11/12 use the populated Rules20
 visual refinement journey, mobile correction, renderer restoration,
 structure bounds and manufacturing browser checks.
+
+## Premium arena and instrument finish
+
+The ordinary cell divisions recede before the actual ownership boundary.
+The board-anchored ceramic response appears at close zoom. Derivative
+coverage limits the seam and bevel, and the detail fades at overview scale.
+The ownership and minimap atlases retain the exact owner and boundary bits.
+The common board lighting follows the world material without a camera-centred
+spotlight.
+
+Eligible sites use small derivative-filtered pins at placement scale. The
+same canonical site list, exact hover and high-contrast selected perimeter
+control placement. The pins leave underlying terrain and machines readable.
+The selected dry Reservoir retains its isolated recessed geometry.
+
+The Cannon and Diverter share graphite armour, authored machined faces
+and a separate owner-emission mask. The finish attribute specifies the
+satin response independently of colour. The fixed mounting plates and
+rotating meshes share their original bounds and picking geometry. A
+bounded soft contact footprint reinforces the connection to the terrain
+without another pass. The Ball retains its white core and a shaded lower
+face and uses only verified displayed motion.
+
+The connected Reservoir uses the existing occupancy mask and shared
+surface. Basin walls reuse the same authored colour ramp for a restrained
+rim and waterline tint. Animated liquid uses one moving marbling sample,
+with the edge attenuation drawn from existing neighbourhood coverage.
+The upper tier adds a secondary flow displacement. Static and reduced
+motion retain the original waterline and merged basin.
+
+The HTML surfaces use a common graphite rail, neutral edge and recessed
+value treatment. The compass has dark labelled faces, a distinct North
+indicator and its original 44px controls. Payer and owner accents retain
+their own roles. Certified payment layout, amount typography, copy fields,
+gesture ownership and scroll minima follow UX-08.
+
+The visual comparison fixes CSS size, backing resolution, camera, fixture
+and time. Adaptive performance is measured separately with the established
+786,432 / 1,000,000 / 2,073,600 backing-pixel budgets. Procedural seams,
+eligible pins and basin rims use pixel derivatives. Geometry has no new
+multisample or image processing pass. Physical GPU pacing and colour-vision
+acceptance require hardware observations.

@@ -1,0 +1,54 @@
+"""Native renderer startup failure over a verified browser observation."""
+from playwright.sync_api import expect
+
+
+def verify_renderer_unavailable(chromium, url, output, configure=lambda context: None):
+    browser = chromium.launch(headless=True, chromium_sandbox=True, args=['--disable-webgl'])
+    try:
+        context = browser.new_context(viewport={'width': 1440, 'height': 900}, service_workers='block')
+        configure(context)
+        page = context.new_page()
+        page.goto(url, wait_until='domcontentloaded')
+        page.wait_for_function("()=>__b2zExperience?.session?.ready&&__b2zExperience.status.kind==='render-error'", timeout=65000)
+        expect(page.locator('#render-error')).to_contain_text('WebGL 2')
+        expect(page.locator('#motion-wait')).to_be_hidden()
+        page.locator('#status-button').press('Enter')
+        expect(page.locator('#status-view')).to_be_visible()
+        rows = []
+        for width,height in ((1440,900),(390,844),(320,640),(320,350)):
+            page.set_viewport_size({'width':width,'height':height})
+            page.wait_for_function("p=>__b2zCamera.viewport.width===p[0]&&__b2zCamera.viewport.height===p[1]", arg=[width,height])
+            page.wait_for_function("h=>{const r=document.querySelector('#workspace').getBoundingClientRect();return r.height>=Math.min(140,h/2)&&r.bottom<=h;}",arg=height)
+            assert not page.evaluate('__b2zExperience.status.canPrepare')
+            assert page.locator('[data-copy=text]').is_disabled()
+            rows.append({'viewport':[width,height], 'panel':page.locator('#workspace').bounding_box(), 'status':page.evaluate('__b2zExperience.status')})
+            page.screenshot(path=output/f'no-webgl-status-{width}-{height}.png')
+        page.locator('#identify-button').press('Enter')
+        expect(page.locator('#account-view')).to_be_visible()
+        page.locator('#help-button').press('Enter')
+        expect(page.locator('#help-view')).to_be_visible()
+        page.screenshot(path=output/'no-webgl-help.png')
+        return rows
+    finally:
+        browser.close()
+
+
+def verify_context_loss_with_proposal(page, output):
+    copy = page.locator('[data-copy=text]')
+    expect(copy).to_be_enabled()
+    memo = page.locator('#text-memo').text_content()
+    page.evaluate("""()=>{
+      const gl=document.getElementById('board').getContext('webgl2');
+      globalThis.__premiumContextTest=gl?.getExtension('WEBGL_lose_context');
+      if(!__premiumContextTest)throw Error('Native WebGL context lifecycle unavailable');
+      __premiumContextTest.loseContext();
+    }""")
+    expect(page.locator('#render-error')).to_be_visible()
+    expect(copy).to_be_disabled()
+    assert not page.evaluate('__b2zExperience.status.canPrepare')
+    page.screenshot(path=output/'webgl-proposal-fenced.png')
+    page.evaluate('__premiumContextTest.restoreContext()')
+    expect(page.locator('#render-error')).to_be_hidden(timeout=10000)
+    expect(copy).to_be_enabled(timeout=15000)
+    expect(page.locator('#text-memo')).to_have_text(memo)
+    return {'status':'PASS','memo_preserved':True,'copy_fenced_while_unavailable':True}

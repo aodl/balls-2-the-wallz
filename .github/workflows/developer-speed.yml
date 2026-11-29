@@ -204,19 +204,19 @@ jobs:
             --profile .work/rules19-profile.wasm --candidate .work/combined-prelaunch.wasm \
             --protection-probe .work/combined-prelaunch-probe.wasm \
             --world .work/rules19-paid-world.bin --output .work/ci-rules20-installed
-      - name: Rehearse exact visual frontend upgrade and installed Rules20 frontend recovery
+      - name: Rehearse premium frontend upgrade and exact visual frontend recovery
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download candidate/europe-rules20-prelaunch-combined-2026-11-28 \
             --repo "$GITHUB_REPOSITORY" --dir .work/rules20-installed-pair \
             --pattern rules20-combined-capped-trickle-backend.wasm
-          gh release download candidate/europe-rules20-mobile-frontend-2026-11-28 \
+          gh release download candidate/europe-rules20-visual-2026-11-29 \
             --repo "$GITHUB_REPOSITORY" --dir .work/rules20-installed-frontend \
-            --pattern rules20-mobile-developer-frontend.wasm --pattern module.json --pattern embedded-inventory.json
-          printf '%s  %s\n' 50d22892bc163b09b3d996ced62c7d0473fc27447762337c246a629414f3aa44 .work/rules20-installed-frontend/rules20-mobile-developer-frontend.wasm | sha256sum --check
+            --pattern rules20-visual-developer-frontend.wasm --pattern module.json --pattern embedded-inventory.json
+          printf '%s  %s\n' 17245a8549b394485a78a160efdead0433be2baa2bb66cb6e74e9f461e2dae26 .work/rules20-installed-frontend/rules20-visual-developer-frontend.wasm | sha256sum --check
           printf '%s  %s\n' e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d .work/rules20-installed-pair/rules20-combined-capped-trickle-backend.wasm | sha256sum --check
-          ln .work/rules20-installed-frontend/{rules20-mobile-developer-frontend.wasm,frontend.wasm}
+          ln .work/rules20-installed-frontend/{rules20-visual-developer-frontend.wasm,frontend.wasm}
           export CARGO_TARGET_DIR="$PWD/.work/dev-target"
           export B2Z_DEV_SPEED_FRONTEND="$PWD/.work/qualified-dev-frontend/ci-dev-a/release"
           export B2Z_DEV_FRONTEND_RECOVERY="$PWD/.work/rules20-installed-frontend"

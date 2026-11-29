@@ -47,3 +47,12 @@ translucent workpiece, a narrow scanning highlight and graphite drone
 surfaces. The indeterminate pulse and verified displayed precedence are
 retained. The dry Reservoir excavation is a local selection preview
 under the Reservoir presentation contract.
+
+## Local plan and payment-related presentation
+
+A saved manual plan shows parked drones and provisional geometry. The
+progress track and active beams appear with submission tracking.
+Uncertain outcomes use a fainter beam. A verified accepted outcome has a
+brighter scan while its authoritative entity waits for presentation. The
+existing activity surface provides the precise observed outcome. All
+previews yield immediately to the authoritative structure.

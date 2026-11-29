@@ -51,6 +51,12 @@ has one bounded mesh and no occupancy or ownership atlas. Its static
 appearance is independent of the liquid animation tier. The same
 world, picking, terms, memo and history still govern payment.
 
+The premium presentation uses a narrow cool reflection near the waterline
+and a deeper liquid response at the perimeter. The animated mode shares one
+warped marbling sample and the same occupancy tests for its edge response.
+The quiet construction-site markers never alter the connected wet surface.
+Normal and reduced-motion modes retain the same walls, depth and perimeter.
+
 ## Cutover and recovery
 
 Adapter10 (`BTZPAY07`) adds the reservoir opcode after a paused, drained

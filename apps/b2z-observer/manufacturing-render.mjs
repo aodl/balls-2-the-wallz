@@ -82,7 +82,12 @@ export function createManufacturingLayer(scene,structures){
     const slot=slots[i],site=sites[i];
     slot.root.visible=Boolean(site);
     if(!site)continue;
-    const s=reducedMotion?1.1:wallMs/1000+i*1.7;
+    const plan=site.phase==='plan';
+    const uncertain=site.phase==='Outcome unknown';
+    const accepted=site.phase==='accepted';
+    const s=reducedMotion||plan?1.1:wallMs/1000+i*1.7;
+    slot.material.opacity=plan?.54:accepted?.88:.71;
+    slot.accent.opacity=uncertain?.18:accepted?.64:.46;
     const tint=luminousAccent(accountColor(site.account));
     slot.root.position.set(site.x,0,site.y);
     slot.material.color.set(tint);slot.accent.color.set(tint);slot.indicator.color.set(tint);slot.pulse.color.set(tint);
@@ -93,10 +98,13 @@ export function createManufacturingLayer(scene,structures){
     for(let j=0;j<slot.drones.length;j++){
      const {craft,outer,core}=slot.drones[j],pose=fabricationPose(s,j);
      craft.position.set(pose.x,pose.y,pose.z);craft.rotation.y=-pose.phase+Math.PI/2;
+     outer.visible=core.visible=!plan;
+     if(plan)continue;
      const upper=j===0||Math.sin(s*.77)>.05;
      contactOnMesh(upper?shape.upper:shape.base,s+j*3.9,upper?theta:0);
-     moveBeam(outer,craft.position,contact,.017);moveBeam(core,craft.position,contact,.0065);
+     moveBeam(outer,craft.position,contact,.017);moveBeam(core,craft.position,contact,uncertain?.0045:.0075);
     }
+    slot.progress.visible=!plan;
     slot.progress.position.set(0,.99,0);
     slot.progress.quaternion.copy(ortho.quaternion);
     slot.progress.scale.set(Math.max(28,Math.min(54,scale*1.35))/scale,5/scale,1);

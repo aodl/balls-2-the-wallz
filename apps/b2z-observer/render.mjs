@@ -62,8 +62,8 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  }
  const groups=[];
  function batch(geometry,max=RENDER_LIMITS.pieces,mat=material){const m=new T.InstancedMesh(geometry,mat,max);m.count=0;m.frustumCulled=false;scene.add(m);groups.push(m);return m;}
- const groundMaterial=new T.ShaderMaterial({toneMapped:false,uniforms:{ownership:{value:null},satinDirection:{value:new T.Vector2()},proposalTile:{value:new T.Vector3()},worldSize:{value:new T.Vector2(1,1)},reservoirMask:{value:null},reservoirBounds:{value:new T.Vector4()},reservoirAtlasWidth:{value:1},reservoirWrap:{value:0}},vertexShader:`varying vec2 ground,arenaLight;varying float topFace;void main(){vec4 p=instanceMatrix*vec4(position,1.);ground=p.xz;topFace=normal.y;gl_Position=projectionMatrix*modelViewMatrix*p;arenaLight=gl_Position.xy;}`,fragmentShader:`
- uniform sampler2D ownership;uniform vec2 worldSize,satinDirection;uniform vec3 proposalTile;varying vec2 ground,arenaLight;varying float topFace;
+ const groundMaterial=new T.ShaderMaterial({toneMapped:false,uniforms:{ownership:{value:null},proposalTile:{value:new T.Vector3()},worldSize:{value:new T.Vector2(1,1)},reservoirMask:{value:null},reservoirBounds:{value:new T.Vector4()},reservoirAtlasWidth:{value:1},reservoirWrap:{value:0}},vertexShader:`varying vec2 ground;varying float topFace;void main(){vec4 p=instanceMatrix*vec4(position,1.);ground=p.xz;topFace=normal.y;gl_Position=projectionMatrix*modelViewMatrix*p;}`,fragmentShader:`
+ uniform sampler2D ownership;uniform vec2 worldSize;uniform vec3 proposalTile;varying vec2 ground;varying float topFace;
  #ifdef USE_RESERVOIRS
  ${reservoirMaskShader}
  uniform vec4 reservoirBounds;
@@ -76,33 +76,31 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  #endif
  vec2 f=fract(cell),aa=max(fwidth(ground),vec2(.00001));vec4 t=texture2D(ownership,(floor(cell)+.5)/worldSize);float bits=floor(t.a*255.+.5);
  float pixels=1./max(aa.x,aa.y);
- float detail=smoothstep(1.5,7.,pixels),finish=smoothstep(13.,42.,pixels);
+ float detail=smoothstep(9.,30.,pixels),finish=smoothstep(25.,74.,pixels);
  vec4 edge=vec4(mod(bits,2.),mod(floor(bits/2.),2.),mod(floor(bits/4.),2.),mod(floor(bits/8.),2.));
- float boundary=max(max(edge.x*(1.-smoothstep(0.,1.3,f.x/aa.x)),edge.y*(1.-smoothstep(0.,1.3,(1.-f.x)/aa.x))),max(edge.z*(1.-smoothstep(0.,1.3,f.y/aa.y)),edge.w*(1.-smoothstep(0.,1.3,(1.-f.y)/aa.y))));
+ vec4 distancePx=vec4(f.x,1.-f.x,f.y,1.-f.y)/aa.xxyy;
+ vec4 breaks=edge*(1.-smoothstep(vec4(.45),vec4(1.65),distancePx));
+ float boundary=max(max(breaks.x,breaks.y),max(breaks.z,breaks.w));
  float owned=step(16.,bits),luma=dot(t.rgb,vec3(.22,.69,.09));
  vec3 tint=t.rgb-luma;
- vec3 face=mix(vec3(.067,.105,.125),vec3(.103,.138,.158)+t.rgb*.15+tint*.13,owned);
- // A broad directional satin lobe inside each tile and a narrow cut seam.
- // Detail fades with pixel coverage before it can turn into distant noise.
- float satin=clamp(.72+dot(f-.5,satinDirection),0.,1.);
+ vec3 face=mix(vec3(.072,.103,.128),vec3(.102,.133,.152)+t.rgb*.14+tint*.14,owned);
+ // Close-range relief is anchored to the board. Only the atlas boundary
+ // stays visible at wider zooms, even between two similar ownership hues.
  float tileVariance=fract(dot(floor(cell),vec2(.618,.414)))-.5;
- vec2 key=arenaLight-vec2(-.38,.35);
- float sweep=1.-smoothstep(.16,1.52,dot(key,key*vec2(.86,.59)));
- vec3 ink=face+(vec3(.017,.025,.032)*satin*satin+tileVariance*.010)*finish;
- ink=ink*mix(.91,1.06,sweep)+vec3(.007,.012,.017)*sweep;
- vec2 nearEdge=min(f,1.-f)/aa;
- float seam=1.-smoothstep(.08,.78,min(nearEdge.x,nearEdge.y));
- float bevel=max(1.-smoothstep(.008,.044,f.x),1.-smoothstep(.008,.044,f.y))*(1.-seam)*finish;
- ink=ink*(1.-.57*seam*detail)+vec3(.024,.035,.043)*bevel;
- vec3 edgeInk=mix(vec3(.31,.37,.41),vec3(.18)+t.rgb*.40,owned);
- ink=mix(ink,edgeInk,boundary*.68);
+ float satin=clamp(.75+dot(f-.5,vec2(-.32,.27)),0.,1.);
+ vec3 ink=face+(vec3(.022,.032,.043)*satin*satin+tileVariance*.014)*finish;
+ float seam=1.-smoothstep(.05,.76,min(min(distancePx.x,distancePx.y),min(distancePx.z,distancePx.w)));
+ float bevel=max(1.-smoothstep(.012,.049,f.x),1.-smoothstep(.012,.049,f.y))*(1.-seam)*finish;
+ ink=ink*(1.-.23*seam*detail)+vec3(.026,.048,.067)*bevel;
+ vec3 edgeInk=mix(vec3(.31,.39,.46),vec3(.15)+t.rgb*.40,owned);
+ ink=mix(ink,edgeInk,boundary*.72);
  if(topFace<.5)ink*=.65;
  gl_FragColor=vec4(ink,1.);}`});
  const reservoirProposal=createReservoirProposal(scene,groundMaterial.uniforms.proposalTile.value);
  const tiles=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),25,groundMaterial),bases=batch(cannonGeometry.base),turrets=batch(cannonGeometry.upper),balls=batch(new T.SphereGeometry(.10,12,8),RENDER_LIMITS.pieces,new T.ShaderMaterial({
   toneMapped:false,
   vertexShader:'varying vec3 sphereNormal; void main(){sphereNormal=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
-  fragmentShader:'varying vec3 sphereNormal;void main(){vec3 n=normalize(sphereNormal);float key=max(0.,dot(n,vec3(-.38,.52,.76)));gl_FragColor=vec4(vec3(.67,.73,.78)+vec3(.33,.27,.22)*key,1.);}'
+  fragmentShader:'varying vec3 sphereNormal;void main(){vec3 n=normalize(sphereNormal);float key=max(0.,dot(n,vec3(-.38,.52,.76)));gl_FragColor=vec4(vec3(.61,.69,.76)+vec3(.39,.31,.24)*key,1.);}'
  }));
  const barrels=turrets; // The complete rotating upper includes the physical barrel.
 
@@ -119,7 +117,7 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  const ghostBase=batch(bases.geometry,1,ghostMaterial),ghostTurret=batch(turrets.geometry,1,ghostMaterial);
 
  const hoverGhost=batch(new T.CylinderGeometry(.29,.34,.13,8),1,new T.MeshBasicMaterial({color:hoverInk,transparent:true,opacity:.12,depthWrite:false}));
- const shadows=batch(new T.CircleGeometry(.31,16),RENDER_LIMITS.pieces,new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 shadowUv; void main(){shadowUv=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 shadowUv; void main(){float a=.26*(1.-smoothstep(.08,.5,length(shadowUv-vec2(.5))));gl_FragColor=vec4(.015,.025,.03,a);}'}));
+ const shadows=batch(new T.PlaneGeometry(.98,.98),RENDER_LIMITS.pieces,new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 shadowUv; void main(){shadowUv=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 shadowUv; void main(){float d=max(abs(shadowUv.x-.5),abs(shadowUv.y-.5));float a=.58*(1.-smoothstep(.29,.49,d));gl_FragColor=vec4(.009,.015,.023,a);}'}));
  const boundedDecorations=new Set([shadows,glow,distantMarkers]);
  const rings=batch(new T.RingGeometry(.37,.42,24),512,new T.MeshBasicMaterial({color:previewInk,side:T.DoubleSide}));
  const ballSelection=batch(new T.RingGeometry(.20,.25,24),4,new T.MeshBasicMaterial({side:T.DoubleSide,toneMapped:false}));
@@ -165,7 +163,26 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
   coords.needsUpdate=inks.needsUpdate=true;
  }
  const highlights=batch(new T.PlaneGeometry(.97,.97),RENDER_LIMITS.effects,new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'attribute float effectAlpha;varying float fade;void main(){fade=effectAlpha;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying float fade;void main(){gl_FragColor=vec4(0.,0.,0.,.20*fade);}'}));highlights.geometry.setAttribute('effectAlpha',new T.InstancedBufferAttribute(new Float32Array(RENDER_LIMITS.effects),1));
- const preview=batch(new T.PlaneGeometry(.85,.85),8192,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.14,depthWrite:false,side:T.DoubleSide}));
+ // Use a quiet eligible-site pin. The exact selected contour and provisional
+ // object carry the action while this shared batch retains the canonical sites.
+ const preview=batch(new T.PlaneGeometry(.85,.85),8192,new T.ShaderMaterial({
+  transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
+  vertexShader:`varying vec2 markUv; varying vec3 ink; void main(){
+   markUv=uv;ink=vec3(.72,.87,.92);
+   #ifdef USE_INSTANCING_COLOR
+   ink=instanceColor;
+   #endif
+   gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+  }`,
+  fragmentShader:`varying vec2 markUv; varying vec3 ink; void main(){
+   vec2 aa=fwidth(markUv);
+   float px=1./max(aa.x,aa.y);
+   vec2 p=abs(markUv-.5);
+   float diamond=1.-smoothstep(.044,.044+max(aa.x,aa.y),p.x+p.y);
+   float inkAlpha=.26*diamond*smoothstep(7.,22.,px);
+   gl_FragColor=vec4(mix(ink,vec3(.72,.87,.92),.44),inkAlpha);
+  }`
+ }));
  const guideGeometry=new LineGeometry().setPositions([0,0,0,0,0,0]);
  const marker=new T.Mesh(new T.RingGeometry(.36,.43,4),new T.MeshBasicMaterial({color:previewInk,side:T.DoubleSide,transparent:true,opacity:.75}));marker.rotation.set(-Math.PI/2,0,Math.PI/4);scene.add(marker);
  const guide=new Line2(guideGeometry,new LineMaterial({color:guideInk,linewidth:2,depthTest:true,depthWrite:false,toneMapped:false})),guideUnder=new Line2(guideGeometry,new LineMaterial({color:guideUnderInk,linewidth:4,depthTest:true,depthWrite:false,toneMapped:false}));guideUnder.renderOrder=1;guide.renderOrder=2;scene.add(guideUnder,guide);
@@ -200,7 +217,7 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
    const point=camera.cellPoint(site.cell);
    if(visible(camera,point.x,point.y,0))sites.push({...site,...point});
   }
-  const drawKey=[sites.map(s=>s.key).join(','),sites.length&&!reducedMotion?wallMs:0,themeRevision,facingRevision,audioEligible,camera.x,camera.y,camera.scale,camera.angle,camera.viewport.width,camera.viewport.height,time,v.territoryRevision,v.entityKey(),selected,selectedTile,selectedDeflector,selection?.deflector?.orientation,followed,selectedBalls&&JSON.stringify([...selectedBalls]),hover?.kind,hover?.id,hover?.cell,selection?.key,selection?.cell,selection?.cells?.length,aim?.cannon.cell,aim?.angle,JSON.stringify(guideObstacles),reducedMotion,devicePixelRatio].join('/');
+  const drawKey=[sites.map(s=>s.key+':'+s.phase).join(','),sites.some(s=>s.phase!=='plan')&&!reducedMotion?wallMs:0,themeRevision,facingRevision,audioEligible,camera.x,camera.y,camera.scale,camera.angle,camera.viewport.width,camera.viewport.height,time,v.territoryRevision,v.entityKey(),selected,selectedTile,selectedDeflector,selection?.deflector?.orientation,followed,selectedBalls&&JSON.stringify([...selectedBalls]),hover?.kind,hover?.id,hover?.cell,selection?.key,selection?.cell,selection?.cells?.length,aim?.cannon.cell,aim?.angle,JSON.stringify(guideObstacles),reducedMotion,devicePixelRatio].join('/');
   if(v.reservoirs)updateVerifiedReservoirs(v);
   else if(verifiedReservoirs){verifiedReservoirs=null;reservoirView=null;displayedReservoirCells.clear();updateReservoirLayer(null);}
   const reservoirRefresh=reservoirLayer?.prepare(camera,{wallMs,frameTime,reducedMotion,hidden:canvas.ownerDocument.hidden});
@@ -210,9 +227,6 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
   guide.material.resolution.set(width,height);guideUnder.material.resolution.set(width,height);
   const halfW=width/camera.scale/2,halfH=height/camera.scale/2;
   Object.assign(ortho,{left:-halfW,right:halfW,top:halfH,bottom:-halfH});orientSceneCamera(ortho,camera);
-  // One stable direction per camera. Every tile keeps the same finish and
-  // the existing relief LOD suppresses its highlights at overview zoom.
-  groundMaterial.uniforms.satinDirection.value.set(camera.basis.depthX,camera.basis.depthY);
   const copies=camera.copies(1),bounds=camera.bounds();
   // One exact texture covers every canonical cell; camera LOD never changes owners.
   const key=[camera.x,camera.y,camera.scale,camera.angle,width,height,v.torus,v.territoryRevision,v.entityKey()].join('/');
@@ -266,7 +280,7 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
     instance(shadows,p.x+.025,p.y+.03,.006,1,1,1,null,[-Math.PI/2,0,0]);
     if(updateStructures){instance(deflectorBases,p.x,p.y,0,1,1,1,tint);instance(deflectorUppers,p.x,p.y,0,1,1,1,tint,[0,-theta,0]);}
    }
-   for(const b of points){const p=camera.point(b.x,b.y),x=p.x,y=p.y;if(proposalPoint&&Math.abs(x-proposalPoint.x)<.6&&Math.abs(y-proposalPoint.y)<.6)proposalBlocked=true;if(!visible(camera,x,y))continue;if(audioEligible&&balls.count<RENDER_LIMITS.pieces&&audioBalls.size+audioCannons.size<4096)audioBalls.set(b.id,{x,y});const lod=Math.max(1,10/camera.scale);instance(shadows,x+.04,y+.05,.008,lod*.6,1,lod*.6,null,[-Math.PI/2,0,0]);instance(glow,x,y,.14*lod,lod*.65,lod*.65,1,null,[-Math.atan(1/Math.SQRT2),Math.PI/4,0]);instance(balls,x,y,.14*lod,lod,lod,lod);const ink=trajectoryColors[selectedBalls?.get(b.id)];if(ink||b.id===followed||hover?.kind==='ball'&&hover.id===b.id)instance(ballSelection,x,y,.018,lod,1,lod,ink??chosenInk,[-Math.PI/2,0,0]);}
+   for(const b of points){const p=camera.point(b.x,b.y),x=p.x,y=p.y;if(proposalPoint&&Math.abs(x-proposalPoint.x)<.6&&Math.abs(y-proposalPoint.y)<.6)proposalBlocked=true;if(!visible(camera,x,y))continue;if(audioEligible&&balls.count<RENDER_LIMITS.pieces&&audioBalls.size+audioCannons.size<4096)audioBalls.set(b.id,{x,y});const lod=Math.max(1,10/camera.scale);instance(shadows,x+.04,y+.05,.008,lod*.34,lod*.34,1,null,[-Math.PI/2,0,0]);instance(glow,x,y,.14*lod,lod*.65,lod*.65,1,null,[-Math.atan(1/Math.SQRT2),Math.PI/4,0]);instance(balls,x,y,.14*lod,lod,lod,lod);const ink=trajectoryColors[selectedBalls?.get(b.id)];if(ink||b.id===followed||hover?.kind==='ball'&&hover.id===b.id)instance(ballSelection,x,y,.018,lod,1,lod,ink??chosenInk,[-Math.PI/2,0,0]);}
    for(const t of motion.tails(wallMs).slice(-RENDER_LIMITS.pieces)){tails.geometry.attributes.tailAlpha.setX(tails.count,t.alpha);const p=camera.point(t.x,t.y),length=t.distance,theta=Math.atan2(t.dy,t.dx);instance(tails,p.x-Math.cos(theta)*length/2,p.y-Math.sin(theta)*length/2,.14,1,length,1,null,[0,-theta,-Math.PI/2]);instance(tailInner,p.x-Math.cos(theta)*length/2,p.y-Math.sin(theta)*length/2,.14,.60,length,.60,null,[0,-theta,-Math.PI/2]);}
    for(const e of effects){highlights.geometry.attributes.effectAlpha.setX(highlights.count,e.alpha);const p=camera.cellPoint(e.cell),x=p.x,y=p.y;if(visible(camera,x,y))instance(highlights,x,y,.012,1,1,1,null,[-Math.PI/2,0,0]);}
    if(updatePreview)for(const cell of previewData){if(cell===selection?.cell)continue;const p=camera.cellPoint(cell),x=p.x,y=p.y;if(visible(camera,x,y)){const a=selection?.anchor,dx=a===undefined?0:Math.abs(cell%v.width-a%v.width),dy=a===undefined?0:Math.abs(Math.floor(cell/v.width)-Math.floor(a/v.width)),near=a!==undefined&&Math.min(dx,v.width-dx)+Math.min(dy,v.height-dy)===1;instance(preview,x,y,.02,1,1,1,near?previewInk:eligibleInk,[-Math.PI/2,0,0]);}}

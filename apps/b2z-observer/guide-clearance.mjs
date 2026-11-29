@@ -111,7 +111,8 @@ export function trajectoryGuide(camera,ball,velocity,obstacles,view,bounds=null)
  const projected=camera.basis.project(vx,vy),pixelsPerCell=Math.hypot(projected.x,projected.y)*camera.scale;
  // Convert the stroke radius and rasterization margin with the inverse
  // projection. The same conservative clearance also bounds both wings.
- const pad=1.25*Math.sqrt(3)/camera.scale;
+ // Covers half the 2.1 CSS-pixel stroke plus one CSS pixel of edge filtering.
+ const pad=2.05*Math.sqrt(3)/camera.scale;
  const allowed=friendlyGuideReach(view,velocity.owner,ball.x,ball.y,vx,vy,maxPixels/pixelsPerCell,pad);
  const length=allowed*pixelsPerCell-.25;
  if(length-clip.enter< (clip.enter?14:22))return null;
@@ -127,7 +128,7 @@ export function trajectoryGuide(camera,ball,velocity,obstacles,view,bounds=null)
 
 /** Place a heading-only glyph at a nearby free edge, independent of its angle. */
 export function headingIndicator(point,bounds,obstacles){
- const radius=13,step=30,{left,top,right,bottom}=bounds;
+ const radius=16,step=36,{left,top,right,bottom}=bounds;
  if(right-left<2*radius||bottom-top<2*radius)return null;
  const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
  const x=clamp(point.sx,left+radius,right-radius),y=clamp(point.sy,top+radius,bottom-radius);
