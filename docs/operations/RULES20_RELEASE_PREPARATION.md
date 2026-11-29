@@ -17,6 +17,15 @@ against the actual live journals before any mutation.
 [Exact installation and recovery procedure](https://github.com/aodl/balls-2-the-wallz/releases/download/candidate/europe-rules20-prelaunch-combined-2026-11-28/installation-and-recovery.md) ·
 [Historical qualification and initial production hold](../../evidence/B2Z/development-programme/RULES20_COMBINED_RELEASE_2026-11-28.md).
 
+## Premium frontend-only candidate
+
+The qualified developer bundle retains the installed visual frontend as its
+immediate recovery executable. The same-ID rehearsal checks all 92 certified
+assets. Separate hosted live-consumer checks cover composed-root Rules20
+compatibility. A later authorized installation keeps the backend operating
+and uses the existing controller and resource preflight.
+[Exact candidate and procedure](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-premium-2026-11-29)
+
 ## Historical separate direct-root candidate
 
 This is a candidate procedure, **not production authorization**. Refresh every

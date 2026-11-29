@@ -18,6 +18,17 @@ The original combined developer frontend is retained with its historical
 [mobile corrective installation record](../../evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_PRODUCTION_2026-11-29.md).
 [Visual qualification and budget](../../evidence/B2Z/development-programme/RULES20_VISUAL_REFINEMENT_2026-11-29.md)
 
+## Qualified premium frontend candidate
+
+| Role | Qualified source | Exact raw Wasm SHA-256 |
+| --- | --- | --- |
+| Premium developer frontend | `16036c3557e2f93c358e5ce02f25b3d77a41e04f` | `1b4ebe59347783f781267c974f6495b5cb3fefc019b8d668dd46791e9c843e04` |
+| Immediate same-ID visual recovery | `83d5beffa730924145493f78c37a58ccdd11ad21` | `17245a8549b394485a78a160efdead0433be2baa2bb66cb6e74e9f461e2dae26` |
+
+Candidate rehearsal measured **185.597B** for installation and **181.232B** for
+recovery. The operating allowance is **450B** plus freezing.
+[Immutable candidate and inventories](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-premium-2026-11-29) · [Visual review](https://github.com/aodl/balls-2-the-wallz/releases/tag/review/europe-rules20-premium-2026-11-29)
+
 ## Historical Rules19
 
 The capped Trickle installation of 25 November 2026 and its compatible

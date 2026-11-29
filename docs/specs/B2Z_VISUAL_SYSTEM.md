@@ -42,7 +42,7 @@ renderer failure rather than silently dropping authoritative objects. Existing
 DPR/pixel budgets, culling, guide depth, context loss/restore and editor reservations
 remain. Rendering a Deflector in an explicitly synthetic art fixture is not
 proof of a supported source identity, paid construction or authenticated turn.
-The current verified Rules7/11 observer does not admit Deflector state.
+The historical Rules7/11 observer did not admit Deflector state.
 
 Affected UX contracts are UX-02/03/07/08/10/11/12/13 and quantity availability.
 Run `graphite-structures.test.mjs`, existing financial/editor tests,

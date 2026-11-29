@@ -1,0 +1,38 @@
+{
+  "candidate_source": "16036c3557e2f93c358e5ce02f25b3d77a41e04f",
+  "frontend_sha256": "1b4ebe59347783f781267c974f6495b5cb3fefc019b8d668dd46791e9c843e04",
+  "recovery_sha256": "17245a8549b394485a78a160efdead0433be2baa2bb66cb6e74e9f461e2dae26",
+  "backend_sha256": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+  "rehearsal": {
+    "candidate_module": "1b4ebe59347783f781267c974f6495b5cb3fefc019b8d668dd46791e9c843e04",
+    "canister_id": "dllsh-pd777-77776-qaaaa-cai",
+    "install_cycles": "185597388292",
+    "recovery_cycles": "181232411906",
+    "recovery_module": "17245a8549b394485a78a160efdead0433be2baa2bb66cb6e74e9f461e2dae26",
+    "scope": "disposable same-ID exact embedded frontend upgrade and recovery",
+    "status": "PASS"
+  },
+  "workflows": {
+    "standard": 46283478314,
+    "financial": 46283478298,
+    "developer": 46283478288
+  },
+  "observed_at": "2026-11-29T17:48:42.889Z",
+  "runway": {
+    "backend_freezing_estimate_cycles": "64932727530",
+    "frontend_freezing_estimate_cycles": "203740673010",
+    "frontend_install_recovery_headroom_cycles": "945397722745",
+    "backend_liquid_cycles": "2467857836497",
+    "full_speed_cycle_floor_met": true,
+    "measurement_kind": "Observed settled net decline, with unknown intervening credits possible",
+    "elapsed_ns": "4978212689598",
+    "elapsed_seconds": 4978,
+    "liquid_decline_cycles": "36840593992",
+    "net_cycles_per_day": "639391588784",
+    "publication_delta": "50",
+    "seconds_to_reserve_protection": "198349",
+    "seconds_to_full_speed_floor": "53761"
+  },
+  "candidate_release": "https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-premium-2026-11-29",
+  "review_release": "https://github.com/aodl/balls-2-the-wallz/releases/tag/review/europe-rules20-premium-2026-11-29"
+}

@@ -17,15 +17,18 @@ recovery frontend source is `54f5e1416982a373fbaea10d9732a9e7e3c69c4d`.
 The backend source is `42190e82880bde75cb6517f7fa229fccf077aa8c`.
 [Exact frontend executables and inventories](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-visual-2026-11-29) · [Permanent origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io)
 
-At **13:30:41 UTC**, the frontend held **1.600T** total cycles with
-**203.741B** estimated freezing and **946.587B** beyond the
-450B upgrade and recovery allowance. The backend held **2.582T**
-liquid cycles. The observed **627.801B/day** settled net decline projects
-**2.52 days** to ReserveProtection under the same workload.
-The signed application view reported capped Trickle, open admission and
-zero pending records. Full Speed is inactive. The prior restored heap
-binding has runtime continuity, with owner sign-in still pending.
-[Machine-readable acceptance and operating observations](evidence/B2Z/development-programme/RULES20_VISUAL_FRONTEND_PRODUCTION_2026-11-29_ACCEPTANCE.json)
+At **17:48:42 UTC**, the frontend held **1.599T** total cycles with
+**203.741B** estimated freezing and **945.398B** beyond the
+450B upgrade and recovery allowance. The backend held **2.468T**
+liquid cycles. Its **639.392B/day** observed settled net decline projects
+**2.3 days** to ReserveProtection under the same workload. Capped Trickle
+continues with healthy source reconciliation. Full Speed is inactive.
+[Premium presentation closeout](evidence/B2Z/development-programme/RULES20_PREMIUM_PRESENTATION_2026-11-29.md)
+
+An independently qualified premium developer frontend is frozen for a separate
+frontend-only decision. Source `16036c3557e2f93c358e5ce02f25b3d77a41e04f` and Wasm `1b4ebe59347783f781267c974f6495b5cb3fefc019b8d668dd46791e9c843e04`.
+The installed visual frontend is the immediate recovery executable for that
+candidate. [Immutable candidate](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-premium-2026-11-29) · [Matched review](https://github.com/aodl/balls-2-the-wallz/releases/tag/review/europe-rules20-premium-2026-11-29)
 
 Owner visual review and actual play now drive follow-up. Physical-device
 frame pacing, colour-vision review, listening, audio P09 and instrumented
