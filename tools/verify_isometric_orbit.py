@@ -589,6 +589,8 @@ def visual_refinement(browser):
             assert page.evaluate("fixture.inspect().reservoirProposal") == cell
 
         # The ownership tool uses the same rendered hit test and never creates a quote.
+        if height < 640:
+            page.set_viewport_size({"width": width, "height": height})
         page.locator("#identify-button").click()
         page.locator("#help-button").click()
         page.locator("#inspect-ownership").click()
@@ -604,17 +606,25 @@ def visual_refinement(browser):
         expect(page.locator("#ownership-account")).to_have_text(cannon["account"])
         board.press("B")
         expect(result).to_contain_text("Ball #")
-        if width < 700:
+        if width < 700 and height >= 640:
             # Touch selects a canonical tile without arming a build or a payment.
-            scene(page, 4005, 70, width*.72, max(height,640)*.56)
-            at = board_point(page, 4005)
-            page.touchscreen.tap(*at)
+            page.locator("#ownership-details summary").click()
+            for fraction in (.48, .56, .64, .72):
+                scene(page, 4005, 70, width*.56, max(height,640)*fraction)
+                at = point(page, 4005)
+                if page.evaluate("([x,y])=>document.elementFromPoint(x,y)?.id==='board'", at):
+                    page.touchscreen.tap(*at)
+                    break
+            else:
+                raise AssertionError(("no unobstructed ownership target", width,height))
             expect(result).to_contain_text("Tile 4005 · Player #")
         assert page.locator("#prepared-card").is_hidden()
         assert page.evaluate("fixture.proposal().cell") is None
         screen(page, f"exact-owner-{width}-{height}")
         page.keyboard.press("Escape")
         expect(page.locator("#workspace")).to_be_hidden()
+        if height < 640:
+            page.set_viewport_size({"width": width, "height": 640})
 
         targets = (4005, 4006, 4007, 3003, 500499, 6004, 4008, 0, 999, 999000) if width == 1440 else (4005,)
         for cell in targets:

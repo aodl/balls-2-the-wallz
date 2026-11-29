@@ -88,10 +88,7 @@ with sync_playwright()as pw:
   assert page.evaluate('__b2zAudio().settings.enabled');assert page.locator('#audio-popover,input[type=range],#audio-resume,#audio-clear').count()==0
   report['checks'].append({'id':'L01','status':'PASS','observation':'Enabled intent by default; browser permission remains independent'})
   if not a.native_only:
-   if a.controls_only and a.browser=='chromium':
-    report['cold_first_activation']=output_with_stable_control(lambda speaker:speaker.click())
-   else:page.locator('#board').click(position={'x':160,'y':180})
-   page.wait_for_function('()=>__b2zAudio().music?.active&&__b2zAudio().fxBuffers===7',timeout=60000)
+   page.locator('#board').click(position={'x':160,'y':180});page.wait_for_function('()=>__b2zAudio().music?.active&&__b2zAudio().fxBuffers===7',timeout=60000)
    report['initial']=page.evaluate('__b2zAudio()');assert report['initial']['sampleRate']==48000;assert report['initial']['music']['maxBuffers']<=3
    page.screenshot(path=str(out/'unified-enabled.png'))
    before_starts=page.evaluate('__b2zAudio().stats.starts')
@@ -119,6 +116,12 @@ with sync_playwright()as pw:
     speaker.press('Enter')
     page.wait_for_timeout(650)
     assert not page.evaluate('__b2zAudio().settings.enabled||__b2zAudio().music?.active')
+    # Measure the cold activation in a fresh, still-muted document. The
+    # cancellation exercise above can already have created a native context.
+    page.evaluate("async()=>{for(const key of await caches.keys())if(key.startsWith('b2z-audio-'))await caches.delete(key)}")
+    page.reload()
+    page.wait_for_function('()=>__b2zExperience?.session?.ready',timeout=60000)
+    assert page.evaluate("!__b2zAudio().settings.enabled&&__b2zAudio().stats.contextCreations===0")
     report['cold_unmute']=output_with_stable_control(lambda control:control.press('Enter'))
    else:page.locator('#audio-button').click()
    page.wait_for_function('()=>__b2zAudio().music?.active&&__b2zAudio().fxBuffers===7',timeout=60000);assert page.evaluate('__b2zAudio().settings.enabled');report['checks'].append({'id':'unified-control','status':'PASS','observation':'Ordinary gesture activates both; one icon mutes, survives reload and unrelated gesture; one icon restores both'})
