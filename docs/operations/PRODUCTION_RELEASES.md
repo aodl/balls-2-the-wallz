@@ -1,11 +1,19 @@
 # European executable retention
 
-The current European backend and frontend are the exact combined Rules20
-developer prelaunch pair. Their source and recovery identities are in the
-immutable bundle. Use that same exact pair after the production Rules20
-commitment.
-[Production activation](../../evidence/B2Z/development-programme/RULES20_EUROPE_PRODUCTION_2026-11-28.md) ·
-[Immutable release](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-prelaunch-combined-2026-11-28).
+The current European Rules20 backend is the combined capped-Trickle
+release. The installed frontend is the qualified mobile corrective
+developer build. The preceding combined developer frontend is the
+compatible same-ID frontend recovery executable.
+[Frontend production acceptance](../../evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_PRODUCTION_2026-11-29.md)
+
+| Role | Exact raw Wasm SHA-256 |
+| --- | --- |
+| Installed backend | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
+| Installed developer frontend | `50d22892bc163b09b3d996ced62c7d0473fc27447762337c246a629414f3aa44` |
+| Compatible frontend recovery | `be06c1aa6d8234b6b69075bc875873846c1c16e7252521799a032bc5f423c298` |
+
+[Both frontend Wasm files and inventories](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-mobile-frontend-2026-11-28) ·
+[Combined backend and its recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-prelaunch-combined-2026-11-28).
 
 ## Historical Rules19
 
@@ -23,7 +31,7 @@ against the local bundle digests.
 | Compatible recovery backend | `3f93d8b4c57f3c0ba752f3a8f6975e76069b9dc7` | `b258ec234b9abd7db9e7b170c14e432b4d1ef2d9b2545632bddb58668a6095de` |
 | Compatible recovery frontend | same Rules19 public source | `48de515cac98524e02a60f48112d8a65ca05bc2cb497528227f22b9e0df855e1` |
 
-- Installed manufacturing frontend, now served at the permanent European origin. [Frozen executable and inventory](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-prelaunch-frontend-manufacturing-2026-11-26)
+- Historical manufacturing frontend once served at the permanent European origin. [Frozen executable and inventory](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-prelaunch-frontend-manufacturing-2026-11-26)
 - Installed `prelaunch-trickle.wasm` and the previous embedded recovery frontend, including inventory and Candid/export evidence. [Capped Trickle bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules19-prelaunch-trickle)
 - Rules19 normal backend and embedded public frontend. This pair understands the committed compact epoch and omits the temporary controls. [Compatible recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules19)
 
@@ -54,10 +62,3 @@ and [historical Rules19 trial](../../evidence/B2Z/rules19-compact-reservoirs/PRO
 The historical direct-root developer fallback and public-launch candidate
 retain their separate tags. The current combined release preserves their
 provenance and the original Rules19 pre-boundary executables.
-
-## Mobile corrective frontend
-
-The [immutable frontend-only candidate](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-mobile-frontend-2026-11-28) contains the 92-asset
-developer frontend and the exact currently installed combined recovery
-frontend. Production remains on the installed combined pair.
-[Exact qualification and budget](../../evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_2026-11-28.md)

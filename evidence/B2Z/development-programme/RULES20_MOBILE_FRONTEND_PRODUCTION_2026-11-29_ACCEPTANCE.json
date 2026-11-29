@@ -1,0 +1,446 @@
+{
+  "manifest": {
+    "qualified_source": "54f5e1416982a373fbaea10d9732a9e7e3c69c4d",
+    "prelaunch_profile": "developer Frontend only",
+    "hosted_runs": {
+      "standard": 46171660498,
+      "financial": 46171660423,
+      "developer": 46171660442
+    },
+    "developer_artifacts": {
+      "developer-speed-backend-and-replay": 15275504727,
+      "developer-speed-frontend": 15274430344
+    },
+    "candidate_wasm_sha256": "50d22892bc163b09b3d996ced62c7d0473fc27447762337c246a629414f3aa44",
+    "recovery_wasm_sha256": "be06c1aa6d8234b6b69075bc875873846c1c16e7252521799a032bc5f423c298",
+    "installed_backend_wasm_sha256": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+    "schema": 12,
+    "rules": 20,
+    "adapter": 12,
+    "dtr_source": "1c7fa8b3bd2c3973a9dc6525b2fe8bb744f21e2e",
+    "dtr_client_version": "0.16.0",
+    "installed_frontend_source": "42190e82880bde75cb6517f7fa229fccf077aa8c",
+    "changed_assets": [
+      "/app.mjs",
+      "/style.css"
+    ],
+    "embedded_inventory_sha256": "e9010cece4a5c39b3706f5317a62d79500548ea42d4047a82a799a8018dde91f",
+    "assets": 92,
+    "frontend_canister": "s2jxj-liaaa-aaaas-amynq-cai",
+    "backend_canister": "s5ir5-gqaaa-aaaas-amyna-cai",
+    "internet_identity_origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+    "rehearsal": {
+      "candidate_module": "50d22892bc163b09b3d996ced62c7d0473fc27447762337c246a629414f3aa44",
+      "canister_id": "dllsh-pd777-77776-qaaaa-cai",
+      "install_cycles": "185589813055",
+      "recovery_cycles": "181221541247",
+      "recovery_module": "be06c1aa6d8234b6b69075bc875873846c1c16e7252521799a032bc5f423c298",
+      "scope": "disposable same-ID exact embedded frontend upgrade and recovery",
+      "status": "PASS"
+    },
+    "frontend_install_and_recovery_allowance_cycles": 450000000000,
+    "scope": "Production upgrade awaits fresh funding preflight and separate owner authorization."
+  },
+  "installation": {
+    "started": "2026-11-29T02:41:56Z",
+    "finished": "2026-11-29T02:42:22Z",
+    "cycles_debit": "185608588496"
+  },
+  "certified_delivery": {
+    "paths": 92,
+    "representations": 99,
+    "alternate_routes": 28
+  },
+  "browser": [
+    {
+      "viewport": [
+        320,
+        640
+      ],
+      "pane": {
+        "height": 240,
+        "natural": 312
+      },
+      "line": "Cycles 2.92T ~613B/d",
+      "copy": "PASS",
+      "native_aim_pinch": "PASS",
+      "status_refresh_geometry": "PASS"
+    },
+    {
+      "viewport": [
+        320,
+        350
+      ],
+      "pane": {
+        "height": 116,
+        "natural": 312
+      },
+      "line": "Cycles 2.92T ~612B/d",
+      "copy": "PASS",
+      "native_aim_pinch": null,
+      "status_refresh_geometry": null
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "pane": {
+        "height": 240,
+        "natural": 292
+      },
+      "line": "Cycles 2.92T ~612B/d",
+      "copy": "PASS",
+      "native_aim_pinch": null,
+      "status_refresh_geometry": null
+    },
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "pane": {
+        "height": 294,
+        "natural": 294
+      },
+      "line": "Cycles 2.92T ~613B/d",
+      "copy": "PASS",
+      "native_aim_pinch": null,
+      "status_refresh_geometry": null
+    }
+  ],
+  "production_preflight": {
+    "started_at": "2026-11-29T02:40:52.365Z",
+    "scope": "Read-only certified public and signed operational queries",
+    "observed_at": "2026-11-29T02:40:54.923Z",
+    "backend": {
+      "id": "s5ir5-gqaaa-aaaas-amyna-cai",
+      "module_sha256": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+      "module_certificate_verified": true,
+      "status": {
+        "running": null
+      },
+      "cycles": "2928977486832",
+      "settings": {
+        "freezing_threshold": "2592000"
+      },
+      "idle_cycles_burned_per_day": "2164424251",
+      "reserved_cycles": "0"
+    },
+    "frontend": {
+      "id": "s2jxj-liaaa-aaaas-amynq-cai",
+      "module_sha256": "be06c1aa6d8234b6b69075bc875873846c1c16e7252521799a032bc5f423c298",
+      "module_certificate_verified": true,
+      "status": {
+        "running": null
+      },
+      "cycles": "1974567143891",
+      "settings": {
+        "freezing_threshold": "2592000"
+      },
+      "idle_cycles_burned_per_day": "6791228231",
+      "reserved_cycles": "0"
+    },
+    "publication": {
+      "root": "8f2a4d61ac576ddf8d2095d0f918ceccf5b4351f97917c066361eb6b10d9b51e",
+      "head": "20479",
+      "logical_time": "20459",
+      "source_cursor": "40647923",
+      "identity": {
+        "config_hash": "cc9a7925c7818976750738aa614d2df6d2972aa5efe57080c4fa021832912f4c",
+        "rules_hash": "4e5ddc6f2108115e567894c5827047d76915d84c74d797f951a518390d62cc21",
+        "schema_hash": "efedaa4a8350dcc126369de4c911c564abc0b61b79d64ddb7a18e43788958778",
+        "source_id": "54d927b945f7f0e99f40544e8e909eb10a3adf93d66d59467f68c5880b3d4125"
+      },
+      "certified_operational_burn": {
+        "quality": "stale",
+        "cyclesPerDay": "612885201209",
+        "sampleCount": 12,
+        "startNs": "1795916407374340235",
+        "endNs": "1795919717493440260",
+        "detail": "55-minute sample window ending 5 minutes before certification. Approximate settled net balance decline. Last valid measurement is stale."
+      },
+      "state_sha256": "388d37d247685ef3dca98303cd32337b2351c2a2980547df1ce1df6428f50b7d",
+      "accounts_with_cannons": 1,
+      "cannons": 2,
+      "balls": 2,
+      "diverters": 1,
+      "reservoirs": 4,
+      "source": {
+        "index": "qhbym-qaaaa-aaaaa-aaafq-cai",
+        "ledger": "ryjl3-tyaaa-aaaaa-aaaba-cai",
+        "subaccount": "0",
+        "network": "ic"
+      }
+    },
+    "signed_status": {
+      "run": {
+        "last_error": [],
+        "world_transition": false,
+        "idle": false,
+        "pace": {
+          "nominal_milli": 10,
+          "supported_milli": 10,
+          "mode": "Trickle",
+          "admission_open": true,
+          "performance_limited": false
+        },
+        "segment_ticks": "1",
+        "publication_ticks": "1",
+        "completed_segments": "20459",
+        "running": true
+      },
+      "source": {
+        "last_error": [],
+        "binding_checked": true,
+        "pending_records": 0,
+        "admitted_to_exclusive": "40647923"
+      }
+    },
+    "health": {
+      "observed_at_ns": "1795920053599239333",
+      "runtime_started_ns": "1795879925393971514",
+      "known_treasury_credit_delta": "0",
+      "version": 1,
+      "reservation_gap_end": "64932727530",
+      "total_cycles": "2928977486832",
+      "reservation_gap_start": "64932727530",
+      "liquid_cycles": "2864044759302"
+    },
+    "settlement": {
+      "settled": true,
+      "management_before": "2928979430832",
+      "management_after": "2928977486832",
+      "management_gap": "1944000",
+      "health_gap": "64932727530",
+      "estimated_freezing": "64932727530",
+      "unexpected_gap": "0"
+    },
+    "runway": {
+      "backend_freezing_estimate_cycles": "64932727530",
+      "frontend_freezing_estimate_cycles": "203736846930",
+      "frontend_install_recovery_headroom_cycles": "1320830296961",
+      "backend_liquid_cycles": "2864044759302",
+      "full_speed_cycle_floor_met": true,
+      "reason": "Module, runtime, workload, pace or observed balance discontinuity prevents comparison."
+    }
+  },
+  "production_final": {
+    "started_at": "2026-11-29T02:51:44.857Z",
+    "scope": "Read-only certified public and signed operational queries",
+    "observed_at": "2026-11-29T02:51:49.325Z",
+    "backend": {
+      "id": "s5ir5-gqaaa-aaaas-amyna-cai",
+      "module_sha256": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+      "module_certificate_verified": true,
+      "status": {
+        "running": null
+      },
+      "cycles": "2924082692160",
+      "settings": {
+        "freezing_threshold": "2592000"
+      },
+      "idle_cycles_burned_per_day": "2164424251",
+      "reserved_cycles": "0"
+    },
+    "frontend": {
+      "id": "s2jxj-liaaa-aaaas-amynq-cai",
+      "module_sha256": "50d22892bc163b09b3d996ced62c7d0473fc27447762337c246a629414f3aa44",
+      "module_certificate_verified": true,
+      "status": {
+        "running": null
+      },
+      "cycles": "1788901267673",
+      "settings": {
+        "freezing_threshold": "2592000"
+      },
+      "idle_cycles_burned_per_day": "6791283823",
+      "reserved_cycles": "0"
+    },
+    "publication": {
+      "root": "a2ab5de4a9ece9e132214b4eb48eb534e9dbb43fbc9d849accc5ad15ecff1b95",
+      "head": "20486",
+      "logical_time": "20466",
+      "source_cursor": "40647923",
+      "identity": {
+        "config_hash": "cc9a7925c7818976750738aa614d2df6d2972aa5efe57080c4fa021832912f4c",
+        "rules_hash": "4e5ddc6f2108115e567894c5827047d76915d84c74d797f951a518390d62cc21",
+        "schema_hash": "efedaa4a8350dcc126369de4c911c564abc0b61b79d64ddb7a18e43788958778",
+        "source_id": "54d927b945f7f0e99f40544e8e909eb10a3adf93d66d59467f68c5880b3d4125"
+      },
+      "certified_operational_burn": {
+        "quality": "preliminary",
+        "cyclesPerDay": "613006948557",
+        "sampleCount": 3,
+        "startNs": "1795920018339361938",
+        "endNs": "1795920620923458221",
+        "detail": "10-minute sample window ending 1 minutes before certification. Approximate settled net balance decline. Preliminary estimate."
+      },
+      "state_sha256": "b0fe95189ef97ec0ea770ccef043ed64d36d3e26bc66a8938624f393fed64dfb",
+      "accounts_with_cannons": 1,
+      "cannons": 2,
+      "balls": 2,
+      "diverters": 1,
+      "reservoirs": 4,
+      "source": {
+        "index": "qhbym-qaaaa-aaaaa-aaafq-cai",
+        "ledger": "ryjl3-tyaaa-aaaaa-aaaba-cai",
+        "subaccount": "0",
+        "network": "ic"
+      }
+    },
+    "signed_status": {
+      "run": {
+        "last_error": [],
+        "world_transition": false,
+        "idle": false,
+        "pace": {
+          "nominal_milli": 10,
+          "supported_milli": 10,
+          "mode": "Trickle",
+          "admission_open": true,
+          "performance_limited": false
+        },
+        "segment_ticks": "1",
+        "publication_ticks": "1",
+        "completed_segments": "20466",
+        "running": true
+      },
+      "source": {
+        "last_error": [],
+        "binding_checked": true,
+        "pending_records": 0,
+        "admitted_to_exclusive": "40647923"
+      }
+    },
+    "health": {
+      "observed_at_ns": "1795920708060954098",
+      "runtime_started_ns": "1795879925393971514",
+      "known_treasury_credit_delta": "0",
+      "version": 1,
+      "reservation_gap_end": "64932727530",
+      "total_cycles": "2924082692160",
+      "reservation_gap_start": "64932727530",
+      "liquid_cycles": "2859149964630"
+    },
+    "settlement": {
+      "settled": true,
+      "management_before": "2924082692160",
+      "management_after": "2924082692160",
+      "management_gap": "0",
+      "health_gap": "64932727530",
+      "estimated_freezing": "64932727530",
+      "unexpected_gap": "0"
+    },
+    "runway": {
+      "backend_freezing_estimate_cycles": "64932727530",
+      "frontend_freezing_estimate_cycles": "203738514690",
+      "frontend_install_recovery_headroom_cycles": "1135162752983",
+      "backend_liquid_cycles": "2859149964630",
+      "full_speed_cycle_floor_met": true,
+      "reason": "A comparable sampling window of at least one hour is required."
+    }
+  },
+  "runway_reference_cycles_per_day": "610668358852",
+  "conditional_runway_days": 3.044,
+  "browser_controls": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "cannon_mode": null,
+      "diverter_mode": "deflect",
+      "identity_gateway": "id.ai",
+      "mute_unmute": "passed",
+      "manual_payment_fields": "verified",
+      "write_attempts": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "cannon_mode": "start",
+      "diverter_mode": "deflect",
+      "identity_gateway": null,
+      "mute_unmute": "passed",
+      "manual_payment_fields": "verified",
+      "write_attempts": 0
+    },
+    {
+      "viewport": [
+        320,
+        640
+      ],
+      "cannon_mode": null,
+      "diverter_mode": "deflect",
+      "identity_gateway": null,
+      "mute_unmute": "passed",
+      "manual_payment_fields": "verified",
+      "write_attempts": 0
+    }
+  ],
+  "paid_continuity": [
+    {
+      "segment": "20479",
+      "received_e8s": "108100000",
+      "source_to_exclusive": "40647923",
+      "authorization_hash": "ea088f8172bcb9c122e2c5fe148a433d86045aa94f68a0ac80f7e66d8d542b7a",
+      "hashes": {
+        "publication": "8f2a4d61ac576ddf8d2095d0f918ceccf5b4351f97917c066361eb6b10d9b51e",
+        "state": "388d37d247685ef3dca98303cd32337b2351c2a2980547df1ce1df6428f50b7d",
+        "events": "59ed77c2dfac3e544cb6eba16c877955eff7b113274ac47d36100418a0c0c9ee",
+        "scores": "00f5edd37b5305a0ee1bac897b52d4bdb72397f6e9848512e38eeb5bdf31f043"
+      }
+    },
+    {
+      "segment": "20480",
+      "received_e8s": "108100000",
+      "source_to_exclusive": "40647923",
+      "authorization_hash": "ea088f8172bcb9c122e2c5fe148a433d86045aa94f68a0ac80f7e66d8d542b7a",
+      "hashes": {
+        "publication": "67931961982e8aa3c3b1d54c6ee103b09137892efe744f3f1f314580de308788",
+        "state": "4f145d42f123afaed983cbc39a62af5878c100d84f7cce9e2493819d21ddc0ee",
+        "events": "2e8e608e1bd73fa6483d53ff6aaf4ac7b72b3d3e2addf963f2112a9bf03bb3a3",
+        "scores": "00f5edd37b5305a0ee1bac897b52d4bdb72397f6e9848512e38eeb5bdf31f043"
+      }
+    },
+    {
+      "segment": "20481",
+      "received_e8s": "108100000",
+      "source_to_exclusive": "40647923",
+      "authorization_hash": "ea088f8172bcb9c122e2c5fe148a433d86045aa94f68a0ac80f7e66d8d542b7a",
+      "hashes": {
+        "publication": "5aef7de0cf06ff436231ac2b84a0b8b635ead25f9531a2dbd97f89c85b3d15d3",
+        "state": "11264dd928db49268debeebd02e54cb19248349302d3c5d46b5b58aae0cbc525",
+        "events": "45f56eec393840ccdd0829401c635fe7dd8402caf811e7bd6eb7ca7f1b66b8d4",
+        "scores": "00f5edd37b5305a0ee1bac897b52d4bdb72397f6e9848512e38eeb5bdf31f043"
+      }
+    },
+    {
+      "segment": "20482",
+      "received_e8s": "108100000",
+      "source_to_exclusive": "40647923",
+      "authorization_hash": "ea088f8172bcb9c122e2c5fe148a433d86045aa94f68a0ac80f7e66d8d542b7a",
+      "hashes": {
+        "publication": "2cfd466eb9313d4038677fb0c26dfc1ef33c3fbdba10eeab37965746b5612d60",
+        "state": "4ebcd5436818a2ce3b75de7bc62fcb3b0f1552466a4d8bc9b20858791b0f6708",
+        "events": "b9153545f1e113daacd6ae403bc82ab8054cf24ea8ebe5298a549df4f3f117a1",
+        "scores": "00f5edd37b5305a0ee1bac897b52d4bdb72397f6e9848512e38eeb5bdf31f043"
+      }
+    },
+    {
+      "segment": "20483",
+      "received_e8s": "108100000",
+      "source_to_exclusive": "40647923",
+      "authorization_hash": "ea088f8172bcb9c122e2c5fe148a433d86045aa94f68a0ac80f7e66d8d542b7a",
+      "hashes": {
+        "publication": "f2b54da62c87502d45885351f8358ade2da82fab01f299c3e797da7f748b9ad8",
+        "state": "2e1359dc8ce3102f66c2cad149346e7b2d5e2c1115e0dd237c4a867da8d82b9b",
+        "events": "f14ee771334807a7ae080f17c850ceac6575d0dae64c78e6859f9d40a87489bb",
+        "scores": "00f5edd37b5305a0ee1bac897b52d4bdb72397f6e9848512e38eeb5bdf31f043"
+      }
+    }
+  ]
+}

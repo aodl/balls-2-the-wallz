@@ -1,53 +1,34 @@
 # B2Z current status
 
-**28 November 2026.** The exact combined Rules20 prelaunch release is
-installed. Production uses Rules20, Schema12 and Adapter12 with certified
-operational burn and the 92-asset developer frontend. Both modules are
-from source `42190e82880bde75cb6517f7fa229fccf077aa8c`.
-[Production activation](evidence/B2Z/development-programme/RULES20_EUROPE_PRODUCTION_2026-11-28.md) ·
-[Immutable release](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-prelaunch-combined-2026-11-28).
+**29 November 2026.** The European Rules20 mobile corrective developer
+frontend is installed and accepted. The same Rules20 / Schema12 / Adapter12
+backend runs capped Trickle at **0.01 ticks/s** with certified operational
+burn and DTR 0.16.0.
+[Production acceptance](evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_PRODUCTION_2026-11-29.md) · [Immutable frontend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-mobile-frontend-2026-11-28)
 
 | Role | Canister | Certified raw Wasm SHA-256 |
 | --- | --- | --- |
 | Rules20 capped-Trickle backend | `s5ir5-gqaaa-aaaas-amyna-cai` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
-| Developer frontend at the permanent `https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io` origin | `s2jxj-liaaa-aaaas-amynq-cai` | `be06c1aa6d8234b6b69075bc875873846c1c16e7252521799a032bc5f423c298` |
+| Corrective developer frontend at the permanent Internet Identity origin | `s2jxj-liaaa-aaaas-amynq-cai` | `50d22892bc163b09b3d996ced62c7d0473fc27447762337c246a629414f3aa44` |
+| Compatible same-ID frontend recovery | `s2jxj-liaaa-aaaas-amynq-cai` | `be06c1aa6d8234b6b69075bc875873846c1c16e7252521799a032bc5f423c298` |
 
-The ordinary drained transition committed at segment **20,079**, preserving
-**108,100,000 e8s** received and source frontier **40,647,923**. Capped
-Trickle resumed at 15:33:26 UTC at **0.01 ticks/s**. The exact combined
-pair is the post-boundary recovery software. The owner UI remains
-available. The controller restored the previously verified owner binding
-at 17:09:52 UTC. Full Speed remains inactive. Real Internet Identity
-sign-in is an owner acceptance task.
+Frontend source is `54f5e1416982a373fbaea10d9732a9e7e3c69c4d`. Backend and
+frontend recovery source is `42190e82880bde75cb6517f7fa229fccf077aa8c`.
+The 320px Cycles display and normal Fire payment minimum passed on the
+paid world. The owner binding remains in place and Full Speed is inactive.
+[Permanent origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io)
 
-At the 16:34:35 UTC activation closeout, the backend held **1.724T
-liquid cycles** and the frontend held **0.580T
-total cycles**. The established production meter reported **605.139B
-cycles/day**, within **0.312%** of the matched independent
-settled observation. The independent full-window rate was
-**601.642B/day**, giving **1.20 days** of conditional runway to
-ReserveProtection. At 320px the compact Cycles
-line clips and the Fire payment scrollport is short. The complete rate
-remains available in the status detail.
-[Production operating observation](evidence/B2Z/development-programme/RULES20_EUROPE_PRODUCTION_2026-11-28_OPERATING.json).
+At 02:51:49 UTC, frontend total cycles were **1.789T** with
+**203.739B** estimated freezing. Backend liquid cycles were **2.859T**.
+The last comparable settled rate, **610.668B/day**, yields about
+**3.04 days** of conditional runway to ReserveProtection. The recent
+balance discontinuity is outside that window.
+[Operating and acceptance observations](evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_PRODUCTION_2026-11-29_ACCEPTANCE.json)
 
-## Corrective frontend candidate
+The development programme is closed. Owner sign-in, actual play and
+physical-device feedback inform subsequent product work.
 
-The qualified frontend-only artifact is
-`50d22892bc163b09b3d996ced62c7d0473fc27447762337c246a629414f3aa44`. It corrects the 320px Cycles line and the
-240px normal Fire scrollport. The installed developer frontend is the
-exact compatible recovery executable. A fresh owner authorization and
-frontend funding preflight are required before a same-ID upgrade.
-[Candidate](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-mobile-frontend-2026-11-28) · [Qualification and resource review](evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_2026-11-28.md)
-
-At 23:40:22 UTC, settled resources were 1.544T liquid
-backend cycles and 0.578T total frontend cycles. The frontend
-allowance shortfall was 76.011B. Backend net decline was
-0.611T/day, giving 21.4 hours of conditional runway to
-ReserveProtection. The [operating record](evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_2026-11-28_OPERATING.json)
-includes separate seven-day requirements.
-
-## Qualification for the installed combined release
+## Qualification for the historical combined installation
 
 - Capped-Trickle backend `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d`.
 - Developer frontend `be06c1aa6d8234b6b69075bc875873846c1c16e7252521799a032bc5f423c298`, with owner Full
@@ -100,8 +81,8 @@ interrupted/restart cases also passed.
 [release and compatibility procedure](docs/operations/RULES20_RELEASE_PREPARATION.md) ·
 [dated closeout](evidence/B2Z/development-programme/FINAL_QUALIFICATION_2026-11-28.md).
 
-The combined release is active. Its recovery software is the exact
-installed backend and developer frontend. The prior paid Rules19
+The combined Rules20 backend is active. The original combined developer
+frontend is the same-ID recovery executable for the corrective frontend. The prior paid Rules19
 executables and direct-root candidate retain their release history.
 [Installation and recovery](docs/operations/RULES20_RELEASE_PREPARATION.md).
 

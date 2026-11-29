@@ -24,22 +24,21 @@ and paid backend continuity. Keep the backend operating during ordinary
 frontend-only maintenance. Recovery uses the same-ID upgrade with the
 verified compatible executable.
 
-### Rules20 mobile corrective candidate
+### Installed Rules20 mobile frontend
 
-The [qualified frontend-only bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-mobile-frontend-2026-11-28) carries the two mobile
-layout fixes and the exact installed combined developer recovery
-frontend. Confirm fresh cycle and freezing headroom before separate
-owner authorization. Preserve the backend and its composed-root format.
-[Corrective qualification](../../evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_2026-11-28.md)
+The [immutable frontend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-mobile-frontend-2026-11-28) carries the installed corrective
+developer frontend and the exact preceding Rules20 combined frontend for
+compatible recovery. Keep the permanent Internet Identity origin and use
+fresh cycle and freezing preflight for separately authorized maintenance.
+[Production acceptance](../../evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_PRODUCTION_2026-11-29.md)
 
 ## Rules20 prelaunch release
 
-The exact combined Rules20 capped-Trickle backend and embedded developer
-frontend are installed. The ordinary drained transition is complete. The
-post-boundary recovery pair is the same exact installed Rules20 software.
-Both the direct-root developer fallback and public-launch frontend remain
-separately frozen.
-[Production activation](../../evidence/B2Z/development-programme/RULES20_EUROPE_PRODUCTION_2026-11-28.md) ·
+The exact combined Rules20 capped-Trickle backend remains installed. The
+ordinary drained transition is complete. The exact combined developer
+frontend is retained for post-boundary frontend recovery. The direct-root
+developer fallback and public-launch frontend are separately frozen.
+[Backend activation](../../evidence/B2Z/development-programme/RULES20_EUROPE_PRODUCTION_2026-11-28.md) ·
 [Recovery procedure](RULES20_RELEASE_PREPARATION.md).
 
 ## Backend and epoch changes
