@@ -8,20 +8,21 @@ qualification and P09 failures remain in `evidence/B2Z/audio-integration/` and
 
 ## One control and activation
 
-The 44px speaker is the sole public audio control. An enabled preference
-waits offscreen for native playback. The control slides in from the left after
-a music source starts with valid coverage or an eligible effect starts, and
-slides out after sustained loss of both lanes. Reduced motion moves directly
-to the endpoint. The control stays visible with a crossed icon when the
-player explicitly mutes, including on reload. Trusted ordinary pointer and
-keyboard gestures can activate audio while the speaker is offscreen.
+The 44px speaker is the sole public audio control. This replaces the
+availability-driven slide in and out policy. Its rectangle, focus and
+hit area stay stable through activation, explicit mute, interruption and
+bounded recovery in the ordinary arena. The existing exceptionally
+contracted rail still follows measured viewport constraints. A crossed
+speaker identifies explicit mute, including after reload. A small static
+accent shows pending activation. The accessible description distinguishes
+waiting, blocked playback and unavailable audio from operational output.
 
 | State / input | Result |
 | --- | --- |
 | Fresh profile | Enabled intent; attempt when permitted |
 | Ordinary trusted primary pointer/key gesture | Synchronous native resume attempt, original interaction preserved |
 | Blocked sound icon | Enable and unlock once, never mute first |
-| Usable sound icon | Mute music and effects promptly |
+| Starting or operational sound icon | Mute both lanes and fence any pending completion |
 | Muted sound icon | Enable both and unlock directly |
 | Muted ordinary gesture / return | Remain muted |
 | Enabled interruption / visible return / online | Bounded automatic reconciliation |
@@ -31,6 +32,12 @@ activation keys are suppressed. Synthetic events never establish user activation
 Browser/OS permission and volume remain authoritative. A running context alone
 is insufficient: reconciliation repairs missing scheduler coverage exactly once.
 Game acquisition never waits for optional audio resources.
+The initiated resume stays on the trusted gesture. Muting during startup
+fences late decode, resume and scheduling results. The delayed-decode
+native browser gate samples rectangle, focus, visibility and output energy
+from the click through the first audible graph signal. Its browser-stream
+measurements describe activation latency without making physical-speaker
+claims.
 
 `b2z.audio.v2` stores only `{version:2,enabled:boolean}`. A valid v2 value wins.
 Otherwise legacy `b2z.audio.v1` explicit `mute:true` remains muted; absent records,

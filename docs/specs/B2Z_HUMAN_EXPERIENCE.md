@@ -1390,14 +1390,27 @@ three Ball IDs. A single Ball click replaces the selection and starts follow.
 Ctrl or Meta toggles a Ball without camera travel. Adding a fourth replaces
 the set with that Ball. Structure selection, Move planning and camera
 navigation preserve the references. Escape and ordinary empty-terrain
-selection clear them. A Ball removed from the verified world loses its guide.
-Offscreen or obscured guides use matching pointer-transparent HUD chips
-derived from the same current projected heading.
+selection clear them. A Ball removed from the verified displayed world
+loses its guide. The pointer-transparent trajectory layer clips a valid
+world-space guide to the visible arena from the original displayed Ball
+position, including when its origin is offscreen. Traversal stops at the
+first boundary using the existing stroke and corner clearance. If the
+allowed segment cannot be shown, a bare double-chevron near an unobstructed
+edge identifies the same projected heading. It represents direction only.
+This supersedes the labelled offscreen chips. Stationary Balls have no
+heading decoration. The existing accessible announcement follows selection.
 
 UX-08 keeps the amount, recipient and memo from one verified proposal.
 Cannon construction shows `Pay to Build & Fire` with the requested Cannon
 and Ball count. Diverter and Reservoir construction show `Pay to Build` and
-the item count. These labels have no role in memo encoding or pricing.
+the item count. These labels have no role in memo encoding or pricing. Activating the
+currently selected legal construction mode retains its action and exact
+cell. The existing Close/Escape action dismisses it. A Reservoir-only tile
+opens its eligible payment directly, with the other actions' restrictions
+available on their own controls. The quote and visual excavation refer to
+the same exact canonical cell. Readiness-only changes preserve proposal
+and panel geometry. The `verify_isometric_orbit.py --visual-refinement`
+journey covers UX-02/03/08/11/12 and the installed Rules20 control profile.
 
 ## Cannon and Diverter construction feedback
 

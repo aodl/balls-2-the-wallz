@@ -18,21 +18,3 @@ export function selectTrajectory(slots,id,additive){
  const used=new Set(slots.values());
  slots.set(id,trajectoryColors.findIndex((_,index)=>!used.has(index)));
 }
-
-/** Place a small pointer-transparent chip outside the occupied HUD rectangles. */
-export function trajectoryChip(bounds,obstacles,width=100,height=23){
- const pad=5;
- const xs=[bounds.left,bounds.right-width],ys=[bounds.top,bounds.bottom-height];
- for(const r of obstacles){
-  xs.push(r.right+pad,r.left-pad-width);
-  ys.push(r.bottom+pad,r.top-pad-height);
- }
- const lefts=[...new Set(xs)].sort((a,b)=>a-b);
- const tops=[...new Set(ys)].sort((a,b)=>a-b);
- for(const top of tops)for(const left of lefts){
-  if(left<bounds.left||left+width>bounds.right||top<bounds.top||top+height>bounds.bottom)continue;
-  const right=left+width,bottom=top+height;
-  if(obstacles.every(r=>right+pad<=r.left||left-pad>=r.right||bottom+pad<=r.top||top-pad>=r.bottom))return {left,top,right,bottom,width,height};
- }
- return null;
-}

@@ -21,15 +21,15 @@ import {heading} from '../../packages/kernels/b2z/math.mjs';
 import {createTerrainSurface,previewCells} from './terrain-surface.mjs';
 import {displayedMotion} from './motion-effects.mjs';
 import {displayedBalls} from './ball-presentation.mjs';
-import {createReservoirLayer} from './reservoir-render.mjs';
+import {createReservoirLayer,createReservoirProposal} from './reservoir-render.mjs';
 import {reservoirMaskShader} from './reservoir-materials.mjs';
 export const RENDER_LIMITS=Object.freeze({tiles:8192,pieces:4096,effects:128,dpr:1.5});
 export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={}){
  const quality=backingQuality();
  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});
- renderer.setClearColor('#151d24');renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;
+ renderer.setClearColor('#0c161d');renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;
  const scene=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,.1,10000);
- scene.add(new T.HemisphereLight(0xe8eef7,0x49565c,1.3));const sun=new T.DirectionalLight(0xffecd6,2);sun.position.set(-20,40,10);scene.add(sun);
+ scene.add(new T.HemisphereLight(0xd8e8fa,0x52616f,1.48));const sun=new T.DirectionalLight(0xfff3e5,1.85);sun.position.set(-20,40,10);scene.add(sun);
  const surface=createTerrainSurface();let lastFollowed=null,lastHover=null,surfaceData=null,texture=null,surfaceRevision=-1,forceTerrainUpload=false,previewData=[];
  const tokens=getComputedStyle(canvas),token=(name,fallback)=>tokens.getPropertyValue('--'+name).trim()||fallback;
  const eligibleInk=token('eligible','#bddde9');
@@ -62,26 +62,48 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  }
  const groups=[];
  function batch(geometry,max=RENDER_LIMITS.pieces,mat=material){const m=new T.InstancedMesh(geometry,mat,max);m.count=0;m.frustumCulled=false;scene.add(m);groups.push(m);return m;}
- const groundMaterial=new T.ShaderMaterial({toneMapped:false,uniforms:{ownership:{value:null},satinDirection:{value:new T.Vector2()},worldSize:{value:new T.Vector2(1,1)},reservoirMask:{value:null},reservoirBounds:{value:new T.Vector4()},reservoirAtlasWidth:{value:1},reservoirWrap:{value:0}},vertexShader:`varying vec2 ground;varying float topFace;void main(){vec4 p=instanceMatrix*vec4(position,1.);ground=p.xz;topFace=normal.y;gl_Position=projectionMatrix*modelViewMatrix*p;}`,fragmentShader:`
- uniform sampler2D ownership;uniform vec2 worldSize,satinDirection;varying vec2 ground;varying float topFace;
+ const groundMaterial=new T.ShaderMaterial({toneMapped:false,uniforms:{ownership:{value:null},satinDirection:{value:new T.Vector2()},proposalTile:{value:new T.Vector3()},worldSize:{value:new T.Vector2(1,1)},reservoirMask:{value:null},reservoirBounds:{value:new T.Vector4()},reservoirAtlasWidth:{value:1},reservoirWrap:{value:0}},vertexShader:`varying vec2 ground,arenaLight;varying float topFace;void main(){vec4 p=instanceMatrix*vec4(position,1.);ground=p.xz;topFace=normal.y;gl_Position=projectionMatrix*modelViewMatrix*p;arenaLight=gl_Position.xy;}`,fragmentShader:`
+ uniform sampler2D ownership;uniform vec2 worldSize,satinDirection;uniform vec3 proposalTile;varying vec2 ground,arenaLight;varying float topFace;
  #ifdef USE_RESERVOIRS
  ${reservoirMaskShader}
  uniform vec4 reservoirBounds;
  #endif
  void main(){
+ if(proposalTile.z>.5 && topFace>.5 && all(equal(floor(ground),proposalTile.xy)))discard;
  vec2 cell=mod(ground,worldSize);
  #ifdef USE_RESERVOIRS
  if(topFace>.5 && all(greaterThanEqual(cell,reservoirBounds.xy)) && all(lessThan(cell,reservoirBounds.zw)) && reservoirAt(floor(cell),worldSize)>.5)discard;
  #endif
  vec2 f=fract(cell),aa=max(fwidth(ground),vec2(.00001));vec4 t=texture2D(ownership,(floor(cell)+.5)/worldSize);float bits=floor(t.a*255.+.5);
- float grid=1.-smoothstep(0.,1.,min(min(f.x,1.-f.x)/aa.x,min(f.y,1.-f.y)/aa.y));float fade=smoothstep(1.5,6.,1./max(aa.x,aa.y));
+ float pixels=1./max(aa.x,aa.y);
+ float detail=smoothstep(1.5,7.,pixels),finish=smoothstep(13.,42.,pixels);
  vec4 edge=vec4(mod(bits,2.),mod(floor(bits/2.),2.),mod(floor(bits/4.),2.),mod(floor(bits/8.),2.));
- float boundary=max(max(edge.x*(1.-smoothstep(0.,1.2,f.x/aa.x)),edge.y*(1.-smoothstep(0.,1.2,(1.-f.x)/aa.x))),max(edge.z*(1.-smoothstep(0.,1.2,f.y/aa.y)),edge.w*(1.-smoothstep(0.,1.2,(1.-f.y)/aa.y))));
- vec3 face=t.rgb*.91;float relief=smoothstep(10.,28.,1./max(aa.x,aa.y))*.018;float lip=(1.-smoothstep(0.,.06,min(1.-f.x,1.-f.y)))-(1.-smoothstep(0.,.06,min(f.x,f.y)));vec3 ink=face*(1.+lip*relief);
- float satin=clamp(.66+dot(f-.5,satinDirection),0.,1.);
- ink+=vec3(.88,.94,1.)*(satin*satin*relief*1.45*(1.-grid)*(1.-boundary));
- float owned=step(16.,bits);vec3 lit=mix(face*1.13,clamp(t.rgb*1.60,0.,1.),owned);ink=mix(ink,lit,grid*fade*mix(.56,.78,smoothstep(24.,64.,1./max(aa.x,aa.y))));ink=mix(ink,mix(face,vec3(.94),.52),boundary*.72);if(topFace<.5)ink*=.65;gl_FragColor=vec4(ink,1.);}`});
- const tiles=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),25,groundMaterial),bases=batch(cannonGeometry.base),turrets=batch(cannonGeometry.upper),balls=batch(new T.SphereGeometry(.10,12,8),RENDER_LIMITS.pieces,new T.MeshBasicMaterial({color:0xffffff,toneMapped:false}));
+ float boundary=max(max(edge.x*(1.-smoothstep(0.,1.3,f.x/aa.x)),edge.y*(1.-smoothstep(0.,1.3,(1.-f.x)/aa.x))),max(edge.z*(1.-smoothstep(0.,1.3,f.y/aa.y)),edge.w*(1.-smoothstep(0.,1.3,(1.-f.y)/aa.y))));
+ float owned=step(16.,bits),luma=dot(t.rgb,vec3(.22,.69,.09));
+ vec3 tint=t.rgb-luma;
+ vec3 face=mix(vec3(.067,.105,.125),vec3(.103,.138,.158)+t.rgb*.15+tint*.13,owned);
+ // A broad directional satin lobe inside each tile and a narrow cut seam.
+ // Detail fades with pixel coverage before it can turn into distant noise.
+ float satin=clamp(.72+dot(f-.5,satinDirection),0.,1.);
+ float tileVariance=fract(dot(floor(cell),vec2(.618,.414)))-.5;
+ vec2 key=arenaLight-vec2(-.38,.35);
+ float sweep=1.-smoothstep(.16,1.52,dot(key,key*vec2(.86,.59)));
+ vec3 ink=face+(vec3(.017,.025,.032)*satin*satin+tileVariance*.010)*finish;
+ ink=ink*mix(.91,1.06,sweep)+vec3(.007,.012,.017)*sweep;
+ vec2 nearEdge=min(f,1.-f)/aa;
+ float seam=1.-smoothstep(.08,.78,min(nearEdge.x,nearEdge.y));
+ float bevel=max(1.-smoothstep(.008,.044,f.x),1.-smoothstep(.008,.044,f.y))*(1.-seam)*finish;
+ ink=ink*(1.-.57*seam*detail)+vec3(.024,.035,.043)*bevel;
+ vec3 edgeInk=mix(vec3(.31,.37,.41),vec3(.18)+t.rgb*.40,owned);
+ ink=mix(ink,edgeInk,boundary*.68);
+ if(topFace<.5)ink*=.65;
+ gl_FragColor=vec4(ink,1.);}`});
+ const reservoirProposal=createReservoirProposal(scene,groundMaterial.uniforms.proposalTile.value);
+ const tiles=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),25,groundMaterial),bases=batch(cannonGeometry.base),turrets=batch(cannonGeometry.upper),balls=batch(new T.SphereGeometry(.10,12,8),RENDER_LIMITS.pieces,new T.ShaderMaterial({
+  toneMapped:false,
+  vertexShader:'varying vec3 sphereNormal; void main(){sphereNormal=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec3 sphereNormal;void main(){vec3 n=normalize(sphereNormal);float key=max(0.,dot(n,vec3(-.38,.52,.76)));gl_FragColor=vec4(vec3(.67,.73,.78)+vec3(.33,.27,.22)*key,1.);}'
+ }));
  const barrels=turrets; // The complete rotating upper includes the physical barrel.
 
  const deflectorBases=batch(deflectorGeometry.base),deflectorUppers=batch(deflectorGeometry.upper);
@@ -89,7 +111,7 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  const expandableBatches=new Set([...structureBatches,balls]);
  const distantMarkers=batch(new T.RingGeometry(.15,.22,4),RENDER_LIMITS.pieces,new T.MeshBasicMaterial({side:T.DoubleSide,toneMapped:false}));
  const boundedTiles=batch(new T.BoxGeometry(1,.10,1),1,groundMaterial);
- const glow=batch(new T.PlaneGeometry(1,1),RENDER_LIMITS.pieces,new T.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,vertexShader:'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p;void main(){float a=exp(-dot(p,p)*5.)*.30;gl_FragColor=vec4(1.,1.,1.,a);}'}));
+ const glow=batch(new T.PlaneGeometry(1,1),RENDER_LIMITS.pieces,new T.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,vertexShader:'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p;void main(){float a=exp(-dot(p,p)*5.)*.18;gl_FragColor=vec4(1.,1.,1.,a);}'}));
  const tails=batch(new T.ConeGeometry(.075,1,8),RENDER_LIMITS.pieces,new T.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,vertexShader:'attribute float tailAlpha;varying float fade;void main(){fade=tailAlpha;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying float fade;void main(){gl_FragColor=vec4(1.,1.,1.,.50*fade);}'} ));
  tails.geometry.setAttribute('tailAlpha',new T.InstancedBufferAttribute(new Float32Array(RENDER_LIMITS.pieces),1));
  const tailInner=batch(tails.geometry,RENDER_LIMITS.pieces,tails.material.clone());tailInner.material.fragmentShader='varying float fade;void main(){gl_FragColor=vec4(1.,1.,1.,.98*fade);}';
@@ -204,12 +226,17 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
   const nextStructureKey=[key,[...v.cannons.values()].map(c=>[c.id,c.heading,c.generation].join(':')).join(','),[...v.deflectors?.values()??[]].map(d=>[d.id,d.generation,d.cell,d.owner,d.heading,d.orientation].join(':')).join(',')].join('/'),updateStructures=nextStructureKey!==structureKey;structureKey=nextStructureKey;
   for(const g of groups)if(g!==tiles&&g!==boundedTiles&&(g!==preview||updatePreview)&&(!structureBatches.has(g)||updateStructures))g.count=0;
   points??=displayedBalls(v,time);
+  const proposalCell=selection?.kind==='reservoir'&&selection.cell!==null&&selection.legal(selection.cell)&&
+   !v.reservoirs?.has(selection.cell)?selection.cell:null;
+  const proposalPoint=proposalCell===null?null:camera.cellPoint(proposalCell);
+  let proposalBlocked=false;
   const effects=motion.sample(points,{time,wallMs,width:v.width,height:v.height,torus:v.torus,reducedMotion,pixelsPerCell:camera.scale,basis:camera.basis,trajectories:v.balls,knots:v.motionKnots});
   if(updatePreview)previewData=previewCells(v,camera,selection);
   let turretIndex=0,turretBytes=0;
   {
    const audioBalls=audioEligible?new Map():null,audioCannons=audioEligible?new Map():null;audioMembership=null;
    for(const c of v.cannons.values()){
+    if(proposalCell===c.cell)proposalBlocked=true;
     const position=camera.cellPoint(c.cell),x=position.x,y=position.y;if(!visible(camera,x,y))continue;
     const tint=updateStructures||c.id===selected||camera.scale<8?luminousAccent(v.color(c.id)):null,lod=cannonLod;
     instance(shadows,x+.06,y+.07,.006,lod,1,lod,null,[-Math.PI/2,0,0]);
@@ -233,12 +260,13 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
    // Only a validated observer view may supply authoritative structures. Current
    // Rules7/11 views have no Deflectors; render fixtures are labelled separately.
    for(const d of v.deflectors?.values()??[]){
+    if(proposalCell===d.cell)proposalBlocked=true;
     const p=camera.cellPoint(d.cell);if(!visible(camera,p.x,p.y))continue;
     const tint=updateStructures?luminousAccent(v.playerColor(d.owner)):null,[dx,dy]=heading(d.orientation?orientationHeading(d.orientation):d.heading),theta=Math.atan2(dy,dx);
     instance(shadows,p.x+.025,p.y+.03,.006,1,1,1,null,[-Math.PI/2,0,0]);
     if(updateStructures){instance(deflectorBases,p.x,p.y,0,1,1,1,tint);instance(deflectorUppers,p.x,p.y,0,1,1,1,tint,[0,-theta,0]);}
    }
-   for(const b of points){const p=camera.point(b.x,b.y),x=p.x,y=p.y;if(!visible(camera,x,y))continue;if(audioEligible&&balls.count<RENDER_LIMITS.pieces&&audioBalls.size+audioCannons.size<4096)audioBalls.set(b.id,{x,y});const lod=Math.max(1,10/camera.scale);instance(shadows,x+.04,y+.05,.008,lod*.6,1,lod*.6,null,[-Math.PI/2,0,0]);instance(glow,x,y,.14*lod,lod*.65,lod*.65,1,null,[-Math.atan(1/Math.SQRT2),Math.PI/4,0]);instance(balls,x,y,.14*lod,lod,lod,lod);const ink=trajectoryColors[selectedBalls?.get(b.id)];if(ink||b.id===followed||hover?.kind==='ball'&&hover.id===b.id)instance(ballSelection,x,y,.018,lod,1,lod,ink??chosenInk,[-Math.PI/2,0,0]);}
+   for(const b of points){const p=camera.point(b.x,b.y),x=p.x,y=p.y;if(proposalPoint&&Math.abs(x-proposalPoint.x)<.6&&Math.abs(y-proposalPoint.y)<.6)proposalBlocked=true;if(!visible(camera,x,y))continue;if(audioEligible&&balls.count<RENDER_LIMITS.pieces&&audioBalls.size+audioCannons.size<4096)audioBalls.set(b.id,{x,y});const lod=Math.max(1,10/camera.scale);instance(shadows,x+.04,y+.05,.008,lod*.6,1,lod*.6,null,[-Math.PI/2,0,0]);instance(glow,x,y,.14*lod,lod*.65,lod*.65,1,null,[-Math.atan(1/Math.SQRT2),Math.PI/4,0]);instance(balls,x,y,.14*lod,lod,lod,lod);const ink=trajectoryColors[selectedBalls?.get(b.id)];if(ink||b.id===followed||hover?.kind==='ball'&&hover.id===b.id)instance(ballSelection,x,y,.018,lod,1,lod,ink??chosenInk,[-Math.PI/2,0,0]);}
    for(const t of motion.tails(wallMs).slice(-RENDER_LIMITS.pieces)){tails.geometry.attributes.tailAlpha.setX(tails.count,t.alpha);const p=camera.point(t.x,t.y),length=t.distance,theta=Math.atan2(t.dy,t.dx);instance(tails,p.x-Math.cos(theta)*length/2,p.y-Math.sin(theta)*length/2,.14,1,length,1,null,[0,-theta,-Math.PI/2]);instance(tailInner,p.x-Math.cos(theta)*length/2,p.y-Math.sin(theta)*length/2,.14,.60,length,.60,null,[0,-theta,-Math.PI/2]);}
    for(const e of effects){highlights.geometry.attributes.effectAlpha.setX(highlights.count,e.alpha);const p=camera.cellPoint(e.cell),x=p.x,y=p.y;if(visible(camera,x,y))instance(highlights,x,y,.012,1,1,1,null,[-Math.PI/2,0,0]);}
    if(updatePreview)for(const cell of previewData){if(cell===selection?.cell)continue;const p=camera.cellPoint(cell),x=p.x,y=p.y;if(visible(camera,x,y)){const a=selection?.anchor,dx=a===undefined?0:Math.abs(cell%v.width-a%v.width),dy=a===undefined?0:Math.abs(Math.floor(cell/v.width)-Math.floor(a/v.width)),near=a!==undefined&&Math.min(dx,v.width-dx)+Math.min(dy,v.height-dy)===1;instance(preview,x,y,.02,1,1,1,near?previewInk:eligibleInk,[-Math.PI/2,0,0]);}}
@@ -268,6 +296,8 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
    }
   }
 
+  const proposed=proposalPoint&&!proposalBlocked&&visible(camera,proposalPoint.x,proposalPoint.y)?proposalPoint:null;
+  reservoirProposal.show(proposed?proposalCell:null,proposed);
   updateTileLines(camera,tileContours);
   if(turretBytes)turrets.instanceMatrix.needsUpdate=true;
   for(const mesh of groups){if(structureBatches.has(mesh)&&!updateStructures)continue;if((mesh===tiles||mesh===boundedTiles)&&!updateTerrain||mesh===preview&&!updatePreview)continue;if(mesh.count){mesh.instanceMatrix.addUpdateRange(0,mesh.count*16);mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor){mesh.instanceColor.addUpdateRange(0,mesh.count*3);mesh.instanceColor.needsUpdate=true;}}}
@@ -282,5 +312,5 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
   // Local presentation data only. Certified observations never supply this layer.
   setReservoirs:updateReservoirLayer,
   reservoirs:()=>reservoirLayer?.inspect()??null,
-  audioMembership:()=>lost?null:audioMembership,draw,surface:()=>surfaceData,previews:()=>previewData,inspect(){let span=0;const a=preview.instanceMatrix.array;for(let i=0;i<preview.count;i++)span=Math.max(span,Math.hypot(a[i*16],a[i*16+1],a[i*16+2]),Math.hypot(a[i*16+4],a[i*16+5],a[i*16+6]));return{ghostKind:provisionalDeflector.base.count?'deflector':ghostBase.count?'cannon':null,deflectorGhostParts:Object.fromEntries(Object.entries(provisionalDeflector).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),ghostStyle:{wireframe:ghostMaterial.wireframe,opacity:ghostMaterial.opacity,depthTest:ghostMaterial.depthTest,depthWrite:ghostMaterial.depthWrite,body:ghostMaterial.color.getHexString(),barrel:ghostBarrelMaterial.color.getHexString()},guideDepth:{test:guide.material.depthTest,write:guide.material.depthWrite,height:guideGeometry.attributes.instanceStart.getY(0)},tileHighlights,selectedContours:highlighted.base.count,selectedBodies:highlighted.base.count,cannonParts:Object.fromEntries(Object.entries(parts).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),ghostParts:Object.fromEntries(Object.entries(provisional).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),followed:lastFollowed, surfaceBound:texture?.image.data===surfaceData?.rgba,previewSpan:span,hover:lastHover,barrels:[...barrels.instanceMatrix.array.slice(0,barrels.count*16)],guideEnd:guide.visible?[guideGeometry.attributes.instanceEnd.getX(0),guideGeometry.attributes.instanceEnd.getZ(0)]:null,guide:guide.visible?[guideGeometry.attributes.instanceStart.getX(0),guideGeometry.attributes.instanceStart.getZ(0)]:null,ghost:ghostBase.count?[ghostBase.instanceMatrix.array[12],ghostBase.instanceMatrix.array[14]]:null};},reset(){audioMembership=null;motion.reset();facing.reset();lastDrawKey='';structureKey='';},dispose(){manufacturingLayer.dispose();reservoirLayer?.dispose();canvas.ownerDocument.removeEventListener('b2z-theme',themeHandler);canvas.removeEventListener('webglcontextlost',lostHandler);canvas.removeEventListener('webglcontextrestored',restoreHandler);const disposedGeometry=new Set(),disposedMaterials=new Set();for(const m of groups){if(!disposedGeometry.has(m.geometry)){m.geometry.dispose();disposedGeometry.add(m.geometry);}if(m.material!==material&&!disposedMaterials.has(m.material)){m.material.dispose();disposedMaterials.add(m.material);}m.dispose();}material.dispose();marker.geometry.dispose();marker.material.dispose();indicatorGeometry.dispose();for(const line of tileLines)line.material.dispose();guide.geometry.dispose();guide.material.dispose();guideUnder.material.dispose();texture?.dispose();renderer.dispose();}};
+  audioMembership:()=>lost?null:audioMembership,draw,surface:()=>surfaceData,previews:()=>previewData,inspect(){let span=0;const a=preview.instanceMatrix.array;for(let i=0;i<preview.count;i++)span=Math.max(span,Math.hypot(a[i*16],a[i*16+1],a[i*16+2]),Math.hypot(a[i*16+4],a[i*16+5],a[i*16+6]));return{reservoirProposal:reservoirProposal.cell(),ghostKind:provisionalDeflector.base.count?'deflector':ghostBase.count?'cannon':null,deflectorGhostParts:Object.fromEntries(Object.entries(provisionalDeflector).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),ghostStyle:{wireframe:ghostMaterial.wireframe,opacity:ghostMaterial.opacity,depthTest:ghostMaterial.depthTest,depthWrite:ghostMaterial.depthWrite,body:ghostMaterial.color.getHexString(),barrel:ghostBarrelMaterial.color.getHexString()},guideDepth:{test:guide.material.depthTest,write:guide.material.depthWrite,height:guideGeometry.attributes.instanceStart.getY(0)},tileHighlights,selectedContours:highlighted.base.count,selectedBodies:highlighted.base.count,cannonParts:Object.fromEntries(Object.entries(parts).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),ghostParts:Object.fromEntries(Object.entries(provisional).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),followed:lastFollowed, surfaceBound:texture?.image.data===surfaceData?.rgba,previewSpan:span,hover:lastHover,barrels:[...barrels.instanceMatrix.array.slice(0,barrels.count*16)],guideEnd:guide.visible?[guideGeometry.attributes.instanceEnd.getX(0),guideGeometry.attributes.instanceEnd.getZ(0)]:null,guide:guide.visible?[guideGeometry.attributes.instanceStart.getX(0),guideGeometry.attributes.instanceStart.getZ(0)]:null,ghost:ghostBase.count?[ghostBase.instanceMatrix.array[12],ghostBase.instanceMatrix.array[14]]:null};},reset(){audioMembership=null;motion.reset();facing.reset();lastDrawKey='';structureKey='';},dispose(){manufacturingLayer.dispose();reservoirLayer?.dispose();reservoirProposal.dispose();canvas.ownerDocument.removeEventListener('b2z-theme',themeHandler);canvas.removeEventListener('webglcontextlost',lostHandler);canvas.removeEventListener('webglcontextrestored',restoreHandler);const disposedGeometry=new Set(),disposedMaterials=new Set();for(const m of groups){if(!disposedGeometry.has(m.geometry)){m.geometry.dispose();disposedGeometry.add(m.geometry);}if(m.material!==material&&!disposedMaterials.has(m.material)){m.material.dispose();disposedMaterials.add(m.material);}m.dispose();}material.dispose();marker.geometry.dispose();marker.material.dispose();indicatorGeometry.dispose();for(const line of tileLines)line.material.dispose();guide.geometry.dispose();guide.material.dispose();guideUnder.material.dispose();texture?.dispose();renderer.dispose();}};
 }

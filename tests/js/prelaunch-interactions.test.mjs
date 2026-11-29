@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {friendlyGuideReach,trajectoryGuide} from '../../apps/b2z-observer/guide-clearance.mjs';
+import {friendlyGuideReach,headingIndicator,trajectoryGuide} from '../../apps/b2z-observer/guide-clearance.mjs';
 import {arenaClickPair} from '../../apps/b2z-observer/interaction.mjs';
 import {clockwiseReorientation} from '../../apps/b2z-observer/headings.mjs';
 import {SCREEN_ORIENTATIONS} from '../../packages/protocol/context-structures.mjs';
@@ -31,6 +31,36 @@ test('corner and boundary clearance contains the complete stroke and suppresses 
   assert.ok(Math.hypot(guide.end.x-guide.start.x,guide.end.y-guide.start.y)<48);
   assert.equal(trajectoryGuide(c,ball,{vx:1,vy:0,owner:2},[],v),null);
  }
+});
+test('an offscreen guide retains its original friendly run and clips on every edge',()=>{
+ const c=new Camera();c.configure(1000,1000,320,640,true);c.scale=78;
+ const ball={x:.5,y:.5},friendly=grid(new Map(),1),startingTile=grid(new Map([[0,1]]));
+ for(let quarter=0;quarter<4;quarter++){
+  c.angle=-quarter*Math.PI/2;
+  for(const [sx,sy,dx,dy] of [[-52,320,1,0],[372,320,-1,0],[160,-52,0,1],[160,692,0,-1]]){
+   c.centre(ball.x,ball.y);
+   const base=c.point(ball.x,ball.y,.14);
+   c.pan(sx-base.sx,sy-base.sy);
+   const projected=c.basis.unproject(dx,dy),v={vx:projected.x,vy:projected.y,owner:1};
+   const guide=trajectoryGuide(c,ball,v,[],friendly);
+   assert.ok(guide);
+   assert.equal(c.point(ball.x,ball.y,.14).visible,false);
+   assert.ok(Math.abs(guide.start.x-(dx===1?12:dx===-1?308:sx))<.001);
+   assert.ok(Math.abs(guide.start.y-(dy===1?12:dy===-1?628:sy))<.001);
+   assert.equal(trajectoryGuide(c,ball,{...v,vx:-v.vx,vy:-v.vy},[],friendly),null);
+   assert.equal(trajectoryGuide(c,ball,v,[],startingTile),null);
+  }
+ }
+});
+test('edge arrows occupy the nearest clear edge and respect other arrows',()=>{
+ const bounds={left:0,top:0,right:320,bottom:640},point={sx:-200,sy:180};
+ const cover={left:0,top:158,right:40,bottom:201},first=headingIndicator(point,bounds,[cover]);
+ assert.ok(first);
+ assert.equal(first.x,13);
+ assert.ok(first.rect.bottom<=cover.top||first.rect.top>=cover.bottom);
+ const second=headingIndicator(point,bounds,[cover,first.rect]);
+ assert.notEqual(second.y,first.y);
+ assert.equal(headingIndicator(point,{...bounds,right:18},[]),null);
 });
 test('mouse navigation claims only a second click within the established time and distance',()=>{
  const first={at:50,p:{x:10,y:10}};

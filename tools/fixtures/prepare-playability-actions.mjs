@@ -8,7 +8,7 @@ import {decodeCanonical,encodeCanonical} from '@dtr/timeline-runtime/runtime/can
 import {hex,unhex} from '@dtr/timeline-runtime/protocol/bytes';
 import {decodeWorld,encodeWorld,setOwner,validateWorld,WAR_CRY_CONFIG,COMBINED_CONFIG,DEFLECTOR_CONFIG,ENTRY_CONFIG,SHOUT_CONFIG,SPACING_CONFIG,RESERVOIR_CONFIG,ECONOMY_CONFIG} from '../../packages/kernels/b2z/world.mjs';
 import {migrateReservoirs} from '../../packages/kernels/b2z/reservoirs.mjs';
-import {reservoirPut} from '../../packages/protocol/reservoir.mjs';
+import {placeReservoir,reservoirPut} from '../../packages/protocol/reservoir.mjs';
 import {expireV6} from '../../packages/kernels/b2z/lifecycle-v6.mjs';
 import {dueFences} from '../../packages/kernels/b2z/playability.mjs';
 import {V6_POLICY} from '../../packages/kernels/b2z/playability.generated.mjs';
@@ -91,5 +91,11 @@ const mobile=process.env.B2Z_MOBILE_CAPTURE
 const mobileWorld=decodeWorld(mobile);
 if(mobileWorld.version!==12||mobileWorld.width!==1000||mobileWorld.height!==1000)throw Error('Rules20 mobile fixture world');
 cases.rules20Mobile={initial:hex(mobile)};
+// A fixed Rules20 comparison with a connected reservoir and an unbuilt rim.
+const visualWorld=decodeWorld(bytesHex(JSON.parse(fs.readFileSync(new URL('../../tests/fixtures/rules20-passage-public-equality.json',import.meta.url))).rows[0].initial_hex));
+for(const cell of [6005,6006,999999])placeReservoir(visualWorld,cell);
+const visualInitial=hex(encodeWorld(visualWorld));
+placeReservoir(visualWorld,4005);
+cases.rules20Visual={initial:visualInitial,placed:hex(encodeWorld(visualWorld))};
 const rules20_config=hex(fs.readFileSync(new URL('../../apps/b2z-observer/configuration-rules20.bin',import.meta.url)));
 fs.writeFileSync(process.argv[2],JSON.stringify({rules20_config,economy_config:hex(encodeCanonical(ECONOMY_CONFIG)),reservoir_config:hex(encodeCanonical(RESERVOIR_CONFIG)),spacing_config:hex(encodeCanonical(SPACING_CONFIG)),shout_config:hex(encodeCanonical(SHOUT_CONFIG)),qualification:'Synthetic widget/presentation data; not IC authentication or installed upgrade evidence',config:hex(encodeCanonical({...V6_POLICY,...PRICING})),entry_config:hex(encodeCanonical(ENTRY_CONFIG)),war_cry_config:hex(encodeCanonical(WAR_CRY_CONFIG)),combined_config:hex(encodeCanonical(COMBINED_CONFIG)),deflector_config:hex(encodeCanonical(DEFLECTOR_CONFIG)),cases,sequences,capacity_events}));

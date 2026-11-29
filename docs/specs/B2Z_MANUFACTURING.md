@@ -39,3 +39,11 @@ prelaunch and public frontends share the same presentation.
 See [human experience](B2Z_HUMAN_EXPERIENCE.md) for placement and payment
 interaction and [repository maintenance](../operations/REPOSITORY_MAINTENANCE.md)
 for raw motion evidence retention.
+
+
+The graphite arena refinement keeps the existing shared fabrication
+geometry. It uses slimmer payer-tinted beams with pale cores, a darker
+translucent workpiece, a narrow scanning highlight and graphite drone
+surfaces. The indeterminate pulse and verified displayed precedence are
+retained. The dry Reservoir excavation is a local selection preview
+under the Reservoir presentation contract.
