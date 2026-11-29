@@ -633,10 +633,21 @@ def visual_refinement(browser):
             group=page.locator(f'#trajectory-guide [data-ball-id="{ball["id"]}"]')
             expect(group).to_have_attribute("data-kind","world")
             screen(page,"ball-world-guide")
-            page.mouse.move(100,230)
-            page.mouse.down()
-            page.mouse.move(1320,230,steps=15)
-            page.mouse.up()
+            def pan_right():
+                page.mouse.move(100,230)
+                page.mouse.down()
+                page.mouse.move(1320,230,steps=15)
+                page.mouse.up()
+
+            pan_right()
+            assert page.evaluate("""id=>{
+              const b=fixture.displayedBalls().find(point=>point.id===id);
+              return !fixture.camera.point(b.x,b.y,.14).visible;
+            }""",ball["id"])
+            expect(group).to_have_attribute("data-kind","world")
+            assert float(group.locator("line").get_attribute("x1")) <= width-12+.01
+            screen(page,"ball-clipped-world-guide")
+            pan_right()
             expect(group).to_have_attribute("data-kind","heading")
             expect(group.locator(".trajectory-heading")).to_be_visible()
             assert group.evaluate("n=>getComputedStyle(n).pointerEvents")== "none"
