@@ -585,6 +585,7 @@ def visual_refinement(browser):
             expect(page.locator("#full-recipient")).to_have_text("s5ir5-gqaaa-aaaas-amyna-cai")
             expect(page.locator("#payment-risk")).to_be_visible()
             assert page.evaluate("fixture.proposal().cell") == cell
+            page.evaluate("fixture.draw()")
             assert page.evaluate("fixture.inspect().reservoirProposal") == cell
 
         targets = (4005, 4006, 4007, 3003, 500499, 6004, 4008, 0, 999, 999000) if width == 1440 else (4005,)
@@ -615,6 +616,11 @@ def visual_refinement(browser):
         assert page.evaluate("()=>JSON.stringify(fixture.world(), (_,v)=>typeof v==='bigint'?String(v):v)")==world
         if width == 1440:
             page.keyboard.press("Escape")
+            # Escape clears the proposal synchronously. The renderer's inspection
+            # describes its last draw, so sample it after one new frame.
+            expect(page.locator("#workspace")).to_be_hidden()
+            assert page.evaluate("fixture.proposal().cell") is None
+            page.evaluate("fixture.draw()")
             assert page.evaluate("fixture.inspect().reservoirProposal") is None
             pick(4005)
             prepared(4005)

@@ -1,3 +1,14 @@
+/** The admitted buffer can exceed its target by one whole publication.
+ * Report excess lag in wall seconds only after subtracting that logical lead. */
+export function presentationStatusMetrics({head,playhead,available,target,ticks,pace}){
+ if(![head,playhead,available,target,ticks,pace].every(Number.isFinite)||pace<=0)return null;
+ const lagTicks=Math.max(0,head-playhead);
+ const admittedLead=Math.max(0,available-playhead);
+ const expectedLead=Math.max(0,target)+Math.max(0,ticks);
+ const excessTicks=Math.max(0,lagTicks-expectedLead,head-available);
+ return {lagTicks,lagSeconds:lagTicks/pace,admittedLead,expectedLead,excessSeconds:excessTicks/pace};
+}
+
 /** UX-06. Operational hints never acquire certificate authority here. */
 export function experienceStatus(input={}){
  const {verified=false,fresh=false,phase='LOADING',live=true,operational,operationalFresh=false,healthy=false,world,advancing=false,resynchronising=false,renderError=false}=input;
@@ -37,9 +48,9 @@ export function experienceStatus(input={}){
  const balls=world?.balls?.size??world?.balls?.length;
  const cannons=world?.cannons?.size??world?.cannons?.length;
  if(balls===0)return out('idle',cannons?'No active balls':'Waiting for players',advancing?'Finishing earlier verified motion.':'');
- if(resynchronising||input.catchingUp||input.presentationLagSeconds>10)return out('delayed','Playback delayed','Presenting earlier verified activity. Payment authority uses the latest authenticated state.');
+ if(resynchronising||input.catchingUp||input.presentation?.excessSeconds>10)return out('delayed','Playback delayed','Presenting earlier verified activity. Payment authority uses the latest authenticated state.');
  const slow=Number(pace?.supported_milli??pace?.nominal_milli??1000)<500;
  if(phase==='PAUSED')return out('paused','Playback paused');
  if(!advancing||['BUFFERING','STALLED'].includes(phase))return out('waiting','Waiting for next on-chain update',slow?'Motion is limited to verified coverage. Trickle can produce one tick per 100 seconds.':'No next verified motion is available yet.');
- return out(slow?'slow':'live',slow?'Slow':'Live',phase==='DEGRADED_BUFFER'?'Verified motion continues; the buffer is low.':'');
+ return out(slow?'slow':'live',slow?(pace?.mode==='Trickle'?'Trickle':'Slow'):'Live',phase==='DEGRADED_BUFFER'?'Verified motion continues; the buffer is low.':'');
 }

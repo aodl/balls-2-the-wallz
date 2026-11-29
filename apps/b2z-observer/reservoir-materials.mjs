@@ -25,10 +25,11 @@ export function reservoirMaterials(occupancy, atlas, terrain) {
   marbling.repeat.set(Math.max(1, Math.round(width / 7)), Math.max(1, Math.round(height / 7)));
   marbling.needsUpdate = true;
   const worldSize = new T.Vector2(width, height);
+  const repeat = marbling.repeat;
   const wall = new T.ShaderMaterial({
     name: 'B2ZReservoirWall', toneMapped: false,
     uniforms: {worldSize: {value: worldSize}, ownership: terrain,
-      depth: {value: EXCAVATION_DEPTH}, wrapWorld: {value: torus ? 1 : 0}},
+      depth: {value: EXCAVATION_DEPTH}, marbling:{value:marbling}, repeats:{value:repeat}, wrapWorld: {value: torus ? 1 : 0}},
     vertexShader: `
       varying vec3 wallPoint; varying vec2 outward;
       void main() {
@@ -36,19 +37,23 @@ export function reservoirMaterials(occupancy, atlas, terrain) {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
       }`,
     fragmentShader: `
-      uniform vec2 worldSize; uniform sampler2D ownership; uniform float depth, wrapWorld;
+      uniform vec2 worldSize,repeats; uniform sampler2D ownership,marbling; uniform float depth, wrapWorld;
       varying vec3 wallPoint; varying vec2 outward;
       void main() {
         vec2 dry = floor(wallPoint.xz + outward * .025);
         dry = wrapWorld > .5 ? mod(dry, worldSize) : clamp(dry, vec2(0.), worldSize - 1.);
-        vec3 soil = vec3(.092,.127,.155) + texture2D(ownership, (dry + .5) / worldSize).rgb * .085;
+        vec3 soil = vec3(.099,.125,.147) + texture2D(ownership, (dry + .5) / worldSize).rgb * .11;
         float level = clamp(-wallPoint.y / depth, 0., 1.);
         float gradient = smoothstep(.01, .57, level);
         float underRim = smoothstep(.015, .070, level) * (1. - smoothstep(.070, .21, level));
         vec3 ink = mix(soil, vec3(.026, .044, .070), gradient * .92);
         ink *= 1. - .20 * underRim;
-        float bevel = (1. - smoothstep(.004, .035, level)) * .32;
-        ink = mix(ink, vec3(.81, .92, .96), bevel);
+        // Sample the same material at the inside edge. The static response
+        // connects waterline and rim without a reflection or lighting pass.
+        vec3 liquidTint = sqrt(texture2D(marbling,(wallPoint.xz-outward*.02)*repeats/worldSize).rgb);
+        float rim = 1.-smoothstep(0., max(.038,fwidth(level)),level);
+        ink += liquidTint * (.17*gradient+.17*rim);
+        ink = mix(ink, vec3(.45,.61,.70),rim*.24);
         ink *= 1. - .047 * abs(outward.y) * gradient;
         gl_FragColor = vec4(ink, 1.);
       }`
@@ -57,7 +62,6 @@ export function reservoirMaterials(occupancy, atlas, terrain) {
   const liquid = new T.ShaderMaterial({
     name: 'B2ZReservoirLiquid', toneMapped: false,
     uniforms: {worldSize: {value: worldSize}, marbling: {value: marbling}, repeats: {value: marbling.repeat},
-      features: {value: new T.Vector2(Math.max(1, Math.round(width / 1.9)), Math.max(1, Math.round(height / 1.9)))},
       clock, tier, reservoirMask: {value: atlas}, reservoirAtlasWidth: {value: atlasWidth}, reservoirWrap: {value: torus ? 1 : 0}},
     vertexShader: `
       varying vec2 basinUV;
@@ -66,7 +70,7 @@ export function reservoirMaterials(occupancy, atlas, terrain) {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
       }`,
     fragmentShader: `
-      uniform sampler2D marbling; uniform vec2 worldSize, repeats, features;
+      uniform sampler2D marbling; uniform vec2 worldSize, repeats;
       uniform float clock, tier;
       varying vec2 basinUV;
       ${reservoirMaskShader}
@@ -81,31 +85,6 @@ export function reservoirMaterials(occupancy, atlas, terrain) {
         return smoothstep(.52, .98, mix(a, b, f.y));
       }
 
-      float hash(vec2 tile) {
-        vec3 p = fract(tile.xyx * vec3(.1031, .11369, .13787));
-        p += dot(p, p.yzx + 19.19);
-        return fract((p.x + p.y) * p.z);
-      }
-
-      vec3 surfaceDetail(vec2 uv, vec2 ribbon, float time, float inside) {
-        float ripple = sin(TAU * (ribbon.x * 7. + ribbon.y * 5.) + sin(ribbon.y * TAU) - time * .84);
-        float fine = .013 * ripple * inside;
-        vec2 feature = uv * features;
-        float seed = hash(mod(floor(feature), features));
-        if (seed < .63) return vec3(fine);
-        float life = fract(seed * 31. + time * (.046 + .024 * seed));
-        float fade = smoothstep(.08, .28, life) * (1. - smoothstep(.64, .92, life));
-        vec2 centre = vec2(.25 + .5 * fract(seed * 23.3), .30 + .38 * fract(seed * 9.7));
-        vec2 local = fract(feature) - centre - vec2(.032 * sin(life * TAU), .070 * life);
-        float r = length(local);
-        float size = .026 + .028 * fract(seed * 16.);
-        float aa = max(fwidth(feature.x) + fwidth(feature.y), .003) * .56;
-        float disk = (1. - smoothstep(size - aa, size + aa, r));
-        float ring = disk * smoothstep(size * .54 - aa, size * .78 + aa, r);
-        float glint = (1. - smoothstep(size * .18, size * .43 + aa, length(local + size * vec2(.42, .38)))) * disk;
-        return vec3(fine) + inside * fade * (vec3(.29, .40, .47) * ring + vec3(.45, .48, .37) * glint);
-      }
-
       void main() {
         vec2 uv = basinUV * repeats;
         vec3 ink;
@@ -117,11 +96,8 @@ export function reservoirMaterials(occupancy, atlas, terrain) {
           vec2 ribbon = uv + .08 * inside * flow;
           if (tier > 1.5) {
             ribbon += inside * .036 * vec2(sin(phase.x + phase.y - clock * .37), cos(2. * phase.x - phase.y + clock * .29));
-            vec2 broad = basinUV * max(vec2(1.), floor(repeats * .51)) + vec2(.32, .57);
-            vec3 reflection = texture2D(marbling, broad - flow * .085 * inside).rgb;
-            ink = mix(texture2D(marbling, ribbon).rgb, reflection, .16);
-            ink += surfaceDetail(basinUV, ribbon, clock, inside);
-          } else ink = texture2D(marbling, ribbon).rgb;
+          }
+          ink = texture2D(marbling, ribbon).rgb * mix(.77,.99,inside);
         } else ink = texture2D(marbling, uv).rgb;
         gl_FragColor = vec4(max(ink, vec3(0.)), 1.);
         #include <colorspace_fragment>

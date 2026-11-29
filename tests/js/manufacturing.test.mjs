@@ -15,7 +15,7 @@ const world=()=>({cannons:new Map(),deflectors:new Map()});
 
 test('only a deliberate explicit construction handoff seeds a local plan',()=>{
  const row=Object.freeze(manual('NEW 0 1 0'));
- assert.deepEqual(preparedConstruction(row),{kind:'cannon',cell:0,heading:0,key:'manual/a',account,backend,at:now,label:'Construction planned in wallet instructions',targetId:null});
+ assert.deepEqual(preparedConstruction(row),{kind:'cannon',cell:0,heading:0,key:'manual/a',account,backend,at:now,phase:'plan',label:'Construction planned in wallet instructions',targetId:null});
  for(const row of [manual('NEW 0 1'),manual('FIRE 1 0 1'),manual('RESERVOIR 0'),{...manual('NEW 0 1 0'),state:'draft'}])
   assert.equal(preparedConstruction(row),null);
  for(const [direction,orientation] of Object.entries(SCREEN_ORIENTATIONS))
@@ -26,6 +26,7 @@ test('signed states never equate submission or a Ledger confirmation with birth'
  for(const state of ['Submitting','Outcome unknown','Ledger confirmed']){
   const plan=signedConstruction(journal('NEW 0 1 0',state),account);
   assert.equal(plan.targetId,null);
+  assert.equal(plan.phase,state);
  }
  assert.equal(signedConstruction(journal('NEW 0 1 0','Ledger rejected'),account),null);
  assert.equal(signedConstruction(journal('NEW 0 1 0','Game outcome verified'),account),null);
@@ -69,6 +70,17 @@ test('manufacturing uses the finished base and upper meshes with canonical trans
   const quiet=root.children.at(-2).position.clone();
   layer.draw([{kind,x:999.5,y:.5,heading:8192,account:'0'.repeat(64)}],camera,48,4000,true);
   assert.equal(root.children.at(-2).position.equals(quiet),true);
+  const plan={kind,x:999.5,y:.5,heading:8192,account:'0'.repeat(64),phase:'plan'};
+  layer.draw([plan],camera,48,5000,false);
+  assert.equal(root.children.at(-1).visible,false);
+  assert.equal(root.children.slice(-6,-4).every(mesh=>!mesh.visible),true);
+  assert.equal(root.children.slice(-3,-1).every(mesh=>!mesh.visible),true);
+  const parked=root.children.at(-4).position.clone();
+  layer.draw([plan],camera,48,8000,false);
+  assert.equal(root.children.at(-4).position.equals(parked),true);
+  layer.draw([{...plan,phase:'Ledger confirmed'}],camera,48,8000,false);
+  assert.equal(root.children.at(-1).visible,true);
+  assert.equal(root.children.slice(-3,-1).every(mesh=>mesh.visible),true);
  }
  layer.draw([],camera,48,5000,false);
  assert.equal(scene.children.every(root=>!root.visible),true);

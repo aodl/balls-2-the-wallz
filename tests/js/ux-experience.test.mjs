@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {experienceStatus} from '../../apps/b2z-observer/experience-status.mjs';
+import {experienceStatus,presentationStatusMetrics} from '../../apps/b2z-observer/experience-status.mjs';
 import {observationLoop} from '../../apps/b2z-observer/observation-loop.mjs';
 import {displayedMotion} from '../../apps/b2z-observer/motion-effects.mjs';
 const base={verified:true,fresh:true,operationalFresh:true,healthy:true,advancing:true,phase:'PLAYING',world:{balls:[{}],cannons:[{}]},operational:{run:{running:true,idle:false,last_error:[],pace:{mode:'Normal',supported_milli:1000,nominal_milli:1000,admission_open:true}},source:{binding_checked:true,last_error:[]}}};
@@ -8,7 +8,7 @@ test('UX-06 precedence distinguishes producer, verification, delivery and presen
  assert.equal(status({live:false}).label,'Replay · offline');assert.match(status({live:false}).detail,/not IC-certified/);assert.equal(status({live:false,trust:'certificate'}).label,'Verified recording');
  assert.equal(status({}).label,'Live');assert.equal(status({advancing:false}).label,'Waiting for next on-chain update');
  const slow={...base.operational,run:{...base.operational.run,pace:{mode:'Trickle',supported_milli:10,admission_open:true}}};
- assert.equal(status({operational:slow}).label,'Slow');assert.equal(status({operational:slow,phase:'BUFFERING'}).label,'Waiting for next on-chain update');
+ assert.equal(status({operational:slow}).label,'Trickle');assert.equal(status({operational:slow,phase:'BUFFERING'}).label,'Waiting for next on-chain update');
  assert.equal(status({operational:slow,phase:'ERROR'}).label,'Unable to verify game data.');
  assert.equal(status({operational:slow,fresh:false}).label,'Verification delayed');
  const protectedRun={...slow,run:{...slow.run,pace:{mode:'ReserveProtection',admission_open:false}}};
@@ -98,4 +98,38 @@ test('central waiting reflects actual verified coverage including Trickle and wa
  for(const patch of [{advancing:true,phase:'PLAYING'},{world:{balls:[]}},{phase:'ERROR',failureKind:'verification'},
   {phase:'PAUSED'},{pace:{admission_open:false,mode:'ReserveProtection'}},{operational:{run:{running:false}}}])
   assert.equal(status({...game,...patch}).centralWaiting,false,JSON.stringify(patch));
+});
+
+
+test('verified retained lead is normal and excess lag keeps its own status without altering preparation',()=>{
+ const trickle={...base.operational,run:{...base.operational.run,publication_ticks:1,pace:{mode:'Trickle',supported_milli:10,nominal_milli:10,admission_open:true}}};
+ const metrics=(head,available,playhead,target=1,pace=.01)=>presentationStatusMetrics({head,available,playhead,target,ticks:1,pace});
+ for(const lag of [.12,.5,1,1.99,2]){
+  const presentation=metrics(100,100,100-lag);
+  const result=status({operational:trickle,presentation});
+  assert.equal(result.label,'Trickle');assert.equal(result.centralWaiting,false);assert.equal(result.canPrepare,true);
+  assert.ok(Math.abs(presentation.lagSeconds-lag*100)<1e-9);
+ }
+ const normal=metrics(100,100,85,17,1);
+ assert.equal(status({presentation:normal}).label,'Live');
+ assert.equal(status({operational:trickle,presentation:metrics(100,100,97)}).kind,'delayed');
+ assert.equal(status({operational:trickle,presentation:metrics(100,99,98.5)}).kind,'delayed');
+ const cases=[
+  [{},true,'slow',false],[{authorityPending:true},false,'stale',false],
+  [{fresh:false},false,'stale',false],[{operationalFresh:false},false,'operational',false],
+  [{renderError:true},false,'render-error',false],[{failureKind:'verification'},false,'verification-error',false],
+  [{deliverySustained:true},false,'delivery',false],[{resynchronising:true},true,'delayed',false],
+  [{phase:'STALLED',advancing:false},true,'waiting',true],[{catchingUp:true,advancing:false},true,'delayed',true],
+  [{verified:false,advancing:false},false,'connecting',true],
+  [{operational:{...trickle,run:{...trickle.run,running:false}},advancing:false},false,'stopped',false],
+  [{operational:{...trickle,run:{...trickle.run,world_transition:true}},advancing:false},false,'transition',false],
+  [{world:{balls:[],cannons:[{}]},advancing:false},true,'idle',false],
+ ];
+ const presentation=metrics(100,100,99.5);
+ for(const [input,canPrepare,kind,centralWaiting] of cases){
+  const after=status({operational:trickle,presentation,...input});
+  const before=status({operational:trickle,...input});
+  assert.equal(after.canPrepare,before.canPrepare);
+  assert.deepEqual([after.canPrepare,after.kind,after.centralWaiting],[canPrepare,kind,centralWaiting]);
+ }
 });

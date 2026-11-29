@@ -326,7 +326,7 @@ def verify_million_scene(page,context,out,record,report,save,stop_capture,sustai
     # Require Slow only once verified presentation actually advances; never let
     # producer wording conceal buffering, a delivery failure or an auth error.
     report['lifeline_status_before_settle']=page.evaluate('()=>({label:document.querySelector("#arena-note").textContent,status:__b2zExperience.status,playback:__dtrLive.playback})')
-    wait_until(page,lambda:page.evaluate('''()=>{const p=__dtrLive.playback,s=__b2zExperience.status;const delayed=p.presentation_lag_ticks/.05>10,expected=delayed?'Playback delayed':'Slow';return p.target_rate===.05&&p.consumed_ticks<p.verified_ticks&&['PLAYING','DEGRADED_BUFFER'].includes(p.phase)&&s.kind===(delayed?'delayed':'slow')&&s.label===expected&&document.querySelector('#arena-note').textContent===expected;}'''),15000)
+    wait_until(page,lambda:page.evaluate('''()=>{const p=__dtrLive.playback,s=__b2zExperience.status;const excess=Math.max(0,p.presentation_lag_ticks-p.buffer_target_ticks-p.segment_ticks,p.presentation_lag_ticks-p.buffer_ticks);const delayed=excess/.05>10||__b2zExperience.session.catchingUp||__b2zExperience.session.returning,expected=delayed?'Playback delayed':'Slow';return p.target_rate===.05&&p.consumed_ticks<p.verified_ticks&&['PLAYING','DEGRADED_BUFFER'].includes(p.phase)&&s.kind===(delayed?'delayed':'slow')&&s.label===expected&&document.querySelector('#arena-note').textContent===expected;}'''),15000)
     record('UX-06-lifeline-label-follows-advancing-verified-presentation')
     page.wait_for_timeout(4000)
     measure_mode('lifeline',50,.035,.065)
@@ -640,6 +640,8 @@ def verify_prelaunch_trickle(page, out, record):
     assert page.evaluate('__b2zExperience.session.operational.run.pace.mode')=='Trickle'
     assert page.locator('#direct-pay').is_hidden()
     assert page.locator('#text-memo').text_content().startswith('FIRE ')
+    expect_status = "Boolean(__dtrLive?.playback?.buffer_ticks>0&&__b2zExperience.status.label==='Trickle'&&document.getElementById('motion-wait').hidden)"
+    page.wait_for_function('()=>'+expect_status,timeout=20000)
     page.screenshot(path=str(out/'authenticated-trickle-payment.png'))
     record('authenticated-compact-trickle-and-manual-payment-readiness', {
         'initial_head': held,
@@ -842,7 +844,11 @@ def main():
                     from playability_browser import verify_playability_scene
                     verify_playability_scene(page,context,out,configuration,record,report,save,stop_wire_capture,wire_capture)
                 elif a.paid_v8_scene_only:verify_paid_v8_scene(page,out,record)
-                elif a.prelaunch_trickle_scene_only:verify_prelaunch_trickle(page,out,record)
+                elif a.prelaunch_trickle_scene_only:
+                    verify_prelaunch_trickle(page,out,record)
+                    from premium_shell_browser import verify_context_loss_with_proposal, verify_renderer_unavailable
+                    record('render-failure-recovery-keeps-verified-proposal',verify_context_loss_with_proposal(page,out))
+                    record('native-no-webgl-keeps-status-help-and-copy-fence',verify_renderer_unavailable(pw.chromium,url,out))
                 elif a.compact_reservoir_scene_only:verify_compact_reservoir_transition(page,browser,url,out,record,errors)
                 elif a.transition_only:verify_epoch_transition(page,context,out,record,report,save,errors)
                 elif a.million_scene_only or a.paid_v8_scene_only:verify_million_scene(page,context,out,record,report,save,stop_wire_capture,a.million_sustained,wire_capture)

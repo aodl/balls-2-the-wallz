@@ -10,7 +10,7 @@ import {bindOperationalBurn} from './operational-burn.mjs';
 import {replayTools} from './replay-tools.mjs';
 import {recentPresentationPoint,retainLatestVerifiedInterval,bridgeVerifiedPresentation,resumeVerifiedClock,assertForwardPresentation,canRetainAcrossResync,freshObservation,acceptObservationFreshness,operationalReplyCurrent} from './warm-return.mjs';
 import {observationLoop} from './observation-loop.mjs';
-import {experienceStatus} from './experience-status.mjs';
+import {experienceStatus,presentationStatusMetrics} from './experience-status.mjs';
 import {Camera} from './camera.mjs';
 import {ballPresentation} from './ball-presentation.mjs';
 const ballPoints=ballPresentation();
@@ -33,7 +33,15 @@ function displayDescriptor(ticket,recording){return{...publicationAudioDescripto
 let audioCollector=null;
 canvas.addEventListener('webglcontextlost',()=>audio.fence());
 let arenaRenderer=null,renderError=null;
-try{arenaRenderer=createArenaRenderer(canvas,{onError(message){renderError=message;$('render-error').hidden=false;$('render-error').textContent=message;},onRestore(){renderError=null;$('render-error').hidden=true;}});}catch(error){renderError=String(error);$('render-error').hidden=false;$('render-error').textContent='This browser could not start the 3D arena. WebGL 2 is required.';}
+function setArenaError(message){
+ renderError=message;
+ document.documentElement.classList.toggle('arena-unavailable',Boolean(message));
+ const warning=$('render-error');
+ warning.hidden=!message;
+ warning.textContent=message??'';
+}
+try{arenaRenderer=createArenaRenderer(canvas,{onError:setArenaError,onRestore:()=>setArenaError(null)});}
+catch{setArenaError('This browser could not start the arena. WebGL 2 is required. Game status and Help are available.');}
 let cycleMonitor=null,optionalPayments=null,paymentsLoad=null,paymentsSession=null;
 function updateOptionalPayments(s){
  const eligible=s?.mode==='live'&&s.ready&&s.recording?.deployment&&s.config?.rules_version>=17?s:null;
@@ -481,15 +489,19 @@ function experienceAt(s,p,now){
  const operationalFresh=s?.statusFailureKind!=='verification'&&now-(s?.operationalAt??-Infinity)<15000,fresh=freshObservation(s,now);
  const healthy=Boolean(s?.operational?.run.running&&!s.operational.run.world_transition&&s.operational.source.binding_checked&&!s.operational.run.last_error.length&&!s.operational.source.last_error.length&&s.operational.run.pace?.admission_open!==false);
  const failure=s?.error?(s.failureKind??observationFailure(s.error)):s?.deliveryDiagnostics?.blocking?.kind==='delivery-or-verification-error'?'verification':s?.deliveryError?'delivery':null;
- const resolved=experienceStatus({failureKind:failure,trust:s?.mode==='local'?'certificate':'content',phase:p,live:s?.mode==='live',verified:Boolean(s?.ready&&!s.error),fresh,operationalFresh,healthy,operational:s?.operational,world:s?.referenceWorld??visible,advancing:!paused&&(s?.mode!=='live'||s.nominalRate>0)&&s?.clock?.started&&s?.clock?.available>s?.clock?.playhead,resynchronising:s?.returning,catchingUp:s?.catchingUp,deliveryError:s?.deliveryError,deliverySustained:sustainedDelivery(s,now),authorityPending:s?.pendingAuthorityHead!==undefined,renderError,presentationLagSeconds:s?.referenceWorld&&s?.clock&&presentationPace(s)>0?Math.max(0,timeNumber(s.referenceWorld.time)-s.clock.playhead)/presentationPace(s):0});
- return {resolved,fresh,operationalFresh};
+ const presentation=s?.referenceWorld&&s.clock?presentationStatusMetrics({
+  head:timeNumber(s.referenceWorld.time),playhead:s.clock.playhead,available:s.clock.available,
+  target:s.clock.target,ticks:publicationTicks(s.operational??s.lastPaceStatus),pace:presentationPace(s),
+ }):null;
+ const resolved=experienceStatus({failureKind:failure,trust:s?.mode==='local'?'certificate':'content',phase:p,live:s?.mode==='live',verified:Boolean(s?.ready&&!s.error),fresh,operationalFresh,healthy,operational:s?.operational,world:s?.referenceWorld??visible,advancing:!paused&&(s?.mode!=='live'||s.nominalRate>0)&&s?.clock?.started&&s?.clock?.available>s?.clock?.playhead,resynchronising:s?.returning,catchingUp:s?.catchingUp,deliveryError:s?.deliveryError,deliverySustained:sustainedDelivery(s,now),authorityPending:s?.pendingAuthorityHead!==undefined,renderError,presentation});
+ return {resolved,fresh,operationalFresh,presentation};
 }
 function updateHud(){
- const s=session,p=phase(),now=performance.now(),{resolved,fresh,operationalFresh}=experienceAt(s,p,now);
+ const s=session,p=phase(),now=performance.now(),{resolved,fresh,operationalFresh,presentation}=experienceAt(s,p,now);
  const certifiedPricingTime=s?.mode==='live'&&s.root===s.freshnessRoot&&fresh&&/^\d{1,20}$/.test(s.certificateTimeNs??'')
    ?BigInt(s.certificateTimeNs):null;
  arcade.status({resolved,worldReady:Boolean(s?.ready&&!s.error&&fresh),certifiedPricingTime});document.body.dataset.phase=p;$('retry').hidden=!Boolean(bootError||s?.error);$('retry').textContent='Retry verification';
- const data={trust:s?.mode==='live'?'IC certificates, catalog and artifact verification':s?.mode==='local'?'Pinned disposable IC certificate':'Offline content consistency only',backend:s?.recording.canister_id,source:s?.source,root:s?.root,head:s?.sequence.last?.publication.head,identity:s?.sequence.last?.publication.identity,producer:s?.operational,cycles:s?.publicCycles,verified_burn:s?.verifiedBurn,operational_fresh:operationalFresh,operational_failures:s?.statusFailures??0,operational_failure_kind:s?.statusFailureKind,operational_age_ms:Number.isFinite(s?.lastOperationalAt??s?.operationalAt)?Math.max(0,now-(s.lastOperationalAt??s.operationalAt)):null,presentation:s?.clock.state(),delivery:s?.deliveryDiagnostics};
+ const data={trust:s?.mode==='live'?'IC certificates, catalog and artifact verification':s?.mode==='local'?'Pinned disposable IC certificate':'Offline content consistency only',backend:s?.recording.canister_id,source:s?.source,root:s?.root,head:s?.sequence.last?.publication.head,identity:s?.sequence.last?.publication.identity,producer:s?.operational,cycles:s?.publicCycles,verified_burn:s?.verifiedBurn,operational_fresh:operationalFresh,operational_failures:s?.statusFailures??0,operational_failure_kind:s?.statusFailureKind,operational_age_ms:Number.isFinite(s?.lastOperationalAt??s?.operationalAt)?Math.max(0,now-(s.lastOperationalAt??s.operationalAt)):null,presentation:s?.clock.state(),presentation_timing:presentation,delivery:s?.deliveryDiagnostics};
  const detailsKey=[s?.root,p,resolved.kind,resolved.canPrepare,operationalFresh,s?.publicCyclesAt,$('status-view').hidden,$('status-view').hidden?0:Math.floor(now/1000)].join('/');
  if(detailsKey!==lastDetailsKey){lastDetailsKey=detailsKey;const details=JSON.stringify(data,(_,v)=>typeof v==='bigint'?String(v):v,2);if($('status-details').textContent!==details)$('status-details').textContent=details;}
  updateOptionalPayments(s);
@@ -507,7 +519,7 @@ function draw(frameTime=null){
  if(manufacturingStatus.textContent!==message)manufacturingStatus.textContent=message;
  const points=ballPoints.get(v,visibleTime);shell.advance(v,visibleTime,performance.now(),JSON.stringify(session?.sequence.last?.publication.identity??{}),points);
  try{globalThis.__b2zRender=arenaRenderer.draw(v,camera,{time:visibleTime,frameTime,points,manufacturing,audioEligible:audio.effectsReady()&&zoomGain(camera.scale)>0,followed:shell.followedBall(),selectedBalls:shell.selectedBalls(),hover:shell.hover(),selection:arcade.moveSelection(),selected:arcade.selectedCannon(),selectedTile:arcade.selectedTile(),selectedDeflector:arcade.selectedDeflector(),guideObstacles:shell.guideObstacles(),aim:arcade.aim(),reducedMotion:reducedMotion.matches});if(session&&!renderError){session.lastRenderedAt=performance.now();session.lastRenderedPlayhead=visibleTime;if(session.returnStartedAt!==undefined&&session.firstWarmRenderAt===null)session.firstWarmRenderAt=session.lastRenderedAt;}}
- catch(error){renderError=String(error);$('render-error').hidden=false;$('render-error').textContent='The arena could not be rendered. '+String(error?.message??error);}
+ catch(error){setArenaError('The arena could not be rendered. '+String(error?.message??error));}
  const drawnPose=audioPose(camera);shell.update(v,arenaRenderer.surface());
  const label=`B2Z isometric arena: ${v.width} by ${v.height} cells, ${v.cannons.size} cannons, ${v.balls.size} balls.`;
  if(canvas.getAttribute('aria-label')!==label)canvas.setAttribute('aria-label',label);
@@ -565,7 +577,17 @@ document.addEventListener('freeze',()=>{audio.lifecycle(true);observations.suspe
 document.addEventListener('resume',()=>{audio.lifecycle(false);lastFrame=null;observations.resume();});
 addEventListener('pagehide',event=>{audio.lifecycle(true);if(!event.persisted)audio.dispose();if(event.persisted)observations.suspend();if(!event.persisted){optionalPayments?.stop();observations.stop();cycleMonitor?.stop();shell.dispose();arenaRenderer?.dispose();session?.abort.abort();}});
 addEventListener('pageshow',event=>{if(event.persisted){audio.lifecycle(false);lastFrame=null;observations.resume();}});
-new ResizeObserver(draw).observe(canvas);
+// The HTML interface uses the canvas box even before a world or GL context exists.
+function resizeArena(){
+ const {width,height}=canvas.getBoundingClientRect();
+ if(width<=0||height<=0)return;
+ if(visible)camera.configure(visible.width,visible.height,width,height,Boolean(visible.torus));
+ else camera.viewport={width,height};
+ shell.resize();
+ draw();
+}
+resizeArena();
+new ResizeObserver(resizeArena).observe(canvas);
 async function bootstrap(){
 bootError=null;
 try{

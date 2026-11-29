@@ -5,14 +5,14 @@ const INKS = [
   [.13, 21, 18, 77],
   [.24, 14, 52, 162],
   [.34, 6, 158, 221],
-  [.40, 58, 226, 253],
+  [.40, 62, 203, 237],
   [.48, 16, 38, 129],
   [.58, 56, 23, 139],
   [.66, 137, 47, 201],
   [.72, 203, 80, 178],
   [.80, 91, 35, 106],
   [.88, 213, 96, 31],
-  [.95, 253, 168, 69],
+  [.95, 240, 154, 70],
   [1, 231, 132, 48]
 ];
 const TAU = 2 * Math.PI;
@@ -34,7 +34,7 @@ export function reservoirMarbling() {
       const low = INKS[t], high = INKS[t + 1];
       const blend = (tone - low[0]) / (high[0] - low[0]);
       const vein = Math.pow(.5 + .5 * Math.cos(TAU * (tone * 3.8 + .09 * Math.sin(swirl))), 28);
-      const gloss = vein * (.09 + .10 * (.5 + .5 * Math.sin(fold - swirl)));
+      const gloss = vein * (.065 + .095 * (.5 + .5 * Math.sin(fold - swirl)));
       const offset = (z * size + x) * 4;
       for (let c = 0; c < 3; c++) {
         const pigment = low[c + 1] + blend * (high[c + 1] - low[c + 1]);

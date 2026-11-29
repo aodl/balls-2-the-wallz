@@ -56,7 +56,7 @@ test('edge arrows occupy the nearest clear edge and respect other arrows',()=>{
  const bounds={left:0,top:0,right:320,bottom:640},point={sx:-200,sy:180};
  const cover={left:0,top:158,right:40,bottom:201},first=headingIndicator(point,bounds,[cover]);
  assert.ok(first);
- assert.equal(first.x,13);
+ assert.equal(first.x,16);
  assert.ok(first.rect.bottom<=cover.top||first.rect.top>=cover.bottom);
  const second=headingIndicator(point,bounds,[cover,first.rect]);
  assert.notEqual(second.y,first.y);

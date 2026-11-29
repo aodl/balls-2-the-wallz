@@ -24,7 +24,7 @@ export function preparedConstruction(record){
  if(!['start','deflect'].includes(record.action)||record.state!=='copied'||!Number.isFinite(record.prepared_at))return null;
  const site=placement(new TextEncoder().encode(record.memo));
  return site&&{...site,key:'manual/'+record.id,account:record.account,backend:record.backend,
-  at:record.prepared_at,label:'Construction planned in wallet instructions',targetId:null};
+  at:record.prepared_at,phase:'plan',label:'Construction planned in wallet instructions',targetId:null};
 }
 
 // The payment UI supplies a receipt only after its existing exact journal
@@ -43,7 +43,7 @@ export function signedConstruction(item,account,receipt){
   if(!Number.isSafeInteger(targetId)||targetId<1)return null;
  }else if(!label)return null;
  return {...site,key:'signed/'+item.id,account,backend:item.backend,at:Number(BigInt(item.created_at_time)/1000000n),
-  label:targetId===null?label:'Construction verified, awaiting playback',targetId};
+  phase:targetId===null?item.state:'accepted',label:targetId===null?label:'Construction verified, awaiting playback',targetId};
 }
 
 function occupies(structures,cell){
