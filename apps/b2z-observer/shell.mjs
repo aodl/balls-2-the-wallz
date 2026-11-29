@@ -150,7 +150,7 @@ export function createShell(doc,camera,arcade,onPick){
  listen($('inspect-ownership'),'click',()=>{
   ownershipTarget=null;ownershipIdentity=null;keyboardTarget=null;cancelTap();stopFollowing();
   $('ownership-details').open=false;arcade.openOwnership();updateOwnership();
-  canvas.focus({preventScroll:true});
+  ($('render-error').hidden&&lastView?canvas:card).focus({preventScroll:true});
  });
  function resolve(p){
   if(inspectingOwnership())return {kind:'ownership',target:resolveBoard(p,null)};
