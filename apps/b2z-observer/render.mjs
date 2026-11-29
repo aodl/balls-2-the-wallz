@@ -27,9 +27,9 @@ export const RENDER_LIMITS=Object.freeze({tiles:8192,pieces:4096,effects:128,dpr
 export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={}){
  const quality=backingQuality();
  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});
- renderer.setClearColor('#151d24');renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;
+ renderer.setClearColor('#0c161d');renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;
  const scene=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,.1,10000);
- scene.add(new T.HemisphereLight(0xe8eef7,0x49565c,1.3));const sun=new T.DirectionalLight(0xffecd6,2);sun.position.set(-20,40,10);scene.add(sun);
+ scene.add(new T.HemisphereLight(0xd8e8fa,0x52616f,1.48));const sun=new T.DirectionalLight(0xfff3e5,1.85);sun.position.set(-20,40,10);scene.add(sun);
  const surface=createTerrainSurface();let lastFollowed=null,lastHover=null,surfaceData=null,texture=null,surfaceRevision=-1,forceTerrainUpload=false,previewData=[];
  const tokens=getComputedStyle(canvas),token=(name,fallback)=>tokens.getPropertyValue('--'+name).trim()||fallback;
  const eligibleInk=token('eligible','#bddde9');
@@ -62,8 +62,8 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  }
  const groups=[];
  function batch(geometry,max=RENDER_LIMITS.pieces,mat=material){const m=new T.InstancedMesh(geometry,mat,max);m.count=0;m.frustumCulled=false;scene.add(m);groups.push(m);return m;}
- const groundMaterial=new T.ShaderMaterial({toneMapped:false,uniforms:{ownership:{value:null},satinDirection:{value:new T.Vector2()},proposalTile:{value:new T.Vector3()},worldSize:{value:new T.Vector2(1,1)},reservoirMask:{value:null},reservoirBounds:{value:new T.Vector4()},reservoirAtlasWidth:{value:1},reservoirWrap:{value:0}},vertexShader:`varying vec2 ground;varying float topFace;void main(){vec4 p=instanceMatrix*vec4(position,1.);ground=p.xz;topFace=normal.y;gl_Position=projectionMatrix*modelViewMatrix*p;}`,fragmentShader:`
- uniform sampler2D ownership;uniform vec2 worldSize,satinDirection;uniform vec3 proposalTile;varying vec2 ground;varying float topFace;
+ const groundMaterial=new T.ShaderMaterial({toneMapped:false,uniforms:{ownership:{value:null},satinDirection:{value:new T.Vector2()},proposalTile:{value:new T.Vector3()},worldSize:{value:new T.Vector2(1,1)},reservoirMask:{value:null},reservoirBounds:{value:new T.Vector4()},reservoirAtlasWidth:{value:1},reservoirWrap:{value:0}},vertexShader:`varying vec2 ground,arenaLight;varying float topFace;void main(){vec4 p=instanceMatrix*vec4(position,1.);ground=p.xz;topFace=normal.y;gl_Position=projectionMatrix*modelViewMatrix*p;arenaLight=gl_Position.xy;}`,fragmentShader:`
+ uniform sampler2D ownership;uniform vec2 worldSize,satinDirection;uniform vec3 proposalTile;varying vec2 ground,arenaLight;varying float topFace;
  #ifdef USE_RESERVOIRS
  ${reservoirMaskShader}
  uniform vec4 reservoirBounds;
@@ -75,15 +75,35 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  if(topFace>.5 && all(greaterThanEqual(cell,reservoirBounds.xy)) && all(lessThan(cell,reservoirBounds.zw)) && reservoirAt(floor(cell),worldSize)>.5)discard;
  #endif
  vec2 f=fract(cell),aa=max(fwidth(ground),vec2(.00001));vec4 t=texture2D(ownership,(floor(cell)+.5)/worldSize);float bits=floor(t.a*255.+.5);
- float grid=1.-smoothstep(0.,1.,min(min(f.x,1.-f.x)/aa.x,min(f.y,1.-f.y)/aa.y));float fade=smoothstep(1.5,6.,1./max(aa.x,aa.y));
+ float pixels=1./max(aa.x,aa.y);
+ float detail=smoothstep(1.5,7.,pixels),finish=smoothstep(13.,42.,pixels);
  vec4 edge=vec4(mod(bits,2.),mod(floor(bits/2.),2.),mod(floor(bits/4.),2.),mod(floor(bits/8.),2.));
- float boundary=max(max(edge.x*(1.-smoothstep(0.,1.2,f.x/aa.x)),edge.y*(1.-smoothstep(0.,1.2,(1.-f.x)/aa.x))),max(edge.z*(1.-smoothstep(0.,1.2,f.y/aa.y)),edge.w*(1.-smoothstep(0.,1.2,(1.-f.y)/aa.y))));
- vec3 face=t.rgb*.91;float relief=smoothstep(10.,28.,1./max(aa.x,aa.y))*.018;float lip=(1.-smoothstep(0.,.06,min(1.-f.x,1.-f.y)))-(1.-smoothstep(0.,.06,min(f.x,f.y)));vec3 ink=face*(1.+lip*relief);
- float satin=clamp(.66+dot(f-.5,satinDirection),0.,1.);
- ink+=vec3(.88,.94,1.)*(satin*satin*relief*1.45*(1.-grid)*(1.-boundary));
- float owned=step(16.,bits);vec3 lit=mix(face*1.13,clamp(t.rgb*1.60,0.,1.),owned);ink=mix(ink,lit,grid*fade*mix(.56,.78,smoothstep(24.,64.,1./max(aa.x,aa.y))));ink=mix(ink,mix(face,vec3(.94),.52),boundary*.72);if(topFace<.5)ink*=.65;gl_FragColor=vec4(ink,1.);}`});
+ float boundary=max(max(edge.x*(1.-smoothstep(0.,1.3,f.x/aa.x)),edge.y*(1.-smoothstep(0.,1.3,(1.-f.x)/aa.x))),max(edge.z*(1.-smoothstep(0.,1.3,f.y/aa.y)),edge.w*(1.-smoothstep(0.,1.3,(1.-f.y)/aa.y))));
+ float owned=step(16.,bits),luma=dot(t.rgb,vec3(.22,.69,.09));
+ vec3 tint=t.rgb-luma;
+ vec3 face=mix(vec3(.067,.105,.125),vec3(.103,.138,.158)+t.rgb*.15+tint*.13,owned);
+ // A broad directional satin lobe inside each tile and a narrow cut seam.
+ // Detail fades with pixel coverage before it can turn into distant noise.
+ float satin=clamp(.72+dot(f-.5,satinDirection),0.,1.);
+ float tileVariance=fract(dot(floor(cell),vec2(.618,.414)))-.5;
+ vec2 key=arenaLight-vec2(-.38,.35);
+ float sweep=1.-smoothstep(.16,1.52,dot(key,key*vec2(.86,.59)));
+ vec3 ink=face+(vec3(.017,.025,.032)*satin*satin+tileVariance*.010)*finish;
+ ink=ink*mix(.91,1.06,sweep)+vec3(.007,.012,.017)*sweep;
+ vec2 nearEdge=min(f,1.-f)/aa;
+ float seam=1.-smoothstep(.08,.78,min(nearEdge.x,nearEdge.y));
+ float bevel=max(1.-smoothstep(.008,.044,f.x),1.-smoothstep(.008,.044,f.y))*(1.-seam)*finish;
+ ink=ink*(1.-.57*seam*detail)+vec3(.024,.035,.043)*bevel;
+ vec3 edgeInk=mix(vec3(.31,.37,.41),vec3(.18)+t.rgb*.40,owned);
+ ink=mix(ink,edgeInk,boundary*.68);
+ if(topFace<.5)ink*=.65;
+ gl_FragColor=vec4(ink,1.);}`});
  const reservoirProposal=createReservoirProposal(scene,groundMaterial.uniforms.proposalTile.value);
- const tiles=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),25,groundMaterial),bases=batch(cannonGeometry.base),turrets=batch(cannonGeometry.upper),balls=batch(new T.SphereGeometry(.10,12,8),RENDER_LIMITS.pieces,new T.MeshBasicMaterial({color:0xffffff,toneMapped:false}));
+ const tiles=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),25,groundMaterial),bases=batch(cannonGeometry.base),turrets=batch(cannonGeometry.upper),balls=batch(new T.SphereGeometry(.10,12,8),RENDER_LIMITS.pieces,new T.ShaderMaterial({
+  toneMapped:false,
+  vertexShader:'varying vec3 sphereNormal; void main(){sphereNormal=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec3 sphereNormal;void main(){vec3 n=normalize(sphereNormal);float key=max(0.,dot(n,vec3(-.38,.52,.76)));gl_FragColor=vec4(vec3(.67,.73,.78)+vec3(.33,.27,.22)*key,1.);}'
+ }));
  const barrels=turrets; // The complete rotating upper includes the physical barrel.
 
  const deflectorBases=batch(deflectorGeometry.base),deflectorUppers=batch(deflectorGeometry.upper);
@@ -91,7 +111,7 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  const expandableBatches=new Set([...structureBatches,balls]);
  const distantMarkers=batch(new T.RingGeometry(.15,.22,4),RENDER_LIMITS.pieces,new T.MeshBasicMaterial({side:T.DoubleSide,toneMapped:false}));
  const boundedTiles=batch(new T.BoxGeometry(1,.10,1),1,groundMaterial);
- const glow=batch(new T.PlaneGeometry(1,1),RENDER_LIMITS.pieces,new T.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,vertexShader:'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p;void main(){float a=exp(-dot(p,p)*5.)*.30;gl_FragColor=vec4(1.,1.,1.,a);}'}));
+ const glow=batch(new T.PlaneGeometry(1,1),RENDER_LIMITS.pieces,new T.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,vertexShader:'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p;void main(){float a=exp(-dot(p,p)*5.)*.18;gl_FragColor=vec4(1.,1.,1.,a);}'}));
  const tails=batch(new T.ConeGeometry(.075,1,8),RENDER_LIMITS.pieces,new T.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,vertexShader:'attribute float tailAlpha;varying float fade;void main(){fade=tailAlpha;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying float fade;void main(){gl_FragColor=vec4(1.,1.,1.,.50*fade);}'} ));
  tails.geometry.setAttribute('tailAlpha',new T.InstancedBufferAttribute(new Float32Array(RENDER_LIMITS.pieces),1));
  const tailInner=batch(tails.geometry,RENDER_LIMITS.pieces,tails.material.clone());tailInner.material.fragmentShader='varying float fade;void main(){gl_FragColor=vec4(1.,1.,1.,.98*fade);}';

@@ -21,7 +21,7 @@ function fabricationMaterial(){
    '#include <begin_vertex>\nfabricationY=position.y;');
   shader.fragmentShader='uniform float fabricationHeight;\nvarying float fabricationY;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
    'float band=1.0-smoothstep(.002,.028,abs(fabricationY-fabricationHeight));\n'+
-   'outgoingLight=mix(mix(outgoingLight*.20,vec3(.78,.90,.96),.18),vec3(.91,.98,1.0),band*.92);\n'+
+   'outgoingLight=mix(mix(outgoingLight*.20,vec3(.54,.72,.80),.14),vec3(.91,.98,1.0),band*.81);\n'+
    'diffuseColor.a*=.86+.14*band;\n#include <opaque_fragment>');
  };
  return {material,scan};
@@ -32,13 +32,13 @@ export function createManufacturingLayer(scene,structures){
  const rail=new T.BoxGeometry(1,1,1);
  const beam=new T.CylinderGeometry(1,1,1,6,1,true);
  const bar=new T.PlaneGeometry(1,1);
- const shell=new T.MeshLambertMaterial({color:0x36434c,flatShading:true});
+ const shell=new T.MeshLambertMaterial({color:0x445461,flatShading:true});
  const hot=new T.MeshBasicMaterial({color:0xf1fbff,toneMapped:false,depthWrite:false});
  const track=new T.MeshBasicMaterial({color:0x081419,transparent:true,depthTest:false,depthWrite:false,toneMapped:false});
  const delta=new T.Vector3(),contact=new T.Vector3(),axis=new T.Vector3(0,1,0);
  const slots=Array.from({length:MAX_MANUFACTURING_SITES},()=>{
   const root=new T.Group(),{material,scan}=fabricationMaterial();
-  const accent=new T.MeshBasicMaterial({transparent:true,opacity:.54,depthWrite:false,toneMapped:false});
+  const accent=new T.MeshBasicMaterial({transparent:true,opacity:.48,depthWrite:false,toneMapped:false});
   const indicator=new T.MeshBasicMaterial({depthWrite:false,toneMapped:false});
   const pulse=new T.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,toneMapped:false});
   const shapes=Object.fromEntries(Object.entries(structures).map(([kind,geometry])=>{
@@ -95,7 +95,7 @@ export function createManufacturingLayer(scene,structures){
      craft.position.set(pose.x,pose.y,pose.z);craft.rotation.y=-pose.phase+Math.PI/2;
      const upper=j===0||Math.sin(s*.77)>.05;
      contactOnMesh(upper?shape.upper:shape.base,s+j*3.9,upper?theta:0);
-     moveBeam(outer,craft.position,contact,.020);moveBeam(core,craft.position,contact,.008);
+     moveBeam(outer,craft.position,contact,.017);moveBeam(core,craft.position,contact,.0065);
     }
     slot.progress.position.set(0,.99,0);
     slot.progress.quaternion.copy(ortho.quaternion);

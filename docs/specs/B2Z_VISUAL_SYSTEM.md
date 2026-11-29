@@ -72,3 +72,33 @@ retain their established rendering. Cannons and Diverters retain their exact
 procedural meshes and accent masks. A single analytic highlight is stronger
 on metal trim than graphite armour. The finish uses no new texture, per-object
 light, reflection pass or terrain draw call.
+
+
+## Graphite arena refinement
+
+The arena reference informs surface hierarchy. Neutral ceramic and
+subdued ownership tint are evaluated from the original territory atlas.
+The atlas and minimap retain their established colours and ownership.
+Derivative-based seam widths and close-only relief keep distant territory
+readable. A broad analytic key gives the arena contrast without a global
+lighting pass. Material change uses the existing terrain draw.
+
+Cannon and Diverter remain the same meshes and share coloured energy
+masks. Armour uses a broad soft highlight and the pale neutral trim
+retains the stronger machined highlight. The upper and base bounds,
+edge inserts, barrel and bore stay on the original geometry. The white
+Ball has an analytic sphere key and a quieter halo. Its core size, trail
+distance and verified trajectory follow the existing presentation.
+
+Reservoir fluid retains its periodic cyan, violet, pink and warm ramp,
+with deeper liquid shadows and a narrow basin rim. The same mipmapped
+texture supplies static and animated tiers. The local dry Reservoir
+proposal is one exact tile with shaded walls and a warm rim. See
+[Reservoir presentation](B2Z_RESERVOIRS_RULES16.md#local-rules20-excavation-proposal).
+
+Graphite control surfaces share the existing payment grid, safe areas,
+touch rectangles and instrument reservations. The active colour follows
+the established action and payer roles. Focus and camera policy retain
+their existing inputs. For UX-02/03/08/11/12 use the populated Rules20
+visual refinement journey, mobile correction, renderer restoration,
+structure bounds and manufacturing browser checks.

@@ -41,13 +41,13 @@ export function reservoirMaterials(occupancy, atlas, terrain) {
       void main() {
         vec2 dry = floor(wallPoint.xz + outward * .025);
         dry = wrapWorld > .5 ? mod(dry, worldSize) : clamp(dry, vec2(0.), worldSize - 1.);
-        vec3 soil = texture2D(ownership, (dry + .5) / worldSize).rgb * .91;
+        vec3 soil = vec3(.092,.127,.155) + texture2D(ownership, (dry + .5) / worldSize).rgb * .085;
         float level = clamp(-wallPoint.y / depth, 0., 1.);
         float gradient = smoothstep(.01, .57, level);
         float underRim = smoothstep(.015, .070, level) * (1. - smoothstep(.070, .21, level));
-        vec3 ink = mix(soil, vec3(.078, .117, .165), gradient * .92);
+        vec3 ink = mix(soil, vec3(.026, .044, .070), gradient * .92);
         ink *= 1. - .20 * underRim;
-        float bevel = (1. - smoothstep(.005, .026, level)) * .13;
+        float bevel = (1. - smoothstep(.004, .035, level)) * .32;
         ink = mix(ink, vec3(.81, .92, .96), bevel);
         ink *= 1. - .047 * abs(outward.y) * gradient;
         gl_FragColor = vec4(ink, 1.);
