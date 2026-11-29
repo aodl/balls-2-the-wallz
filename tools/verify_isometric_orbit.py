@@ -578,7 +578,12 @@ def visual_refinement(browser):
             raise AssertionError(("no usable target", width, height, cell))
 
         def prepared(cell):
-            expect(page.locator("#reservoir-action")).to_have_attribute("aria-pressed", "true")
+            try:
+                expect(page.locator("#reservoir-action")).to_have_attribute("aria-pressed", "true")
+            except AssertionError as error:
+                observed = page.evaluate("""()=>({context:fixture.paymentTestArcade.context(),
+                    selected:fixture.paymentTestArcade.selectedTile(), camera:fixture.summary().camera})""")
+                raise AssertionError(("Reservoir action",width,height,cell,observed)) from error
             expect(page.locator("#amount-detail")).to_have_text("1 reservoir")
             expect(page.locator("#transfer-amount")).to_have_text("0.1 ICP")
             expect(page.locator("#text-memo")).to_have_text(f"RESERVOIR {cell}")
@@ -587,44 +592,6 @@ def visual_refinement(browser):
             assert page.evaluate("fixture.proposal().cell") == cell
             page.evaluate("fixture.draw()")
             assert page.evaluate("fixture.inspect().reservoirProposal") == cell
-
-        # The ownership tool uses the same rendered hit test and never creates a quote.
-        if height < 640:
-            page.set_viewport_size({"width": width, "height": height})
-        page.locator("#identify-button").click()
-        page.locator("#help-button").click()
-        page.locator("#inspect-ownership").click()
-        board = page.locator("#board")
-        expect(board).to_be_focused()
-        cannon = page.evaluate("fixture.world().cannons[0]")
-        scene(page, cannon["cell"], 70)
-        board.press("Enter")
-        result = page.locator("#ownership-result")
-        expect(result).to_contain_text(f'Cannon #{cannon["id"]} · Player #')
-        expect(result).to_contain_text("Your account")
-        page.locator("#ownership-details summary").click()
-        expect(page.locator("#ownership-account")).to_have_text(cannon["account"])
-        board.press("B")
-        expect(result).to_contain_text("Ball #")
-        if width < 700 and height >= 640:
-            # Touch selects a canonical tile without arming a build or a payment.
-            page.locator("#ownership-details summary").click()
-            for fraction in (.48, .56, .64, .72):
-                scene(page, 4005, 70, width*.56, max(height,640)*fraction)
-                at = point(page, 4005)
-                if page.evaluate("([x,y])=>document.elementFromPoint(x,y)?.id==='board'", at):
-                    page.touchscreen.tap(*at)
-                    break
-            else:
-                raise AssertionError(("no unobstructed ownership target", width,height))
-            expect(result).to_contain_text("Tile 4005 · Player #")
-        assert page.locator("#prepared-card").is_hidden()
-        assert page.evaluate("fixture.proposal().cell") is None
-        screen(page, f"exact-owner-{width}-{height}")
-        page.keyboard.press("Escape")
-        expect(page.locator("#workspace")).to_be_hidden()
-        if height < 640:
-            page.set_viewport_size({"width": width, "height": 640})
 
         targets = (4005, 4006, 4007, 3003, 500499, 6004, 4008, 0, 999, 999000) if width == 1440 else (4005,)
         for cell in targets:
@@ -705,8 +672,59 @@ def visual_refinement(browser):
             page.keyboard.press("Escape")
             expect(group).to_be_hidden()
         rows.append({"viewport": [width,height], "reservoir_targets": list(targets),
-                     "copy": "exact", "local_preview_preserved_world": True, "read_only_ownership": True,
+                     "copy": "exact", "local_preview_preserved_world": True,
                      "native_offscreen_heading":width==1440})
+        assert not errors,errors
+        ctx.close()
+    return rows
+
+
+def ownership_inspection(browser):
+    """Use fresh browser contexts for ownership, independent of the build journey."""
+    rows = []
+    for width, height in ((1440,900),(390,844),(320,640),(320,350)):
+        ctx = browser.new_context(viewport={"width":width,"height":height},has_touch=width<700,
+                                  reduced_motion="reduce" if height==350 else "no-preference")
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror",lambda e:errors.append(str(e)))
+        page.goto(url + "/after/?case=rules20Visual&rules20")
+        page.wait_for_function("()=>!!window.fixture")
+        declare(page)
+        page.locator("#identify-button").click()
+        page.locator("#help-button").click()
+        page.locator("#inspect-ownership").click()
+        board = page.locator("#board")
+        expect(board).to_be_focused()
+        cannon = page.evaluate("fixture.world().cannons[0]")
+        scene(page, cannon["cell"], 70)
+        board.press("Enter")
+        result = page.locator("#ownership-result")
+        expect(result).to_contain_text(f'Cannon #{cannon["id"]} · Player #')
+        expect(result).to_contain_text("Your account")
+        page.locator("#ownership-details summary").click()
+        expect(page.locator("#ownership-account")).to_have_text(cannon["account"])
+        board.press("B")
+        expect(result).to_contain_text("Ball #")
+        if width < 700 and height >= 640:
+            # Touch selects a canonical tile without arming a build or a payment.
+            page.locator("#ownership-details summary").click()
+            for fraction in (.48, .56, .64, .72):
+                scene(page, 4005, 70, width*.56, height*fraction)
+                at = point(page, 4005)
+                if page.evaluate("([x,y])=>document.elementFromPoint(x,y)?.id==='board'", at):
+                    page.touchscreen.tap(*at)
+                    break
+            else:
+                raise AssertionError(("no unobstructed ownership target", width,height))
+            expect(result).to_contain_text("Tile 4005 · Player #")
+        assert page.locator("#prepared-card").is_hidden()
+        assert page.evaluate("fixture.proposal().cell") is None
+        screen(page, f"exact-owner-{width}-{height}")
+        page.keyboard.press("Escape")
+        expect(page.locator("#workspace")).to_be_hidden()
+        rows.append({"viewport":[width,height],"keyboard":"PASS",
+                     "touch":"PASS" if width<700 and height>=640 else "NOT RUN"})
         assert not errors,errors
         ctx.close()
     return rows
@@ -718,7 +736,7 @@ try:
         report = {"reservoir": reservoir_quotes(browser)} if args.reservoir_only else {} if args.economy_only or args.tactical_only or args.visual_refinement else {"after": [test(browser, "after", w, h, w == 390) for w, h in [(1440,900),(390,844),(320,640)]]}
         if args.economy_only: report={"economy":economy_quotes(browser)}
         if args.tactical_only: report={"tactical":tactical(browser)}
-        if args.visual_refinement: report={"rules20_visual":visual_refinement(browser)}
+        if args.visual_refinement: report={"rules20_visual":visual_refinement(browser),"ownership":ownership_inspection(browser)}
         if args.reference:
             report["before"] = [test(browser, "before", 1440, 900)]
         if args.interaction_polish:
