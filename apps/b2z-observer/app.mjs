@@ -574,9 +574,9 @@ $('retry').addEventListener('click',()=>{const s=session;if(!s){void bootstrap()
 const observations=observationLoop({work:pump,refresh:refreshOperational,onReturn(gap){lastFrame=null;const s=session;if(s){s.nextDue=0;s.statusDue=0;s.lifecycleGeneration=(s.lifecycleGeneration??0)+1;s.operationalAt=-Infinity;s.warmRecovery=true;s.returnStartedAt=performance.now();s.firstWarmRenderAt=null;warmPresentation(s);if(s.referenceWorld){arcade.render(s.referenceWorld,s.config,s.source,s.root);arcade.receipts([...(s.receipts?.values()??[])]);}updateHud();draw();}}});
 document.addEventListener('visibilitychange',()=>{audio.lifecycle(document.hidden);observations.visibility();cycleMonitor?.visibility();});
 document.addEventListener('freeze',()=>{audio.lifecycle(true);observations.suspend();});
-document.addEventListener('resume',()=>{audio.lifecycle(false);lastFrame=null;observations.resume();});
+document.addEventListener('resume',()=>{audio.lifecycle(document.hidden);lastFrame=null;observations.resume();});
 addEventListener('pagehide',event=>{audio.lifecycle(true);if(!event.persisted)audio.dispose();if(event.persisted)observations.suspend();if(!event.persisted){optionalPayments?.stop();observations.stop();cycleMonitor?.stop();shell.dispose();arenaRenderer?.dispose();session?.abort.abort();}});
-addEventListener('pageshow',event=>{if(event.persisted){audio.lifecycle(false);lastFrame=null;observations.resume();}});
+addEventListener('pageshow',event=>{if(event.persisted){audio.lifecycle(document.hidden);lastFrame=null;observations.resume();}});
 // The HTML interface uses the canvas box even before a world or GL context exists.
 function resizeArena(){
  const {width,height}=canvas.getBoundingClientRect();

@@ -54,3 +54,13 @@ test('a narrow Build fits the source and full touch radius without moving the to
  assert.ok(c.sy-camera.scale*.60-2>=rect.top-1e-7&&c.sy+camera.scale*.17+2<=rect.bottom+1e-7);
 });
 test('preview accommodation is seam-safe and declines distant pairs that cannot fit',()=>{const c=mobileComposition();c.centre(.5,.5);const rect={left:8,right:312,top:63,bottom:214},before={x:c.x,y:c.y};const target=previewComposition(c,0,999,rect);assert.ok(target);assert.ok(Math.abs(((target.x-before.x+1500)%1000)-500)<10);assert.equal(previewComposition(c,0,500500,rect),null);});
+
+test('the board describes both keyboard controls and Ball selection once',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const html=await readFile(new URL('../../apps/b2z-observer/index.html',import.meta.url),'utf8');
+ const board=html.match(/<canvas\b[^>]*\bid="board"[^>]*>/)[0];
+ const descriptions=[...board.matchAll(/\baria-describedby="([^"]+)"/g)];
+ assert.deepEqual(descriptions.map(m=>m[1]),['arena-keys board-help']);
+ assert.match(html,/<p id="arena-keys"[^>]*>[^<]*Alt plus arrow keys[^<]*Aim with bracket keys/);
+ assert.match(html,/<p id="board-help"[^>]*>[^<]*Press B[^<]*Ctrl-click/);
+});

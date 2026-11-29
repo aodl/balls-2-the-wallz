@@ -74,7 +74,7 @@ export function constructionPresentation(){
    for(const candidates of [signed,manual])for(const plan of candidates){
     if(!eligible(plan)||dismissed.has(plan.key)||cells.has(plan.cell)||candidates===manual&&signedCells.has(plan.cell))continue;
     const structures=plan.kind==='cannon'?view.cannons:view.deflectors;
-    if(plan.targetId!==null&&structures?.has(plan.targetId)||occupies(view.cannons,plan.cell)||occupies(view.deflectors,plan.cell)){
+    if(plan.targetId!==null&&structures?.has(plan.targetId)||occupies(view.cannons,plan.cell)||occupies(view.deflectors,plan.cell)||view.reservoirs?.has(plan.cell)){
      // Occupancy suppresses a local ghost. Only the verified signed receipt
      // carries an entity ID or a successful outcome.
      dismiss(plan.key);
