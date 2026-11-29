@@ -29,6 +29,19 @@ with sync_playwright()as pw:
  page=c.new_page();page.add_init_script('globalThis.audioContextsQA=[];if(globalThis.AudioContext){const Native=AudioContext;globalThis.AudioContext=new Proxy(Native,{construct(target,args){const context=Reflect.construct(target,args);audioContextsQA.push(context);return context;}})}');page.expose_function('__audioQATelemetry',lambda value:(out/'latest-state.json').write_text(json.dumps(value,indent=2)+'\n'));page.add_init_script("setInterval(()=>{if(globalThis.__b2zAudio)void __audioQATelemetry({audio:__b2zAudio(),hidden:document.hidden,world:__b2zExperience?.visibleTime,ready:__b2zExperience?.session?.ready,gameError:String(__b2zExperience?.session?.error??'')}).catch(()=>{})},1000)");
  if a.controls_only and a.browser=='chromium':
   page.add_init_script(path=str(root/'tools/fixtures/audio-output-tap.js'))
+  page.add_init_script("""globalThis.soundStages=[];
+  for(const [target,method] of [[AudioContext.prototype,'resume'],[AudioContext.prototype,'decodeAudioData'],
+    [SubtleCrypto.prototype,'digest'],[AudioBufferSourceNode.prototype,'start']]){
+   const native=target[method];
+   target[method]=function(...args){
+    const call={method,at:performance.now(),bytes:args[method==='digest'?1:0]?.byteLength??null};
+    soundStages.push(call);if(soundStages.length>1024)soundStages.shift();
+    const result=native.apply(this,args);
+    if(result?.then)result.then(()=>{call.completed=performance.now()},()=>{call.failed=performance.now()});
+    else call.completed=performance.now();
+    return result;
+   };
+  }""")
  if a.decode_delay_ms:
   assert 0<a.decode_delay_ms<=2000
   page.add_init_script('const native=AudioContext.prototype.decodeAudioData;AudioContext.prototype.decodeAudioData=function(bytes){return native.call(this,bytes).then(buffer=>new Promise(resolve=>setTimeout(()=>resolve(buffer),'+str(a.decode_delay_ms)+')))}')
@@ -55,7 +68,14 @@ with sync_playwright()as pw:
   page.wait_for_function("()=>outputQA.rows.some(r=>r.at>=soundClick && r.rms>.001)",timeout=30000)
   result=page.evaluate("""()=>{
     soundWatch();
-    return {first_output_ms:outputQA.rows.find(r=>r.at>=soundClick&&r.rms>.001).at-soundClick,frames:soundTransition};
+    const first=outputQA.rows.find(r=>r.at>=soundClick&&r.rms>.001).at;
+    const stages=soundStages.filter(r=>r.at>=soundClick&&r.at<=first).map(r=>({
+      method:r.method,start_ms:r.at-soundClick,completed_ms:r.completed===undefined?null:r.completed-soundClick,bytes:r.bytes
+    }));
+    const media=performance.getEntriesByType('resource').filter(r=>
+      new URL(r.name).pathname.includes('/audio/b2z-v1/')&&r.startTime>=soundClick&&r.startTime<=first)
+      .map(r=>({file:new URL(r.name).pathname.split('/').at(-1),start_ms:r.startTime-soundClick,completed_ms:r.responseEnd-soundClick,transfer_bytes:r.transferSize}));
+    return {first_output_ms:first-soundClick,frames:soundTransition,stages,media};
   }""")
   rows=result['frames']
   assert rows and all(r['visibility']=='visible' and r['actionable'] and r['focus'] for r in rows),result
@@ -68,7 +88,10 @@ with sync_playwright()as pw:
   assert page.evaluate('__b2zAudio().settings.enabled');assert page.locator('#audio-popover,input[type=range],#audio-resume,#audio-clear').count()==0
   report['checks'].append({'id':'L01','status':'PASS','observation':'Enabled intent by default; browser permission remains independent'})
   if not a.native_only:
-   page.locator('#board').click(position={'x':160,'y':180});page.wait_for_function('()=>__b2zAudio().music?.active&&__b2zAudio().fxBuffers===7',timeout=60000)
+   if a.controls_only and a.browser=='chromium':
+    report['cold_first_activation']=output_with_stable_control(lambda speaker:speaker.click())
+   else:page.locator('#board').click(position={'x':160,'y':180})
+   page.wait_for_function('()=>__b2zAudio().music?.active&&__b2zAudio().fxBuffers===7',timeout=60000)
    report['initial']=page.evaluate('__b2zAudio()');assert report['initial']['sampleRate']==48000;assert report['initial']['music']['maxBuffers']<=3
    page.screenshot(path=str(out/'unified-enabled.png'))
    before_starts=page.evaluate('__b2zAudio().stats.starts')

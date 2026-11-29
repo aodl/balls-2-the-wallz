@@ -588,6 +588,34 @@ def visual_refinement(browser):
             page.evaluate("fixture.draw()")
             assert page.evaluate("fixture.inspect().reservoirProposal") == cell
 
+        # The ownership tool uses the same rendered hit test and never creates a quote.
+        page.locator("#identify-button").click()
+        page.locator("#help-button").click()
+        page.locator("#inspect-ownership").click()
+        board = page.locator("#board")
+        expect(board).to_be_focused()
+        cannon = page.evaluate("fixture.world().cannons[0]")
+        scene(page, cannon["cell"], 70)
+        board.press("Enter")
+        result = page.locator("#ownership-result")
+        expect(result).to_contain_text(f'Cannon #{cannon["id"]} · Player #')
+        expect(result).to_contain_text("Your account")
+        page.locator("#ownership-details summary").click()
+        expect(page.locator("#ownership-account")).to_have_text(cannon["account"])
+        board.press("B")
+        expect(result).to_contain_text("Ball #")
+        if width < 700:
+            # Touch selects a canonical tile without arming a build or a payment.
+            scene(page, 4005, 70, width*.72, max(height,640)*.56)
+            at = board_point(page, 4005)
+            page.touchscreen.tap(*at)
+            expect(result).to_contain_text("Tile 4005 · Player #")
+        assert page.locator("#prepared-card").is_hidden()
+        assert page.evaluate("fixture.proposal().cell") is None
+        screen(page, f"exact-owner-{width}-{height}")
+        page.keyboard.press("Escape")
+        expect(page.locator("#workspace")).to_be_hidden()
+
         targets = (4005, 4006, 4007, 3003, 500499, 6004, 4008, 0, 999, 999000) if width == 1440 else (4005,)
         for cell in targets:
             if page.locator("#workspace").is_visible():
@@ -667,7 +695,7 @@ def visual_refinement(browser):
             page.keyboard.press("Escape")
             expect(group).to_be_hidden()
         rows.append({"viewport": [width,height], "reservoir_targets": list(targets),
-                     "copy": "exact", "local_preview_preserved_world": True,
+                     "copy": "exact", "local_preview_preserved_world": True, "read_only_ownership": True,
                      "native_offscreen_heading":width==1440})
         assert not errors,errors
         ctx.close()

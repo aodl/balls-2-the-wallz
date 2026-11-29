@@ -1,6 +1,6 @@
 # B2Z human experience
 
-Production uses Rules19, Schema11 and Adapter12. The [optional Rules18 Pay and
+Production uses Rules20, Schema12 and Adapter12. The [optional Rules18 Pay and
 Internet Identity contract](B2Z_RULES18_DELEGATED_PAYMENTS.md) extends the exact
 manual wallet handoff below. Historical Rules7/9/11 qualification, capability
 examples and candidate labels apply to their recorded releases. [Live status](../../STATUS.md)
@@ -376,16 +376,27 @@ show stale manual Copy or success feedback on a newer proposal. Native selection
 manual fallback and button Copy all require current payment authority. An invalid
 proposal has no copyable values. Closing or reloading retains scoped history.
 
-Saved instructions and verified account outcomes are separate. Neither copying nor
-an old reported index proves payment. Migrate reported records to unknown local
-history; never heuristically associate receipts by amount, payer, timing or index.
-Cached receipts are explicitly historical, not freshly verified. No automatic
-receipt association is possible with current receipt fields.
+Saved wallet instructions and verified account outcomes are separate. Manual Copy
+does not submit a transfer. An old reported index is insufficient. Migrate those
+records to unknown local history and never infer a receipt from amount, payer,
+timing or an untrusted index. Optional signed Pay uses exact authenticated receipt
+association through the bound transfer intent and Ledger block. Ledger confirmation
+and verified game outcome remain distinct. Cached receipts are historical.
 
 Standards: [ICRC-1 accounts/memo](https://github.com/dfinity/ICRC-1/blob/main/standards/ICRC-1/README.md),
 [canonical textual accounts](https://github.com/dfinity/ICRC-1/blob/main/standards/ICRC-1/TextualEncoding.md).
 Standard support does not establish a wallet's UI compatibility; report actual
 no-transfer wallet coverage separately.
+
+### Read-only ownership inspection
+
+Help offers Inspect ownership. Tap an object or tile, use Enter to inspect the
+centre of the board, or press B in this mode to cycle through displayed Balls.
+The status line reports a stable player ID and, when a sending account is
+declared, its relation to that account. Expand Exact owner account to see the
+canonical account. Cannons, Diverters, Balls, Reservoirs and separated territory
+resolve through the displayed ownership state. This mode is informational and
+uses no construction or payment action.
 
 ## Status and live lifecycle
 
@@ -765,8 +776,8 @@ separate explicit approval. See
 
 Cycles displays the management response's total `cycles` balance. The
 optional parenthetical daily estimate is reserved for a verified backend
-measurement. The live Rules19 backend lacks this capability and shows its
-balance alone. The browser retains only its latest management balance
+measurement. European Rules20 certifies the estimate in the composed root.
+Historical Rules19 deployments without this capability show the balance alone. The browser retains only its latest management balance
 observation and fences pending requests on hidden return. The separate
 reserved and idle cycles figures keep their original meaning.
 

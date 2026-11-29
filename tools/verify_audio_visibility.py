@@ -35,7 +35,13 @@ with sync_playwright()as pw:
    page.wait_for_timeout(2200);before=page.evaluate('__b2zAudio()');away.bring_to_front();page.wait_for_function('()=>document.hidden&&__b2zAudio().hidden&&__b2zAudio().contextState==="suspended"',polling=100,timeout=15000);hidden=page.evaluate('__b2zAudio()');assert not hidden['music']['active']and hidden['activeVoices']==0
    if duration==8:cdp.send('Page.setWebLifecycleState',{'state':'frozen'})
    away.wait_for_timeout(duration*1000)
-   if duration==8:cdp.send('Page.setWebLifecycleState',{'state':'active'})
+   if duration==8:
+    cdp.send('Page.setWebLifecycleState',{'state':'active'})
+    page.wait_for_function("()=>audioLifecycleQA.some(e=>e.name==='resume'&&e.hidden)&&document.hidden",polling=100,timeout=15000)
+    resumed_hidden=page.evaluate('__b2zAudio()')
+    assert resumed_hidden['hidden'] and resumed_hidden['contextState']=='suspended'
+    assert not resumed_hidden['music']['active'] and resumed_hidden['activeVoices']==0
+    report['hidden_resume']={'status':'PASS','audio':resumed_hidden}
    start=time.monotonic();page.bring_to_front();page.wait_for_function('()=>!document.hidden&&__b2zAudio().music.active&&outputQA.rows.some(r=>!r.hidden&&r.rms>.001&&r.at>performance.now()-250)',timeout=15000)
    after=page.evaluate('({audio:__b2zAudio(),events:audioLifecycleQA,sameSession:audioIdentityQA.session===__b2zExperience.session,sameClock:audioIdentityQA.clock===__b2zExperience.clock,sameQueue:audioIdentityQA.queue===__b2zExperience.queue,clock:__b2zExperience.clock.state(),gameError:__b2zTools.state().error})')
    assert after['sameSession']and after['sameClock']and after['sameQueue']and after['gameError']is None;assert after['clock']['playhead']<=after['clock']['available'];assert abs(after['audio']['music']['phase']-hidden['music']['phase'])<3*48000;assert after['audio']['music']['queuedNodes']<=2
@@ -54,7 +60,48 @@ with sync_playwright()as pw:
   report['output_energy']=page.evaluate('outputQA.rows');import base64
   for i,data in enumerate(page.evaluate('outputQA.capture()')):(out/f'native-output-{i}.webm').write_bytes(base64.b64decode(data))
   page.locator('#audio-button').click();assert not page.evaluate('__b2zAudio().settings.enabled');away.bring_to_front();away.wait_for_timeout(1100);page.bring_to_front();page.wait_for_timeout(500);assert not page.evaluate('__b2zAudio().settings.enabled');assert not page.evaluate('__b2zAudio().music.active');report['muted_return']='PASS'
-  page.goto(url+'/away.html');page.go_back(wait_until='commit');page.wait_for_function('()=>__b2zExperience?.session?.ready',timeout=60000);cached=page.evaluate('audioLifecycleQA.some(e=>e.name==="pageshow"&&e.persisted)');assert not page.evaluate('__b2zAudio().settings.enabled');report['actual_BFCache']={'status':'PASS'if cached else'BLOCKED','restored':cached,'events':page.evaluate('audioLifecycleQA'),'notRestoredReasons':page.evaluate('performance.getEntriesByType("navigation")[0]?.notRestoredReasons?.toJSON?.()??null')}
+  # The output tap owns a MediaStream and cannot qualify native BFCache.
+  # Use a separate page without the output tap, routing or lifecycle emulation.
+  history=context.new_page()
+  history.add_init_script('''globalThis.historyQA={marker:crypto.randomUUID(),events:[]};
+  for(const name of ["pageshow","pagehide"])addEventListener(name,e=>historyQA.events.push({name,persisted:e.persisted,hidden:document.hidden,canPrepare:__b2zExperience?.status?.canPrepare??null}));''')
+  history.goto(url+'/?recording=audio-wall')
+  history.wait_for_function('()=>__b2zExperience?.session?.ready',timeout=60000)
+  report['actual_BFCache']=[]
+  for enabled,background in [(False,False),(True,False),(True,True)]:
+   if enabled and not history.evaluate('__b2zAudio().settings.enabled'):
+    history.locator('#audio-button').click()
+    history.wait_for_function('()=>__b2zAudio().music?.active',timeout=30000)
+   assert history.evaluate('__b2zAudio().settings.enabled')==enabled
+   history.evaluate('''()=>Object.assign(historyQA,{session:__b2zExperience.session,clock:__b2zExperience.clock,
+    queue:__b2zExperience.queue,playhead:__b2zExperience.clock.state().playhead})''')
+   marker=history.evaluate('historyQA.marker')
+   history.goto(url+'/away.html')
+   if background:away.bring_to_front()
+   history.go_back(wait_until='commit')
+   history.wait_for_function('()=>__b2zExperience?.session?.ready',polling=100,timeout=60000)
+   result=history.evaluate('''()=>({marker:historyQA.marker,events:historyQA.events,enabled:__b2zAudio().settings.enabled,
+    audio:__b2zAudio(),same:historyQA.session===__b2zExperience.session&&historyQA.clock===__b2zExperience.clock&&historyQA.queue===__b2zExperience.queue,
+    before:historyQA.playhead,after:__b2zExperience.clock.state(),
+    notRestoredReasons:performance.getEntriesByType("navigation")[0]?.notRestoredReasons?.toJSON?.()??null})''')
+   restored_event=next((e for e in reversed(result['events']) if e['name']=='pageshow'),None)
+   cached=bool(restored_event and restored_event['persisted'])
+   assert result['enabled']==enabled and result['after']['playhead']<=result['after']['available']
+   if cached:
+    assert result['same'] and result['marker']==marker and result['after']['playhead']>=result['before']
+    if background:
+     assert restored_event['hidden'] and result['audio']['hidden']
+     assert result['audio']['activeVoices']==0 and not (result['audio']['music'] or {}).get('active')
+    if enabled:
+     if background:history.bring_to_front()
+     history.wait_for_function('()=>__b2zAudio().music?.active',timeout=15000)
+     resumed=history.evaluate('__b2zAudio()')
+     assert resumed['stats']['contextCreations']==result['audio']['stats']['contextCreations']==1
+     assert resumed['music']['queuedNodes']<=2
+    else:assert not (result['audio']['music'] or {}).get('active')
+   else:assert result['marker']!=marker
+   report['actual_BFCache'].append({**result,'status':'PASS' if cached else 'BLOCKED','restored':cached,'background':background,
+    'fallback':'ordinary history reload verified' if not cached else None})
   page.screenshot(path=str(out/'native-return.png'));report['status']='PASS';report['browser']=browser.version
 
  except Exception as e:

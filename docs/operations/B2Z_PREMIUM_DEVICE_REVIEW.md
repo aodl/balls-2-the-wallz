@@ -30,3 +30,8 @@ The controlled animated Reservoir result and ordinary SwiftShader tails
 remain software evidence. Native GPU and phone pacing, colour-vision review
 and physical listening remain owner assessments. Historical audio P09 stays
 FAIL and instrumented BFCache stays BLOCKED.
+
+The production before/after desktop images show different certified heads and
+adaptive backing buffers. The before image uses 1121 × 701 and the after image
+1264 × 790, with about 27.07% more rendered pixels. Use the matched 1080 × 675
+captures to judge material changes. [Fixed-resolution comparisons](../../evidence/B2Z/development-programme/RULES20_PREMIUM_PRESENTATION_2026-11-29.md#evidence-and-release-gate)
