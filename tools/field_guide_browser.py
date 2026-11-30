@@ -82,6 +82,8 @@ def field_guide_routes(browser, url, output):
         for scale in (1, 2):
             page.evaluate("s=>document.documentElement.style.fontSize=(s*16)+'px'", scale)
             reader = page.locator("#guide-article")
+            if width==320 and height==350 and scale==1:
+                assert reader.bounding_box()["height"]>=213
             assert reader.evaluate("""n=>{
               const box=n.getBoundingClientRect(),x=box.left+box.width/2,y=box.top+box.height/2;
               return box.height>=44 && n.contains(document.elementFromPoint(x,y));

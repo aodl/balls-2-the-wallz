@@ -80,10 +80,14 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   progressWorld=world;progressAccount=declaration.account;
  }
  $('territory-progress').addEventListener('toggle',renderProgress);
- function clearHandoff(){
-  clearTimeout(copyTimer);$('transfer-review').open=false;copyVersion++;manual=null;$('manual-copy').hidden=true;$('manual-value').value='';
+ function clearCopyFeedback(){
+  clearTimeout(copyTimer);copyVersion++;
   for(const b of copyControls)delete b.dataset.copied;
   text('copy-feedback','');
+ }
+ function clearHandoff(){
+  clearCopyFeedback();$('transfer-review').open=false;
+  manual=null;$('manual-copy').hidden=true;$('manual-value').value='';
  }
  function clearDraft(){text('roster-note','');clearHandoff();}
  function cancelEntryNavigation(){entryGeneration++;entryPending=null;doc.dispatchEvent(new Event('b2z-entry-cancel'));}
@@ -139,9 +143,9 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
    ||(shoutActive()&&(composing||Boolean(cryProblem)));
   if(disabled){
    $('transfer-review').open=false;
-   if(controls.dataset.paymentReady==='true')clearHandoff();
+   if(controls.dataset.paymentReady==='true')clearCopyFeedback();
   }
-  $('transfer-review').hidden=disabled;
+  $('transfer-review').inert=disabled;
   const ready=String(!disabled);
   if(controls.dataset.paymentReady!==ready)controls.dataset.paymentReady=ready;
   for(const button of copyControls)if(button.disabled!==disabled)button.disabled=disabled;

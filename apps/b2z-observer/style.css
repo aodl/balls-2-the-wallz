@@ -528,3 +528,7 @@ canvas[data-cursor=tile],canvas[data-cursor=deflector]{cursor:pointer}
  #chapter-rail [aria-current]{background:#253d40;border-color:#637f83;color:#f1f7f7}
  #guide-article{grid-column:2;padding-inline:12px}
 }
+@media(max-height:480px){
+ #reading-layer>header{padding-block:2px}
+ #help-view{padding-top:4px;row-gap:4px}
+}
