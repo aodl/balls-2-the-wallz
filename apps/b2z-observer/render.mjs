@@ -25,7 +25,15 @@ import {createReservoirLayer,createReservoirProposal} from './reservoir-render.m
 import {reservoirMaskShader} from './reservoir-materials.mjs';
 export const RENDER_LIMITS=Object.freeze({tiles:8192,pieces:4096,effects:128,dpr:1.5});
 export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={}){
- const quality=backingQuality();
+ const quality=backingQuality(),qualityEvents=[];
+ let qualityViewport='';
+ function qualityEvent(reason,now=performance.now()){
+  qualityEvents.push({reason,at:Math.round(now),pixels:quality.pixels,hidden:canvas.ownerDocument.hidden,
+   css:[canvas.clientWidth,canvas.clientHeight],deviceDpr:devicePixelRatio});
+  if(qualityEvents.length>24)qualityEvents.shift();
+ }
+ const visibility=()=>{quality.resetTime();qualityEvent('visibility');};
+ canvas.ownerDocument.addEventListener('visibilitychange',visibility);
  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});
  renderer.setClearColor('#0c161d');renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;
  const scene=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,.1,10000);
@@ -83,17 +91,17 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  float boundary=max(max(breaks.x,breaks.y),max(breaks.z,breaks.w));
  float owned=step(16.,bits),luma=dot(t.rgb,vec3(.22,.69,.09));
  vec3 tint=t.rgb-luma;
- vec3 face=mix(vec3(.072,.103,.128),vec3(.102,.133,.152)+t.rgb*.14+tint*.14,owned);
+ vec3 face=mix(vec3(.072,.103,.128),vec3(.085,.104,.118)+t.rgb*.105+tint*.108,owned);
  // Directional ceramic finish is tied to the tile. Filter the opposing
  // bevels at the actual pixel footprint to keep ordinary seams quiet.
  float tileVariance=fract(dot(floor(cell),vec2(.618,.414)))-.5;
  float satin=clamp(.64+dot(f-.5,vec2(-.56,.40)),0.,1.);
- vec3 ink=face+(vec3(.034,.044,.052)*(satin*satin-.31)+tileVariance*.018)*finish;
+ vec3 ink=face+(vec3(.012,.016,.019)*(satin*satin-.31)+tileVariance*.004)*finish;
  float seam=1.-smoothstep(.04,.72,min(min(distancePx.x,distancePx.y),min(distancePx.z,distancePx.w)));
- vec4 shoulders=(1.-smoothstep(vec4(.012),vec4(.058)+aa.xxyy,vec4(f.x,1.-f.x,f.y,1.-f.y)))*(1.-seam);
+ vec4 shoulders=(1.-smoothstep(vec4(.012),vec4(.028)+aa.xxyy,vec4(f.x,1.-f.x,f.y,1.-f.y)))*(1.-seam);
  float bevel=max(shoulders.x,shoulders.z);
  float bevelShade=max(shoulders.y,shoulders.w);
- ink=ink*(1.-.17*seam*detail-.12*bevelShade*finish)+vec3(.039,.052,.063)*bevel*finish;
+ ink=ink*(1.-.095*seam*detail-.046*bevelShade*finish)+vec3(.015,.020,.024)*bevel*finish;
  vec3 edgeInk=mix(vec3(.31,.39,.46),vec3(.15)+t.rgb*.40,owned);
  ink=mix(ink,edgeInk,boundary*.72);
  if(topFace<.5)ink*=.65;
@@ -119,7 +127,7 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  const ghostBase=batch(bases.geometry,1,ghostMaterial),ghostTurret=batch(turrets.geometry,1,ghostMaterial);
 
  const hoverGhost=batch(new T.CylinderGeometry(.29,.34,.13,8),1,new T.MeshBasicMaterial({color:hoverInk,transparent:true,opacity:.12,depthWrite:false}));
- const shadows=batch(new T.PlaneGeometry(.98,.98),RENDER_LIMITS.pieces,new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 shadowUv; void main(){shadowUv=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 shadowUv; void main(){float d=max(abs(shadowUv.x-.5),abs(shadowUv.y-.5));float a=.69*(1.-smoothstep(.32,.50,d));gl_FragColor=vec4(.009,.015,.023,a);}'}));
+ const shadows=batch(new T.PlaneGeometry(.98,.98),RENDER_LIMITS.pieces,new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 shadowUv; void main(){shadowUv=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 shadowUv; void main(){float d=max(abs(shadowUv.x-.5),abs(shadowUv.y-.5));float a=.78*(1.-smoothstep(.34,.50,d));gl_FragColor=vec4(.009,.015,.023,a);}'}));
  const boundedDecorations=new Set([shadows,glow,distantMarkers]);
  const rings=batch(new T.RingGeometry(.37,.42,24),512,new T.MeshBasicMaterial({color:previewInk,side:T.DoubleSide}));
  const ballSelection=batch(new T.RingGeometry(.20,.25,24),4,new T.MeshBasicMaterial({side:T.DoubleSide,toneMapped:false}));
@@ -223,8 +231,16 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
   if(v.reservoirs)updateVerifiedReservoirs(v);
   else if(verifiedReservoirs){verifiedReservoirs=null;reservoirView=null;displayedReservoirCells.clear();updateReservoirLayer(null);}
   const reservoirRefresh=reservoirLayer?.prepare(camera,{wallMs,frameTime,reducedMotion,hidden:canvas.ownerDocument.hidden});
-  if(lastView===v&&lastDrawKey===drawKey&&!lastStats?.effects&&!lastStats?.tails&&!reservoirRefresh)return lastStats;
-  lastDrawKey=drawKey;quality.observe(frameTime);
+  if(lastView===v&&lastDrawKey===drawKey&&!lastStats?.effects&&!lastStats?.tails&&!reservoirRefresh){
+   // Intentionally suppressed draws do not measure renderer pressure.
+   quality.resetTime();return lastStats;
+  }
+  lastDrawKey=drawKey;
+  const viewport=camera.viewport.width+'/'+camera.viewport.height+'/'+devicePixelRatio;
+  if(viewport!==qualityViewport){qualityViewport=viewport;quality.resetTime();qualityEvent('viewport');}
+  const previousBudget=quality.pixels;
+  if(!canvas.ownerDocument.hidden)quality.observe(frameTime);
+  if(previousBudget!==quality.pixels)qualityEvent(quality.pixels<previousBudget?'downgrade':'recovery',frameTime);
   const {width,height}=camera.viewport,cannonLod=1;const dpr=Math.min(devicePixelRatio||1,RENDER_LIMITS.dpr,Math.sqrt(quality.pixels/(width*height))),size=[width,height,dpr].join('/');if(size!==sizeKey){sizeKey=size;renderer.setPixelRatio(dpr);renderer.setSize(width,height,false);}
   guide.material.resolution.set(width,height);guideUnder.material.resolution.set(width,height);
   const halfW=width/camera.scale/2,halfH=height/camera.scale/2;
@@ -321,12 +337,12 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
   reservoirLayer?.preflight(ortho);
   manufacturingLayer.draw(sites,ortho,camera.scale,wallMs,reducedMotion);
   renderer.render(scene,ortho);reservoirLayer?.drawn();if(audioMembership)audioMembership.generation=++audioGeneration;
-  lastStats={time,manufacturingSites:sites.length,deflectors:deflectorBases.count,structure_triangles:(cannonGeometry.base.index.count+cannonGeometry.upper.index.count)/3*bases.count+(deflectorGeometry.base.index.count+deflectorGeometry.upper.index.count)/3*deflectorBases.count,pixel_budget:quality.pixels,buffer_width:canvas.width,buffer_height:canvas.height,structure_uploads:updateStructures,instance_upload_bytes:groups.reduce((n,g)=>n+(structureBatches.has(g)&&!updateStructures?0:g.count*(64+(g.instanceColor?12:0))),turretBytes),draw_calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,tiles:tiles.count,pieces:bases.count+balls.count,effects:effects.length,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,terrain_revision:surfaceData?.revision,terrain_bytes:surfaceData?.rgba.byteLength,terrain_dirty_rows:surfaceData?.dirtyRows.length,preview_cells:previewData.length,tails:tails.count,motion:motion.inspect()};return lastStats;
+  lastStats={time,manufacturingSites:sites.length,deflectors:deflectorBases.count,structure_triangles:(cannonGeometry.base.index.count+cannonGeometry.upper.index.count)/3*bases.count+(deflectorGeometry.base.index.count+deflectorGeometry.upper.index.count)/3*deflectorBases.count,css_width:width,css_height:height,device_dpr:devicePixelRatio,effective_dpr:dpr,quality_events:qualityEvents,pixel_budget:quality.pixels,buffer_width:canvas.width,buffer_height:canvas.height,structure_uploads:updateStructures,instance_upload_bytes:groups.reduce((n,g)=>n+(structureBatches.has(g)&&!updateStructures?0:g.count*(64+(g.instanceColor?12:0))),turretBytes),draw_calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,tiles:tiles.count,pieces:bases.count+balls.count,effects:effects.length,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,terrain_revision:surfaceData?.revision,terrain_bytes:surfaceData?.rgba.byteLength,terrain_dirty_rows:surfaceData?.dirtyRows.length,preview_cells:previewData.length,tails:tails.count,motion:motion.inspect()};return lastStats;
  }
  function draw(...args){audioMembership=null;try{return renderFrame(...args);}catch(error){audioMembership=null;throw error;}}
  return {
   // Local presentation data only. Certified observations never supply this layer.
   setReservoirs:updateReservoirLayer,
   reservoirs:()=>reservoirLayer?.inspect()??null,
-  audioMembership:()=>lost?null:audioMembership,draw,surface:()=>surfaceData,previews:()=>previewData,inspect(){let span=0;const a=preview.instanceMatrix.array;for(let i=0;i<preview.count;i++)span=Math.max(span,Math.hypot(a[i*16],a[i*16+1],a[i*16+2]),Math.hypot(a[i*16+4],a[i*16+5],a[i*16+6]));return{reservoirProposal:reservoirProposal.cell(),ghostKind:provisionalDeflector.base.count?'deflector':ghostBase.count?'cannon':null,deflectorGhostParts:Object.fromEntries(Object.entries(provisionalDeflector).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),ghostStyle:{wireframe:ghostMaterial.wireframe,opacity:ghostMaterial.opacity,depthTest:ghostMaterial.depthTest,depthWrite:ghostMaterial.depthWrite,body:ghostMaterial.color.getHexString(),barrel:ghostBarrelMaterial.color.getHexString()},guideDepth:{test:guide.material.depthTest,write:guide.material.depthWrite,height:guideGeometry.attributes.instanceStart.getY(0)},tileHighlights,selectedContours:highlighted.base.count,selectedBodies:highlighted.base.count,cannonParts:Object.fromEntries(Object.entries(parts).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),ghostParts:Object.fromEntries(Object.entries(provisional).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),followed:lastFollowed, surfaceBound:texture?.image.data===surfaceData?.rgba,previewSpan:span,hover:lastHover,barrels:[...barrels.instanceMatrix.array.slice(0,barrels.count*16)],guideEnd:guide.visible?[guideGeometry.attributes.instanceEnd.getX(0),guideGeometry.attributes.instanceEnd.getZ(0)]:null,guide:guide.visible?[guideGeometry.attributes.instanceStart.getX(0),guideGeometry.attributes.instanceStart.getZ(0)]:null,ghost:ghostBase.count?[ghostBase.instanceMatrix.array[12],ghostBase.instanceMatrix.array[14]]:null};},reset(){audioMembership=null;motion.reset();facing.reset();lastDrawKey='';structureKey='';},dispose(){manufacturingLayer.dispose();reservoirLayer?.dispose();reservoirProposal.dispose();canvas.ownerDocument.removeEventListener('b2z-theme',themeHandler);canvas.removeEventListener('webglcontextlost',lostHandler);canvas.removeEventListener('webglcontextrestored',restoreHandler);const disposedGeometry=new Set(),disposedMaterials=new Set();for(const m of groups){if(!disposedGeometry.has(m.geometry)){m.geometry.dispose();disposedGeometry.add(m.geometry);}if(m.material!==material&&!disposedMaterials.has(m.material)){m.material.dispose();disposedMaterials.add(m.material);}m.dispose();}material.dispose();marker.geometry.dispose();marker.material.dispose();indicatorGeometry.dispose();for(const line of tileLines)line.material.dispose();guide.geometry.dispose();guide.material.dispose();guideUnder.material.dispose();texture?.dispose();renderer.dispose();}};
+  audioMembership:()=>lost?null:audioMembership,draw,surface:()=>surfaceData,previews:()=>previewData,inspect(){let span=0;const a=preview.instanceMatrix.array;for(let i=0;i<preview.count;i++)span=Math.max(span,Math.hypot(a[i*16],a[i*16+1],a[i*16+2]),Math.hypot(a[i*16+4],a[i*16+5],a[i*16+6]));return{reservoirProposal:reservoirProposal.cell(),ghostKind:provisionalDeflector.base.count?'deflector':ghostBase.count?'cannon':null,deflectorGhostParts:Object.fromEntries(Object.entries(provisionalDeflector).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),ghostStyle:{wireframe:ghostMaterial.wireframe,opacity:ghostMaterial.opacity,depthTest:ghostMaterial.depthTest,depthWrite:ghostMaterial.depthWrite,body:ghostMaterial.color.getHexString(),barrel:ghostBarrelMaterial.color.getHexString()},guideDepth:{test:guide.material.depthTest,write:guide.material.depthWrite,height:guideGeometry.attributes.instanceStart.getY(0)},tileHighlights,selectedContours:highlighted.base.count,selectedBodies:highlighted.base.count,cannonParts:Object.fromEntries(Object.entries(parts).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),ghostParts:Object.fromEntries(Object.entries(provisional).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),followed:lastFollowed, surfaceBound:texture?.image.data===surfaceData?.rgba,previewSpan:span,hover:lastHover,barrels:[...barrels.instanceMatrix.array.slice(0,barrels.count*16)],guideEnd:guide.visible?[guideGeometry.attributes.instanceEnd.getX(0),guideGeometry.attributes.instanceEnd.getZ(0)]:null,guide:guide.visible?[guideGeometry.attributes.instanceStart.getX(0),guideGeometry.attributes.instanceStart.getZ(0)]:null,ghost:ghostBase.count?[ghostBase.instanceMatrix.array[12],ghostBase.instanceMatrix.array[14]]:null};},reset(){audioMembership=null;motion.reset();facing.reset();lastDrawKey='';structureKey='';},dispose(){canvas.ownerDocument.removeEventListener('visibilitychange',visibility);manufacturingLayer.dispose();reservoirLayer?.dispose();reservoirProposal.dispose();canvas.ownerDocument.removeEventListener('b2z-theme',themeHandler);canvas.removeEventListener('webglcontextlost',lostHandler);canvas.removeEventListener('webglcontextrestored',restoreHandler);const disposedGeometry=new Set(),disposedMaterials=new Set();for(const m of groups){if(!disposedGeometry.has(m.geometry)){m.geometry.dispose();disposedGeometry.add(m.geometry);}if(m.material!==material&&!disposedMaterials.has(m.material)){m.material.dispose();disposedMaterials.add(m.material);}m.dispose();}material.dispose();marker.geometry.dispose();marker.material.dispose();indicatorGeometry.dispose();for(const line of tileLines)line.material.dispose();guide.geometry.dispose();guide.material.dispose();guideUnder.material.dispose();texture?.dispose();renderer.dispose();}};
 }

@@ -2,6 +2,7 @@
 """Actual deployment bundle against an owned live PocketIC. No wallet/update calls.
 The Rust acceptance harness owns valueless transfers, upgrade and service startup.
 """
+from human_input import open_account
 from human_input import set_heading,choose_cell,chosen_cell,heading_value
 from fluid_playability_browser import action_field,settled_panel
 import argparse,hashlib,json,os,shutil,signal,subprocess,sys,time
@@ -17,7 +18,7 @@ def world_text(page):
 def source_value(page,key):return page.evaluate('(key)=>__b2zExperience.session.source[key]',key)
 def identify_account(page,account=None):
     if account is None:account=page.evaluate('__b2zExperience.session.referenceWorld.cannons[0].account')
-    page.locator('#identify-button').click()
+    open_account(page)
     if page.locator('#account-summary').is_visible():page.locator('#change-account').click()
     page.locator('#sending-account').fill(account);page.locator('#identity-save').click()
     assert page.locator('#identity-form').is_hidden(),page.locator('#identity-note').inner_text()
@@ -98,11 +99,15 @@ def locate_seam_action(page):
     wait_until(page,lambda:not page.locator('#workspace').evaluate('(n)=>n.inert'),8000)
     assert page.locator('#action-view').is_visible()
 def tab_in_modal(page):
+    if page.locator('#reading-layer[open]').count():
+        page.locator('#board').focus()
+        assert page.locator('#reading-layer').evaluate('(n)=>n.contains(document.activeElement)')
+        return
     # UX-03/11 supersedes modal focus trapping: the background remains interactive.
     assert page.locator('#workspace').is_visible()
     assert page.locator('#workspace').get_attribute('aria-modal') is None
     page.locator('#board').focus();assert page.locator('#board').evaluate('(n)=>n===document.activeElement')
-def open_players(page):page.locator('#identify-button').click()
+def open_players(page):open_account(page)
 def close_players(page):
     if page.locator('#workspace').is_visible():page.locator('#close-panel').click()
 def receipt_rows(page):
@@ -861,7 +866,7 @@ def main():
             assert 'Waiting for players' in page.locator('#arena-note').text_content()
             page.screenshot(path=str(out/'healthy-idle.png'))
             record('certified-idle-genesis-allows-transfer-preparation')
-            assert not page.locator('dialog').count()
+            assert not page.locator('dialog[open]').count()
             assert page.title()=='B2Z · on ICP'
             brand=page.locator('.arena-header .brand').get_by_role('img',name='B2Z',exact=True)
             wordmark='/balls-to-the-wallz-b2z-wordmark.svg'
@@ -949,7 +954,7 @@ def main():
             assert page.locator('body').get_attribute('data-phase')=='IDLE'
             assert page.evaluate('globalThis.__dtrLive.heads.at(-1) ?? -1')==initial
             assert page.locator('[data-copy="text"]').is_enabled()
-            assert not page.locator('dialog').count()
+            assert not page.locator('dialog[open]').count()
             record('fresh-idle-certificates-with-stable-publication-and-copyable-transfer')
             (out/'browser-connected').write_text('ready\n')
             wait_until(page,lambda:page.evaluate('__b2zExperience.session.referenceWorld.cannons.length')==1,60000)
@@ -1018,7 +1023,7 @@ def main():
             assert len(navigation_count)==1,navigation_count
             record('paid-join-ball-fallback-and-legal-move-visible-once-without-refresh',receipts)
             # Canonical quote below supplies the exact current price (UX-10).
-            assert not page.locator('dialog').count()
+            assert not page.locator('dialog[open]').count()
             page.screenshot(path=str(out/'arcade-paid-cannon.png'),full_page=True)
             close_players(page);choose_action(page,'ball')
             # A new ball changes the automatic quote from the same verified revision.

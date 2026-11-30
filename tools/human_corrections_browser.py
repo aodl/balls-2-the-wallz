@@ -1,6 +1,7 @@
 """Actual app, pinned disposable IC root, fixed head H; delivery faults are browser-local.
 No updates, wallet actions, fabricated certificates or next-state simulation.
 """
+from human_input import open_account
 import hashlib,json,time
 from pathlib import Path
 from playwright.sync_api import expect
@@ -36,7 +37,7 @@ def verify_certified_lifecycle(page,context,out,configuration,record,report,save
  if stop_wire_capture:
   fence=stop_wire_capture();assert str(fence)==initial['head'];report['wire_capture_scope']={'complete_through':str(fence),'stage':'Healthy authenticated H before intentional delivery/lifecycle faults','fault_delivery_evidence':'outage-*-requests.json and unchanged verified H assertions'}
  # Native local draft and camera survive every outage in the same session.
- page.locator('#identify-button').click();page.locator('#sending-account').fill(configuration['payer_account']);page.locator('#identity-save').click();page.locator('#close-panel').click();page.locator('#centre-cannon').click();page.wait_for_timeout(700);page.locator('#fire-action').click();page.wait_for_timeout(700)
+ open_account(page);page.locator('#sending-account').fill(configuration['payer_account']);page.locator('#identity-save').click();page.locator('#close-panel').click();page.locator('#centre-cannon').click();page.wait_for_timeout(700);page.locator('#fire-action').click();page.wait_for_timeout(700)
  page.evaluate('window.retainedIdentity={session:__b2zExperience.session,clock:__b2zExperience.clock,queue:__b2zExperience.queue,camera:[__b2zCamera.x,__b2zCamera.y,__b2zCamera.scale],composer:JSON.stringify(__b2zExperience.composer)}');panel=page.locator('#workspace').bounding_box();rows=[];navigations=[];page.on('framenavigated',lambda f:navigations.append(f.url) if f==page.main_frame else None)
  for seconds,code in [(5,503),(30,429),(90,503),(180,503)]:
   calls=[]

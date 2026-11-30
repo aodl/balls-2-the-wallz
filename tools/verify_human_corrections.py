@@ -2,6 +2,7 @@
 """Populated current renderer/composer native-input acceptance, no IC authenticity claim.
 Certified fixed-H and delivery acceptance is the separate installed normal-module case.
 """
+from human_input import open_account
 import argparse,functools,http.server,json,subprocess,threading,traceback
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
@@ -20,7 +21,7 @@ with sync_playwright() as pw:
  b=pw.chromium.launch(headless=True,chromium_sandbox=True)
  try:
   for w,h in [(w,h)for w,h in [(1440,900),(390,844),(320,640)]if (a.width is None or a.width==w)and(not a.seams_only or w==1440)]:
-   c=b.new_context(viewport={'width':w,'height':h},has_touch=w<700,reduced_motion='reduce'if a.reduced_motion else'no-preference',forced_colors='active'if a.forced_colors else'none',record_video_dir=str(out/'video'),record_video_size={'width':w,'height':h},permissions=['clipboard-write']);page=c.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(f'http://127.0.0.1:{s.server_port}');page.wait_for_function('()=>!!globalThis.fixture');page.locator('#identify-button').click();page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();page.locator('#close-panel').click();row={'viewport':[w,h],'baseline':a.baseline}
+   c=b.new_context(viewport={'width':w,'height':h},has_touch=w<700,reduced_motion='reduce'if a.reduced_motion else'no-preference',forced_colors='active'if a.forced_colors else'none',record_video_dir=str(out/'video'),record_video_size={'width':w,'height':h},permissions=['clipboard-write']);page=c.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(f'http://127.0.0.1:{s.server_port}');page.wait_for_function('()=>!!globalThis.fixture');open_account(page);page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();page.locator('#close-panel').click();row={'viewport':[w,h],'baseline':a.baseline}
    if a.seams_only:
     values=[page.evaluate('(o)=>fixture.minimapSeamPixels(o)',o)for o in [{'x':500,'y':500},{'x':0,'y':0},{'x':999.8,'y':999.8},{'x':501.25,'y':498.75}]];print(values,flush=True);assert all(v['bad']==0 for v in values),values;rows.append({'viewport':[w,h],'seams':values});c.close();continue
    def setup():

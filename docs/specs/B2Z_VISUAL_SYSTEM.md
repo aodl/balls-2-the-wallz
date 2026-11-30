@@ -159,3 +159,19 @@ ribbon and stronger colour and depth separation at the wall.
 Compare the same world, CSS size, backing size, camera, and liquid phase.
 Directional ceramic relief requires no extra pass. Geometry, picking,
 DPR limits and adaptive backing budgets remain as before.
+
+### Graphite and ceramic arena, Field Guide candidate
+
+Use a low-contrast ceramic face and narrow ordinary bevel beneath the exact
+ownership fill and edge mask. The existing instanced machine geometry carries
+graphite armour, directional satin trim and narrow owner accents. Preserve
+the muzzle aperture, picking footprint and shared construction geometry.
+Connected excavations use an indigo body with narrow cyan, magenta and warm
+currents on the existing tiered material. The static fallback uses the same
+pigment ramp. Retain current antialiasing and draw budgets.
+
+Backing quality observes consecutive foreground draws. A cached frame,
+viewport or DPR change, or visibility transition breaks the timing streak.
+Development diagnostics include the CSS and backing dimensions, effective DPR,
+pixel budget and a bounded history of viewport, visibility and tier changes.
+Reported frame intervals measure cadence and include browser scheduling.

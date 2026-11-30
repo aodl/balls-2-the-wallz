@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Bounded matched populated comparison; no video, no performance pass inferred."""
+from human_input import open_account
 import argparse,functools,http.server,json,threading,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -14,7 +15,7 @@ with sync_playwright()as pw:
    try:
     for width,height in [(1440,900),(390,844),(320,640)]:
      if a.fresh_browser:browser.close();browser=pw.chromium.launch(headless=True,chromium_sandbox=True)
-     c=browser.new_context(viewport={'width':width,'height':height});page=c.new_page();page.goto(f'http://127.0.0.1:{server.server_port}');page.wait_for_function('()=>!!globalThis.fixture');page.locator('#identify-button').click();page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();page.locator('#close-panel').click();session=c.new_cdp_session(page);session.send('Performance.enable');gpu=page.evaluate('()=>{const g=document.getElementById("board").getContext("webgl2"),e=g.getExtension("WEBGL_debug_renderer_info");return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER)}')
+     c=browser.new_context(viewport={'width':width,'height':height});page=c.new_page();page.goto(f'http://127.0.0.1:{server.server_port}');page.wait_for_function('()=>!!globalThis.fixture');open_account(page);page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();page.locator('#close-panel').click();session=c.new_cdp_session(page);session.send('Performance.enable');gpu=page.evaluate('()=>{const g=document.getElementById("board").getContext("webgl2"),e=g.getExtension("WEBGL_debug_renderer_info");return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER)}')
      for scene in ['six-entity-seam','verified-motion-and-panel']+(['build-preview']if a.include_build else[]):
       if scene=='six-entity-seam':page.evaluate('async()=>{await fixture.motion("bridge_both",.05);fixture.camera.centre(103.5,.6);fixture.camera.scale=48;fixture.draw()}')
       else:page.evaluate('async()=>{await fixture.motion("idle",.05);fixture.playbackScale(1);fixture.select(1);fixture.camera.scale=48;fixture.camera.frameCell(fixture.world().cannons.find(c=>c.id===1).cell);fixture.draw()}')

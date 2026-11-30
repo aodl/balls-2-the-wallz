@@ -2,6 +2,7 @@
 """Actual shared composer/renderer native input on a synthetic Rules12 scene.
 Not IC authentication, a Ledger payment or physical-device evidence.
 """
+from human_input import open_account
 import argparse,functools,http.server,json,os,subprocess,threading,traceback
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
@@ -44,7 +45,7 @@ try:
        }};
      }})()''')
     page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(f'http://127.0.0.1:{s.server_port}/?case=deflector&deflector');page.wait_for_function('()=>!!window.fixture')
-    page.locator('#identify-button').click();page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();page.locator('#close-panel').click()
+    open_account(page);page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();page.locator('#close-panel').click()
     # Controlled scene setup only, followed by real public UI input.
     page.evaluate('fixture.camera.scale=64;fixture.camera.frameCell(4004);fixture.draw()');point=page.evaluate('fixture.point(1)');page.mouse.click(point['x'],point['y']);page.locator('#focus-cannon').click();settled(page)
     expect(page.locator('#deflect-action')).to_be_visible();expect(page.locator('#deflect-action')).to_be_enabled();page.locator('#deflect-action').click();settled_panel(page)

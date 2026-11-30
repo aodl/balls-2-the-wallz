@@ -29,7 +29,7 @@ function faceFinish(geometry,ink,includes,finish=0){
  return geometry;
 }
 function cannonBase(){
- const deck=faceFinish(colour(plate(.84,.012,.145),'#242b30'),'#46545d',(up)=>up>.99);
+ const deck=faceFinish(colour(plate(.84,.012,.145),'#242b30'),'#37434b',(up)=>up>.99);
  faceFinish(deck,'#6d818b',(up,y)=>up>.25&&up<.99&&y>.126,.85);
  // A stamped hexagonal bolt head sits flush just above the deck. It never
  // rotates with the turret and needs only six triangles in the base batch.
@@ -45,9 +45,9 @@ export function structureGeometry(kind='cannon'){
  const base=def?combine([faceFinish(colour(plate(.88,.012,.075),'#2c3840'),'#637481',(up,y)=>up>.25&&up<.99&&y>.039,.8),box(.19,.022,.010,0,.044,-.441,'#dfe8d8',true),box(.19,.022,.010,0,.044,.441,'#dfe8d8',true)]):cannonBase();
  let upper;
  if(!def){
-  const hull=colour(new T.CylinderGeometry(.235,.285,.23,8,1,false).translate(-.075,.263,0),'#33424f');
-  const cap=faceFinish(colour(new T.CylinderGeometry(.205,.235,.065,8,1,false).translate(-.075,.409,0),'#3a4853'),'#82939e',up=>up>0&&up<.85,1);
-  const collar=tube(.132,.148,.105,.098,.282,'#899ba6',1),barrel=tube(.077,.094,.292,.272,.282,'#3c4955',.36);
+  const hull=colour(new T.CylinderGeometry(.235,.285,.23,8,1,false).translate(-.075,.263,0),'#28333e');
+  const cap=faceFinish(colour(new T.CylinderGeometry(.205,.235,.065,8,1,false).translate(-.075,.409,0),'#303d47'),'#647a88',up=>up>0&&up<.85,1);
+  const collar=tube(.132,.148,.105,.098,.282,'#81939e',1),barrel=tube(.077,.094,.292,.272,.282,'#3c4955',.36);
   const rim=colour(new T.RingGeometry(.054,.082,8).rotateY(Math.PI/2).translate(.421,.282,0),'#e5eddb',true);
   const recess=colour(new T.CircleGeometry(.055,8).rotateY(Math.PI/2).translate(.419,.282,0),'#030506');
   upper=combine([hull,cap,collar,barrel,rim,recess,box(.112,.018,.009,-.09,.335,-.235,'#e5eddb',true),box(.112,.018,.009,-.09,.335,.235,'#e5eddb',true)]);
@@ -81,11 +81,11 @@ vColor.rgb=mix(vColor.rgb,instanceColor.rgb,accentChannel);
       float wide=rim*rim;wide*=wide;float satin=wide*wide;
       // Authored finish survives dark alloys and never brightens the bore.
       float alloy=vMaterialFinish;
-      metal+=vec3(.68,.80,.94)*(wide*.083+satin*alloy*.32)*step(.006,max(vColor.r,max(vColor.g,vColor.b)));
+      metal+=vec3(.68,.80,.94)*(wide*.034+alloy*(wide*.12+satin*.24))*step(.006,max(vColor.r,max(vColor.g,vColor.b)));
     #endif
     outgoingLight=mix(metal,strip,vAccentChannel);
     #include <opaque_fragment>`);
  };
- m.customProgramCacheKey=()=> 'b2z-graphite-satin-4';
+ m.customProgramCacheKey=()=> 'b2z-graphite-satin-5';
  return m;
 }

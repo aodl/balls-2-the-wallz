@@ -72,7 +72,9 @@ input,select,textarea{border-radius:6px}
 }
 .panel-header button[aria-pressed=true]:disabled,#deflector-directions button[aria-pressed=true]:disabled{color:#a9b6ba}
 .panel-header button[aria-pressed=true]:disabled::after,#deflector-directions button[aria-pressed=true]:disabled::after{background:currentColor;box-shadow:none}
-.panel[data-surface=context] #panel-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.panel[data-surface=context][data-expanded=false] #panel-title{position:absolute;bottom:100%;left:0;margin:0;padding:3px 8px;background:var(--paper);border-radius:4px;white-space:nowrap}
+#task-heading #panel-title{display:inline;margin:0;font:inherit}
+#task-heading #panel-title:not(:empty)::before{content:" · "}
 #context-actions{display:contents}
 .panel-body{padding:8px 12px 12px;scrollbar-gutter:auto}
 .panel[data-surface=context][data-expanded=false] .panel-body{padding:0 10px}
@@ -465,3 +467,35 @@ canvas[data-cursor=tile],canvas[data-cursor=deflector]{cursor:pointer}
 .arena-unavailable #render-error{
  top:var(--chrome-bottom,76px);max-width:540px;font-size:.88rem;line-height:1.45
 }
+
+/* The document reader has independent viewport and input ownership. */
+#reading-layer{color:var(--ink);background:#111b20;border:1px solid #596a71;border-radius:10px;width:min(42rem,calc(100vw - 32px));max-height:min(44rem,calc(100dvh - 32px));padding:0;box-shadow:0 16px 56px #0008}
+#reading-layer[open]{display:flex;flex-direction:column}
+#reading-layer::backdrop{background:#071016b8}
+#reading-layer>header{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid #35464e}
+#reader-title{margin:0 auto 0 0;font-size:1.15rem}
+#menu-routes{display:grid;padding:12px;gap:6px}
+#menu-routes button{text-align:left;background:transparent;border-color:transparent;box-shadow:none}
+#menu-routes #help-button{background:#213a3e;border-color:#446268}
+#help-view{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px;align-items:center;padding:10px 14px 0;min-height:0}
+#guide-chapter{width:100%;min-height:44px;background:#1b292e;border:1px solid #53656b;border-radius:5px}
+#guide-article{grid-column:1/-1;align-self:stretch;overflow:auto;overscroll-behavior:contain;padding:0 clamp(4px,3vw,28px) 18px;line-height:1.55;min-height:0;overflow-wrap:anywhere}
+#guide-article p{max-width:60ch;margin:.65em 0 1em;color:#d6e2e4}
+#guide-article h3{font-size:1.12rem;margin:1.25em 0 .35em;clear:both}
+#guide-article section>h3:first-child{font-size:1.5rem;margin-top:.7em}
+.guide-model{float:right;width:84px;height:56px}
+@media(max-width:700px),(max-height:480px){
+ #reading-layer{width:calc(100vw - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right)));max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)))}
+ #reading-layer:has(#help-view:not([hidden])){height:calc(100dvh - 24px);max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)))}
+ #reading-layer>header{padding:4px 10px}#help-view{padding:6px 10px 0}
+}
+.task-intro{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;column-gap:8px}
+#task-heading{font-size:1.05rem;font-weight:700}
+#task-purpose{grid-column:1/-1;margin:0 0 8px;color:var(--quiet);line-height:1.35}
+#about-action{min-width:44px;padding:4px;color:#b4d6da;background:transparent;box-shadow:none;border:0}
+.panel .panel-body,.panel[data-surface=context] .panel-body,.panel[data-surface=context] .panel-header{background:#162329;border-color:#46575f;box-shadow:0 2px 7px #0005}
+
+.panel-header button,.camera-controls button,#status-button,#identify-button,.payment-grid>[data-copy],.payment-grid #payer-change{box-shadow:none}
+.payment-information{background:#1b2c34;border-color:#41545d;box-shadow:none}
+.payment-information #payment-risk{border:0;padding-left:0}
+@media(forced-colors:active){#reading-layer,.panel .panel-body{background:Canvas;color:CanvasText}#guide-article p{color:CanvasText}}

@@ -2,6 +2,7 @@
 """Actual HTTP browser integration: native Web Crypto/CSP, bounded playback and fail-closed verification.
 The separate populated UX fixture qualifies composer/renderer interactions. No wallet or gameplay updates.
 """
+from human_input import open_account
 import argparse,json,time,subprocess,importlib.metadata
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -46,7 +47,7 @@ def main():
   try:
    response=page.goto(a.url);wait_until(page,lambda:page.evaluate('Boolean(__b2zExperience?.session?.ready)'))
    assert page.evaluate('isSecureContext&&typeof crypto.subtle.digest==="function"');record('native-browser-web-crypto')
-   assert response and "script-src 'self'" in response.headers.get('content-security-policy','');assert page.locator('#workspace').is_hidden();assert not page.locator('dialog').count();record('csp-and-unobstructed-arena')
+   assert response and "script-src 'self'" in response.headers.get('content-security-policy','');assert page.locator('#workspace').is_hidden();assert not page.locator('dialog[open]').count();record('csp-and-unobstructed-arena')
    if a.trust=='offline':assert page.evaluate('__b2zExperience.status.kind')=='replay';assert 'not IC-certified' in page.evaluate('__b2zExperience.status.detail')
    if a.trust=='live':
     c=a.coordination;c.mkdir(parents=True,exist_ok=True);wait_until(page,lambda:page.evaluate('Boolean(__dtrLive?.connected)'));(c/'browser-connected').write_text('connected\n');wait_until(page,lambda:page.evaluate('__dtrLive.heads.length')>=2)
@@ -65,7 +66,7 @@ def main():
       report['audio_cache_probe']=page.evaluate('({...audioCacheProbe})')
       assert report['audio_cache_probe']['after']>report['audio_cache_probe']['before'],'Cache race must actually cancel the old loader'
      page.evaluate('()=>{void __b2zTools.recording("dense");void __b2zTools.recording("near-impact");}');wait_until(page,lambda:page.evaluate('__b2zTools.state().recording.id')=='near-impact'and page.evaluate('__b2zTools.state().ready'));record('session-generation-fencing')
-   before=page.evaluate('__b2zExperience.clock.playhead');page.evaluate('window.savedClock=__b2zExperience.clock;window.savedQueue=__b2zExperience.queue');open_settings(page);close_settings(page);page.locator('#identify-button').click();close_settings(page);page.wait_for_timeout(150)
+   before=page.evaluate('__b2zExperience.clock.playhead');page.evaluate('window.savedClock=__b2zExperience.clock;window.savedQueue=__b2zExperience.queue');open_settings(page);close_settings(page);open_account(page);close_settings(page);page.wait_for_timeout(150)
    assert page.evaluate('savedClock===__b2zExperience.clock&&savedQueue===__b2zExperience.queue');assert page.evaluate('__b2zExperience.clock.playhead')>=before;record('UX-04-panels-preserve-clock-and-queue')
    for w,h in[(1440,900),(390,844),(320,640)]:
     page.set_viewport_size({'width':w,'height':h});page.wait_for_timeout(150);assert not page.evaluate('document.documentElement.scrollWidth>innerWidth');page.screenshot(path=str(a.output/f'{w}x{h}.png'))

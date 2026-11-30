@@ -2,6 +2,7 @@
 """Native displayed contact perspective through actual SegmentPlayer/renderer/engine.
 Disposable canonical kernel data: source-content verification, not IC authenticity or physical listening.
 """
+from human_input import open_account
 import argparse,base64,functools,http.server,json,shutil,subprocess,threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -34,7 +35,7 @@ with sync_playwright()as pw:
    # Never rewind/replay accepted events in the same client or weaken lateness.
    for attempt in range(1,4):
     c=b.new_context(viewport={'width':1440,'height':900});page=c.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.add_init_script(path=str(root/'tools/fixtures/audio-output-tap.js'));page.add_init_script('globalThis.contactStarts=[];const native=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args){if(this.buffer?.duration<2)contactStarts.push({duration:this.buffer.duration,rate:this.playbackRate.value,at:this.context.currentTime});return native.apply(this,args)}');page.goto(f'http://127.0.0.1:{s.server_port}');page.wait_for_function('()=>!!contactQA')
-    if account:page.locator('#identify-button').click();page.locator('#sending-account').fill(account);page.locator('#identity-save').click();assert page.locator('#identity-note').text_content()=='';assert page.evaluate('contactQA.state().account')is not None;page.locator('#close-panel').click()
+    if account:open_account(page);page.locator('#sending-account').fill(account);page.locator('#identity-save').click();assert page.locator('#identity-note').text_content()=='';assert page.evaluate('contactQA.state().account')is not None;page.locator('#close-panel').click()
     else:page.locator('#board').click(position={'x':100,'y':180})
     page.wait_for_function('()=>contactQA.audio().music?.active&&contactQA.audio().fxBuffers===7',timeout=60000);page.evaluate('contactQA.start()')
     try:page.wait_for_function('()=>contactStarts.length>0',timeout=15000)

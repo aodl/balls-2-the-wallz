@@ -5,6 +5,7 @@ The normal-rate sample uses real time. Only the separately labelled elapsed
 expiry/reconnect phase uses Playwright's explicit clock to match PocketIC time;
 certificate freshness, query signatures and the sandbox remain enabled.
 """
+from human_input import open_account
 from human_input import set_heading,choose_cell,chosen_cell,heading_value
 import hashlib
 import json
@@ -193,7 +194,7 @@ def verify_playability_scene(page, context, out, configuration, record, report, 
     page.set_viewport_size({'width':1440,'height':900})
     # A second page restores the same public declaration; primary page never reloads.
     restore=context.new_page();restore.goto(page.url);wait_until(restore,lambda:restore.evaluate('Boolean(globalThis.__dtrLive?.connected)'))
-    restore.locator('#identify-button').click();wait_until(restore,lambda:restore.locator('#account-name').inner_text()==configuration['payer_account'])
+    open_account(restore);wait_until(restore,lambda:restore.locator('#account-name').inner_text()==configuration['payer_account'])
     restore.close()
     high=context.browser.new_context(viewport={'width':390,'height':844},device_scale_factor=2)
     highpage=high.new_page();highpage.goto(page.url);wait_until(highpage,lambda:highpage.evaluate('Boolean(globalThis.__dtrLive?.connected)'))

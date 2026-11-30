@@ -1,3 +1,4 @@
+import {fieldGuide} from './field-guide.mjs';
 import {constructionPresentation} from './manufacturing.mjs';
 import {economyAt} from '../../packages/kernels/b2z/economy17.mjs';
 import {DAY_NS} from '../../packages/protocol/economy17.generated.mjs';
@@ -27,7 +28,7 @@ import {experienceStatus} from './experience-status.mjs';
 export function formatIcp(e8s){if(typeof e8s!=='bigint'||e8s<0n)throw Error('exact nonnegative e8s required');const d=(e8s%100000000n).toString().padStart(8,'0').replace(/0+$/,'');return `${e8s/100000000n}${d?'.'+d:''} ICP`;}
 export const transferMemo=degrees=>describeTextMemo('angle',degrees);
 /** UX-08/10: describe the current proposal. */
-export function paymentWarning(q){return Number.isSafeInteger(q?.cell)&&q.cell>=0&&['move','start','deflect','deflector_move','reservoir'].includes(q.action)?'If another player claims your chosen tile before your action is processed, the action fails and your ICP remains spent.':'Fire balls to claim territory, and combine with obstacles to orchestrate defensive shields or offensive rallies!';}
+export function paymentWarning(q){return Number.isSafeInteger(q?.cell)&&q.cell>=0&&['move','start','deflect','deflector_move','reservoir'].includes(q.action)?'If another player claims your chosen tile before your action is processed, the action fails and your ICP remains spent.':'Payments and unused ICP are kept; no automatic refunds.';}
 export function createArcade(doc,{paymentCurrent=()=>true}={}){
  const construction=constructionPresentation();
  const $=id=>doc.getElementById(id),text=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
@@ -53,16 +54,18 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  const qtyActive=()=>view==='action'&&world?.version>=6&&(mode==='ball'&&selected()?.account===declaration?.account||mode==='start'&&structureContexts()&&tileOwn());
  const title=()=>pickedDeflector()?`Diverter #${deflectorId}`:tileSelection!==null?'Owned tile':selected()?`Cannon #${id}`:'New cannon';
  const focusTarget=()=>pickedDeflector()??(tileSelection!==null?{cell:tileSelection}:selected());
+ let accountReturn=null;
  let overlayKey='';const drafts=new Map();const draftKey=value=>`${context}/${config?.rules_version}/${declaration?.account}/${id}/${deflectorId}/${tileSelection}/${value}`;
  const emit=()=>{const key=[view,mode,id,deflectorId,tileSelection,cell,$('workspace').hidden,Boolean(manual)].join('/');if(key!==overlayKey){overlayKey=key;doc.dispatchEvent(new CustomEvent('b2z-overlay'));}};
  function rememberDraft(){if(view==='action')drafts.set(draftKey(mode),{cell,degrees,worldAngle,quantity,cry});}
  function show(name,title){
+  if(name!=='account')accountReturn=null;
   if(name!=='action'){rememberDraft();clearHandoff();}if(!$('workspace').contains(doc.activeElement))opener=doc.activeElement;if(view!==name)doc.querySelector('.panel-scroll').scrollTop=0;view=name;$('workspace').hidden=false;
   for(const n of doc.querySelectorAll('.panel-view'))n.hidden=n.id!==name+'-view';
   text('panel-title',title);refresh();
  }
  function persist(){if(!declaration||!$('remember-account').checked)return;if(id!==null)declaration={...declaration,cannon:id};const saved=store?.write({...declaration,cannon:id??declaration.cannon,camera:cameraState});text('storage-note',saved?'':'Using this visit only; device storage is unavailable.');}
- function identityLabel(){paneAccent(doc,declaration?.account,declaration?accountColor(declaration.account):null);text('identity-label',declaration?'Account':'Account');$('identity-color').style.background=declaration?accountColor(declaration.account):'transparent';text('account-name',declaration?.display??declaration?.principal??declaration?.account??'');$('identity-form').hidden=Boolean(declaration);$('account-summary').hidden=!declaration;}
+ function identityLabel(){paneAccent(doc,declaration?.account,declaration?accountColor(declaration.account):null);$('identity-color').style.background=declaration?accountColor(declaration.account):'transparent';text('account-name',declaration?.display??declaration?.principal??declaration?.account??'');$('identity-form').hidden=Boolean(declaration);$('account-summary').hidden=!declaration;}
  function clearHandoff(){
   copyVersion++;manual=null;$('manual-copy').hidden=true;$('manual-value').value='';
   for(const b of copyControls)delete b.dataset.copied;
@@ -127,8 +130,20 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  const mayHandoff=()=>paymentReadiness()&&paymentCurrent();
  function refreshAction(){
   if(view==='action'){
-    text('panel-title',title());
-   text('action-prompt',mode==='reservoir'?(strictPlacement()?'Pay to Build':'Pay to Build Reservoir'):mode==='deflector_reorient'?'Pay to Reorient':mode==='deflect'?(strictPlacement()?'Pay to Build':'Pay to Build & Divert'):['move','deflector_move'].includes(mode)?'Pay to Move':mode==='start'?(strictPlacement()||mine().length?'Pay to Build & Fire':'Pay to Join'):'Pay to Fire');
+   const first=mode==='start'&&!mine().length,revive=mode==='ball'&&selected()?.dormant;
+   const [task,purpose]=first?['Join','Your first Cannon is placed automatically and includes one Ball.']:
+    revive?['Revive','Request this dormant Cannon’s return to play.']:{
+     ball:['Fire','Aim this Cannon and request Balls.'],move:['Move','Choose a new eligible cell for this Cannon.'],
+     deflector_move:['Move','Choose a new eligible cell for this Diverter.'],deflector_reorient:['Reorient','Set this Diverter’s facing.'],
+     start:['Build Cannon','Add a launcher and territory anchor.'],deflect:['Build Diverter','Place a structure that redirects Balls.'],
+     reservoir:['Build Reservoir','Decorative excavation. Balls pass over it unchanged.']
+    }[mode]??['Proposal','Review the current instructions.'];
+   const topic=first?'join':revive?'revive':({ball:'fire',start:'build',deflect:'build',reservoir:'reservoir'})[mode]??'move';
+   $('about-action').dataset.topic=topic;
+   text('task-name',task);
+   text('panel-title',first?'':tileSelection!==null?'Tile '+tileSelection:title());
+   text('task-purpose',purpose);
+   text('action-prompt',mode==='reservoir'?(strictPlacement()?'Pay to Build':'Pay to Build Reservoir'):mode==='deflector_reorient'?'Pay to Reorient':mode==='deflect'?(strictPlacement()?'Pay to Build':'Pay to Build & Divert'):['move','deflector_move'].includes(mode)?'Pay to Move':mode==='start'?(mine().length?'Pay to Build & Fire':'Pay to Join'):'Pay to Fire');
    const next=candidate();
    if(instructionKey(next)!==instructionKey(quote))clearHandoff();
    quote=next;
@@ -160,6 +175,12 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  }
  function refresh(){
   renderEconomy();
+  const heading=$('panel-title'),slot=view==='action'?$('task-heading'):doc.querySelector('.panel-header');
+  if(heading.parentElement!==slot){
+   if(view==='action')slot.append(heading);else slot.prepend(heading);
+  }
+  const label=view==='action'?'task-name panel-title':'panel-title';
+  if($('workspace').getAttribute('aria-labelledby')!==label)$('workspace').setAttribute('aria-labelledby',label);
   paymentReadiness();
   const c=selected(),own=Boolean(c&&declaration&&c.account===declaration.account),successor=structureContexts();
   const tile=successor&&tileOwn(),reservoir=tile&&reservoirSupported(config),d=pickedDeflector(),ownDeflector=successor&&deflectorOwn();
@@ -363,7 +384,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  $('change-account').onclick=$('payer-change').onclick=()=>{show('account','Sending account');$('identity-form').hidden=false;$('account-summary').hidden=true;$('sending-account').value=declaration?.display??declaration?.principal??declaration?.account??'';$('identity-subaccount').value='';$('sending-account').focus();};
  $('identity-forget').onclick=()=>{cancelEntryNavigation();store?.forget();declaration=null;id=null;tileSelection=deflectorId=null;clearHandoff();pending=null;mode='inspect';identityLabel();activity();refresh();};
  $('cycles-display').onclick=()=>api.openStatus();
- $('identify-button').onclick=()=>api.openAccount();$('join-action').onclick=enter;$('fire-action').onclick=()=>action('ball');$('move-action').onclick=()=>action(pickedDeflector()?'deflector_move':'move');$('reorient-action').onclick=()=>action('deflector_reorient');$('build-action').onclick=()=>action('start');$('deflect-action').onclick=()=>action('deflect');$('reservoir-action').onclick=()=>action('reservoir');
+ $('join-action').onclick=enter;$('fire-action').onclick=()=>action('ball');$('move-action').onclick=()=>action(pickedDeflector()?'deflector_move':'move');$('reorient-action').onclick=()=>action('deflector_reorient');$('build-action').onclick=()=>action('start');$('deflect-action').onclick=()=>action('deflect');$('reservoir-action').onclick=()=>action('reservoir');
  for(const b of doc.querySelectorAll('[data-deflector-orientation]'))b.onclick=()=>api.setDeflectorOrientation(b.dataset.deflectorOrientation);
  for(const b of doc.querySelectorAll('[data-heading]'))b.onclick=()=>api.setHeading(Number(b.dataset.heading));
  $('join-direction').addEventListener('keydown',e=>{const n={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1}[e.key];if(n){api.adjustAngle(n*(e.altKey?.01:e.shiftKey?5:1));e.preventDefault();e.stopPropagation();}});
@@ -484,7 +505,8 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
    const attention=['delivery','stale','operational','stopped','transition','source-error','protection','verification-error','render-error'].includes(status.kind);
    if(attention&&announcedStatus!==status.kind){announcedStatus=status.kind;text('status-announcement',status.label);}
    if(!attention&&announcedStatus!==null){announcedStatus=null;text('status-announcement','');}
-   text('status-explanation',status.detail||status.label);
+   const slow=status.kind==='slow'&&status.label==='Trickle';
+   text('status-explanation',slow?'The world is advancing at its controlled prelaunch pace. Camera and sound settings do not change that pace. '+(status.detail||''):status.detail||status.label);
    paymentReadiness();resolveEntry();
    return{available:status.canPrepare,label:status.label};
   },
@@ -515,7 +537,14 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
    return sites.owns(declaration?.account,n)&&!sites.hasStructure(n)&&(!strictPlacement()||Boolean(constructionMode(n)));
   },
   selectedTile:()=>tileSelection,selectedDeflector:()=>deflectorId,
-  cancel({entry=true}={}){if(entry)cancelEntryNavigation();intentVersion++;rememberDraft();if(['inspect','action'].includes(view))id=null;tileSelection=deflectorId=null;view=null;mode='inspect';cell=null;pending=null;$('workspace').hidden=true;clearHandoff();paymentReadiness();emit();(opener?.isConnected&&opener!==doc.body&&opener.getClientRects().length?opener:$('board')).focus({preventScroll:true});},
+  cancel({entry=true}={}){
+   if(view==='account'&&accountReturn){
+    const prior=accountReturn;accountReturn=null;
+    if(prior.intent===api.intentContext()&&focusTarget()?.cell===prior.cell){
+     show(prior.view,title());$('identify-button').focus({preventScroll:true});return;
+    }
+   }
+   if(entry)cancelEntryNavigation();intentVersion++;rememberDraft();if(['inspect','action'].includes(view))id=null;tileSelection=deflectorId=null;view=null;mode='inspect';cell=null;pending=null;$('workspace').hidden=true;clearHandoff();paymentReadiness();emit();(opener?.isConnected&&opener!==doc.body&&opener.getClientRects().length?opener:$('board')).focus({preventScroll:true});},
   presentation(v){const c=selected(),displayed=v?.cannons.get(id),behind=Boolean(c&&(!displayed||displayed.cell!==c.cell));if(behind!==planningBehind){planningBehind=behind;refresh();}},
   quantity:()=>({count:quantity,maximum:MAX_QUANTITY,active:qtyActive()}),setQuantity(n){if(!Number.isSafeInteger(n)||n<1||n>MAX_QUANTITY)return false;if(n===quantity)return true;quantity=n;clearDraft();refresh();return true;},
   enter,cancelEntryNavigation,entryState:()=>({generation:entryGeneration,pending:Boolean(entryPending),account:entryPending?.account??null}),
@@ -588,9 +617,14 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   openAccount(){identityLabel();activity();updateRoster();show('account','Account');if(!declaration)$('sending-account').focus();},
   openRoster(){if(mine().length===1){api.selectCannon(mine()[0].id);if(!structureContexts())doc.dispatchEvent(new CustomEvent('b2z-locate'));}else{updateRoster();show('roster','My cannons');}},
   openActivity(){api.openAccount();$('saved-list').scrollIntoView({block:'nearest'});},
-  openStatus(){show('status','Game status');},openHelp(){show('help','How to play');},openOwnership(){show('ownership','Inspect ownership');},
+  openStatus(){show('status','Game status');},openHelp(){reader.open();},openOwnership(){show('ownership','Inspect ownership');},
   receipts(value){receipts=value;history?.rememberReceipts(value,revision);if(view==='account')activity();},
   preferences(value){if(value){preferences={...preferences,...value};delete preferences.paused;try{storage?.setItem(`B2Z-view-v1:${context}`,JSON.stringify(preferences));}catch{}}return preferences;},
   camera(value){if(value){cameraState=value;persist();}return cameraState;},locate:()=>null
- };return api;
+ };
+ const reader=fieldGuide(doc,{refresh,account:()=>{
+  if(['inspect','action'].includes(view))accountReturn={view,intent:api.intentContext(),cell:focusTarget()?.cell};
+  api.openAccount();
+ },inspect:()=>doc.dispatchEvent(new Event('b2z-inspect-ownership'))});
+ return api;
 }
