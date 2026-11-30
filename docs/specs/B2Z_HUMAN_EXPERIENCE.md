@@ -1298,8 +1298,8 @@ applies the endpoint immediately. Rotation keeps the focal point, zoom,
 selection, payment draft and exact copied packet. Canonical direction labels
 and memo bytes retain their North-up meaning in every view.
 
-A selected Ball can display a pointer-transparent dashed guide along its
-verified displayed heading. Each selected Ball uses its canonical owner and
+A selected Ball can display a pointer-transparent dashed world-space guide
+along its verified displayed heading. Each selected Ball uses its canonical owner and
 the territory in that same displayed world. The guide, including its stroke
 and wings, stops inside the first neutral or foreign boundary, including
 conservative corner crossings and toroidal seams. No guide extends from a
@@ -1406,9 +1406,12 @@ loses its guide. The pointer-transparent trajectory layer clips a valid
 world-space guide to the visible arena from the original displayed Ball
 position, including when its origin is offscreen. Traversal stops at the
 first boundary using the existing stroke and corner clearance. If the
-allowed segment cannot be shown, a bare double-chevron near an unobstructed
-edge identifies the same projected heading. It represents direction only.
-This supersedes the labelled offscreen chips. Stationary Balls have no
+projected friendly run cannot fit a readable arrow, a 30 CSS-pixel
+direction symbol sits beside the visible Ball. A small gap leaves the
+Ball core visible. The symbol can move to the other side of the Ball
+near an edge or HUD control while keeping its actual heading. This
+local symbol may cross a territory edge. Offscreen selection is retained while the
+Ball and its clipped guide are out of view. Stationary Balls have no
 heading decoration. The existing accessible announcement follows selection.
 
 UX-08 keeps the amount, recipient and memo from one verified proposal.
@@ -1462,5 +1465,5 @@ recovers its local state under current verified payment readiness.
 
 The selected Ball uses a 2.1 CSS-pixel dashed stroke and solid arrow wings.
 Clearance includes the 1.05px radius plus 1px of filtering allowance, in
-world units through the conservative inverse projection. The separate
-heading-only glyph reserves its own larger screen-space collision box.
+world units through the conservative inverse projection. Only the
+Ball-attached direction symbol is independent of territory clearance.

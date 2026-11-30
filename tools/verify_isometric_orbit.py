@@ -521,13 +521,9 @@ def tactical(browser):
             click_ball(balls[3],True)
             assert selection()==balls[3:]
             page.evaluate("fixture.camera.centre(500,500);fixture.draw()")
-            chip=page.locator(f'#trajectory-guide g[data-kind=heading][data-ball-id="{balls[3]}"]')
-            expect(chip).to_be_visible()
-            assert chip.evaluate("node=>getComputedStyle(node).pointerEvents")== 'none'
-            angle=chip.locator('.trajectory-heading').get_attribute('transform')
-            quarter=page.evaluate("fixture.camera.quarter")
-            rotate_to(page,(quarter+1)%4)
-            expect(chip.locator('.trajectory-heading')).not_to_have_attribute('transform',angle)
+            guide=page.locator(f'#trajectory-guide g[data-ball-id="{balls[3]}"]')
+            expect(guide).to_be_hidden()
+            assert selection()==balls[3:]
             page.locator('#centre-cannon').click()
             if page.locator('#own-cannons button').is_visible():
                 page.locator('#own-cannons button').first.click()
@@ -536,11 +532,11 @@ def tactical(browser):
             page.locator('#move-action').click()
             page.evaluate('fixture.camera.centre(500,500);fixture.draw()')
             assert selection()==balls[3:]
-            expect(chip).to_be_visible()
+            expect(guide).to_be_hidden()
             screen(page,'tactical-balls-and-move')
             page.evaluate("fixture.publish('tactical','retired',true);fixture.draw()")
             assert selection()==[]
-            expect(chip).to_be_hidden()
+            expect(guide).to_be_hidden()
         assert not errors,errors
         rows.append({'width':width,'reservoir_default':True,'native_reservoir_memo':'RESERVOIR 4005',
                      'invalid_move_preserved':old,'ball_comparison':width==1440})
@@ -660,20 +656,71 @@ def visual_refinement(browser):
             assert float(group.locator("line").get_attribute("x1")) <= width-12+.01
             screen(page,"ball-clipped-world-guide")
             pan_right()
-            expect(group).to_have_attribute("data-kind","heading")
-            expect(group.locator(".trajectory-heading")).to_be_visible()
-            assert group.evaluate("n=>getComputedStyle(n).pointerEvents")== "none"
+            expect(group).to_be_hidden()
             assert page.locator("#trajectory-hud,.trajectory-chip").count()==0
             assert page.evaluate("[...fixture.shell.selectedBalls().keys()]")==[ball["id"]]
-            heading=group.locator(".trajectory-heading").get_attribute("transform")
-            rotate_to(page,1)
-            assert group.locator(".trajectory-heading").get_attribute("transform")!=heading
-            screen(page,"ball-edge-heading")
+            samples=page.evaluate("""async id=>{
+              const b=fixture.displayedBalls().find(point=>point.id===id),c=fixture.camera;
+              const group=document.querySelector(`#trajectory-guide [data-ball-id="${id}"]`);
+              const rows=[];
+              for(let quarter=0;quarter<4;quarter++){
+                c.angle=-quarter*Math.PI/2;
+                for(let step=0;step<=40;step++){
+                  c.scale=c.maxScale*(c.fitScale/c.maxScale)**(step/40);
+                  c.centre(b.x,b.y);
+                  fixture.draw();
+                  if(group.hidden)throw Error('Selected guide disappeared at '+c.scale);
+                  rows.push({scale:c.scale,kind:group.dataset.kind,quarter});
+                  if(quarter===0)await new Promise(requestAnimationFrame);
+                }
+              }
+              return rows;
+            }""",ball["id"])
+            assert len(samples)==164 and all(r["kind"]=="attached" for r in samples if r["scale"]<4)
+            screen(page,"ball-attached-at-widest")
+            if args.video:
+                # Render a single uninterrupted closest-to-widest pass for review.
+                page.evaluate("""async id=>{
+                  const b=fixture.displayedBalls().find(p=>p.id===id),c=fixture.camera;
+                  c.angle=0;
+                  let start,progress=0;
+                  while(progress<1){
+                    const now=await new Promise(requestAnimationFrame);
+                    start??=now;
+                    progress=Math.min(1,(now-start)/4500);
+                    c.scale=c.maxScale*(c.fitScale/c.maxScale)**progress;
+                    c.centre(b.x,b.y);fixture.draw();
+                  }
+                }""",ball["id"])
             page.keyboard.press("Escape")
             expect(group).to_be_hidden()
+        else:
+            page.keyboard.press("Escape")
+            ball = page.evaluate("""()=>{
+              const b=fixture.displayedBalls()[0],c=fixture.camera;
+              fixture.shell.controller.cancel();c.scale=15;c.centre(b.x,b.y);fixture.draw();
+              const p=c.point(b.x,b.y,.14);
+              return {id:b.id,x:p.sx,y:p.sy};
+            }""")
+            page.touchscreen.tap(ball['x'],ball['y'])
+            group=page.locator(f'#trajectory-guide [data-ball-id="{ball["id"]}"]')
+            expect(group).to_be_visible()
+            cdp=ctx.new_cdp_session(page)
+            def pinch(kind,distance=0):
+                points=[] if kind=="touchEnd" else [
+                    {"id":i,"x":width/2+i*distance,"y":height/2-35} for i in (-1,1)]
+                cdp.send("Input.dispatchTouchEvent",{"type":kind,"touchPoints":points})
+            pinch("touchStart",64)
+            for distance in (55,40,26,12):
+                pinch("touchMove",distance)
+            pinch("touchEnd")
+            page.wait_for_function("()=>fixture.camera.scale<13")
+            expect(group).to_have_attribute("data-kind","attached")
+            expect(group).to_be_visible()
+            screen(page,f"ball-heading-pinch-{width}-{height}")
         rows.append({"viewport": [width,height], "reservoir_targets": list(targets),
                      "copy": "exact", "local_preview_preserved_world": True,
-                     "native_offscreen_heading":width==1440})
+                     "native_offscreen_heading":width==1440, "native_heading_pinch":width<700})
         assert not errors,errors
         ctx.close()
     return rows

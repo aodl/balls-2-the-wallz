@@ -100,11 +100,12 @@ function visibleRay(start,{dx,dy},bounds,limit){
 export function trajectoryGuide(camera,ball,velocity,obstacles,view,bounds=null){
  const direction=trajectoryDirection(camera,velocity);
  if(!ball||!direction)return null;
- const {width,height}=camera.viewport,p=camera.point(ball.x,ball.y,.14),margin=12;
- const {dx,dy}=direction,origin={x:p.sx,y:p.sy},at=t=>({x:origin.x+dx*t,y:origin.y+dy*t});
+ const {width,height}=camera.viewport,margin=12;
+ const {dx,dy}=direction,origin=ballGuideOrigin(camera,ball),at=t=>({x:origin.x+dx*t,y:origin.y+dy*t});
  const {left=0,top=0,right=width,bottom=height}=bounds??{};
+ const minimum=insideViewport(origin,{left,top,right,bottom})?34:14;
  const clip=visibleRay(origin,direction,{left:left+margin,top:top+margin,right:right-margin,bottom:bottom-margin},Math.hypot(width,height)*.72);
- if(!clip||clip.exit-clip.enter<14)return null;
+ if(!clip||clip.exit-clip.enter<minimum)return null;
  const start=at(clip.enter),screenReach=clip.exit-clip.enter;
  const maxPixels=clip.enter+screenReach*guideClearance(start,at(clip.exit),obstacles);
  const speed=Math.hypot(velocity.vx,velocity.vy),vx=velocity.vx/speed,vy=velocity.vy/speed;
@@ -115,7 +116,7 @@ export function trajectoryGuide(camera,ball,velocity,obstacles,view,bounds=null)
  const pad=2.05*Math.sqrt(3)/camera.scale;
  const allowed=friendlyGuideReach(view,velocity.owner,ball.x,ball.y,vx,vy,maxPixels/pixelsPerCell,pad);
  const length=allowed*pixelsPerCell-.25;
- if(length-clip.enter< (clip.enter?14:22))return null;
+ if(length-clip.enter<minimum)return null;
  const end=at(length),{x,y}=end;
  const wings=[{x:x-9*dx+4*dy,y:y-9*dy-4*dx},{x:x-9*dx-4*dy,y:y-9*dy+4*dx}];
  const endX=ball.x+length/pixelsPerCell*vx,endY=ball.y+length/pixelsPerCell*vy;
@@ -126,24 +127,28 @@ export function trajectoryGuide(camera,ball,velocity,obstacles,view,bounds=null)
  return {start,end,wings:room?wings:null};
 }
 
-/** Place a heading-only glyph at a nearby free edge, independent of its angle. */
-export function headingIndicator(point,bounds,obstacles){
- const radius=16,step=36,{left,top,right,bottom}=bounds;
- if(right-left<2*radius||bottom-top<2*radius)return null;
- const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
- const x=clamp(point.sx,left+radius,right-radius),y=clamp(point.sy,top+radius,bottom-radius);
- const edges=[
-  {x:left+radius,y,horizontal:false},
-  {x:right-radius,y,horizontal:false},
-  {x,y:top+radius,horizontal:true},
-  {x,y:bottom-radius,horizontal:true}
- ];
- edges.sort((a,b)=>Math.hypot(a.x-point.sx,a.y-point.sy)-Math.hypot(b.x-point.sx,b.y-point.sy));
- for(const edge of edges)for(const delta of [0,step,-step,2*step,-2*step,3*step,-3*step,4*step,-4*step]){
-  const cx=edge.x+(edge.horizontal?delta:0),cy=edge.y+(edge.horizontal?0:delta);
-  const rect={left:cx-radius,right:cx+radius,top:cy-radius,bottom:cy+radius};
-  if(rect.left<left||rect.right>right||rect.top<top||rect.bottom>bottom)continue;
-  if(obstacles.every(r=>rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom))return {x:cx,y:cy,rect};
- }
- return null;
+// Match the renderer's single wrapped copy and minimum-size Ball mesh.
+function ballGuideOrigin(camera,ball){
+ const p=camera.point(ball.x,ball.y);
+ return camera.screen(p.x,p.y,.14*Math.max(1,10/camera.scale));
+}
+
+function insideViewport({x,y},{left,top,right,bottom}){
+ return x>=left&&x<=right&&y>=top&&y<=bottom;
+}
+
+/** A screen-space direction symbol anchored to the rendered Ball. */
+export function attachedBallHeading(camera,ball,velocity,bounds,obstacles=[]){
+ const direction=trajectoryDirection(camera,velocity);
+ if(!ball||!direction)return null;
+ const origin=ballGuideOrigin(camera,ball),{x,y}=origin;
+ if(!insideViewport(origin,bounds))return null;
+ // Leave the Ball core unobscured. Near a viewport edge or HUD, put
+ // the same arrow behind the Ball if more of it fits on that side.
+ const {dx,dy}=direction,extent=36;
+ const room=sign=>Math.min(
+  visibleRay(origin,{dx:sign*dx,dy:sign*dy},bounds,extent)?.exit??0,
+  extent*guideClearance(origin,{x:x+sign*dx*extent,y:y+sign*dy*extent},obstacles,6));
+ const forward=room(1),offset=forward<extent&&room(-1)>forward?-42:0;
+ return {x,y,angle:Math.atan2(dy,dx)*180/Math.PI,offset};
 }

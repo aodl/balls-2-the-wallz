@@ -43,11 +43,11 @@ test('cannon has four fixed neutral bolt heads and neutral structural trim',()=>
   bolts.add([Math.sign(p.getX(i)),Math.sign(p.getZ(i))].join(','));
  }
  assert.equal(bolts.size,4);
- const u=upper.attributes.position,tint=upper.attributes.color,accent=upper.attributes.accentChannel;
+ const u=upper.attributes.position,finish=upper.attributes.materialFinish,accent=upper.attributes.accentChannel;
  let collar=0,cap=0;
  for(let i=0;i<u.count;i++){
-  if(Math.min(tint.getX(i),tint.getY(i),tint.getZ(i))<.36)continue;
-  if(accent.getX(i))continue;
+  if(finish.getX(i)<.9)continue;
+  assert.equal(accent.getX(i),0,"machined surfaces must remain neutral");
   if(u.getY(i)>.375)cap++;
   else if(u.getX(i)>.04&&u.getX(i)<.16)collar++;
  }
