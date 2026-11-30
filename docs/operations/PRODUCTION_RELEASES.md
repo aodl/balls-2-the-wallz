@@ -1,21 +1,22 @@
 # European executable retention
 
-The European game serves the premium follow-up developer frontend over the existing
-combined Rules20 capped-Trickle backend. The original premium developer build
-is the exact compatible same-ID frontend recovery executable.
-[Premium production acceptance](../../evidence/B2Z/development-programme/RULES20_PREMIUM_FOLLOWUP_PRODUCTION_2026-11-30.md) · [Live gallery](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-premium-followup-2026-11-30)
+The European game serves the persistent Ball-heading and tactical-materials
+developer frontend over the combined Rules20 capped-Trickle backend. The
+premium follow-up frontend is the exact compatible same-ID recovery.
+[Production acceptance](../../evidence/B2Z/development-programme/RULES20_BALL_HEADING_PRODUCTION_2026-11-30.md) · [Live gallery and review ZIP](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-ball-heading-materials-2026-11-30)
 
 | Role | Qualified source | Raw Wasm SHA-256 |
 | --- | --- | --- |
 | Installed Rules20 backend | `42190e82880bde75cb6517f7fa229fccf077aa8c` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
-| Installed premium follow-up developer frontend | `3a01f8c81a33c9cff7a4be56e2708abba2bcc72f` | `89c9fedbbe2375436bed27906af50ca4ea0e00c67c4d7459c9c6b7448591d72a` |
-| Immediate compatible premium recovery | `16036c3557e2f93c358e5ce02f25b3d77a41e04f` | `1b4ebe59347783f781267c974f6495b5cb3fefc019b8d668dd46791e9c843e04` |
+| Installed Ball-heading developer frontend | `7efe8acdb4904fdb7a0bcda79728d1c7dfaa5637` | `306943194e3af840eff8b5c950e55341ee2c68fe8c045e3da9b3dec200db33d7` |
+| Immediate compatible premium follow-up recovery | `3a01f8c81a33c9cff7a4be56e2708abba2bcc72f` | `89c9fedbbe2375436bed27906af50ca4ea0e00c67c4d7459c9c6b7448591d72a` |
 
-[Exact installed frontend and recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-premium-followup-2026-11-30) ·
+[Exact installed frontend and recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-ball-heading-materials-2026-11-30) ·
 [Backend and its recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-prelaunch-combined-2026-11-28)
 
-The previous visual release and mobile corrective executable remain in their
-historical bundle. [Earlier visual release](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-visual-2026-11-29)
+Earlier frontend bundles remain available for historical recovery provenance.
+[Premium follow-up](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-premium-followup-2026-11-30) ·
+[Visual release](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-visual-2026-11-29)
 
 ## Historical Rules19
 

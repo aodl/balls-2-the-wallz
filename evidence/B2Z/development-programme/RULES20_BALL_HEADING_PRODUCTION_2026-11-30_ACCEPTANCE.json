@@ -1,0 +1,1638 @@
+{
+  "installation": {
+    "started": "2026-11-30T11:54:21Z",
+    "finished": "2026-11-30T11:54:49Z",
+    "frontend_debit_bracket_cycles": "185624510405",
+    "command_scoped_controller_acknowledgement": true,
+    "authenticated_preflight": {
+      "status": "PASS",
+      "observed_at": "2026-11-30T11:54:19.074Z",
+      "operation": "same-ID frontend-only upgrade",
+      "frontend_cycles": "1222878249223",
+      "runway": {
+        "backend_freezing_estimate_cycles": "64932727530",
+        "frontend_freezing_estimate_cycles": "203744008560",
+        "frontend_install_recovery_headroom_cycles": "569134240663",
+        "backend_liquid_cycles": "1978803234172",
+        "full_speed_cycle_floor_met": false,
+        "reason": "A comparable sampling window of at least one hour is required."
+      },
+      "publication": "21674",
+      "manifest": "bd53f374a96aee9e5b7fb462b8fb9981fa48932e449980ea9323f4857f7ec35a",
+      "source_cursor": "40647923",
+      "received_e8s": "108100000",
+      "authorization_hash": "ea088f8172bcb9c122e2c5fe148a433d86045aa94f68a0ac80f7e66d8d542b7a",
+      "backend_runtime_started_ns": "1795879925393971514",
+      "owner_binding": "Public original binding record and identical heap lifetime. Owner sign-in is a separate direct test.",
+      "maintenance": "Shared maintenance lock held, controllers and allocations match prior management state, both chunk stores empty, no queued or staged work and idle treasury."
+    },
+    "certified_frontend": "306943194e3af840eff8b5c950e55341ee2c68fe8c045e3da9b3dec200db33d7",
+    "certified_backend": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d"
+  },
+  "certified_http": {
+    "status": "PASS",
+    "assets": 92,
+    "get_representations": 99,
+    "head_responses": 92,
+    "alternate_routes": 28,
+    "negative_proofs": true
+  },
+  "composed_root": {
+    "status": "PASS",
+    "identity": {
+      "config_hash": "cc9a7925c7818976750738aa614d2df6d2972aa5efe57080c4fa021832912f4c",
+      "rules_hash": "4e5ddc6f2108115e567894c5827047d76915d84c74d797f951a518390d62cc21",
+      "schema_hash": "efedaa4a8350dcc126369de4c911c564abc0b61b79d64ddb7a18e43788958778",
+      "source_id": "54d927b945f7f0e99f40544e8e909eb10a3adf93d66d59467f68c5880b3d4125"
+    },
+    "head": "21675",
+    "burn": {
+      "quality": "established",
+      "cyclesPerDay": "653428197676",
+      "sampleCount": 12,
+      "startNs": "1796036257532020879",
+      "endNs": "1796039567422896700",
+      "detail": "55-minute sample window ending 2 minutes before certification. Approximate settled net balance decline. Established estimate."
+    },
+    "negatives": [
+      "altered operational record",
+      "missing operational record",
+      "wrong canister"
+    ]
+  },
+  "paid_continuity": {
+    "status": "PASS",
+    "anchor": "21674",
+    "last": "21676",
+    "inputs": 0,
+    "received_e8s": "108100000",
+    "authorization_hash": "ea088f8172bcb9c122e2c5fe148a433d86045aa94f68a0ac80f7e66d8d542b7a",
+    "source_cursor": "40647923",
+    "independent_replay_rows": [
+      {
+        "segment": "21675",
+        "source_cursor": "40647923",
+        "inputs": 0
+      },
+      {
+        "segment": "21676",
+        "source_cursor": "40647923",
+        "inputs": 0
+      }
+    ],
+    "anchor_hashes": {
+      "publication": "a2633feeaed1bc3aa8eeccdf92906bf9877a9b19df9d30d213d9e20393e31625",
+      "state": "71048039fcb8f103560e6c902e7d42db362d8826717d766807eecc8f9980797d",
+      "events": "5a85c1cead6fac4d1ada9141e18d9530560501007fd58db0024073a02caa7ba8",
+      "scores": "2352e1b62acb47bd60fc053d6ec6d25409682384d7d0eb375afb4b736a2ebf81"
+    }
+  },
+  "tariff": {
+    "status": "PASS",
+    "identity": {
+      "config_hash": "cc9a7925c7818976750738aa614d2df6d2972aa5efe57080c4fa021832912f4c",
+      "rules_hash": "4e5ddc6f2108115e567894c5827047d76915d84c74d797f951a518390d62cc21",
+      "schema_hash": "efedaa4a8350dcc126369de4c911c564abc0b61b79d64ddb7a18e43788958778",
+      "source_id": "54d927b945f7f0e99f40544e8e909eb10a3adf93d66d59467f68c5880b3d4125"
+    },
+    "active": {
+      "current": {
+        "formula": "exponential",
+        "population": 1
+      },
+      "previous": null
+    },
+    "grace": {
+      "current": {
+        "formula": "exponential",
+        "population": 1
+      },
+      "previous": {
+        "formula": "linear",
+        "multiplier": 1
+      }
+    },
+    "effective": "2026-11-30T00:00:00.000Z",
+    "graceEnd": "2026-11-30T01:00:00.000Z",
+    "formulaStart": "2026-11-30T00:00:00.000Z",
+    "previousPopulation": 1,
+    "baseE8s": {
+      "cannon": "1000000",
+      "ball": "10000",
+      "diverter": "100000"
+    }
+  },
+  "heading": {
+    "status": "PASS",
+    "orientations": [
+      {
+        "quarter": 0,
+        "direction": [
+          -31999.41027581602,
+          0
+        ],
+        "guide": {
+          "kind": "attached",
+          "dot": 1,
+          "color": "rgb(252, 245, 224)",
+          "slot": 0,
+          "origin": [
+            719.7454833984375,
+            430
+          ],
+          "corners": [
+            [
+              713.7454833984375,
+              430
+            ],
+            [
+              691.7454833984375,
+              436
+            ],
+            [
+              683.7454833984375,
+              430
+            ],
+            [
+              691.7454833984375,
+              424
+            ]
+          ],
+          "tipVisible": true,
+          "headPath": "M6 0H36M28 -6L36 0L28 6",
+          "ends": [
+            803.3296151733313,
+            439.50357213770735,
+            12.250000000000114,
+            439.50357213770735
+          ],
+          "worldFriendly": null,
+          "worldInBounds": true
+        }
+      },
+      {
+        "quarter": 1,
+        "direction": [
+          -1.8189894035458565e-12,
+          18474.868136651654
+        ],
+        "guide": {
+          "kind": "attached",
+          "dot": 1,
+          "color": "rgb(252, 245, 224)",
+          "slot": 0,
+          "origin": [
+            720,
+            430.3735046386719
+          ],
+          "corners": [
+            [
+              720,
+              436.3735046386719
+            ],
+            [
+              726,
+              458.3735046386719
+            ],
+            [
+              720,
+              466.3735046386719
+            ],
+            [
+              714,
+              458.3735046386719
+            ]
+          ],
+          "tipVisible": true,
+          "headPath": "M6 0H36M28 -6L36 0L28 6",
+          "ends": [
+            803.3296151733313,
+            439.50357213770735,
+            12.250000000000114,
+            439.50357213770735
+          ],
+          "worldFriendly": null,
+          "worldInBounds": true
+        }
+      },
+      {
+        "quarter": 2,
+        "direction": [
+          31999.410275816022,
+          4.200776087161109e-12
+        ],
+        "guide": {
+          "kind": "attached",
+          "dot": 1,
+          "color": "rgb(252, 245, 224)",
+          "slot": 0,
+          "origin": [
+            720.318115234375,
+            430
+          ],
+          "corners": [
+            [
+              726.318115234375,
+              430
+            ],
+            [
+              748.318115234375,
+              424
+            ],
+            [
+              756.318115234375,
+              430
+            ],
+            [
+              748.318115234375,
+              436
+            ]
+          ],
+          "tipVisible": true,
+          "headPath": "M6 0H36M28 -6L36 0L28 6",
+          "ends": [
+            803.3296151733313,
+            439.50357213770735,
+            12.250000000000114,
+            439.50357213770735
+          ],
+          "worldFriendly": null,
+          "worldInBounds": true
+        }
+      },
+      {
+        "quarter": 3,
+        "direction": [
+          7.275957614183426e-12,
+          -18474.86813665166
+        ],
+        "guide": {
+          "kind": "attached",
+          "dot": 1,
+          "color": "rgb(252, 245, 224)",
+          "slot": 0,
+          "origin": [
+            720,
+            429.80401611328125
+          ],
+          "corners": [
+            [
+              720,
+              423.80401611328125
+            ],
+            [
+              714,
+              401.80401611328125
+            ],
+            [
+              720,
+              393.80401611328125
+            ],
+            [
+              726,
+              401.80401611328125
+            ]
+          ],
+          "tipVisible": true,
+          "headPath": "M6 0H36M28 -6L36 0L28 6",
+          "ends": [
+            803.3296151733313,
+            439.50357213770735,
+            12.250000000000114,
+            439.50357213770735
+          ],
+          "worldFriendly": null,
+          "worldInBounds": true
+        }
+      }
+    ],
+    "corners_controls": [
+      {
+        "pose": "northwest",
+        "id": 1,
+        "position": [
+          164.7840278086369,
+          940.4582221618039
+        ],
+        "velocity": [
+          -22627,
+          22627
+        ],
+        "screen": [
+          18.000000000000227,
+          83.70230925371101
+        ],
+        "direction": [
+          7.275957614183426e-12,
+          -18474.86813665166
+        ],
+        "friendly": true,
+        "inView": true,
+        "guide": {
+          "kind": "attached",
+          "dot": 1,
+          "color": "rgb(252, 245, 224)",
+          "slot": 0,
+          "origin": [
+            18,
+            83.70230865478516
+          ],
+          "corners": [
+            [
+              18,
+              119.70230865478516
+            ],
+            [
+              12,
+              97.70230865478516
+            ],
+            [
+              18,
+              89.70230865478516
+            ],
+            [
+              24,
+              97.70230865478516
+            ]
+          ],
+          "tipVisible": false,
+          "headPath": "M6 0H36M28 -6L36 0L28 6",
+          "ends": [
+            803.3296151733313,
+            439.50357213770735,
+            12.250000000000114,
+            439.50357213770735
+          ],
+          "worldFriendly": null,
+          "worldInBounds": true
+        }
+      },
+      {
+        "pose": "northeast",
+        "id": 1,
+        "position": [
+          164.39735801087227,
+          940.8448919595685
+        ],
+        "velocity": [
+          -22627,
+          22627
+        ],
+        "screen": [
+          1422,
+          83.585073225227
+        ],
+        "direction": [
+          7.275957614183426e-12,
+          -18474.86813665166
+        ],
+        "friendly": true,
+        "inView": true,
+        "guide": {
+          "kind": "attached",
+          "dot": 1,
+          "color": "rgb(252, 245, 224)",
+          "slot": 0,
+          "origin": [
+            1422,
+            83.58507537841797
+          ],
+          "corners": [
+            [
+              1422,
+              119.58507537841797
+            ],
+            [
+              1416,
+              97.58507537841797
+            ],
+            [
+              1422,
+              89.58507537841797
+            ],
+            [
+              1428,
+              97.58507537841797
+            ]
+          ],
+          "tipVisible": true,
+          "headPath": "M6 0H36M28 -6L36 0L28 6",
+          "ends": [
+            803.3296151733313,
+            439.50357213770735,
+            12.250000000000114,
+            439.50357213770735
+          ],
+          "worldFriendly": null,
+          "worldInBounds": true
+        }
+      },
+      {
+        "pose": "southwest",
+        "id": 1,
+        "position": [
+          163.94070802856004,
+          941.3015419418807
+        ],
+        "velocity": [
+          -22627,
+          22627
+        ],
+        "screen": [
+          17.999999999999886,
+          864.7203330753873
+        ],
+        "direction": [
+          7.275957614183426e-12,
+          -18474.86813665166
+        ],
+        "friendly": true,
+        "inView": true,
+        "guide": {
+          "kind": "attached",
+          "dot": 1,
+          "color": "rgb(252, 245, 224)",
+          "slot": 0,
+          "origin": [
+            18,
+            864.7203369140625
+          ],
+          "corners": [
+            [
+              18,
+              858.7203369140625
+            ],
+            [
+              12,
+              836.7203369140625
+            ],
+            [
+              18,
+              828.7203369140625
+            ],
+            [
+              24,
+              836.7203369140625
+            ]
+          ],
+          "tipVisible": true,
+          "headPath": "M6 0H36M28 -6L36 0L28 6",
+          "ends": [
+            803.3296151733313,
+            439.50357213770735,
+            12.250000000000114,
+            439.50357213770735
+          ],
+          "worldFriendly": null,
+          "worldInBounds": true
+        }
+      },
+      {
+        "pose": "southeast",
+        "id": 1,
+        "position": [
+          163.35885825910373,
+          941.883391711337
+        ],
+        "velocity": [
+          -22627,
+          22627
+        ],
+        "screen": [
+          1421.9999999999995,
+          864.6120818947372
+        ],
+        "direction": [
+          7.275957614183426e-12,
+          -18474.86813665166
+        ],
+        "friendly": true,
+        "inView": true,
+        "guide": {
+          "kind": "attached",
+          "dot": 1,
+          "color": "rgb(252, 245, 224)",
+          "slot": 0,
+          "origin": [
+            1422,
+            864.612060546875
+          ],
+          "corners": [
+            [
+              1422,
+              858.612060546875
+            ],
+            [
+              1416,
+              836.612060546875
+            ],
+            [
+              1422,
+              828.612060546875
+            ],
+            [
+              1428,
+              836.612060546875
+            ]
+          ],
+          "tipVisible": true,
+          "headPath": "M6 0H36M28 -6L36 0L28 6",
+          "ends": [
+            803.3296151733313,
+            439.50357213770735,
+            12.250000000000114,
+            439.50357213770735
+          ],
+          "worldFriendly": null,
+          "worldInBounds": true
+        }
+      },
+      {
+        "pose": "account-edge",
+        "id": 1,
+        "position": [
+          162.8175117035862,
+          942.4247382668545
+        ],
+        "velocity": [
+          -22627,
+          22627
+        ],
+        "screen": [
+          1238.0000000000005,
+          42.63015984185216
+        ],
+        "direction": [
+          7.275957614183426e-12,
+          -18474.86813665166
+        ],
+        "friendly": true,
+        "inView": true,
+        "guide": {
+          "kind": "attached",
+          "dot": 1,
+          "color": "rgb(252, 245, 224)",
+          "slot": 0,
+          "origin": [
+            1238,
+            42.63016128540039
+          ],
+          "corners": [
+            [
+              1238,
+              36.63016128540039
+            ],
+            [
+              1232,
+              14.63016128540039
+            ],
+            [
+              1238,
+              6.630161285400391
+            ],
+            [
+              1244,
+              14.63016128540039
+            ]
+          ],
+          "tipVisible": true,
+          "headPath": "M6 0H36M28 -6L36 0L28 6",
+          "ends": [
+            803.3296151733313,
+            439.50357213770735,
+            12.250000000000114,
+            439.50357213770735
+          ],
+          "worldFriendly": null,
+          "worldInBounds": true
+        }
+      },
+      {
+        "pose": "zoom-controls",
+        "id": 1,
+        "position": [
+          162.32771670166403,
+          942.9145332687767
+        ],
+        "velocity": [
+          -22627,
+          22627
+        ],
+        "screen": [
+          116.00000000000011,
+          867.67524645862
+        ],
+        "direction": [
+          7.275957614183426e-12,
+          -18474.86813665166
+        ],
+        "friendly": true,
+        "inView": true,
+        "guide": {
+          "kind": "attached",
+          "dot": 1,
+          "color": "rgb(252, 245, 224)",
+          "slot": 0,
+          "origin": [
+            116,
+            867.6752319335938
+          ],
+          "corners": [
+            [
+              116,
+              861.6752319335938
+            ],
+            [
+              110,
+              839.6752319335938
+            ],
+            [
+              116,
+              831.6752319335938
+            ],
+            [
+              122,
+              839.6752319335938
+            ]
+          ],
+          "tipVisible": true,
+          "headPath": "M6 0H36M28 -6L36 0L28 6",
+          "ends": [
+            803.3296151733313,
+            439.50357213770735,
+            12.250000000000114,
+            439.50357213770735
+          ],
+          "worldFriendly": null,
+          "worldInBounds": true
+        }
+      }
+    ],
+    "offscreen_selection": {
+      "status": "PASS",
+      "hidden": {
+        "id": 1,
+        "position": [
+          161.5617353002308,
+          943.68051467021
+        ],
+        "velocity": [
+          -22627,
+          22627
+        ],
+        "screen": [
+          -179.99999999999727,
+          -181.93775124018634
+        ],
+        "direction": [
+          7.275957614183426e-12,
+          -18474.86813665166
+        ],
+        "friendly": true,
+        "inView": false,
+        "guide": null
+      },
+      "returned": {
+        "id": 1,
+        "position": [
+          161.3812717173132,
+          943.8609782531275
+        ],
+        "velocity": [
+          -22627,
+          22627
+        ],
+        "screen": [
+          719.9999999999981,
+          428.98958348191474
+        ],
+        "direction": [
+          7.275957614183426e-12,
+          -18474.86813665166
+        ],
+        "friendly": true,
+        "inView": true,
+        "guide": {
+          "kind": "world",
+          "dot": 1,
+          "color": "rgb(252, 245, 224)",
+          "slot": 0,
+          "origin": null,
+          "corners": null,
+          "tipVisible": null,
+          "headPath": "M6 0H36M28 -6L36 0L28 6",
+          "ends": [
+            719.9999999999981,
+            428.98958348191474,
+            719.9999999999982,
+            12.25
+          ],
+          "worldFriendly": true,
+          "worldInBounds": true
+        }
+      }
+    },
+    "offscreen_intersection": {
+      "status": "PASS",
+      "samples": [
+        {
+          "id": 1,
+          "position": [
+            158.63772587140556,
+            946.6045240990352
+          ],
+          "velocity": [
+            -22627,
+            22627
+          ],
+          "screen": [
+            1476.0022579830452,
+            455.00000000000017
+          ],
+          "direction": [
+            -31999.41027581602,
+            0
+          ],
+          "friendly": true,
+          "inView": false,
+          "guide": {
+            "kind": "world",
+            "dot": 1,
+            "color": "rgb(252, 245, 224)",
+            "slot": 0,
+            "origin": null,
+            "corners": null,
+            "tipVisible": null,
+            "headPath": "M6 0H36M28 -6L36 0L28 6",
+            "ends": [
+              1428,
+              455.00000000000017,
+              253.60830326850942,
+              455.00000000000017
+            ],
+            "worldFriendly": true,
+            "worldInBounds": true
+          }
+        }
+      ]
+    },
+    "multiple": {
+      "status": "PASS",
+      "balls": [
+        {
+          "id": 1,
+          "position": [
+            155.9899028420914,
+            949.2523471283494
+          ],
+          "velocity": [
+            -22627,
+            22627
+          ],
+          "screen": [
+            894.446516259378,
+            581.516656605006
+          ],
+          "direction": [
+            -31999.41027581602,
+            0
+          ],
+          "friendly": true,
+          "inView": true,
+          "guide": {
+            "kind": "attached",
+            "dot": 1,
+            "color": "rgb(252, 245, 224)",
+            "slot": 0,
+            "origin": [
+              894.446533203125,
+              581.5166625976562
+            ],
+            "corners": [
+              [
+                888.446533203125,
+                581.5166625976562
+              ],
+              [
+                866.446533203125,
+                587.5166625976562
+              ],
+              [
+                858.446533203125,
+                581.5166625976562
+              ],
+              [
+                866.446533203125,
+                575.5166625976562
+              ]
+            ],
+            "tipVisible": true,
+            "headPath": "M6 0H36M28 -6L36 0L28 6",
+            "ends": [
+              711.0392562012578,
+              431.61326476503217,
+              12.25,
+              431.61326476503217
+            ],
+            "worldFriendly": null,
+            "worldInBounds": true
+          }
+        },
+        {
+          "id": 2,
+          "position": [
+            851.0044091054588,
+            886.9955908945412
+          ],
+          "velocity": [
+            -22627,
+            22627
+          ],
+          "screen": [
+            544.9170993023724,
+            276.19715296839627
+          ],
+          "direction": [
+            -31999.41027581602,
+            0
+          ],
+          "friendly": true,
+          "inView": true,
+          "guide": {
+            "kind": "attached",
+            "dot": 1,
+            "color": "rgb(158, 232, 238)",
+            "slot": 1,
+            "origin": [
+              544.9171142578125,
+              276.1971435546875
+            ],
+            "corners": [
+              [
+                538.9171142578125,
+                276.1971435546875
+              ],
+              [
+                516.9171142578125,
+                282.1971435546875
+              ],
+              [
+                508.9171142578125,
+                276.1971435546875
+              ],
+              [
+                516.9171142578125,
+                270.1971435546875
+              ]
+            ],
+            "tipVisible": true,
+            "headPath": "M6 0H36M28 -6L36 0L28 6",
+            "ends": [
+              669.0039398356301,
+              430.000000000003,
+              12.25,
+              430.000000000003
+            ],
+            "worldFriendly": null,
+            "worldInBounds": true
+          }
+        }
+      ],
+      "distance_css_px": 464.10215752483845,
+      "seam_camera_cuts": [
+        {
+          "axis": 0,
+          "cut_camera": 999.9,
+          "visible": [
+            1,
+            2
+          ]
+        },
+        {
+          "axis": 0,
+          "cut_camera": 0.1,
+          "visible": [
+            1,
+            2
+          ]
+        },
+        {
+          "axis": 1,
+          "cut_camera": 999.9,
+          "visible": [
+            1,
+            2
+          ]
+        },
+        {
+          "axis": 1,
+          "cut_camera": 0.1,
+          "visible": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    "stationary_removed": {
+      "status": "NOT RUN",
+      "reason": "Observed production Balls were moving and remained present."
+    },
+    "mobile_pinch": {
+      "status": "PASS",
+      "ball": 1,
+      "before": 12,
+      "after": 18.274509803921568,
+      "guide": {
+        "kind": "world",
+        "dot": 1,
+        "color": "rgb(252, 245, 224)",
+        "slot": 0,
+        "origin": null,
+        "corners": null,
+        "tipVisible": null,
+        "headPath": "M6 0H36M28 -6L36 0L28 6",
+        "ends": [
+          138.9448702451075,
+          442.24956336765274,
+          12.25,
+          442.24956336765274
+        ],
+        "worldFriendly": true,
+        "worldInBounds": true
+      }
+    },
+    "zoom_recording": {
+      "samples": 96,
+      "minimum_scale": 2.03646773346401,
+      "maximum_scale": 96,
+      "visible_time_start": 21655.043997999983,
+      "visible_time_end": 21655.539310999706
+    },
+    "visibility_recheck_samples": 96
+  },
+  "materials": {
+    "baseline": {
+      "resolution": [
+        1080,
+        675
+      ],
+      "camera": [
+        1.7999999999999545,
+        998.7,
+        67,
+        0
+      ],
+      "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "head": "21668",
+      "certifiedBurn": "established",
+      "world": {
+        "balls": 2,
+        "cannons": 2,
+        "diverters": 1,
+        "reservoirs": 2
+      },
+      "cannons": [
+        {
+          "id": 1,
+          "cell": 0
+        },
+        {
+          "id": 2,
+          "cell": 4
+        }
+      ],
+      "diverters": [
+        {
+          "cell": 996000,
+          "orientation": "NW"
+        }
+      ],
+      "reservoir_cells": [
+        998000,
+        998001,
+        999000,
+        999001
+      ],
+      "dpr": 0.75,
+      "samples": 0,
+      "antialias": false,
+      "reduced_motion": true,
+      "liquid_clock_seconds": 0
+    },
+    "candidate": {
+      "resolution": [
+        1080,
+        675
+      ],
+      "camera": [
+        1.7999999999999545,
+        998.7,
+        67,
+        0
+      ],
+      "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "head": "21676",
+      "certifiedBurn": "established",
+      "world": {
+        "balls": 2,
+        "cannons": 2,
+        "diverters": 1,
+        "reservoirs": 2
+      },
+      "cannons": [
+        {
+          "id": 1,
+          "cell": 0
+        },
+        {
+          "id": 2,
+          "cell": 4
+        }
+      ],
+      "diverters": [
+        {
+          "cell": 996000,
+          "orientation": "NW"
+        }
+      ],
+      "reservoir_cells": [
+        998000,
+        998001,
+        999000,
+        999001
+      ],
+      "dpr": 0.75,
+      "samples": 0,
+      "antialias": false,
+      "reduced_motion": true,
+      "liquid_clock_seconds": 0
+    }
+  },
+  "viewports": [
+    {
+      "viewport": [
+        320,
+        640
+      ],
+      "status": "PASS",
+      "pane": {
+        "height": 240,
+        "natural": 312
+      },
+      "clipboard": "PASS",
+      "status_refresh_geometry": "PASS",
+      "native_aim_pinch": "PASS",
+      "audio": {
+        "status": "PASS",
+        "rectangle": [
+          266,
+          66,
+          44,
+          44
+        ],
+        "observed_frames": 61,
+        "playing_ui_elapsed_ms": 10222,
+        "states": [
+          "muted",
+          "playing",
+          "starting"
+        ],
+        "scope": "Live browser state and control interaction with native Web Audio. Physical listening remains owner acceptance."
+      }
+    },
+    {
+      "viewport": [
+        320,
+        350
+      ],
+      "status": "PASS",
+      "pane": {
+        "height": 116,
+        "natural": 312
+      },
+      "clipboard": "PASS",
+      "audio": {
+        "status": "PASS",
+        "rectangle": [
+          266,
+          66,
+          44,
+          44
+        ],
+        "observed_frames": 82,
+        "playing_ui_elapsed_ms": 4676,
+        "states": [
+          "muted",
+          "playing",
+          "starting"
+        ],
+        "scope": "Live browser state and control interaction with native Web Audio. Physical listening remains owner acceptance."
+      }
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "status": "PASS",
+      "pane": {
+        "height": 240,
+        "natural": 292
+      },
+      "clipboard": "PASS",
+      "audio": {
+        "status": "PASS",
+        "rectangle": [
+          336,
+          66,
+          44,
+          44
+        ],
+        "observed_frames": 233,
+        "playing_ui_elapsed_ms": 5288,
+        "states": [
+          "muted",
+          "playing",
+          "starting"
+        ],
+        "scope": "Live browser state and control interaction with native Web Audio. Physical listening remains owner acceptance."
+      }
+    },
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "status": "PASS",
+      "pane": {
+        "height": 294,
+        "natural": 294
+      },
+      "clipboard": "PASS",
+      "audio": {
+        "status": "PASS",
+        "rectangle": [
+          16,
+          722,
+          44,
+          44
+        ],
+        "observed_frames": 72,
+        "playing_ui_elapsed_ms": 6097,
+        "states": [
+          "muted",
+          "playing",
+          "starting"
+        ],
+        "scope": "Live browser state and control interaction with native Web Audio. Physical listening remains owner acceptance."
+      }
+    }
+  ],
+  "read_only_quote": {
+    "status": "PASS",
+    "checked": [
+      {
+        "canonical_memo": "FIRE 1 37.5 1",
+        "amount": "0.0009 ICP",
+        "source_segment": [
+          "21677"
+        ]
+      }
+    ]
+  },
+  "playback": {
+    "status": "PASS",
+    "healthy_heads": [
+      "21677",
+      "21678",
+      "21679",
+      "21680"
+    ],
+    "client_transport_interruption": {
+      "at": 1796040245171,
+      "head": "21680",
+      "status": {
+        "kind": "delivery",
+        "label": "Connection delayed \u00b7 retrying",
+        "detail": "The last verified game remains available. Payment copying is temporarily unavailable.",
+        "canPrepare": false,
+        "centralWaiting": false
+      },
+      "playback": {
+        "wall_ms": 276219.2,
+        "frame_ms": 216.70000000001164,
+        "verified_ticks": 21659,
+        "consumed_ticks": 21657.75762776097,
+        "admitted_ticks": 3,
+        "played_ticks": 2.7576277609696263,
+        "buffer_ticks": 1.2423722390303737,
+        "buffer_target_ticks": 1,
+        "buffer_bytes": 182659,
+        "queue_segments": 2,
+        "certificate_time_ns": "1796040235161798810",
+        "certificate_age_ms": 2425,
+        "catchup_segments": 0,
+        "catchup_ms": 0,
+        "phase": "PLAYING",
+        "rate": 1,
+        "elastic": {
+          "samples": 3,
+          "factor": 0.9613374364388009,
+          "expected_period_seconds": 100,
+          "confidence_seconds": 312.618,
+          "arrival_jitter_seconds": 38.69539999997615,
+          "max_delivery_seconds": 6.309,
+          "last_distinct_at": 265418
+        },
+        "presentation_lag_ticks": 1.2423722390303737,
+        "nominal_rate": 0.01,
+        "supported_rate": 0.01,
+        "presentation_rate": 0.009613374364388009,
+        "target_rate": 0.01,
+        "performance_limited": false,
+        "fetch_ms": 3049.100000023842,
+        "verify_ms": 183.30000001192093,
+        "artifact_ms": 2752.399999976158,
+        "derive_ms": 70.69999998807907,
+        "artifact_bundle": true,
+        "artifact_bundle_fallbacks": 0,
+        "artifact_bundle_error": null,
+        "delivery_failures": 3,
+        "delivery_error": "Failed to fetch HTTP request: TypeError: Failed to fetch\n    at https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/app.mjs:59:18823",
+        "backend_segments": 21659,
+        "segment_ticks": 1
+      },
+      "waiting": false
+    },
+    "exhausted": {
+      "at": 1796040409446,
+      "head": "21680",
+      "status": {
+        "kind": "delivery",
+        "label": "Connection delayed \u00b7 retrying",
+        "detail": "The last verified game remains available. Payment copying is temporarily unavailable.",
+        "canPrepare": false,
+        "centralWaiting": true
+      },
+      "playback": {
+        "wall_ms": 440562.5,
+        "frame_ms": 183.29999999998836,
+        "verified_ticks": 21659,
+        "consumed_ticks": 21659,
+        "admitted_ticks": 3,
+        "played_ticks": 4,
+        "buffer_ticks": 0,
+        "buffer_target_ticks": 1,
+        "buffer_bytes": 0,
+        "queue_segments": 0,
+        "certificate_time_ns": "1796040235161798810",
+        "certificate_age_ms": 2425,
+        "catchup_segments": 0,
+        "catchup_ms": 0,
+        "phase": "STALLED",
+        "rate": 1,
+        "elastic": {
+          "samples": 3,
+          "factor": 0.5,
+          "expected_period_seconds": 100,
+          "confidence_seconds": 312.618,
+          "arrival_jitter_seconds": 38.69539999997615,
+          "max_delivery_seconds": 6.309,
+          "last_distinct_at": 265418
+        },
+        "presentation_lag_ticks": 0,
+        "nominal_rate": 0.01,
+        "supported_rate": 0.01,
+        "presentation_rate": 0.005,
+        "target_rate": 0.01,
+        "performance_limited": false,
+        "fetch_ms": 3049.100000023842,
+        "verify_ms": 183.30000001192093,
+        "artifact_ms": 2752.399999976158,
+        "derive_ms": 70.69999998807907,
+        "artifact_bundle": true,
+        "artifact_bundle_fallbacks": 0,
+        "artifact_bundle_error": null,
+        "delivery_failures": 12,
+        "delivery_error": "Failed to fetch HTTP request: TypeError: Failed to fetch\n    at https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/app.mjs:59:18823",
+        "backend_segments": 21659,
+        "segment_ticks": 1
+      },
+      "waiting": true
+    },
+    "recovered": {
+      "at": 1796040433282,
+      "head": "21682",
+      "status": {
+        "kind": "slow",
+        "label": "Trickle",
+        "detail": "",
+        "canPrepare": true,
+        "centralWaiting": false
+      },
+      "playback": {
+        "wall_ms": 464361.6,
+        "frame_ms": 316.5999999999767,
+        "verified_ticks": 21661,
+        "consumed_ticks": 21659.003439505173,
+        "admitted_ticks": 5,
+        "played_ticks": 4.003439505173446,
+        "buffer_ticks": 1.9965604948265536,
+        "buffer_target_ticks": 1,
+        "buffer_bytes": 182772,
+        "queue_segments": 2,
+        "certificate_time_ns": "1796040430746471275",
+        "certificate_age_ms": 2169,
+        "catchup_segments": 2,
+        "catchup_ms": 713.1000000238419,
+        "phase": "PLAYING",
+        "rate": 1,
+        "elastic": {
+          "samples": 4,
+          "factor": 1.0379919999999971,
+          "expected_period_seconds": 100,
+          "confidence_seconds": 312.618,
+          "arrival_jitter_seconds": 38.69539999997615,
+          "max_delivery_seconds": 6.309,
+          "last_distinct_at": 464203.8000000119
+        },
+        "presentation_lag_ticks": 1.9965604948265536,
+        "nominal_rate": 0.01,
+        "supported_rate": 0.01,
+        "presentation_rate": 0.010379919999999971,
+        "target_rate": 0.01,
+        "performance_limited": false,
+        "fetch_ms": 84.80000001192093,
+        "verify_ms": 174,
+        "artifact_ms": 341.7999999523163,
+        "derive_ms": 57.5,
+        "artifact_bundle": true,
+        "artifact_bundle_fallbacks": 0,
+        "artifact_bundle_error": null,
+        "delivery_failures": 0,
+        "delivery_error": null,
+        "backend_segments": 21661,
+        "segment_ticks": 1
+      },
+      "waiting": false
+    }
+  },
+  "help_ownership": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "status": "PASS",
+      "touch": false,
+      "description": "Arrow keys pan. Alt plus arrow keys choose a destination tile, then Enter commits it. Aim with bracket keys or the direction handle: arrow keys adjust one degree, Shift five degrees, Alt one hundredth of a degree. Escape closes the action or stops following a ball. Drag to pan, pinch or use plus and minus to zoom. Select a cannon for its controls or a ball to follow. Double-click terrain to zoom. Press B to select a ball. Ctrl-click can select up to three balls. Escape clears ball selection."
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "status": "PASS",
+      "touch": true,
+      "description": "Arrow keys pan. Alt plus arrow keys choose a destination tile, then Enter commits it. Aim with bracket keys or the direction handle: arrow keys adjust one degree, Shift five degrees, Alt one hundredth of a degree. Escape closes the action or stops following a ball. Drag to pan, pinch or use plus and minus to zoom. Select a cannon for its controls or a ball to follow. Double-click terrain to zoom. Press B to select a ball. Ctrl-click can select up to three balls. Escape clears ball selection."
+    },
+    {
+      "viewport": [
+        320,
+        640
+      ],
+      "status": "PASS",
+      "touch": true,
+      "description": "Arrow keys pan. Alt plus arrow keys choose a destination tile, then Enter commits it. Aim with bracket keys or the direction handle: arrow keys adjust one degree, Shift five degrees, Alt one hundredth of a degree. Escape closes the action or stops following a ball. Drag to pan, pinch or use plus and minus to zoom. Select a cannon for its controls or a ball to follow. Double-click terrain to zoom. Press B to select a ball. Ctrl-click can select up to three balls. Escape clears ball selection."
+    },
+    {
+      "viewport": [
+        320,
+        350
+      ],
+      "status": "PASS",
+      "touch": false,
+      "description": "Arrow keys pan. Alt plus arrow keys choose a destination tile, then Enter commits it. Aim with bracket keys or the direction handle: arrow keys adjust one degree, Shift five degrees, Alt one hundredth of a degree. Escape closes the action or stops following a ball. Drag to pan, pinch or use plus and minus to zoom. Select a cannon for its controls or a ball to follow. Double-click terrain to zoom. Press B to select a ball. Ctrl-click can select up to three balls. Escape clears ball selection."
+    }
+  ],
+  "help_without_webgl_viewports": 4,
+  "territory": {
+    "status": "PASS",
+    "description": "Tile 993997 \u00b7 Player #1 \u00b7 Your account",
+    "exact_account_match": true
+  },
+  "browser_audio_history": {
+    "status": "PASS",
+    "hidden_and_visible_return": true,
+    "same_context": true,
+    "speaker_stable": true,
+    "muted_history_return": true,
+    "same_document": true,
+    "events": [
+      {
+        "persisted": false,
+        "ready": false
+      },
+      {
+        "persisted": true,
+        "ready": false
+      }
+    ]
+  },
+  "previews": {
+    "status": "PASS",
+    "compass": [
+      {
+        "width": 44,
+        "fill": "rgb(19, 37, 46)",
+        "disabled": true,
+        "ink": "rgb(212, 245, 250)"
+      },
+      {
+        "width": 44,
+        "fill": "rgb(37, 54, 63)",
+        "disabled": false,
+        "ink": "rgb(239, 245, 246)"
+      },
+      {
+        "width": 44,
+        "fill": "rgb(37, 54, 63)",
+        "disabled": false,
+        "ink": "rgb(239, 245, 246)"
+      },
+      {
+        "width": 44,
+        "fill": "rgb(37, 54, 63)",
+        "disabled": false,
+        "ink": "rgb(239, 245, 246)"
+      }
+    ],
+    "reservoir_proposal": {
+      "status": "PASS",
+      "cell": 993999,
+      "memo": "RESERVOIR 993999",
+      "amount": "0.1 ICP",
+      "spacing_reasons": {
+        "new": "STRUCTURE_TOO_CLOSE",
+        "deflect": "STRUCTURE_TOO_CLOSE"
+      },
+      "activation_count": 3,
+      "copy": "exact",
+      "pose": {
+        "resolution": [
+          1121,
+          701
+        ],
+        "camera": [
+          999.5,
+          993.5,
+          78,
+          0
+        ],
+        "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "head": "21681",
+        "certifiedBurn": "established",
+        "world": {
+          "balls": 2,
+          "cannons": 2,
+          "diverters": 1,
+          "reservoirs": 2
+        }
+      },
+      "draw_calls": [
+        10,
+        14
+      ]
+    },
+    "manufacturing": [
+      {
+        "kind": "new",
+        "status": "PASS",
+        "memo": "NEW 225 1 991991",
+        "amount": "0.09 ICP",
+        "cell": 991991,
+        "manufacturing_sites": 1,
+        "pose": {
+          "resolution": [
+            1121,
+            701
+          ],
+          "camera": [
+            991.5,
+            991.5,
+            78,
+            0
+          ],
+          "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "head": "21681",
+          "certifiedBurn": "established",
+          "world": {
+            "balls": 2,
+            "cannons": 2,
+            "diverters": 1,
+            "reservoirs": 2
+          }
+        },
+        "stage": "Cannon. Construction planned in wallet instructions",
+        "scope": "Manual-copy local plan with no submission."
+      },
+      {
+        "kind": "deflect",
+        "status": "PASS",
+        "memo": "DEFLECT 991992 N",
+        "amount": "0.004 ICP",
+        "cell": 991992,
+        "manufacturing_sites": 2,
+        "pose": {
+          "resolution": [
+            1121,
+            701
+          ],
+          "camera": [
+            992.5,
+            991.5,
+            78,
+            0
+          ],
+          "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "head": "21682",
+          "certifiedBurn": "established",
+          "world": {
+            "balls": 2,
+            "cannons": 2,
+            "diverters": 1,
+            "reservoirs": 2
+          }
+        },
+        "stage": "Diverter. Construction planned in wallet instructions. Cannon. Construction planned in wallet instructions",
+        "scope": "Manual-copy local plan with no submission."
+      }
+    ],
+    "owner_ui": {
+      "status": "PASS",
+      "official_gateway": "id.ai",
+      "full_speed_started": false
+    }
+  },
+  "operating_observation": {
+    "observed_at": "2026-11-30T12:05:15.897Z",
+    "frontend": {
+      "id": "s2jxj-liaaa-aaaas-amynq-cai",
+      "module_sha256": "306943194e3af840eff8b5c950e55341ee2c68fe8c045e3da9b3dec200db33d7",
+      "module_certificate_verified": true,
+      "status": {
+        "running": null
+      },
+      "cycles": "1037200412371",
+      "settings": {
+        "freezing_threshold": "2592000"
+      },
+      "idle_cycles_burned_per_day": "6791460411",
+      "reserved_cycles": "0"
+    },
+    "backend": {
+      "id": "s5ir5-gqaaa-aaaas-amyna-cai",
+      "module_sha256": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+      "module_certificate_verified": true,
+      "status": {
+        "running": null
+      },
+      "cycles": "2039059803077",
+      "settings": {
+        "freezing_threshold": "2592000"
+      },
+      "idle_cycles_burned_per_day": "2164424251",
+      "reserved_cycles": "0"
+    },
+    "runway": {
+      "backend_freezing_estimate_cycles": "64932727530",
+      "frontend_freezing_estimate_cycles": "203743812330",
+      "frontend_install_recovery_headroom_cycles": "383456600041",
+      "backend_liquid_cycles": "1974127075547",
+      "full_speed_cycle_floor_met": false,
+      "measurement_kind": "Observed settled net decline, with unknown intervening credits possible",
+      "elapsed_ns": "16855892861102",
+      "elapsed_seconds": 16855,
+      "liquid_decline_cycles": "127246411270",
+      "net_cycles_per_day": "652240140841",
+      "publication_delta": "168",
+      "seconds_to_reserve_protection": "129039",
+      "seconds_to_full_speed_floor": "0"
+    }
+  },
+  "historical_integrated_audio_P09": "FAIL",
+  "production_gameplay_transactions": 0,
+  "remaining": [
+    "Physical GPU and phone performance",
+    "Listening",
+    "Colour usability",
+    "Actual owner Internet Identity sign-in",
+    "Live closely spaced, stationary and removed Balls were unavailable during read-only production sampling"
+  ]
+}
