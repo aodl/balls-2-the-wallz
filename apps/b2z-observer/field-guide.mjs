@@ -17,7 +17,15 @@ function illustrate(canvas){
   }
   ctx.closePath();ctx.fillStyle=ink;ctx.fill();
  }
- if(kind==='reservoir'){
+ if(kind==='ball'){
+  ctx.fillStyle='#d9e9e7';ctx.beginPath();ctx.arc(76,61,10,0,2*Math.PI);ctx.fill();
+  ctx.strokeStyle='#a2d8c5';ctx.lineWidth=3;ctx.beginPath();ctx.arc(76,61,16,0,2*Math.PI);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(89,53);ctx.lineTo(103,45);ctx.lineTo(96,56);ctx.moveTo(103,45);ctx.lineTo(90,45);ctx.stroke();
+ }else if(kind==='island'){
+  ctx.save();ctx.translate(43,28);ctx.scale(.50,.50);
+  for(const [x,z] of [[0,0],[1,0],[0,1]])face([[x-1,0,z-1],[x,0,z-1],[x,0,z],[x-1,0,z]],'#527268');
+  ctx.restore();ctx.fillStyle='#e4eeeb';ctx.beginPath();ctx.arc(83,54,5,0,2*Math.PI);ctx.fill();
+ }else if(kind==='reservoir'){
   const corners=[[-.5,0,-.5],[.5,0,-.5],[.5,0,.5],[-.5,0,.5]];
   face(corners,'#273741');ctx.save();ctx.clip();
   const surface=corners.map(([x,,z])=>[x,-EXCAVATION_DEPTH/2,z]);
@@ -44,6 +52,12 @@ function illustrate(canvas){
 export function fieldGuide(doc,{refresh,account,inspect}){
  const $=id=>doc.getElementById(id),dialog=$('reading-layer'),chapter=$('guide-chapter');
  let opener=null,history=[];
+ const rail=$('chapter-rail');
+ const links=Array.from(chapter.options,option=>{
+  const button=doc.createElement('button');button.type='button';button.textContent=option.text;
+  button.onclick=()=>open(Number(option.value));rail.append(button);return button;
+ });
+ const chapterFocus=()=>rail.offsetWidth?links[chapter.selectedIndex]:chapter;
  function route({topic,offset}){
   const menu=topic===null;
   $('reader-title').textContent=menu?'Menu':'Field Guide';
@@ -52,7 +66,8 @@ export function fieldGuide(doc,{refresh,account,inspect}){
   if(!menu){
    chapter.value=String(topic);
    for(const section of doc.querySelectorAll('[data-guide-chapter]'))section.hidden=section.dataset.guideChapter!==chapter.value;
-   if(topic===1)doc.querySelectorAll('.guide-model').forEach(illustrate);
+   links.forEach((button,i)=>{if(i===topic)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});
+   doc.querySelectorAll('[data-guide-chapter="'+topic+'"] canvas').forEach(illustrate);
    $('guide-article').scrollTop=offset;
   }
  }
@@ -64,7 +79,7 @@ export function fieldGuide(doc,{refresh,account,inspect}){
   const previous=history.at(-1);
   if(previous)previous.offset=$('guide-article').scrollTop;
   if(!previous||previous.topic!==topic)history.push({topic,offset:0});
-  route(history.at(-1));(topic===null?$('help-button'):chapter).focus({preventScroll:true});
+  route(history.at(-1));(topic===null?$('help-button'):chapterFocus()).focus({preventScroll:true});
  }
  function close(){
   if(!dialog.open)return;
@@ -73,7 +88,7 @@ export function fieldGuide(doc,{refresh,account,inspect}){
   back.focus({preventScroll:true});
  }
  $('reader-close').onclick=close;
- $('reader-back').onclick=()=>{history.pop();route(history.at(-1));(history.at(-1).topic===null?$('help-button'):chapter).focus();};
+ $('reader-back').onclick=()=>{history.pop();route(history.at(-1));(history.at(-1).topic===null?$('help-button'):chapterFocus()).focus();};
  $('identify-button').onclick=e=>open(null,e.currentTarget);
  $('help-button').onclick=()=>open(0);
  $('about-action').onclick=e=>{
@@ -85,11 +100,18 @@ export function fieldGuide(doc,{refresh,account,inspect}){
  chapter.onchange=()=>open(Number(chapter.value));
  $('menu-account').onclick=()=>{close();account();};
  for(const button of [$('inspect-ownership'),$('menu-inspect')])button.onclick=()=>{close();inspect();};
+ const desktop=matchMedia('(min-width:701px) and (min-height:481px)');
+ desktop.addEventListener('change',()=>{
+  if(dialog.open&&!$('help-view').hidden&&(!dialog.contains(doc.activeElement)||!doc.activeElement.getClientRects().length))
+   chapterFocus().focus({preventScroll:true});
+ });
+ doc.addEventListener('keydown',e=>{
+  if(dialog.open&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}
+ },true);
  dialog.addEventListener('copy',e=>e.stopPropagation());
  dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
  dialog.addEventListener('keydown',e=>{
   e.stopPropagation();
-  if(e.key==='Escape'){e.preventDefault();close();}
  });
  return {open:()=>open(0)};
 }

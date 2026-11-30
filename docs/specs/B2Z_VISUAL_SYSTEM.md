@@ -175,3 +175,10 @@ viewport or DPR change, or visibility transition breaks the timing streak.
 Development diagnostics include the CSS and backing dimensions, effective DPR,
 pixel budget and a bounded history of viewport, visibility and tier changes.
 Reported frame intervals measure cadence and include browser scheduling.
+
+At ordinary tactical zoom the base bevel uses a darker satin finish than the
+collar, reducing the prominence of the perimeter. The Cannon's cool barrel
+and brighter collar separate it from the armour. The Diverter uses its broad
+facing plane and existing thin owner strips. These are vertex material
+changes on the shared geometry. Terrain, water, antialiasing and the bounded
+backing controller keep their installed settings.

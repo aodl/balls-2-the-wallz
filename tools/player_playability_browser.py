@@ -222,7 +222,7 @@ def capture_player_review(page,width,height,out):
  handle=page.locator('#aim-handle').bounding_box();origin=page.evaluate('fixture.camera.cellPoint(fixture.aim().cannon.cell)');page.mouse.move(handle['x']+22,handle['y']+22);page.mouse.down();page.mouse.move(origin['sx']+55,origin['sy']-25,steps=8);page.mouse.up()
  set_heading(page,'45');set_quantity(page,2);page.wait_for_timeout(450)
  page.screenshot(path=str(out/f'{width}x{height}-populated.png'))
- for kind in ['amount','owner','text']:page.locator(f'[data-copy="{kind}"]').click();expect(page.locator('#copy-feedback')).to_contain_text('Copied')
+ for kind in ['amount','owner','text']:page.locator(f'[data-copy="{kind}"]').click();expect(page.locator('#copy-feedback')).to_contain_text(' copied.')
  set_heading(page,'90');assert page.locator('#replace-choice').count()==0;page.locator('[data-copy="text"]').click();expect(page.locator('#text-memo')).to_have_text('FIRE 1 315 2')
  page.locator('#payment-risk').scroll_into_view_if_needed();page.screenshot(path=str(out/f'{width}x{height}-wallet.png'));page.wait_for_timeout(350)
  before=page.evaluate('fixture.summary().time');page.locator('#close-panel').click();point=page.evaluate('fixture.point(1)');page.mouse.click(point['x'],point['y']);page.wait_for_timeout(500);assert page.evaluate('fixture.sameClock()')and page.evaluate('fixture.summary().time')>before

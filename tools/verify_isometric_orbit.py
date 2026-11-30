@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Actual Chromium renderer and controls with synthetic canonical Schema7 data."""
-from field_guide_browser import field_guide_routes
+from field_guide_browser import field_guide_routes, choose_chapter
 from human_input import open_account
 import argparse
 from functools import partial
@@ -742,7 +742,7 @@ def ownership_inspection(browser):
         declare(page)
         page.locator("#identify-button").click()
         page.locator("#help-button").click()
-        page.locator("#guide-chapter").select_option("1")
+        choose_chapter(page, 1)
         page.locator("#inspect-ownership").click()
         board = page.locator("#board")
         expect(board).to_be_focused()

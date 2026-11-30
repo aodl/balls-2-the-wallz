@@ -30,7 +30,12 @@
   <p id="inspect-note" class="hint" hidden></p><p id="toolbar-hint" role="status" hidden></p><div class="panel-body"><div class="panel-scroll"><div class="panel-content">
    <section id="account-view" class="panel-view" hidden>
     <p id="entry-note" role="status" class="hint" hidden></p><form id="identity-form"><label for="sending-account">Your sending account</label><input id="sending-account" autocomplete="off" spellcheck="false" maxlength="220" placeholder="Principal or account"><p class="hint">Find your Cannons using the account you pay from. Entering it does not connect a wallet or authorise spending.</p><details><summary>Subaccount</summary><label for="identity-subaccount">32-byte subaccount (hex)</label><input id="identity-subaccount" maxlength="64" autocomplete="off" spellcheck="false"></details><label class="check"><input id="remember-account" type="checkbox" checked>Remember on this device</label><button id="identity-save" type="submit">Continue</button><p id="identity-note" role="status"></p></form>
-    <p id="storage-note" class="hint"></p><div id="account-summary" hidden><p id="account-name" class="address"></p><div class="button-row"><button id="change-account">Change account</button><button id="identity-forget">Forget this device</button></div><h2>Your cannons</h2><div id="account-cannons"></div><h2>Saved instructions</h2><p class="hint">Local history, not proof of payment. Older instructions may no longer apply.</p><div id="saved-list"></div><h2>Recent outcomes</h2><div id="receipt-list"></div></div>
+    <p id="storage-note" class="hint"></p><div id="account-summary" hidden><p id="account-name" class="address"></p><div class="button-row"><button id="change-account">Change account</button><button id="identity-forget">Forget this device</button></div><details id="territory-progress"><summary>Your territory</summary>
+<p id="territory-frontier"></p><dl id="territory-facts" hidden>
+<dt>Active tiles / owned tiles</dt><dd id="territory-area"></dd>
+<dt>Balls / Cannons</dt><dd id="territory-pieces"></dd>
+<dt>Cumulative area-time</dt><dd id="territory-score"></dd></dl>
+<p class="hint">Holding the full arena active for one logical tick earns 1,024 area-time units.</p></details><h2>Your cannons</h2><div id="account-cannons"></div><h2>Saved instructions</h2><p class="hint">Local history, not proof of payment. Older instructions may no longer apply.</p><div id="saved-list"></div><h2>Recent outcomes</h2><div id="receipt-list"></div></div>
    </section>
    <section id="inspect-view" class="panel-view" hidden><p id="cannon-life" class="sr-only"></p></section>
    <section id="action-view" class="panel-view" hidden>
@@ -38,12 +43,21 @@
     <div id="action-inputs"><fieldset id="join-direction" aria-label="Initial cannon direction"><legend>Aim</legend><div class="direction-pad"><button data-heading="315" aria-label="Aim up left">↖</button><button data-heading="0" aria-label="Aim up">↑</button><button data-heading="45" aria-label="Aim up right">↗</button><button data-heading="270" aria-label="Aim left">←</button><span aria-hidden="true">◉</span><button data-heading="90" aria-label="Aim right">→</button><button data-heading="225" aria-label="Aim down left">↙</button><button data-heading="180" aria-label="Aim down">↓</button><button data-heading="135" aria-label="Aim down right">↘</button></div></fieldset></div>
     <p id="placement-note" class="hint"></p><p id="preparation-note" role="status"></p>
     <div id="prepared-card" hidden><fieldset id="transfer-controls" aria-describedby="payment-risk" data-payment-ready="false"><legend class="sr-only">Payment details</legend>
+     <div class="wallet-route"><strong>Wallet instructions</strong><span>Copy sends nothing. Ledger fee extra.</span></div>
      <div class="payment-grid">
       <div class="payment-title"><p id="action-prompt">Pay to Fire</p><small id="amount-detail" hidden></small></div><div class="payment-price"><span id="transfer-amount"></span></div><button disabled data-copy="amount" title="Copy amount" aria-label="Copy amount"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v13H8zM16 5V3H3v13h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
       <div class="payment-from"><span class="payment-label">From</span><span class="identity-summary"><span id="paying-account" aria-hidden="true"></span><span id="full-payer" class="sr-only"></span></span><button id="payer-change" aria-label="Change sending account" title="Change sending account"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 21v-2a8 8 0 0 1 16 0v2Z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button></div>
       <div class="payment-to"><span class="payment-label">To</span><span class="identity-summary"><span id="payment-owner" aria-hidden="true"></span><span id="full-recipient" class="sr-only"></span></span></div><button disabled data-copy="owner" title="Copy recipient" aria-label="Copy recipient"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v13H8zM16 5V3H3v13h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
       <div class="payment-memo"><span class="payment-label">Memo</span><span id="text-memo"></span></div><button disabled data-copy="text" title="Copy memo" aria-label="Copy memo"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v13H8zM16 5V3H3v13h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
      </div><div class="payment-information"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 10v7m0-10v1" stroke="currentColor" stroke-width="2"/></svg><p id="payment-risk"></p></div>
+     <details id="transfer-review"><summary>Review transfer details</summary><dl>
+      <dt>From</dt><dd id="review-payer"></dd>
+      <dt>Canonical sending account</dt><dd id="review-account"></dd>
+      <dt>Recipient</dt><dd id="review-recipient"></dd>
+      <dt>Amount</dt><dd id="review-amount"></dd>
+      <dt>Memo</dt><dd id="review-memo"></dd>
+      <dt>Network</dt><dd id="review-network"></dd>
+     </dl></details>
     </fieldset></div>
     <p id="copy-feedback" class="sr-only" role="status" aria-live="polite"></p><div id="manual-copy" hidden><label for="manual-value">Select and copy this exact value</label><textarea id="manual-value" disabled readonly rows="3"></textarea><button id="manual-handoff" disabled>Save these instructions</button></div>
    </section>
@@ -59,9 +73,11 @@
  <header><button type="button" id="reader-back" hidden>Back</button><h1 id="reader-title">Menu</h1><button type="button" id="reader-close">Close</button></header>
  <nav id="menu-routes" aria-label="Menu"><button id="help-button">Field Guide</button><button id="menu-account">Account</button><button id="menu-inspect">Inspect ownership</button></nav>
  <div id="help-view" hidden><label for="guide-chapter">Chapter</label><select id="guide-chapter"><option value="0">Start here</option><option value="1">Read the arena</option><option value="2">Play</option><option value="3">Controls</option><option value="4">Payments &amp; outcomes</option><option value="5">When the world waits</option></select>
+ <nav id="chapter-rail" aria-label="Field Guide chapters"></nav>
  <article id="guide-article" tabindex="0"><section data-guide-chapter="0">
 <h3 id="guide-join">Claim territory. Keep it active.</h3>
 <p>Cannons launch Balls. Balls capture territory. Holding active territory as game time advances builds your area-time score.</p>
+<div class="guide-loop"><figure><canvas data-kind="cannon" width="168" height="112" role="img" aria-label="Graphite Cannon and its barrel"></canvas><figcaption>Cannon launches</figcaption></figure><figure><canvas data-kind="ball" width="168" height="112" role="img" aria-label="Moving Ball with its attached current heading"></canvas><figcaption>Ball captures</figcaption></figure><figure><canvas data-kind="island" width="168" height="112" role="img" aria-label="Three connected tiles with a friendly Ball"></canvas><figcaption>Active island scores</figcaption></figure></div>
 <p>Watching is free. Select a moving Ball to follow it, drag to explore, and use the overview to find your bearings.</p>
 <p>When you are ready, <strong>Join</strong> prepares your first Cannon and one Ball. Placement is automatic. Review the current price and payment details before sending anything. Joining uses real ICP; preparing instructions sends nothing.</p>
 <h3>Already playing?</h3>
@@ -92,14 +108,17 @@
 <p>Without friendly Balls, an island’s Cannons can become dormant. If <strong>Revive</strong> is available, review its current proposal and restrictions.</p>
 <h3>Plans and results</h3>
 <p>Saved wallet instructions may leave a quiet local plan. That plan is not an active purchase or completed structure. The arena shows verified results. Editing or closing a plan does not cancel an earlier transfer.</p></section><section data-guide-chapter="3" hidden>
-<p><strong>Look around</strong><br>Drag the arena. Focus the board; use arrow keys</p>
-<p><strong>Zoom</strong><br>Wheel, pinch, + / −; double-click terrain. + / −; Home for widest view</p>
-<p><strong>Follow a Ball</strong><br>Select a Ball. B cycles displayed Balls</p>
-<p><strong>Select several Balls</strong><br>Ctrl-click or Command-click. </p>
-<p><strong>Aim</strong><br>Drag the aim handle. Brackets, or arrow keys on the focused handle</p>
-<p><strong>Fine aim</strong><br>Use the aiming controls. On the focused aim handle: Shift for larger steps; Alt for fine steps</p>
-<p><strong>Choose a destination</strong><br>Select an eligible tile. While choosing a Build or Move site, focus the board; use Alt + arrows, then Enter</p>
-<p><strong>Close or clear</strong><br>Close control. Escape</p>
+<h4>Mouse and touch</h4><dl class="control-pairs">
+<dt>Explore</dt><dd>Drag to pan. Scroll or pinch to zoom.</dd>
+<dt>Follow</dt><dd>Select a moving Ball. Ctrl-click or Command-click to select several.</dd>
+<dt>Aim</dt><dd>Drag the aim handle. Pinch with two fingers to zoom.</dd>
+<dt>Choose a site</dt><dd>Select a legal destination on the board.</dd></dl>
+<h4>Keyboard</h4><dl class="control-pairs">
+<dt>Explore</dt><dd>Focus the board. Arrows pan, + or − zooms, and Home opens the widest view.</dd>
+<dt>Select</dt><dd>B cycles displayed Balls. Enter selects at the centre.</dd>
+<dt>Aim</dt><dd>Use [ and ] on the board, or arrows on the focused aim handle. Hold Shift with an arrow for 5° or Alt for 0.01°.</dd>
+<dt>Choose a site</dt><dd>When choosing a destination, use Alt + arrows on the board, then Enter.</dd>
+<dt>Close</dt><dd>Escape closes the top reading layer first.</dd></dl>
 <p>Dragging stops camera follow while keeping selected Ball references. With the arena active, Escape clears Ball selection. In the Guide or Menu, Escape closes the top layer first.</p>
 <p>The compass turns the view; the overview navigates. Hold or keyboard-focus a toolbar icon for its explanation. The speaker enables or mutes sound.</p></section><section data-guide-chapter="4" hidden>
 <h3>Identify your sending account</h3>

@@ -41,7 +41,7 @@ function setArenaError(message){
  warning.textContent=message??'';
 }
 try{arenaRenderer=createArenaRenderer(canvas,{onError:setArenaError,onRestore:()=>setArenaError(null)});}
-catch{setArenaError('This browser could not start the arena. WebGL 2 is required. Game status and Help are available.');}
+catch{setArenaError('This browser could not start the arena. WebGL 2 is required. Game status, Account and Field Guide are available.');}
 let cycleMonitor=null,optionalPayments=null,paymentsLoad=null,paymentsSession=null;
 function updateOptionalPayments(s){
  const eligible=s?.mode==='live'&&s.ready&&s.recording?.deployment&&s.config?.rules_version>=17?s:null;
@@ -500,7 +500,7 @@ function updateHud(){
  const s=session,p=phase(),now=performance.now(),{resolved,fresh,operationalFresh,presentation}=experienceAt(s,p,now);
  const certifiedPricingTime=s?.mode==='live'&&s.root===s.freshnessRoot&&fresh&&/^\d{1,20}$/.test(s.certificateTimeNs??'')
    ?BigInt(s.certificateTimeNs):null;
- arcade.status({resolved,worldReady:Boolean(s?.ready&&!s.error&&fresh),certifiedPricingTime});document.body.dataset.phase=p;$('retry').hidden=!Boolean(bootError||s?.error);$('retry').textContent='Retry verification';
+ arcade.status({resolved,presentationLagSeconds:presentation?.lagSeconds??0,worldReady:Boolean(s?.ready&&!s.error&&fresh),certifiedPricingTime});document.body.dataset.phase=p;$('retry').hidden=!Boolean(bootError||s?.error);$('retry').textContent='Retry verification';
  const data={trust:s?.mode==='live'?'IC certificates, catalog and artifact verification':s?.mode==='local'?'Pinned disposable IC certificate':'Offline content consistency only',backend:s?.recording.canister_id,source:s?.source,root:s?.root,head:s?.sequence.last?.publication.head,identity:s?.sequence.last?.publication.identity,producer:s?.operational,cycles:s?.publicCycles,verified_burn:s?.verifiedBurn,operational_fresh:operationalFresh,operational_failures:s?.statusFailures??0,operational_failure_kind:s?.statusFailureKind,operational_age_ms:Number.isFinite(s?.lastOperationalAt??s?.operationalAt)?Math.max(0,now-(s.lastOperationalAt??s.operationalAt)):null,presentation:s?.clock.state(),presentation_timing:presentation,delivery:s?.deliveryDiagnostics};
  const detailsKey=[s?.root,p,resolved.kind,resolved.canPrepare,operationalFresh,s?.publicCyclesAt,$('status-view').hidden,$('status-view').hidden?0:Math.floor(now/1000)].join('/');
  if(detailsKey!==lastDetailsKey){lastDetailsKey=detailsKey;const details=JSON.stringify(data,(_,v)=>typeof v==='bigint'?String(v):v,2);if($('status-details').textContent!==details)$('status-details').textContent=details;}

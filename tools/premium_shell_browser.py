@@ -1,4 +1,5 @@
 """Native renderer startup failure over a verified browser observation."""
+from field_guide_browser import choose_chapter
 from playwright.sync_api import expect
 
 
@@ -31,7 +32,7 @@ def verify_renderer_unavailable(chromium, url, output, configure=lambda context:
             page.locator('#help-button').press('Enter')
             help_view = page.locator('#help-view')
             expect(help_view).to_be_visible()
-            page.locator('#guide-chapter').select_option('4')
+            choose_chapter(page, 4)
             expect(help_view).to_contain_text('Copy sends nothing.')
             expect(help_view).to_contain_text('submits the displayed transfer')
             expect(help_view).to_contain_text('Ledger confirmation means a transfer was recorded')

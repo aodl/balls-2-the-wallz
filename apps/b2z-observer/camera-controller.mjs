@@ -2,9 +2,9 @@
 const delta=(a,b,size,torus)=>torus?((b-a+size/2)%size+size)%size-size/2:b-a;
 const pose=c=>({x:c.x,y:c.y,scale:c.scale});
 /** UXR-03/21: one working composition for Focus and its disabled predicate. */
-export function focusComposition(camera,{top=74,safeTop=top,expanded=false,obstacles=[]}={}){
+export function focusComposition(camera,{top=74,safeTop=top,expanded=false,obstacles=[],aimLane=null}={}){
  const {width:w,height:h}=camera.viewport,narrow=w<=700;
- const sx=narrow?w/2:Math.max(90,(w-380)/2);
+ let sx=narrow?w/2:Math.max(90,(w-380)/2);
  let sy=narrow?Math.min(top+44,h*.27):Math.max(top+80,h*.40);
  for(const r of obstacles){
   if(r&&sx+42>r.left&&sx-42<r.right&&sy+42>r.top&&sy-42<r.bottom&&r.top-43>=safeTop+32)sy=r.top-43;
@@ -12,11 +12,21 @@ export function focusComposition(camera,{top=74,safeTop=top,expanded=false,obsta
  // An ordinary cannon is about .8 projected cells across; favour a readable
  // 50–64px silhouette without globally changing model size or hitboxes.
  const scale=Math.min(camera.maxScale,Math.max(camera.fitScale,narrow?64:76,Math.min(88,Math.min(w,h)*.1)));
+ if(aimLane){
+  // The lane already excludes the pane, editor and compass. Centre the
+  // entire 120px aiming orbit within it, including its touch target.
+  sx=(aimLane.left+aimLane.right)/2;sy=(aimLane.top+aimLane.bottom)/2;
+ }
  return{sx,sy,scale,top,safeTop,expanded,obstacles};
 }
 export function focusedOn(camera,cell,options={}){
  if(cell===null||cell===undefined)return false;
  const {sx,sy,scale,safeTop,obstacles}=focusComposition(camera,options),p=camera.cellPoint(cell),{width,height}=camera.viewport;
+ if(options.aimLane){
+  const lane=options.aimLane,r=Math.max(60,camera.scale*.62+2);
+  return p.visible&&camera.scale>=scale*.92&&p.sx-r>=lane.left-.5&&p.sx+r<=lane.right+.5
+   &&p.sy-r>=lane.top-.5&&p.sy+r<=lane.bottom+.5;
+ }
  const tolerance=Math.min(76,width*.12);
  return camera.scale>=scale*.92&&p.visible&&Math.abs(p.sx-sx)<=tolerance&&Math.abs(p.sy-sy)<=64&&p.sy>=safeTop+32&&p.sy<=height-70&&!obstacles.some(r=>r&&p.sx+42>r.left&&p.sx-42<r.right&&p.sy+42>r.top&&p.sy-42<r.bottom);
 }
@@ -79,7 +89,7 @@ export class CameraController{
  manual(){this.cancel({follow:true});}
  stopFollow(){this.following=null;if(this.animation?.owner==='follow-entry')this.animation=null;}
  focus(cell,options={}){
-  const {sx,sy,scale}=focusComposition(this.camera,options);const target=this.target(c=>{c.frameCell(cell);c.scale=Math.max(c.scale,scale);c.constrain();const p=c.cellPoint(cell);c.pan(sx-p.sx,sy-p.sy);});return this.go(target,{owner:'focus'});
+  const {sx,sy,scale}=focusComposition(this.camera,options);const target=this.target(c=>{c.frameCell(cell);c.scale=options.aimLane?scale:Math.max(c.scale,scale);c.constrain();const p=c.cellPoint(cell);c.pan(sx-p.sx,sy-p.sy);});return this.go(target,{owner:'focus'});
  }
  territory(frame,rect){if(!frame)return false;const scale=Math.max(this.camera.fitScale,Math.min(this.camera.maxScale,(rect.right-rect.left)/(frame.projectedWidth+1.5),(rect.bottom-rect.top)/(frame.projectedHeight+1.5)));return this.go(this.target(c=>{c.scale=scale;c.centre(frame.x,frame.y);c.pan((rect.left+rect.right-c.viewport.width)/2,(rect.top+rect.bottom-c.viewport.height)/2);}),{owner:'entry'});}
  overview(anchor){return this.go({...anchor,scale:this.camera.fitScale},{owner:'overview'});}

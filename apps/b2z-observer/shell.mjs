@@ -12,7 +12,7 @@ export function createShell(doc,camera,arcade,onPick){
  const $=id=>doc.getElementById(id),canvas=$('board'),card=$('workspace'),handle=$('aim-handle'),ring=$('aim-ring'),cleanups=[];
  let hover=null,pointer=null,desktopPlacement=null,saveTimer=null,disposed=false,lastView=null,lastSurface=null,lastPoints=[],lastTime=0,lastIdentity='',positionKey='',lastViewport='',layoutDirty=true,layout=null,cardBounds=null,wasShort=false,anchor=null,pendingTap=null,lastTap=null,followRebase=false,gestureSequence=0,doubleHandled=false,nativePairWorld=null,compositionKey='',locateGeneration=0,completedTouch=null,narrowPositionKey='',narrowY=null,narrowAimClearance=0,narrowAimTop=0,narrowAimBottom=Infinity,narrowQuarter=camera.quarter;
  let pendingTerritory=null,quantitySlot=null;const quantityPointers=new Map(),quantityWidget=$('launch-editors');let quantitySize={width:130,height:46},quantityDocked=false,quantityContext='',quantityReserved=false,quantityReservation='none',quantityClickCancelled=false;
- let contractedCamera=null,shoutDock=null;
+ let contractedCamera=null,shoutDock=null,focusLane=null;
  const ballSlots=new Map();
  const cameraPose=()=>[camera.x,camera.y,camera.scale,camera.angle];
  const anchorCache=playerAnchor(),reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -49,11 +49,16 @@ export function createShell(doc,camera,arcade,onPick){
  const map=createMinimap($('minimap'),camera,save,{controller:motion,origin:()=>anchor});
  // Long-press discovers an icon without activating it; keyboard gets the same
  // explicit name/reason. This is local feedback, never a gesture/game command.
- let helpTimer=null,helpHide=null,helpConsumed=false,keyboardFocus=false;
+ let explained=null,helpTimer=null,helpHide=null,helpConsumed=false,keyboardFocus=false;
  const header=card.querySelector('.panel-header'),hint=$('toolbar-hint');
  const clearHelp=()=>{clearTimeout(helpTimer);helpTimer=null;};
- const hideHelp=()=>{clearTimeout(helpHide);hint.hidden=true;};
- const showHelp=b=>{hint.textContent=b.title||b.getAttribute('aria-label');hint.hidden=false;clearTimeout(helpHide);helpHide=setTimeout(hideHelp,2000);};
+ const hideHelp=()=>{clearTimeout(helpHide);hint.hidden=true;explained=null;};
+ const showHelp=b=>{
+  const restricted=b.getAttribute('aria-disabled')==='true';
+  explained=restricted?b:null;
+  hint.textContent=restricted?b.getAttribute('aria-label')+' · '+b.title:b.title||b.getAttribute('aria-label');
+  hint.hidden=false;clearTimeout(helpHide);if(!restricted)helpHide=setTimeout(hideHelp,2000);
+ };
  listen(doc,'pointerdown',()=>{completedTouch=null;keyboardFocus=false;hideHelp();clearHelp();},true);
  // A handled touch can reveal a toolbar under its original coordinates. Its
  // later compatibility click must not activate that newly revealed control.
@@ -63,7 +68,9 @@ export function createShell(doc,camera,arcade,onPick){
  listen(header,'pointerup',clearHelp);
  listen(header,'pointercancel',()=>{clearHelp();helpConsumed=false;hideHelp();});
  listen(header,'pointerleave',e=>{clearHelp();if(e.pointerType!=='touch')hideHelp();});
- listen(header,'click',e=>{if(helpConsumed){e.preventDefault();e.stopImmediatePropagation();helpConsumed=false;}else hideHelp();},true);
+ listen(header,'click',e=>{const button=e.target.closest('button[aria-disabled="true"]');
+  if(button){e.preventDefault();e.stopImmediatePropagation();showHelp(button);return;}
+  if(helpConsumed){e.preventDefault();e.stopImmediatePropagation();helpConsumed=false;}else hideHelp();},true);
  listen(header,'focusin',e=>{if(keyboardFocus&&e.target.matches('button:focus-visible'))showHelp(e.target);});
  listen(header,'focusout',hideHelp);
  const pointers=new Map();let origin=null,last=null,owner=null,moved=false,pinched=false,pinch=null,aimOrigin=null,keyboardTarget=null;
@@ -278,7 +285,9 @@ export function createShell(doc,camera,arcade,onPick){
  function lowerChrome(m){return [minimapArea(m.mini),m.cycles,...(quantityReservation==='rail'?[quantityRail(m,visibleBounds())]:[]),m.buttons];}
  function focusOptions(m,obstacles=lowerChrome(m)){
   const expanded=arcade.context()==='action';
-  return {top:m.top,safeTop:m.headerBottom+8,expanded,obstacles:expanded&&cardBounds?[...obstacles,cardBounds]:obstacles};
+  const lane=focusLane;
+  const aimLane=expanded&&lane?.context===fireContext()&&lane.viewport===quantityViewport()?lane.rect:null;
+  return {aimLane,top:m.top,safeTop:m.headerBottom+8,expanded,obstacles:expanded&&cardBounds?[...obstacles,cardBounds]:obstacles};
  }
  function positionQuantity(){
   const q=arcade.quantity?.(),editor=arcade.launchEditor?.(),qa=arcade.aim(),standalone=editor?.cryActive&&!qa;
@@ -364,6 +373,10 @@ export function createShell(doc,camera,arcade,onPick){
  }
  function position(){
   if([...quantityPointers.values()].some(p=>p.viewport!==quantityViewport())){quantityClickCancelled=true;clearInput();quantitySlot=null;quantityContext='';}
+  if(explained){
+   if(explained.hidden||explained.getAttribute('aria-disabled')!=='true')hideHelp();
+   else{const reason=explained.getAttribute('aria-label')+' · '+explained.title;if(hint.textContent!==reason)hint.textContent=reason;}
+  }
   const rules20=Boolean(arcade.rules20Layout?.());
   if(doc.documentElement.classList.contains('rules20-layout')!==rules20){
    doc.documentElement.classList.toggle('rules20-layout',rules20);layoutDirty=true;
@@ -517,6 +530,7 @@ export function createShell(doc,camera,arcade,onPick){
   const minimum=movement?0:quantityReserved?Math.min(96,Math.max(0,bottom-top-m.headerHeight)):96,room=Math.floor(Math.max(minimum,bottom-y-m.headerHeight)),bodyHeight=context==='inspect'?0:Math.min(room,Math.max(0,m.desired-m.headerHeight)),next=[Math.round(x),Math.round(y),Math.round(cw),Math.round(room),Math.ceil(bodyHeight)].join('/');
   if(next!==positionKey){audioMask=null;positionKey=next;card.style.left=`${Math.round(x)}px`;card.style.top=`${Math.round(y)}px`;card.style.width=`${cw}px`;card.style.maxHeight='none';card.style.setProperty('--body-space',`${Math.floor(room)}px`);card.style.setProperty('--body-height',`${Math.ceil(bodyHeight)}px`);}
   cardBounds={left:x,right:x+cw,top:y,bottom:y+m.headerHeight+bodyHeight};
+  focusLane=fireFrame?{context:fireContext(),viewport:quantityViewport(),rect:fireFrame}:null;
   const site=aim?.cannon.cell??arcade.moveSelection()?.cell??c?.cell,compose=[context,arcade.mode(),c?.id,c?.cell,site,W,H,short,locateGeneration,fireFrame?narrowQuarter:''].join('/');
   if(compose!==compositionKey){compositionKey=compose;if(!movement&&narrow&&c&&expanded&&!pointers.size&&!arcade.structureContexts?.()){
    const intended=motion.animation?.owner==='focus'?Object.assign(Object.create(Object.getPrototypeOf(camera)),camera,motion.animation.to):camera;
@@ -526,8 +540,10 @@ export function createShell(doc,camera,arcade,onPick){
    const target=previewComposition(intended,c.cell,site,{left:8,right:W-8,top:clearTop,bottom:y-(fitInteractive?0:6)},{interactive,fitInteractive});
    if(target){if(short){motion.cancel();Object.assign(camera,target);if(contractedCamera)contractedCamera.applied=cameraPose();}else motion.go(target,{owner:'composition'});}
   }else if(fireFrame&&!pointers.size){
-   const target=previewComposition(camera,c.cell,site,fireFrame,{fitInteractive:true});
-   if(target)motion.go(target,{owner:'composition'});
+   const focus=motion.animation?.owner==='focus';
+   const intended=focus?Object.assign(Object.create(Object.getPrototypeOf(camera)),camera,motion.animation.to):camera;
+   const target=previewComposition(intended,c.cell,site,fireFrame,{fitInteractive:true});
+   if(target)motion.go(target,{owner:focus?'focus':'composition'});
   }}
   positionQuantity();committedLayoutRevision=layoutRevision;
  }

@@ -407,7 +407,7 @@ def copy_epoch_move(page, expected, report, save, errors):
         assert observed==[{'bytes':byte_values,'result':'written'}],observed
         clicks=[e for e in gesture['events'] if e['type']=='click']
         assert len(clicks)==1 and clicks[0]['target']=='text' and clicks[0]['hit']=='text' and clicks[0]['trusted'] and not clicks[0]['disabled'],clicks
-        wait_until(page,lambda:'Copied.' in page.locator('#copy-feedback').text_content(),5000)
+        wait_until(page,lambda:'copied.' in page.locator('#copy-feedback').text_content().lower(),5000)
         assert page.locator('#manual-copy').is_hidden()
     finally:
         snapshot=page.evaluate("""()=>{const p=window.epochMoveCopy;
