@@ -17,6 +17,17 @@ is the exact compatible same-ID frontend recovery executable.
 The previous visual release and mobile corrective executable remain in their
 historical bundle. [Earlier visual release](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-visual-2026-11-29)
 
+## Integrated Ball heading and tactical materials candidate
+
+The [immutable candidate bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-ball-heading-materials-2026-11-30)
+retains the verified developer frontend
+`306943194e3af840eff8b5c950e55341ee2c68fe8c045e3da9b3dec200db33d7`
+from `7efe8acdb4904fdb7a0bcda79728d1c7dfaa5637`. Its compatible recovery
+executable is the installed premium follow-up frontend
+`89c9fedbbe2375436bed27906af50ca4ea0e00c67c4d7459c9c6b7448591d72a`.
+Production installation is pending authenticated controller preflight.
+[Integration and preflight record](../../evidence/B2Z/development-programme/RULES20_BALL_HEADING_PREFLIGHT_2026-11-30.md)
+
 ## Historical Rules19
 
 The capped Trickle installation of 25 November 2026 and its compatible

@@ -1,5 +1,13 @@
 # B2Z current status
 
+PR #34 integrated the qualified Ball heading and tactical materials candidate
+with exact tree equality. European installation is **BLOCKED** at authenticated
+controller preflight. At 11:42:37 UTC on 30 November 2026, certified production
+still served the premium follow-up frontend. The settled frontend had
+569.190B cycles beyond freezing and the 450B installation-and-recovery
+allowance. The Rules20 backend had 1.984T liquid cycles with capped Trickle
+and open admission. [Integration and preflight record](evidence/B2Z/development-programme/RULES20_BALL_HEADING_PREFLIGHT_2026-11-30.md)
+
 **30 November 2026.** The premium follow-up developer frontend is installed and accepted for
 controlled European playtesting. The backend serves Rules20 / Schema12 /
 Adapter12 at capped Trickle **0.01 ticks/s** with DTR 0.16.0 and certified
