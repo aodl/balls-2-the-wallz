@@ -314,12 +314,18 @@ def reservoir_quotes(browser):
                 # changes. Its denial must not show a stale manual Copy field.
                 page.evaluate("""()=>{
                     window.realReservoirWrite=navigator.clipboard.writeText.bind(navigator.clipboard);
+                    window.reservoirCopyRequests=0;
                     navigator.clipboard.writeText=()=>new Promise((_, reject)=>{
+                        window.reservoirCopyRequests++;
                         window.denyReservoirWrite=()=>reject(new DOMException('Denied','NotAllowedError'));
                     });
                 }""")
                 copy.click()
                 page.wait_for_function('()=>typeof window.denyReservoirWrite==="function"')
+                expect(copy).to_be_disabled()
+                expect(copy).to_be_focused()
+                copy.evaluate("button=>button.click()")
+                assert page.evaluate("window.reservoirCopyRequests")==1
                 pick(4006)
                 expect(copy).to_be_disabled()
                 page.evaluate('denyReservoirWrite();navigator.clipboard.writeText=realReservoirWrite')

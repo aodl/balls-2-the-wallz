@@ -505,6 +505,7 @@ canvas[data-cursor=tile],canvas[data-cursor=deflector]{cursor:pointer}
 #transfer-review dl{margin:0 0 8px}#transfer-review dt{margin-top:8px;color:#bdcdd1}
 #transfer-review dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .payment-grid>[data-copy]{position:relative}
+.payment-grid>[data-copy][aria-disabled=true]{color:#a9b6ba;background:#222a2e;border-color:#536165;cursor:progress}
 .payment-grid>[data-copied=true] svg{visibility:hidden}
 .payment-grid>[data-copied=true]::after{content:"✓";position:absolute;font-weight:bold;color:var(--ink)}
 .payment-grid>[data-copied=true]::before{content:attr(data-confirmation);position:absolute;right:calc(100% + 4px);width:max-content;max-width:205px;padding:5px 8px;border:1px solid #789599;border-radius:4px;background:#14282d;color:#edf6f6;font-size:.82rem;line-height:1.3;pointer-events:none;z-index:2}

@@ -149,9 +149,17 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   const ready=String(!disabled);
   if(controls.dataset.paymentReady!==ready)controls.dataset.paymentReady=ready;
   for(const button of copyControls)if(button.disabled!==disabled)button.disabled=disabled;
-  const manualDisabled=disabled||!manual;
+  const manualDisabled=disabled||busy||!manual;
   for(const control of [$('manual-value'),$('manual-handoff')])if(control.disabled!==manualDisabled)control.disabled=manualDisabled;
   return !disabled&&!busy;
+ }
+ function setCopyBusy(value){
+  // Preserve focus while an asynchronous clipboard request owns the handoff.
+  busy=value;
+  for(const button of copyControls){
+   if(busy)button.setAttribute('aria-disabled','true');else button.removeAttribute('aria-disabled');
+  }
+  paymentReadiness();
  }
  const mayHandoff=()=>paymentReadiness()&&paymentCurrent();
  function refreshAction(){
@@ -446,7 +454,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   const q=quote,h=history,value=paymentCopyValue(q,b.dataset.copy),version=copyVersion;
   const current=()=>view==='action'&&copyVersion===version;
   let fallback=null;
-  busy=true;paymentReadiness();
+  setCopyBusy(true);
   try{
    await navigator.clipboard.writeText(value);
    saveInstructions(q,h);
@@ -465,7 +473,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
    manual=fallback={q,h,value};$('manual-copy').hidden=false;$('manual-value').value=value;
    text('copy-feedback','Clipboard unavailable. Copy the exact value below.');
   }finally{
-   busy=false;refresh();
+   setCopyBusy(false);refresh();
    if(fallback&&manual===fallback&&mayHandoff()){$('manual-value').focus();$('manual-value').select();}
   }
  });
