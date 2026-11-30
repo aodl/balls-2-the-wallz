@@ -5,6 +5,17 @@ from fluid_playability_browser import settled_panel
 from interaction_polish_browser import scene
 
 
+def focus_selected_source(page):
+    # Locate and Focus share a camera command. Its animation and the next
+    # layout pass can disable Focus as soon as the source fits its aiming lane.
+    for selector in ("#locate-context", "#focus-cannon"):
+        settled_panel(page)
+        control = page.locator(selector)
+        if control.is_visible() and control.is_enabled():
+            control.click()
+    settled_panel(page)
+
+
 def field_guide_routes(browser, url, output):
     rows = []
     for width, height in ((320, 640), (1528, 892), (390, 844), (320, 350)):
@@ -23,11 +34,7 @@ def field_guide_routes(browser, url, output):
         def select(number):
             page.locator("#centre-cannon").click()
             page.locator("#own-cannons button").nth(number - 1).click()
-            for target in ("#locate-context", "#focus-cannon"):
-                control = page.locator(target)
-                if control.is_visible() and control.is_enabled():
-                    control.click()
-            settled_panel(page)
+            focus_selected_source(page)
             expect(page.locator("#task-heading")).to_contain_text(f"Cannon #{number}")
 
         def reading(minimum):
@@ -151,13 +158,7 @@ def verify_narrow_focus(browser, url, output):
         page.locator("#own-cannons button").nth(1).click()
         settled_panel(page)
         memo = page.locator("#text-memo").text_content()
-        locate = page.locator("#locate-context")
-        if locate.is_visible():
-            locate.click()
-            page.wait_for_function("()=>!fixture.shell.controller.active")
-        focus = page.locator("#focus-cannon")
-        if focus.is_enabled():
-            focus.click()
+        focus_selected_source(page)
         page.wait_for_function("()=>!fixture.shell.controller.active && fixture.camera.scale>=59")
         state = page.evaluate("""()=>{const c=fixture.camera,p=fixture.point(2);
             const hit=document.elementFromPoint(p.x,p.y),h=document.querySelector('#aim-handle');
