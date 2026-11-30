@@ -19,8 +19,9 @@ scan on the exact geometry.
   journal's exact receipt verification gates any verified outcome or entity
   association. The renderer never initiates or retries payment.
 - A successfully matched outcome can remain pending in presentation until the
-  displayed entity arrives. A displayed structure on the cell displaces a
-  local manufacturing preview even if payment association is unavailable.
+  displayed entity arrives. A displayed Cannon, Diverter or Reservoir at the
+  exact cell displaces an incompatible local manufacturing preview. The
+  renderer learns payment outcomes through exact receipt verification.
 - The first automatically placed Cannon has no preselected target. Other
   actions use their own existing presentation.
 

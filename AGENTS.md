@@ -9,9 +9,9 @@ recorded versions. Historical failures and qualifications retain their scope.
 
 - Preserve the paid European game. The maintained authority is
   `canisters/runtime-lab` and the browser is an independent verifier and
-  presenter with optional user-click payments. Rules19 compacts the Reservoir
-  encoding in Schema11. Adapter12 (`BTZPAY09`), Rules17 daily tariffs chosen by
-  Ledger block time, and Rules18 authorization and receipt semantics continue.
+  presenter with optional user-click payments. Production uses Rules20, Schema12
+  and Adapter12 (`BTZPAY09`). Daily tariffs use Ledger block time. The authorization
+  registry uses the current canonical rows and retains exact receipt association.
 - Use the official ICP Index, one numeric receiving subaccount, the configured
   target-filtered payload-bearing Event Horizon `poke`, and fixed 60-second
   fallback. Preserve sparse ordered admission, stable recovery and the

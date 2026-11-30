@@ -117,8 +117,9 @@ No compensation makes offscreen battles audible.
 
 Desired enablement, browser permission/context, visibility, ownership and actual
 scheduler are separate. Hidden/freeze/pagehide fences effects, cancels generations,
-pauses phase and suspends economically. Visible/pageshow/resume/context/online and
-eligible gestures reconcile; no hidden RAF dependency. Exhausted music attempts
+pauses phase and suspends economically. Resume and persisted pageshow reconcile
+using actual document visibility. A page restored while hidden stays suspended.
+Visible, context, online and eligible gesture events reconcile independently. Exhausted music attempts
 back off2–30s and meaningful recovery permits fresh attempts, not a permanent
 error latch. Working lanes remain independent. Closed contexts permit one bounded
 recreation on a meaningful trigger after old native decode completes. Late async

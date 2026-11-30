@@ -588,7 +588,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   openAccount(){identityLabel();activity();updateRoster();show('account','Account');if(!declaration)$('sending-account').focus();},
   openRoster(){if(mine().length===1){api.selectCannon(mine()[0].id);if(!structureContexts())doc.dispatchEvent(new CustomEvent('b2z-locate'));}else{updateRoster();show('roster','My cannons');}},
   openActivity(){api.openAccount();$('saved-list').scrollIntoView({block:'nearest'});},
-  openStatus(){show('status','Game status');},openHelp(){show('help','How to play');},
+  openStatus(){show('status','Game status');},openHelp(){show('help','How to play');},openOwnership(){show('ownership','Inspect ownership');},
   receipts(value){receipts=value;history?.rememberReceipts(value,revision);if(view==='account')activity();},
   preferences(value){if(value){preferences={...preferences,...value};delete preferences.paused;try{storage?.setItem(`B2Z-view-v1:${context}`,JSON.stringify(preferences));}catch{}}return preferences;},
   camera(value){if(value){cameraState=value;persist();}return cameraState;},locate:()=>null

@@ -1,7 +1,8 @@
 # Rules18 optional delegated payments
 
-This payment contract remains active under [Rules19 and Schema11](B2Z_COMPACT_RESERVOIRS_19.md)
-with Adapter12 and the same permanent European origin. The activation section
+This payment contract remains active under Rules20 and Schema12
+and under [Rules19 and Schema11](B2Z_COMPACT_RESERVOIRS_19.md).
+Both use Adapter12 and the same permanent European origin. The activation section
 records the historical Rules17-to-Rules18 boundary. Verify current deployment
 and recovery through [STATUS](../../STATUS.md) and the [operator procedure](../operations/S14_OPERATOR.md).
 
@@ -90,6 +91,6 @@ or recreated world is needed for this transition.
 The compatible frontend can verify Internet Identity on its established
 European origin while Rules17 is active. It can perform a signed read-only
 Ledger fee query in that state. Optional Pay and owner setup require the
-exact supported Rules18 or Rules19 certified configuration. Earlier European
+exact supported Rules18, Rules19 or Rules20 certified configuration. Earlier European
 Rules18 evidence includes real sign-in and a signed read-only Ledger query.
 The current owner ceremony is tracked separately in [STATUS](../../STATUS.md).

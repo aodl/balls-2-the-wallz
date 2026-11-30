@@ -23,17 +23,43 @@ def verify_renderer_unavailable(chromium, url, output, configure=lambda context:
             assert page.locator('[data-copy=text]').is_disabled()
             rows.append({'viewport':[width,height], 'panel':page.locator('#workspace').bounding_box(), 'status':page.evaluate('__b2zExperience.status')})
             page.screenshot(path=output/f'no-webgl-status-{width}-{height}.png')
-        page.locator('#identify-button').press('Enter')
-        expect(page.locator('#account-view')).to_be_visible()
-        page.locator('#help-button').press('Enter')
-        expect(page.locator('#help-view')).to_be_visible()
-        page.screenshot(path=output/'no-webgl-help.png')
+        for row in rows:
+            width,height = row['viewport']
+            page.set_viewport_size({'width':width,'height':height})
+            page.locator('#identify-button').press('Enter')
+            expect(page.locator('#account-view')).to_be_visible()
+            page.locator('#help-button').press('Enter')
+            help_view = page.locator('#help-view')
+            expect(help_view).to_be_visible()
+            expect(help_view).to_contain_text('Copy prepares instructions for your external wallet')
+            expect(help_view).to_contain_text('Pressing Pay submits the displayed payment')
+            expect(help_view).to_contain_text('Ledger confirmation and the verified game outcome are separate')
+            help_view.locator('p').last.scroll_into_view_if_needed()
+            assert page.locator('.panel-scroll').evaluate('(node)=>node.clientHeight>0')
+            row['help'] = page.locator('#workspace').bounding_box()
+            page.screenshot(path=output/f'no-webgl-help-{width}-{height}.png')
+            page.keyboard.press('Escape')
         return rows
     finally:
         browser.close()
 
 
+def board_description(page):
+    session = page.context.new_cdp_session(page)
+    try:
+        root = session.send('DOM.getDocument')['root']['nodeId']
+        board = session.send('DOM.querySelector', {'nodeId': root, 'selector': '#board'})['nodeId']
+        arena = session.send('Accessibility.getPartialAXTree', {'nodeId': board, 'fetchRelatives': False})['nodes'][0]
+        description = arena['description']['value']
+        assert 'Alt plus arrow keys' in description and 'Aim with bracket keys' in description
+        assert 'Press B' in description and 'Ctrl-click' in description
+        return description
+    finally:
+        session.detach()
+
+
 def verify_context_loss_with_proposal(page, output):
+    description = board_description(page)
     copy = page.locator('[data-copy=text]')
     expect(copy).to_be_enabled()
     memo = page.locator('#text-memo').text_content()
@@ -51,4 +77,4 @@ def verify_context_loss_with_proposal(page, output):
     expect(page.locator('#render-error')).to_be_hidden(timeout=10000)
     expect(copy).to_be_enabled(timeout=15000)
     expect(page.locator('#text-memo')).to_have_text(memo)
-    return {'status':'PASS','memo_preserved':True,'copy_fenced_while_unavailable':True}
+    return {'status':'PASS','memo_preserved':True,'copy_fenced_while_unavailable':True,'computed_board_description':description}

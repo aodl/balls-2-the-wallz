@@ -5,7 +5,7 @@ The exact profile was installed and accepted on 25 November 2026.
 
 The combined frontend/backend installation sequence below records that
 completed capped-Trickle activation. For a later **frontend-only** review
-candidate against the already installed Rules19 backend, use the
+candidate against the installed Rules20 backend, use the
 [same-ID embedded frontend procedure](S14_OPERATOR.md#frontend-maintenance)
 and [release inventory](PRODUCTION_RELEASES.md). The frontend-only route
 does not repeat the backend upgrade, owner binding or gameplay activation

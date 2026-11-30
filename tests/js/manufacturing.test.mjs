@@ -11,7 +11,7 @@ const now=Date.UTC(2026,10,26);
 const backend='backend',account='payer';
 const manual=(memo,id='a')=>({id,memo,state:'copied',action:memo.startsWith('DEFLECT')?'deflect':'start',backend,account,prepared_at:now});
 const journal=(memo,state='Ledger confirmed')=>({id:'b',memo:Buffer.from(memo).toString('hex'),backend,state,created_at_time:String(BigInt(now)*1000000n)});
-const world=()=>({cannons:new Map(),deflectors:new Map()});
+const world=()=>({cannons:new Map(),deflectors:new Map(),reservoirs:new Set()});
 
 test('only a deliberate explicit construction handoff seeds a local plan',()=>{
  const row=Object.freeze(manual('NEW 0 1 0'));
@@ -49,6 +49,22 @@ test('plans are bounded by payer, backend, cell, expiry and verified displayed a
  assert.deepEqual(p.sites(v,account,backend,now).map(s=>s.key),['manual/d']);
  assert.deepEqual(p.sites(v,account,backend,now+15*60000),[]);
  assert.deepEqual([...v.cannons.keys()],[8]);
+});
+
+test('displayed Reservoir occupancy retires only the local plan on that exact tile',()=>{
+ for(const memo of ['NEW 0 1 0','DEFLECT 0 N'])for(const signed of [false,true]){
+  const p=constructionPresentation(),v=world();
+  if(signed)p.signed([signedConstruction(journal(memo),account)]);
+  else p.manual([manual(memo)]);
+  assert.equal(p.sites(v,account,backend,now).length,1);
+  v.reservoirs.add(1);
+  assert.equal(p.sites(v,account,backend,now).length,1);
+  v.reservoirs.add(0);
+  assert.deepEqual(p.sites(v,account,backend,now),[]);
+  v.reservoirs.delete(0);
+  assert.deepEqual(p.sites(v,account,backend,now),[]);
+  assert.deepEqual([...v.reservoirs],[1]);
+ }
 });
 
 test('manufacturing uses the finished base and upper meshes with canonical transforms',()=>{
