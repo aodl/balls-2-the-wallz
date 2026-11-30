@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Actual Chromium renderer and controls with synthetic canonical Schema7 data."""
+from field_guide_browser import field_guide_routes
+from human_input import open_account
 import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -170,7 +172,7 @@ def test(browser, variant, width, height, reduced=False):
     assert page.locator("#action-prompt").text_content() == "Pay to Fire"
     if variant == "after":
         assert page.locator("#war-cry-editor").evaluate("el=>[...el.childNodes].filter(n=>n.nodeType===3).every(n=>!n.textContent.trim())")
-        assert page.get_by_role("textbox", name="Shout (optional)").is_visible()
+        assert page.get_by_role("textbox", name="Shout (optional) · public on-chain text").is_visible()
         assert page.locator("#payment-guidance").count() == 0
     screen(page, f"{variant}-{width}-fire")
     if variant == "after":
@@ -352,7 +354,7 @@ def reservoir_quotes(browser):
             assert 'enemy territory' in page.locator('#preparation-note').text_content().lower()
             screen(page, f"reservoir-enemy-clearance-{width}")
             assert page.evaluate("fixture.reservoirs()!==null"), "verified state must mount excavation layer"
-            page.locator('#identify-button').click()
+            open_account(page)
             records=page.locator('#saved-list article')
             expect(records).to_have_count(2)
             expect(records.nth(0)).to_contain_text('RESERVOIR 4006')
@@ -740,6 +742,7 @@ def ownership_inspection(browser):
         declare(page)
         page.locator("#identify-button").click()
         page.locator("#help-button").click()
+        page.locator("#guide-chapter").select_option("1")
         page.locator("#inspect-ownership").click()
         board = page.locator("#board")
         expect(board).to_be_focused()
@@ -783,7 +786,7 @@ try:
         report = {"reservoir": reservoir_quotes(browser)} if args.reservoir_only else {} if args.economy_only or args.tactical_only or args.visual_refinement else {"after": [test(browser, "after", w, h, w == 390) for w, h in [(1440,900),(390,844),(320,640)]]}
         if args.economy_only: report={"economy":economy_quotes(browser)}
         if args.tactical_only: report={"tactical":tactical(browser)}
-        if args.visual_refinement: report={"rules20_visual":visual_refinement(browser),"ownership":ownership_inspection(browser)}
+        if args.visual_refinement: report={"rules20_visual":visual_refinement(browser),"ownership":ownership_inspection(browser),"field_guide":field_guide_routes(browser,url+"/after/?case=fieldGuide&rules20",out)}
         if args.reference:
             report["before"] = [test(browser, "before", 1440, 900)]
         if args.interaction_polish:

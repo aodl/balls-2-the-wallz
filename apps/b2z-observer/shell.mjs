@@ -10,7 +10,7 @@ import{quantityPlacement,quantityDockStrip}from'./quantity-placement.mjs';
 import{displayedBall,displayedBalls,selectTrajectory,trajectoryColors}from'./ball-presentation.mjs';
 export function createShell(doc,camera,arcade,onPick){
  const $=id=>doc.getElementById(id),canvas=$('board'),card=$('workspace'),handle=$('aim-handle'),ring=$('aim-ring'),cleanups=[];
- let hover=null,pointer=null,cardSide=null,saveTimer=null,disposed=false,lastView=null,lastSurface=null,lastPoints=[],lastTime=0,lastIdentity='',positionKey='',lastViewport='',layoutDirty=true,layout=null,cardBounds=null,wasShort=false,anchor=null,pendingTap=null,lastTap=null,followRebase=false,gestureSequence=0,doubleHandled=false,nativePairWorld=null,compositionKey='',locateGeneration=0,completedTouch=null,narrowPositionKey='',narrowY=null,narrowAimClearance=0,narrowAimTop=0,narrowAimBottom=Infinity,narrowQuarter=camera.quarter;
+ let hover=null,pointer=null,desktopPlacement=null,saveTimer=null,disposed=false,lastView=null,lastSurface=null,lastPoints=[],lastTime=0,lastIdentity='',positionKey='',lastViewport='',layoutDirty=true,layout=null,cardBounds=null,wasShort=false,anchor=null,pendingTap=null,lastTap=null,followRebase=false,gestureSequence=0,doubleHandled=false,nativePairWorld=null,compositionKey='',locateGeneration=0,completedTouch=null,narrowPositionKey='',narrowY=null,narrowAimClearance=0,narrowAimTop=0,narrowAimBottom=Infinity,narrowQuarter=camera.quarter;
  let pendingTerritory=null,quantitySlot=null;const quantityPointers=new Map(),quantityWidget=$('launch-editors');let quantitySize={width:130,height:46},quantityDocked=false,quantityContext='',quantityReserved=false,quantityReservation='none',quantityClickCancelled=false;
  let contractedCamera=null,shoutDock=null;
  const ballSlots=new Map();
@@ -106,7 +106,7 @@ export function createShell(doc,camera,arcade,onPick){
  function locate(){arcade.cancelEntryNavigation?.();locateGeneration++;const c=arcade.anchor?.()??onPick.selected();if(!c||pointers.size)return;stopFollowing();cancelTap();motion.focus(c.cell,focusOptions(measure()));}
  listen(doc,'b2z-locate',locate);listen(doc,'b2z-precision',()=>{});
  $('locate-context').onclick=$('focus-cannon').onclick=locate;
- $('status-button').onclick=()=>arcade.openStatus();$('help-button').onclick=()=>arcade.openHelp();$('centre-cannon').onclick=()=>arcade.openRoster();
+ $('status-button').onclick=()=>arcade.openStatus();$('centre-cannon').onclick=()=>arcade.openRoster();
  $('fit').onclick=()=>{arcade.cancelEntryNavigation?.();stopFollowing();cancelTap();if(lastView)anchor=anchorCache.resolve(lastView,lastSurface,arcade.account(),arcade.selectedCannon(),{x:camera.x,y:camera.y},{recenter:true,identity:lastIdentity});motion.overview(anchor??{x:camera.x,y:camera.y});zoomButtons();};
  $('zoom-in').onclick=()=>{arcade.cancelEntryNavigation?.();motion.zoom(1.4);zoomButtons();};$('zoom-out').onclick=()=>{arcade.cancelEntryNavigation?.();motion.zoom(1/1.4);zoomButtons();};
  listen(doc,'keydown',e=>{if(e.key==='Escape'){cancelTap();clearBalls();arcade.cancel();e.preventDefault();}});
@@ -147,7 +147,7 @@ export function createShell(doc,camera,arcade,onPick){
   if(account.textContent!==(result?.account??''))account.textContent=result?.account??'';
   details.hidden=!result?.account;
  }
- listen($('inspect-ownership'),'click',()=>{
+ listen(doc,'b2z-inspect-ownership',()=>{
   ownershipTarget=null;ownershipIdentity=null;keyboardTarget=null;cancelTap();stopFollowing();
   $('ownership-details').open=false;arcade.openOwnership();updateOwnership();
   ($('render-error').hidden&&lastView?canvas:card).focus({preventScroll:true});
@@ -431,7 +431,29 @@ export function createShell(doc,camera,arcade,onPick){
      if(!short&&motion.animation?.owner!=='focus'&&at.sx+half>x&&at.sx-half<x+cw&&at.sy+below+4>y&&at.sy-above-4<y+m.headerHeight){const bottom=Math.min(H-72,...lowerObstacles.filter(r=>r.width).map(r=>r.top-8));narrowY=Math.max(top,Math.min(at.sy+below+8,bottom-m.headerHeight-96));}
     }y=narrowY;
    }
-   else{const clearance=Math.ceil(camera.scale/Math.SQRT2+68),right=at.sx+clearance,left=at.sx-clearance-cw;const side=cardSide==='right'&&right+cw<=W-8?'right':cardSide==='left'&&left>=8?'left':right+cw<=W-8?'right':left>=8?'left':null;cardSide=side;x=side==='right'?right:side==='left'?left:Math.max(8,Math.min(W-cw-8,at.sx-cw/2));y=Math.max(top,Math.min(H-310,at.sy-26));}
+   else{
+    const clearance=Math.ceil(camera.scale/Math.SQRT2+68);
+    const left=bounds.left+8,right=bounds.left+W-cw-8;
+    const options=[['right',at.sx+clearance],['left',at.sx-clearance-cw],
+                   ['dock-right',right],['dock-left',left]];
+    const key=[context,c.cell,W,H].join('/');
+    const candidates=[];
+    for(const [side,px] of options){
+     if(px<left||px>right||side.startsWith('dock')&&at.sx>=px-clearance&&at.sx<=px+cw+clearance)continue;
+     const limit=Math.min(bottom,...lowerObstacles.filter(r=>r.width&&r.right>px&&r.left<px+cw).map(r=>r.top-8));
+     const height=Math.min(m.desired,limit-top);
+     const py=Math.max(top,Math.min(at.sy-26,limit-height));
+     const retained=desktopPlacement?.key===key&&desktopPlacement.side===side;
+     candidates.push({side,x:px,y:py,height,score:height+(retained?16:0)-(side.startsWith('dock')?8:0)});
+    }
+    const best=candidates.sort((a,b)=>b.score-a.score)[0];
+    if(best){
+     const stable=desktopPlacement?.key===key&&desktopPlacement.side===best.side;
+     x=best.x;y=best.y;
+     if(stable&&Math.abs(desktopPlacement.y-y)<12&&desktopPlacement.y<=y)y=desktopPlacement.y;
+     desktopPlacement={key,side:best.side,y};
+    }
+   }
   }
   const strip=quantityStrip(m,bounds);
   if(quantityReservation==='inline')y=top;
@@ -452,15 +474,19 @@ export function createShell(doc,camera,arcade,onPick){
     // Reserve the normal payment pane before framing the Cannon. The old
     // orbit can otherwise consume the pane's scrollport; the HUD and quantity
     // rail retain their measured footprints below the pane.
-    const paneBottom=top+m.headerHeight+useful;
+    // The tool strip fits beside the speaker. Only the full-width payment
+    // body must start below it. The roster yields while an action is open.
+    const toolbarWidth=card.querySelector('.panel-header').offsetWidth;
+    const clearTop=x+toolbarWidth+4<=m.sound.left?Math.max(bounds.top+8,m.headerBottom+8,m.sound.bottom+4-m.headerHeight):top;
+    const paneBottom=clearTop+m.headerHeight+useful;
     const rail=quantityRail(m,bounds);
     const left=rail.right+4,right=bounds.left+W-8,frameTop=paneBottom+1;
     const frameBottom=Math.min(bounds.top+H-8,...[m.mini,...compassRects(m),m.cycles,m.buttons,m.sound,rail]
       .filter(r=>r.width&&r.right>left&&r.left<right&&r.bottom>frameTop)
       .map(r=>r.top));
-    if(paneBottom<=unobstructedBottom&&right-left>=120&&frameBottom-frameTop>=120){
-     fireFrame={left,right,top:frameTop,bottom:frameBottom};
-     y=top;bottom=paneBottom;
+    if(paneBottom<=unobstructedBottom){
+     y=clearTop;bottom=paneBottom;
+     if(right-left>=120&&frameBottom-frameTop>=120)fireFrame={left,right,top:frameTop,bottom:frameBottom};
     }
    }
   }else if(quantityReserved&&!short){

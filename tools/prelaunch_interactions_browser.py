@@ -1,4 +1,5 @@
 """Focused native browser regressions in the populated, offline observer fixture."""
+from human_input import open_account
 from playwright.sync_api import expect
 
 
@@ -12,7 +13,7 @@ def verify_prelaunch_interactions(browser, origin, out, errors):
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(origin + "/?case=orbit&orbit")
         page.wait_for_function("()=>!!window.fixture")
-        page.locator("#identify-button").click()
+        open_account(page)
         page.locator("#sending-account").fill(page.evaluate("()=>fixture.world().cannons[0].account"))
         page.locator("#identity-save").click()
         page.keyboard.press("Escape")

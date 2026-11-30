@@ -1467,3 +1467,28 @@ The selected Ball uses a 2.1 CSS-pixel dashed stroke and solid arrow wings.
 Clearance includes the 1.05px radius plus 1px of filtering allowance, in
 world units through the conservative inverse projection. Only the
 Ball-attached direction symbol is independent of territory clearance.
+
+### Field Guide, tasks and constrained reading
+
+Menu occupies the top-level player slot. Field Guide and Account are explicit
+routes. Status, Cycles, speaker and the camera controls retain direct entry.
+The six Guide chapters cover the objective, the arena, play, controls, payments
+and waiting. Guide figures use the machine geometry and excavation depth.
+Menu and Guide use one native modal reader. A single article scrolls beneath
+persistent navigation. Escape closes the reader, returns focus to its opener
+and preserves selected Balls and the current valid draft. Current verification
+still governs the handoff. Account changes invalidate incompatible intent.
+
+The action body shows the task, object or proposed tile, a short purpose and
+an About route. Keep the 44px tool strip and one authoritative quantity and
+Shout editor. Use the ordinary retention warning for Fire, Revive and first Join.
+A verified selected-site packet uses the exact tile-risk warning, including
+cell zero. Guide illustrations and locally saved plans convey no purchase.
+
+At normal 320×640, reserve the natural payment body up to 240px before composing
+the aim lane. Include the quantity rail and real compass targets. The toolbar
+can share a horizontal band with the speaker when both hit areas fit. At
+contracted height retain at least 96px. Desktop contextual placement favours
+available reading height, including a dock, and retains a suitable side across
+small camera movements. Exercise both roster entries and the desktop-to-phone
+route with the populated Rules20 browser fixture.

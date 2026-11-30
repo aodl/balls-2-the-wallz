@@ -65,9 +65,9 @@ export function mountPayments(doc,{enabled=false,session,arcade,policy,storage,l
   busy=true;message='Checking payment…';const g=generation,shownFee=permission.fee;schedule();
   try{const c=await connection(),fresh=await c.read(funding);if(stopped||g!==generation)throw Error('Payment session changed');permission=fresh;permissionAt=performance.now();permissionMayHaveChanged=false;const current=verified();if(current.quote!==v.quote||current.grant_position!==v.grant_position)throw Error('Review changed instructions before paying');if(fresh.fee!==shownFee)throw Error('Transfer fee changed. Review it before paying.');if(!usable(current))throw Error('Allowance expired or insufficient after fee');
    const intent=paymentIntent(current,fresh.fee,BigInt(Date.now())*1000000n,{localLedger:localTest?policy().ledger:null});
-   message='Sending payment…';schedule();const result=await journal.submit(intent,{verify:async()=>{assertIntentAuthority(verified(),intent);},send:()=>c.send(intent)});
+   message='Submitting payment. Do not repeat it.';schedule();const result=await journal.submit(intent,{verify:async()=>{assertIntentAuthority(verified(),intent);},send:()=>c.send(intent)});
    permissionMayHaveChanged=result.state!=='Ledger rejected';
-   message=result.state==='Ledger confirmed'?'Payment sent · awaiting game':result.state==='Outcome unknown'?'Payment status unknown':`Payment rejected · ${publicError(result.error)}`;
+   message=result.state==='Ledger confirmed'?'Payment recorded. Waiting for the game outcome.':result.state==='Outcome unknown'?'Payment status unknown. Check this payment before trying again.':`Payment rejected · ${publicError(result.error)}`;
   }catch(e){message=publicError(e);}finally{busy=false;schedule();}}
  async function reconcile(recover=false){if(reconciling||busy||stopped)return;reconciling=true;try{for(const item of records().filter(r=>pending(r.state))){
    const match=r=>{try{verifyGameReceipt(session(),{...item,index:String(r.position)},r);return true;}catch{return false;}};
@@ -98,7 +98,7 @@ export function mountPayments(doc,{enabled=false,session,arcade,policy,storage,l
    }
    arcade.constructionPayments(plans.reverse());
   }
-  const key=JSON.stringify(rows);history.hidden=!rows.length;$('recover-payment').hidden=!retainedReceipts||!rows.some(r=>pending(r.state));$('recover-payment').disabled=reconciling||busy;if(key!==lastJournal){lastJournal=key;const nodes=rows.slice().reverse().map(r=>{const n=doc.createElement('p');n.textContent=`${icp(r.amount)} · ${r.state==='Game outcome verified'?'Saved: '+gameResultText(r.game_result.status):r.state==='Ledger confirmed'?'Payment sent · awaiting game':r.state==='Outcome unknown'||r.state==='Submitting'?'Payment status unknown':r.state==='Ledger rejected'?'Payment rejected · '+publicError(r.error):r.state}`;return n;});$('signed-payment-history').replaceChildren(...nodes);}
+  const key=JSON.stringify(rows);history.hidden=!rows.length;$('recover-payment').hidden=!retainedReceipts||!rows.some(r=>pending(r.state));$('recover-payment').disabled=reconciling||busy;if(key!==lastJournal){lastJournal=key;const nodes=rows.slice().reverse().map(r=>{const n=doc.createElement('p');n.textContent=`${icp(r.amount)} · ${r.state==='Game outcome verified'?'Saved: '+gameResultText(r.game_result.status):r.state==='Ledger confirmed'?'Payment recorded. Waiting for the game outcome.':r.state==='Outcome unknown'||r.state==='Submitting'?'Payment status unknown. Check this payment before trying again.':r.state==='Ledger rejected'?'Payment rejected · '+publicError(r.error):r.state}`;return n;});$('signed-payment-history').replaceChildren(...nodes);}
  }
  on($('payment-sign-in'),'click',async()=>{if(!canSignIn()||busy||reading)return;
  try{const result=await auth.signIn();identity=result.identity;spender=result.spender;

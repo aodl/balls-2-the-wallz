@@ -1,3 +1,4 @@
+from human_input import open_account
 from human_input import set_quantity
 from human_input import set_heading,choose_cell,chosen_cell,heading_value
 from fluid_playability_browser import action_field,settled_panel
@@ -44,7 +45,7 @@ def verify_player_controls(page,width,height):
  def select(n):
   page.evaluate('(n)=>fixture.select(n)',n)
   if page.locator('#locate-context').is_visible():page.locator('#locate-context').click();page.wait_for_function('()=>!fixture.shell.controller.active',timeout=8000)
- page.locator('#identify-button').click()
+ open_account(page)
  if page.locator('#account-summary').is_visible():page.locator('#change-account').click()
  page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();close()
  # Actual texture bound to the renderer stays exact through both former LOD edges.
@@ -148,7 +149,7 @@ def verify_player_controls(page,width,height):
  close();page.evaluate('fixture.render("additional","initial")');select(1);page.locator('#build-action').click();choose_cell(page,'453579');page.evaluate('fixture.publish("additional","final")');assert chosen_cell(page)=='453579';assert page.locator('#prepared-card').is_hidden();expect(page.locator('#preparation-note')).to_contain_text('eligible')
  assert page.evaluate('fixture.aim()') is None
  close();page.evaluate('fixture.motion("idle",.01)');page.evaluate('fixture.markClock()');start=page.evaluate('fixture.summary().time')
- page.locator('#identify-button').click();close();select(1);page.locator('#fire-action').click();set_heading(page,'45');settled_panel(page)
+ open_account(page);close();select(1);page.locator('#fire-action').click();set_heading(page,'45');settled_panel(page)
  # UX-03/04/11: identities survive the click synchronously; reachability follows
  # the deliberate Locate transition. The fixture move represents manual camera
  # navigation, so it cancels any unfinished action-entry accommodation first.
@@ -185,11 +186,11 @@ def verify_pan_ownership(page,width,height):
 
 def verify_saved_world_heading(page):
  """Stored angle metadata is canonical world space, never a new display angle."""
- page.locator('#identify-button').click();page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();page.locator('#close-panel').click()
+ open_account(page);page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();page.locator('#close-panel').click()
  page.evaluate('fixture.render("additional","initial");fixture.select(1)')
  if page.locator('#locate-context').is_visible():page.locator('#locate-context').click();page.wait_for_function('()=>!fixture.shell.controller.active',timeout=8000)
  page.locator('#fire-action').click();set_heading(page,'167.15');expect(page.locator('#text-memo')).to_have_text('FIRE 1 37.5 1');memo=page.locator('#text-memo').inner_text();hex_value=memo.encode().hex();page.locator('[data-copy="text"]').click();expect(page.locator('#copy-feedback')).to_contain_text('saved')
- page.reload();page.wait_for_function('()=>!!window.fixture');page.locator('#identify-button').click();page.get_by_text('View saved instructions',exact=True).click()
+ page.reload();page.wait_for_function('()=>!!window.fixture');open_account(page);page.get_by_text('View saved instructions',exact=True).click()
  expect(page.locator('#saved-list article')).to_contain_text('Memo '+memo)
  assert page.evaluate('fixture.records().map(r=>[r.angle,r.hex])')==[['37.5',hex_value]]
  expect(page.locator('#account-view')).to_contain_text('may no longer apply')
@@ -205,7 +206,7 @@ def verify_saved_world_heading(page):
 def capture_player_review(page,width,height,out):
  """Short real rendered journey; canonical synthetic intervals, never a transfer."""
  import time
- page.locator('#identify-button').click();page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();page.locator('#close-panel').click()
+ open_account(page);page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();page.locator('#close-panel').click()
  page.evaluate('fixture.motion("bridge_both",.01)');page.evaluate('fixture.camera.frameCell(fixture.world().cannons[0].cell);fixture.markClock();fixture.cycles("available")')
  page.wait_for_timeout(600);point=page.evaluate('fixture.point(1)');page.mouse.move(point['x'],point['y']);page.wait_for_timeout(350);page.mouse.click(point['x'],point['y']);page.locator('#fire-action').click();page.wait_for_timeout(400)
  handle=page.locator('#aim-handle').bounding_box();origin=page.evaluate('fixture.camera.cellPoint(fixture.aim().cannon.cell)');page.mouse.move(handle['x']+22,handle['y']+22);page.mouse.down();page.mouse.move(origin['sx']+55,origin['sy']-25,steps=8);page.mouse.up()

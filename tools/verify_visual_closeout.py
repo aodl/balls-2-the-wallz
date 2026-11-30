@@ -2,6 +2,7 @@
 """Matched populated visual closeout and focused actual-component acceptance.
 Uses the maintained canonical fixture bundle, no payment/network execution.
 """
+from human_input import open_account
 from human_input import set_heading,choose_cell,chosen_cell,heading_value
 import argparse,functools,http.server,json,threading
 from pathlib import Path
@@ -20,7 +21,7 @@ with sync_playwright()as pw:
    c=b.new_context(viewport={'width':w,'height':h},has_touch=w<700,permissions=['clipboard-write'],**({'record_video_dir':str(out/'video'),'record_video_size':{'width':w,'height':h}}if a.video else{}));page=c.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(f'http://127.0.0.1:{s.server_port}');page.wait_for_function('()=>!!globalThis.fixture')
    def match_pose(key):
     if w in poses and key in poses[w]:page.evaluate('(p)=>{fixture.shell.controller.cancel();Object.assign(fixture.camera,{x:p[0],y:p[1],scale:p[2]});fixture.camera.constrain();fixture.draw()}',poses[w][key]);page.wait_for_timeout(80)
-   page.locator('#identify-button').click();page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();page.locator('#close-panel').click();page.evaluate('fixture.render("additional","initial");fixture.select(1);document.dispatchEvent(new CustomEvent("b2z-locate"))');settled(page);page.wait_for_timeout(220);match_pose('initial_camera');page.screenshot(path=str(out/f'{w}-toolbar.png'));row={'viewport':[w,h],'initial_camera':page.evaluate('fixture.summary().camera'),'baseline':a.baseline,'errors':errors}
+   open_account(page);page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();page.locator('#close-panel').click();page.evaluate('fixture.render("additional","initial");fixture.select(1);document.dispatchEvent(new CustomEvent("b2z-locate"))');settled(page);page.wait_for_timeout(220);match_pose('initial_camera');page.screenshot(path=str(out/f'{w}-toolbar.png'));row={'viewport':[w,h],'initial_camera':page.evaluate('fixture.summary().camera'),'baseline':a.baseline,'errors':errors}
    def preview_points():
     return page.evaluate('''()=>{const a=fixture.aim();if(!a)return[];const p=fixture.camera.cellPoint(a.cannon.cell),d=a.angle*Math.PI/180;return[[p.x,p.y,.24],[p.x+Math.cos(d)*.50,p.y+Math.sin(d)*.50,.27],[p.x-.22,p.y,.08],[p.x+.22,p.y,.08]].map(([x,y,z])=>{const q=fixture.camera.screen(x,y,z),n=document.elementFromPoint(q.x,q.y);return{x:q.x,y:q.y,target:n?.id??null,board:['board','aim-handle'].includes(n?.id),navigation:(()=>{const nav=document.getElementById('centre-cannon'),r=nav.getBoundingClientRect(),visible=getComputedStyle(nav).visibility!=='hidden'&&!nav.hidden;return visible&&q.x>=r.left&&q.x<=r.right&&q.y>=r.top&&q.y<=r.bottom})()}})}''')
    header=page.locator('.panel-header').bounding_box();page.locator('#fire-action').click();settled_panel(page);match_pose('fire_camera');row['fire_camera']=page.evaluate('fixture.summary().camera');row['mouse_hint_after_activation']=page.locator('#toolbar-hint').is_visible();page.screenshot(path=str(out/f'{w}-fire.png'));wallet_fields_reachable(page,['transfer-amount','payment-owner','text-memo','paying-account','payment-risk']);page.screenshot(path=str(out/f'{w}-payment-warning.png'))

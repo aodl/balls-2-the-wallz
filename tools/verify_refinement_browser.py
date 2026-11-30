@@ -2,6 +2,7 @@
 """UXR-01..25 actual maintained components, populated canonical local fixtures.
 Baseline mode records defects without claiming conformance. No network/payment API.
 """
+from human_input import open_account
 from human_input import set_heading,choose_cell,chosen_cell,heading_value
 import argparse,functools,http.server,json,subprocess,threading,traceback
 from pathlib import Path
@@ -21,7 +22,7 @@ with sync_playwright()as pw:
  try:
   for w,h in [(w,h)for w,h in [(1440,900),(390,844),(320,640)]if a.width is None or a.width==w]:
    ctx=browser.new_context(viewport={'width':w,'height':h},has_touch=w<700,device_scale_factor={1440:1,390:1.5,320:2}[w],permissions=['clipboard-write'],**({'record_video_dir':str(out/'video'),'record_video_size':{'width':w,'height':h}}if a.video else{}));page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(f'http://127.0.0.1:{server.server_port}');page.wait_for_function('()=>!!window.fixture')
-   page.locator('#identify-button').click();page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();page.locator('#close-panel').click();page.evaluate('fixture.render("additional","initial");fixture.select(1);document.dispatchEvent(new CustomEvent("b2z-locate"))');page.wait_for_function('()=>!fixture.shell.controller.active');page.wait_for_timeout(250)
+   open_account(page);page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();page.locator('#close-panel').click();page.evaluate('fixture.render("additional","initial");fixture.select(1);document.dispatchEvent(new CustomEvent("b2z-locate"))');page.wait_for_function('()=>!fixture.shell.controller.active');page.wait_for_timeout(250)
    ids=['focus-cannon','fire-action','move-action','build-action','close-panel'];boxes=lambda:[page.locator('#'+n).bounding_box()for n in ids]
    before=boxes();page.screenshot(path=str(out/f'{w}-toolbar.png'));page.locator('#fire-action').click();page.wait_for_timeout(300);after=boxes();geometry=page.evaluate('()=>{const n=(document.querySelector(".panel-scroll")??document.querySelector(".panel-body")),r=n.getBoundingClientRect();return{height:r.height,content:n.scrollHeight,workspace:document.getElementById("workspace").getBoundingClientRect().toJSON()}}');page.screenshot(path=str(out/f'{w}-fire.png'))
    row={'viewport':[w,h],'toolbar_drift':[round(((b['x']-c['x'])**2+(b['y']-c['y'])**2)**.5,2)for b,c in zip(before,after)],'panel':geometry,'errors':errors}

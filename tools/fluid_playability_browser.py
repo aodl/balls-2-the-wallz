@@ -1,4 +1,5 @@
 """UX-02..13 real component journeys, canonical disposable fixtures only."""
+from human_input import open_account
 from human_input import set_heading,choose_cell,chosen_cell,heading_value
 import math
 
@@ -9,11 +10,11 @@ def action_field(page,selector):
  return page.locator(selector)
 
 TILE_PAYMENT_WARNING='If another player claims your chosen tile before your action is processed, the action fails and your ICP remains spent.'
-ORDINARY_PAYMENT_WARNING='Fire balls to claim territory, and combine with obstacles to orchestrate defensive shields or offensive rallies!'
+ORDINARY_PAYMENT_WARNING='Payments and unused ICP are kept; no automatic refunds.'
 
 def payment_warning(page,expected):
  from playwright.sync_api import expect
- expect(page.locator('#payment-risk')).to_have_text(expected);assert page.locator('#payment-fee').count()==0;assert page.locator('#payment-guidance').count()==0;assert 'without automatic refunds' in page.locator('#help-view').text_content();assert 'Ledger fee' in page.locator('#help-view').text_content()
+ expect(page.locator('#payment-risk')).to_have_text(expected);assert page.locator('#payment-fee').count()==0;assert page.locator('#payment-guidance').count()==0;assert 'automatic refunds are unavailable' in page.locator('#help-view').text_content();assert 'Ledger fee' in page.locator('#help-view').text_content()
  other=ORDINARY_PAYMENT_WARNING if expected==TILE_PAYMENT_WARNING else TILE_PAYMENT_WARNING
  assert other not in page.locator('#prepared-card').inner_text()
  assert page.locator('#payment-risk').evaluate('(n)=>Boolean(document.querySelector(".payment-grid").compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING)')
@@ -74,8 +75,8 @@ def verify_fluid_controls(page,width,height,out):
   page.evaluate('(n)=>fixture.select(n)',n)
   if page.locator('#locate-context').is_visible():page.locator('#locate-context').click();settled(page)
   page.wait_for_function('()=>!document.getElementById("workspace").inert')
- page.locator('#identify-button').click();page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();close();page.evaluate('fixture.render("additional","initial")');select()
- assert page.locator('#panel-title').evaluate('(n)=>n.getBoundingClientRect().height')<=1
+ open_account(page);page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();close();page.evaluate('fixture.render("additional","initial")');select()
+ assert page.locator('#panel-title').evaluate('(n)=>n.getBoundingClientRect().height')>=16
  for name,label in [('focus-cannon','Focus cannon'),('fire-action','Fire'),('move-action','Move'),('build-action','Build'),('close-panel','Close')]:
   node=page.locator('#'+name);assert node.is_visible();assert node.get_attribute('aria-label')==label;box=node.bounding_box();assert box['width']>=44 and box['height']>=44
  boxes=[page.locator('#'+n).bounding_box()for n in ['focus-cannon','fire-action','move-action','build-action','close-panel']];assert max(b['y']for b in boxes)-min(b['y']for b in boxes)<2
@@ -99,7 +100,7 @@ def verify_fluid_controls(page,width,height,out):
  page.evaluate('fixture.motion("wrap",.1)');page.evaluate('fixture.playbackScale(1);fixture.markClock();fixture.camera.scale=96;const b=fixture.displayedBalls()[0];fixture.camera.centre(b.x,b.y);fixture.draw()');scale=page.evaluate('fixture.camera.scale');b=page.evaluate('()=>{const b=fixture.displayedBalls()[0];return fixture.camera.point(b.x,b.y,.14)}');(page.touchscreen.tap(b['sx'],b['sy']) if width<700 else page.mouse.click(b['sx'],b['sy']));page.wait_for_function('()=>!!fixture.shell.controller.following',timeout=4000);page.evaluate('fixture.playbackScale(5)');settled(page);assert page.evaluate('fixture.camera.scale')==scale;assert page.locator('#workspace').is_hidden();assert page.evaluate('Boolean(fixture.shell.controller.following)');assert page.locator('#stop-follow').count()==0;page.wait_for_function('()=>fixture.summary().queue===0',timeout=12000);settled(page);camera=page.evaluate('fixture.summary().camera');page.wait_for_timeout(900);assert page.evaluate('fixture.summary().camera')==camera;assert page.evaluate('fixture.summary().stats.tails')==0;expect(page.locator('#arena-note')).to_have_text('Waiting for next on-chain update');expect(page.locator('#motion-wait')).to_be_visible();expect(page.locator('#waiting-label')).to_have_text('Catching up with on-chain activity...');assert page.locator('#motion-wait').evaluate('(n)=>getComputedStyle(n).pointerEvents')=='none';page.screenshot(path=str(out/f'{width}-follow.png'));t=page.evaluate('fixture.summary().time');page.evaluate('fixture.appendMotion()');page.wait_for_function('(t)=>fixture.summary().time>t',arg=t);assert page.evaluate('fixture.sameClock()');assert page.evaluate('fixture.camera.scale')==scale;page.mouse.move(40,height/2);page.mouse.down();page.mouse.move(100,height/2,steps=5);page.mouse.up();assert not page.evaluate('Boolean(fixture.shell.controller.following)');assert page.evaluate('fixture.sameClock()');page.locator('#board').focus();page.keyboard.press('b');assert page.evaluate('Boolean(fixture.shell.controller.following)');page.keyboard.press('Escape');assert not page.evaluate('Boolean(fixture.shell.controller.following)')
  # UX-10: dormant revival and automatic first Join keep the ordinary warning.
  close();page.evaluate('fixture.render("mutual_last","final")');select(1);assert page.locator('#fire-action').get_attribute('aria-label')=='Revive';page.locator('#fire-action').click();payment_warning(page,ORDINARY_PAYMENT_WARNING);close()
- page.evaluate('fixture.render("additional","final")');page.locator('#identify-button').click();page.locator('#change-account').click();page.locator('#sending-account').fill('rrkah-fqaaa-aaaaa-aaaaq-cai');page.locator('#identity-save').click();close();page.locator('#join-action').click();payment_warning(page,ORDINARY_PAYMENT_WARNING);expect(page.locator('#text-memo')).to_have_text('NEW 225 1');close()
+ page.evaluate('fixture.render("additional","final")');open_account(page);page.locator('#change-account').click();page.locator('#sending-account').fill('rrkah-fqaaa-aaaaa-aaaaq-cai');page.locator('#identity-save').click();close();page.locator('#join-action').click();payment_warning(page,ORDINARY_PAYMENT_WARNING);expect(page.locator('#text-memo')).to_have_text('NEW 225 1');close()
  # UX-06/11: the honest delayed label and intact account chip fit at 150% text.
  page.evaluate('document.documentElement.style.fontSize="24px";fixture.status({phase:"PLAYING",live:true,verified:true,fresh:true,healthy:true,operationalFresh:true,advancing:true,presentationLagSeconds:90,world:fixture.world(),operational:{run:{running:true,pace:{mode:"Trickle",nominal_milli:10,supported_milli:10,admission_open:true}},source:{binding_checked:true,last_error:[]}}})');page.wait_for_function('()=>document.documentElement.scrollWidth<=innerWidth');assert page.locator('#identity-label').evaluate('(n)=>n.getBoundingClientRect().right<=innerWidth');page.evaluate('document.documentElement.style.fontSize=""')
  return{'viewport':[width,height],'status':'PASS','toolbar':'single row, accessible44px','modern_handoff':q,'no_op_move_rejected':True,'double_click_did_not_commit':True,'stable_anchor':anchor,'ball_follow_zoom':scale,'same_clock_queue':True,'scope':'Actual components with canonical disposable fixtures; accelerated motion, not production/device evidence.'}

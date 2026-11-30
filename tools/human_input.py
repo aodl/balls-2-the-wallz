@@ -58,3 +58,10 @@ def set_quantity(page,value):
  while int(page.locator('#quantity-count').text_content())!=value:
   current=int(page.locator('#quantity-count').text_content())
   page.locator('#quantity-plus'if current<value else'#quantity-minus').click()
+
+
+def open_account(page):
+ """Use the visible Account route in both frozen and current shells."""
+ page.locator('#identify-button').click()
+ if page.locator('#reading-layer[open]').count():
+  page.locator('#menu-account').click()

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Natural panel sizing and per-frame status invariants; controlled canonical scene, real DOM/input."""
+from human_input import open_account
 import argparse,functools,http.server,json,subprocess,threading,traceback
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -20,7 +21,7 @@ with sync_playwright()as pw:
   for w,h,reduced in cases:
    if a.width and w!=a.width:continue
    if a.baseline and (w!=1440 or reduced):continue
-   key=f'{w}-{h}-'+('reduced'if reduced else'motion');c=b.new_context(viewport={'width':w,'height':h},has_touch=w<700,reduced_motion='reduce'if reduced else'no-preference',**({'record_video_dir':str(out/'video'),'record_video_size':{'width':w,'height':h}}if a.video else{}));page=c.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(f'http://127.0.0.1:{s.server_port}');page.wait_for_function('()=>!!window.fixture');page.locator('#identify-button').click();page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();page.locator('#close-panel').click();page.evaluate('fixture.render("additional","initial");fixture.select(1);document.dispatchEvent(new CustomEvent("b2z-locate"))'if a.baseline else'async()=>{await fixture.motion("additional",.01);fixture.playbackScale(0);fixture.controlledReturn();fixture.select(1);document.dispatchEvent(new CustomEvent("b2z-locate"))}');settled_panel(page)
+   key=f'{w}-{h}-'+('reduced'if reduced else'motion');c=b.new_context(viewport={'width':w,'height':h},has_touch=w<700,reduced_motion='reduce'if reduced else'no-preference',**({'record_video_dir':str(out/'video'),'record_video_size':{'width':w,'height':h}}if a.video else{}));page=c.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(f'http://127.0.0.1:{s.server_port}');page.wait_for_function('()=>!!window.fixture');open_account(page);page.locator('#sending-account').fill('aaaaa-aa');page.locator('#identity-save').click();page.locator('#close-panel').click();page.evaluate('fixture.render("additional","initial");fixture.select(1);document.dispatchEvent(new CustomEvent("b2z-locate"))'if a.baseline else'async()=>{await fixture.motion("additional",.01);fixture.playbackScale(0);fixture.controlledReturn();fixture.select(1);document.dispatchEvent(new CustomEvent("b2z-locate"))}');settled_panel(page)
    install_capture(page);apply_status(page,{})
    # A valid Move and valid Build have the same final height. Hide/show within
    # one frame recreates the actual missed ResizeObserver notification.

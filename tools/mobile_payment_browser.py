@@ -1,5 +1,6 @@
 """Rules20 paid-world layout and payment invariants at the production camera pose."""
 
+from human_input import open_account
 from fluid_playability_browser import settled_panel
 from quantity_browser import editor, gesture_probes, resize, status
 
@@ -58,7 +59,7 @@ def verify_mobile_payment(browser, url, out, report, save):
         page.goto(url + "/?case=rules20Mobile&rules20")
         page.wait_for_function("()=>Boolean(globalThis.fixture)")
         account = page.evaluate("fixture.world().cannons[0].account")
-        page.locator("#identify-button").click()
+        open_account(page)
         page.locator("#sending-account").fill(account)
         page.locator("#identity-save").click()
         page.keyboard.press("Escape")

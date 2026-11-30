@@ -97,5 +97,21 @@ for(const cell of [6005,6006,999999])placeReservoir(visualWorld,cell);
 const visualInitial=hex(encodeWorld(visualWorld));
 placeReservoir(visualWorld,4005);
 cases.rules20Visual={initial:visualInitial,placed:hex(encodeWorld(visualWorld))};
+// Two owned Cannons across the wrap cut reproduce the narrow roster → Focus route.
+const guideWorld=structuredClone(visualWorld);
+guideWorld.ownership.base.fill(0);guideWorld.ownership.overrides=[];guideWorld.ownership.counts=[];
+guideWorld.playability.territories=guideWorld.playability.territories.filter(t=>t.id===1);
+guideWorld.passage_exceptions=[];
+guideWorld.cannons[0].cell=0;
+guideWorld.cannons[1]={...guideWorld.cannons[0],id:2,cell:4,heading:40960};
+guideWorld.playability.lifecycle[1]={...guideWorld.playability.lifecycle[0],cannon:2};
+guideWorld.deflectors[0].cell=996000;
+for(let y=-5;y<=4;y++)for(let x=-3;x<=8;x++)setOwner(guideWorld,(y+1000)%1000*1000+(x+1000)%1000,1);
+guideWorld.reservoir_ranges=[[998000,998002],[999000,999002]];
+for(const [i,b] of guideWorld.balls.entries()){
+  b.cell=1001+i;b.x0=BigInt((1+i)*1024+512);b.y0=1536n;b.den=1n;b.vx=1024;b.vy=0;
+}
+validateWorld(guideWorld);
+cases.fieldGuide={initial:hex(encodeWorld(guideWorld))};
 const rules20_config=hex(fs.readFileSync(new URL('../../apps/b2z-observer/configuration-rules20.bin',import.meta.url)));
 fs.writeFileSync(process.argv[2],JSON.stringify({rules20_config,economy_config:hex(encodeCanonical(ECONOMY_CONFIG)),reservoir_config:hex(encodeCanonical(RESERVOIR_CONFIG)),spacing_config:hex(encodeCanonical(SPACING_CONFIG)),shout_config:hex(encodeCanonical(SHOUT_CONFIG)),qualification:'Synthetic widget/presentation data; not IC authentication or installed upgrade evidence',config:hex(encodeCanonical({...V6_POLICY,...PRICING})),entry_config:hex(encodeCanonical(ENTRY_CONFIG)),war_cry_config:hex(encodeCanonical(WAR_CRY_CONFIG)),combined_config:hex(encodeCanonical(COMBINED_CONFIG)),deflector_config:hex(encodeCanonical(DEFLECTOR_CONFIG)),cases,sequences,capacity_events}));
