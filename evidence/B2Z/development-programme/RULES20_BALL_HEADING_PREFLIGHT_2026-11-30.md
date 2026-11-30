@@ -1,5 +1,9 @@
 # European Ball headings and tactical materials preflight
 
+The owner subsequently approved the command-scoped acknowledgement and
+authenticated preflight passed. This record preserves the earlier hold.
+[Production acceptance](RULES20_BALL_HEADING_PRODUCTION_2026-11-30.md)
+
 **Installation BLOCKED.** DFX rejected the active plaintext `codex_local`
 identity before sending either controller status request. The earlier
 command-scoped acknowledgement covered a prior production operation. The

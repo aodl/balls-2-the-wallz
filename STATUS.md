@@ -1,42 +1,35 @@
 # B2Z current status
 
-PR #34 integrated the qualified Ball heading and tactical materials candidate
-with exact tree equality. European installation is **BLOCKED** at authenticated
-controller preflight. At 11:42:37 UTC on 30 November 2026, certified production
-still served the premium follow-up frontend. The settled frontend had
-569.190B cycles beyond freezing and the 450B installation-and-recovery
-allowance. The Rules20 backend had 1.984T liquid cycles with capped Trickle
-and open admission. [Integration and preflight record](evidence/B2Z/development-programme/RULES20_BALL_HEADING_PREFLIGHT_2026-11-30.md)
-
-**30 November 2026.** The premium follow-up developer frontend is installed and accepted for
-controlled European playtesting. The backend serves Rules20 / Schema12 /
-Adapter12 at capped Trickle **0.01 ticks/s** with DTR 0.16.0 and certified
-operational burn.
-[Production acceptance](evidence/B2Z/development-programme/RULES20_PREMIUM_FOLLOWUP_PRODUCTION_2026-11-30.md) · [Live gallery and review ZIP](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-premium-followup-2026-11-30)
+**30 November 2026.** The European developer frontend with persistent
+Ball headings and tactical materials is installed for controlled owner
+review. PR #34 merged the exact qualified tree at
+`8d3d818c92e9a01e3962ccb016cdf3141262db36`.
+[Production acceptance](evidence/B2Z/development-programme/RULES20_BALL_HEADING_PRODUCTION_2026-11-30.md) · [Live gallery and review ZIP](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-ball-heading-materials-2026-11-30)
 
 | Role | Canister | Raw Wasm SHA-256 |
 | --- | --- | --- |
-| Installed premium follow-up developer frontend | `s2jxj-liaaa-aaaas-amynq-cai` | `89c9fedbbe2375436bed27906af50ca4ea0e00c67c4d7459c9c6b7448591d72a` |
-| Immediate same-ID premium recovery | `s2jxj-liaaa-aaaas-amynq-cai` | `1b4ebe59347783f781267c974f6495b5cb3fefc019b8d668dd46791e9c843e04` |
+| Installed Ball-heading developer frontend | `s2jxj-liaaa-aaaas-amynq-cai` | `306943194e3af840eff8b5c950e55341ee2c68fe8c045e3da9b3dec200db33d7` |
+| Immediate compatible frontend recovery | `s2jxj-liaaa-aaaas-amynq-cai` | `89c9fedbbe2375436bed27906af50ca4ea0e00c67c4d7459c9c6b7448591d72a` |
 | Installed Rules20 backend | `s5ir5-gqaaa-aaaas-amyna-cai` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
 
-The frontend source is `3a01f8c81a33c9cff7a4be56e2708abba2bcc72f`. The recovery source is
-`16036c3557e2f93c358e5ce02f25b3d77a41e04f` and the backend source is
+The qualified frontend source is `7efe8acdb4904fdb7a0bcda79728d1c7dfaa5637`. The recovery
+source is `3a01f8c81a33c9cff7a4be56e2708abba2bcc72f` and the backend source is
 `42190e82880bde75cb6517f7fa229fccf077aa8c`.
-[Immutable frontend and recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-premium-followup-2026-11-30) · [Permanent origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io)
+[Immutable frontend and recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-ball-heading-materials-2026-11-30) · [Permanent player and Internet Identity origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io)
 
-At **07:25:08 UTC on 30 November 2026**, the frontend held **1.224T**
-cycles with **203.744B** estimated freezing and **570.378B** beyond the 450B
-installation and recovery allowance. The backend held **2.101T** liquid
-cycles. Settled decline was **652.188B/day**, giving a conditional **1.69 days**
-to ReserveProtection. Admission was open with zero pending records. Capped
-Trickle and owner-binding continuity were verified. Full Speed is inactive.
+The Rules20 / Schema12 / Adapter12 backend serves capped Trickle at
+**0.01 ticks/s** with DTR 0.16.0 and certified operational burn.
+Authentication, zero pending source records and open admission passed.
+At **12:05:15 UTC**, the frontend held **1.037T** cycles with **203.744B**
+estimated freezing and **383.457B** beyond the 450B installation and
+recovery allowance. Backend liquid was **1.974T**. Observed settled
+decline was **652.240B/day**, with a conditional **1.49 days** to
+ReserveProtection. Full Speed was inactive.
 
-PR #32 integrated at `805fc515be95fac9fae84475301ab0053d73fea6` with the
-same full Git tree as qualified source. Native Chromium BFCache passed
-within its demonstrated scope. Historical integrated P09 remains FAIL.
-Physical GPU and phone pacing, colour usability, listening and actual
-owner sign-in remain open.
+Historical integrated audio P09 remains FAIL. Physical GPU and phone
+performance, colour usability, listening and actual owner sign-in remain
+open.
+[Previous premium follow-up acceptance](evidence/B2Z/development-programme/RULES20_PREMIUM_FOLLOWUP_PRODUCTION_2026-11-30.md)
 
 ## Qualification for the historical combined installation
 

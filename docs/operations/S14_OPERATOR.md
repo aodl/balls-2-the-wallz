@@ -24,13 +24,16 @@ and paid backend continuity. Keep the backend operating during ordinary
 frontend-only maintenance. Recovery uses the same-ID upgrade with the
 verified compatible executable.
 
-### Installed Rules20 premium follow-up frontend
+For an operation explicitly approved for the existing `codex_local`
+controller, use the [command-scoped DFX acknowledgement and principal checks](RULES20_SECURE_CONTROLLER_PREFLIGHT.md).
 
-The [immutable frontend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-premium-followup-2026-11-30) carries the installed
-premium follow-up developer frontend and the exact original premium developer
-frontend for compatible same-ID recovery. Keep the permanent Internet
-Identity origin and repeat fresh resource preflight for separately
-authorized maintenance. [Production acceptance](../../evidence/B2Z/development-programme/RULES20_PREMIUM_FOLLOWUP_PRODUCTION_2026-11-30.md)
+### Installed Ball-heading and tactical-materials frontend
+
+The [immutable frontend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-ball-heading-materials-2026-11-30) carries the installed Ball-heading
+developer frontend and the exact premium follow-up frontend for compatible
+same-ID recovery. Repeat fresh resource and controller preflight for each
+authorized maintenance operation.
+[Production acceptance](../../evidence/B2Z/development-programme/RULES20_BALL_HEADING_PRODUCTION_2026-11-30.md)
 
 ## Rules20 prelaunch release
 

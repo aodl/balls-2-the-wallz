@@ -1,10 +1,34 @@
 # Secure controller preflight for European Rules20
 
-This record describes the earlier signer hold and the secure procedure.
-The owner subsequently authorized the existing controller and a
-command-scoped DFX warning acknowledgement for the exact 28 November
-production operation. Its authenticated preflight and activation completed.
+For an explicitly authorized European production operation, the owner can
+approve use of the existing `codex_local` controller with a command-scoped
+DFX acknowledgement. This path was approved for the 28 November activation
+and the 30 November Ball-heading frontend upgrade.
 [Production activation](../../evidence/B2Z/development-programme/RULES20_EUROPE_PRODUCTION_2026-11-28.md)
+
+Before using it, check the active principal and both authenticated management
+statuses. The principal must equal
+`amzih-bssz4-twanl-zf6nr-bqsnn-d7rlt-eerbc-oe7vv-uggn5-3naqo-3ae`
+and appear in both controller lists.
+
+```sh
+dfx_europe() {
+  DFX_WARNING="-mainnet_plaintext_identity" dfx --identity codex_local "$@"
+}
+dfx_europe identity get-principal
+dfx_europe canister status s2jxj-liaaa-aaaas-amynq-cai --network ic
+dfx_europe canister status s5ir5-gqaaa-aaaas-amyna-cai --network ic
+```
+
+Use the same wrapper for the approved operation’s authenticated preflight,
+installation and post-install verification. Keep the acknowledgement scoped
+to this identity and invocation. The known plaintext warning is covered
+when the authorized operation uses this controller under this procedure.
+Check fresh compatibility, maintenance and resource gates before uploading
+code. Stop on an actual authentication or safety failure. The procedure
+leaves global security settings intact.
+
+## Alternative secure signer
 
 The owner can run these checks in a local terminal with their existing
 approved secure DFX identity. Use the usual hardware signer or protected
@@ -31,7 +55,7 @@ done
 ```
 
 Proceed only after the principal matches an existing controller and these
-checks succeed under DFX's normal security policy. For a supervised signing
+checks succeed. For a supervised signing
 session, share the configured identity name or approved terminal location
 and keep signer interaction local. A signed status result alone does not
 provide access for later upgrade messages.
@@ -43,14 +67,3 @@ maintenance all remain part of the production preflight. The authenticated
 journal determines the ordinary or exceptional path. Use the existing
 Rules19 backend only before an incompatible successor boundary. Use the
 qualified successor executable for recovery after that boundary.
-
-The 27 November installation log confirms a successful same-ID frontend
-upgrade. It contains no signer identification. The adjacent historical
-European controller script identifies `codex_local` and suppresses the
-DFX plaintext warning. The current CLI rejects that plaintext identity
-before sending the controller query. Public principals from all 15 configured DFX identities were checked.
-Only `codex_local` matched either controller. The final authenticated
-management status attempt also failed before submission. No approved
-secure controller session has been identified in this workspace. If neither
-registered principal has an available approved secure signer, the
-controller gate remains blocked.
