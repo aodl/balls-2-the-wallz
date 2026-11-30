@@ -103,8 +103,9 @@ export function trajectoryGuide(camera,ball,velocity,obstacles,view,bounds=null)
  const {width,height}=camera.viewport,margin=12;
  const {dx,dy}=direction,origin=ballGuideOrigin(camera,ball),at=t=>({x:origin.x+dx*t,y:origin.y+dy*t});
  const {left=0,top=0,right=width,bottom=height}=bounds??{};
+ const minimum=insideViewport(origin,{left,top,right,bottom})?34:14;
  const clip=visibleRay(origin,direction,{left:left+margin,top:top+margin,right:right-margin,bottom:bottom-margin},Math.hypot(width,height)*.72);
- if(!clip||clip.exit-clip.enter<14)return null;
+ if(!clip||clip.exit-clip.enter<minimum)return null;
  const start=at(clip.enter),screenReach=clip.exit-clip.enter;
  const maxPixels=clip.enter+screenReach*guideClearance(start,at(clip.exit),obstacles);
  const speed=Math.hypot(velocity.vx,velocity.vy),vx=velocity.vx/speed,vy=velocity.vy/speed;
@@ -115,7 +116,7 @@ export function trajectoryGuide(camera,ball,velocity,obstacles,view,bounds=null)
  const pad=2.05*Math.sqrt(3)/camera.scale;
  const allowed=friendlyGuideReach(view,velocity.owner,ball.x,ball.y,vx,vy,maxPixels/pixelsPerCell,pad);
  const length=allowed*pixelsPerCell-.25;
- if(length-clip.enter<(clip.enter?14:34))return null;
+ if(length-clip.enter<minimum)return null;
  const end=at(length),{x,y}=end;
  const wings=[{x:x-9*dx+4*dy,y:y-9*dy-4*dx},{x:x-9*dx-4*dy,y:y-9*dy+4*dx}];
  const endX=ball.x+length/pixelsPerCell*vx,endY=ball.y+length/pixelsPerCell*vy;
@@ -132,15 +133,19 @@ function ballGuideOrigin(camera,ball){
  return camera.screen(p.x,p.y,.14*Math.max(1,10/camera.scale));
 }
 
-/** A screen-space direction symbol centred on the rendered Ball. */
+function insideViewport({x,y},{left,top,right,bottom}){
+ return x>=left&&x<=right&&y>=top&&y<=bottom;
+}
+
+/** A screen-space direction symbol anchored to the rendered Ball. */
 export function attachedBallHeading(camera,ball,velocity,bounds,obstacles=[]){
  const direction=trajectoryDirection(camera,velocity);
  if(!ball||!direction)return null;
- const {x,y}=ballGuideOrigin(camera,ball);
- if(x<bounds.left||x>bounds.right||y<bounds.top||y>bounds.bottom)return null;
+ const origin=ballGuideOrigin(camera,ball),{x,y}=origin;
+ if(!insideViewport(origin,bounds))return null;
  // Leave the Ball core unobscured. Near a viewport edge or HUD, put
  // the same arrow behind the Ball if more of it fits on that side.
- const {dx,dy}=direction,origin={x,y},extent=36;
+ const {dx,dy}=direction,extent=36;
  const room=sign=>Math.min(
   visibleRay(origin,{dx:sign*dx,dy:sign*dy},bounds,extent)?.exit??0,
   extent*guideClearance(origin,{x:x+sign*dx*extent,y:y+sign*dy*extent},obstacles,6));

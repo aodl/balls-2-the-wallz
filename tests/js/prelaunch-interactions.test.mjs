@@ -78,6 +78,11 @@ test('heading remains attached at every scale and uses the rendered torus copy',
   assert.equal(trajectoryGuide(c,ball,v,[],view),null);
   assert.ok(attachedBallHeading(c,ball,v,bounds));
  }
+ // An onscreen origin in the viewport's guide margin still needs a full arrow.
+ c.pan(8-centre.x,0);
+ const narrow={...bounds,right:42};
+ assert.equal(trajectoryGuide(c,ball,v,[],grid(new Map(),1),narrow),null);
+ assert.ok(attachedBallHeading(c,ball,v,narrow));
 });
 test('mouse navigation claims only a second click within the established time and distance',()=>{
  const first={at:50,p:{x:10,y:10}};
