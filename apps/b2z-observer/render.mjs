@@ -29,7 +29,7 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});
  renderer.setClearColor('#0c161d');renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;
  const scene=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,.1,10000);
- scene.add(new T.HemisphereLight(0xd8e8fa,0x52616f,1.48));const sun=new T.DirectionalLight(0xfff3e5,1.85);sun.position.set(-20,40,10);scene.add(sun);
+ scene.add(new T.HemisphereLight(0xd8e8fa,0x465461,1.16));const sun=new T.DirectionalLight(0xfff3e5,2.25);sun.position.set(-33,46,15);scene.add(sun);
  const surface=createTerrainSurface();let lastFollowed=null,lastHover=null,surfaceData=null,texture=null,surfaceRevision=-1,forceTerrainUpload=false,previewData=[];
  const tokens=getComputedStyle(canvas),token=(name,fallback)=>tokens.getPropertyValue('--'+name).trim()||fallback;
  const eligibleInk=token('eligible','#bddde9');
@@ -76,7 +76,7 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  #endif
  vec2 f=fract(cell),aa=max(fwidth(ground),vec2(.00001));vec4 t=texture2D(ownership,(floor(cell)+.5)/worldSize);float bits=floor(t.a*255.+.5);
  float pixels=1./max(aa.x,aa.y);
- float detail=smoothstep(9.,30.,pixels),finish=smoothstep(25.,74.,pixels);
+ float detail=smoothstep(10.,34.,pixels),finish=smoothstep(12.,42.,pixels);
  vec4 edge=vec4(mod(bits,2.),mod(floor(bits/2.),2.),mod(floor(bits/4.),2.),mod(floor(bits/8.),2.));
  vec4 distancePx=vec4(f.x,1.-f.x,f.y,1.-f.y)/aa.xxyy;
  vec4 breaks=edge*(1.-smoothstep(vec4(.45),vec4(1.65),distancePx));
@@ -84,14 +84,16 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  float owned=step(16.,bits),luma=dot(t.rgb,vec3(.22,.69,.09));
  vec3 tint=t.rgb-luma;
  vec3 face=mix(vec3(.072,.103,.128),vec3(.102,.133,.152)+t.rgb*.14+tint*.14,owned);
- // Close-range relief is anchored to the board. Only the atlas boundary
- // stays visible at wider zooms, even between two similar ownership hues.
+ // Directional ceramic finish is tied to the tile. Filter the opposing
+ // bevels at the actual pixel footprint to keep ordinary seams quiet.
  float tileVariance=fract(dot(floor(cell),vec2(.618,.414)))-.5;
- float satin=clamp(.75+dot(f-.5,vec2(-.32,.27)),0.,1.);
- vec3 ink=face+(vec3(.022,.032,.043)*satin*satin+tileVariance*.014)*finish;
- float seam=1.-smoothstep(.05,.76,min(min(distancePx.x,distancePx.y),min(distancePx.z,distancePx.w)));
- float bevel=max(1.-smoothstep(.012,.049,f.x),1.-smoothstep(.012,.049,f.y))*(1.-seam)*finish;
- ink=ink*(1.-.23*seam*detail)+vec3(.026,.048,.067)*bevel;
+ float satin=clamp(.64+dot(f-.5,vec2(-.56,.40)),0.,1.);
+ vec3 ink=face+(vec3(.034,.044,.052)*(satin*satin-.31)+tileVariance*.018)*finish;
+ float seam=1.-smoothstep(.04,.72,min(min(distancePx.x,distancePx.y),min(distancePx.z,distancePx.w)));
+ vec4 shoulders=(1.-smoothstep(vec4(.012),vec4(.058)+aa.xxyy,vec4(f.x,1.-f.x,f.y,1.-f.y)))*(1.-seam);
+ float bevel=max(shoulders.x,shoulders.z);
+ float bevelShade=max(shoulders.y,shoulders.w);
+ ink=ink*(1.-.17*seam*detail-.12*bevelShade*finish)+vec3(.039,.052,.063)*bevel*finish;
  vec3 edgeInk=mix(vec3(.31,.39,.46),vec3(.15)+t.rgb*.40,owned);
  ink=mix(ink,edgeInk,boundary*.72);
  if(topFace<.5)ink*=.65;
@@ -117,7 +119,7 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  const ghostBase=batch(bases.geometry,1,ghostMaterial),ghostTurret=batch(turrets.geometry,1,ghostMaterial);
 
  const hoverGhost=batch(new T.CylinderGeometry(.29,.34,.13,8),1,new T.MeshBasicMaterial({color:hoverInk,transparent:true,opacity:.12,depthWrite:false}));
- const shadows=batch(new T.PlaneGeometry(.98,.98),RENDER_LIMITS.pieces,new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 shadowUv; void main(){shadowUv=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 shadowUv; void main(){float d=max(abs(shadowUv.x-.5),abs(shadowUv.y-.5));float a=.58*(1.-smoothstep(.29,.49,d));gl_FragColor=vec4(.009,.015,.023,a);}'}));
+ const shadows=batch(new T.PlaneGeometry(.98,.98),RENDER_LIMITS.pieces,new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 shadowUv; void main(){shadowUv=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 shadowUv; void main(){float d=max(abs(shadowUv.x-.5),abs(shadowUv.y-.5));float a=.69*(1.-smoothstep(.32,.50,d));gl_FragColor=vec4(.009,.015,.023,a);}'}));
  const boundedDecorations=new Set([shadows,glow,distantMarkers]);
  const rings=batch(new T.RingGeometry(.37,.42,24),512,new T.MeshBasicMaterial({color:previewInk,side:T.DoubleSide}));
  const ballSelection=batch(new T.RingGeometry(.20,.25,24),4,new T.MeshBasicMaterial({side:T.DoubleSide,toneMapped:false}));

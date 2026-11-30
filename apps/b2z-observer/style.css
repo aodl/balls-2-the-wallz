@@ -448,7 +448,7 @@ canvas[data-cursor=tile],canvas[data-cursor=deflector]{cursor:pointer}
 
 #trajectory-guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #trajectory-guide [data-kind="world"] .trajectory-heading,
-#trajectory-guide [data-kind="heading"] :is(line,.trajectory-wing){display:none}
+#trajectory-guide [data-kind="attached"] :is(line,.trajectory-wing){display:none}
 .trajectory-heading{filter:drop-shadow(0 1px 1px #000)}
 
 .payment-setup .button-row{gap:6px}

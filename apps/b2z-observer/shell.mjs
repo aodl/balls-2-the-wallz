@@ -5,7 +5,7 @@ import{createMinimap}from'./minimap.mjs';
 import{CameraController,focusedOn,wheelZoom,previewComposition}from'./camera-controller.mjs';
 import{playerAnchor}from'./player-anchor.mjs';
 import{accountTerritoryFrame}from'./territory-entry.mjs';
-import{aimingArrow,movementArrow,headingIndicator,trajectoryDirection,trajectoryGuide}from'./guide-clearance.mjs';
+import{aimingArrow,movementArrow,attachedBallHeading,trajectoryGuide}from'./guide-clearance.mjs';
 import{quantityPlacement,quantityDockStrip}from'./quantity-placement.mjs';
 import{displayedBall,displayedBalls,selectTrajectory,trajectoryColors}from'./ball-presentation.mjs';
 export function createShell(doc,camera,arcade,onPick){
@@ -505,19 +505,19 @@ export function createShell(doc,camera,arcade,onPick){
   for(const [slot,i] of trajectories.entries()){
    const id=ids[slot],velocity=lastView?.balls.get(id),ball=displayedBall(lastView,velocity,lastTime);
    const guide=trajectoryGuide(camera,ball,velocity,rects,lastView,bounds);
-   const direction=guide?null:trajectoryDirection(camera,velocity);
-   const position=ball&&direction?headingIndicator(camera.point(ball.x,ball.y,.14),bounds,rects):null;
-   i.group.toggleAttribute('hidden',!guide&&!position);
-   if(guide){
+   // A clipped offscreen stroke can remain useful without a terminal wing.
+   // An onscreen Ball always gets an arrowhead, including on a short friendly run.
+   const heading=guide?.wings?null:attachedBallHeading(camera,ball,velocity,bounds,rects);
+   i.group.toggleAttribute('hidden',!guide&&!heading);
+   if(guide&&!heading){
     const {start,end,wings}=guide,key=['world',id,start.x,start.y,end.x,end.y,Boolean(wings)].join('/');
     if(i.key===key)continue;i.key=key;i.group.dataset.ballId=String(id);i.group.dataset.kind='world';
     for(const n of [i.line,i.gradient])for(const [k,v] of Object.entries({x1:start.x,y1:start.y,x2:end.x,y2:end.y}))n.setAttribute(k,v);
     i.wing.setAttribute('d',wings?`M${wings[0].x} ${wings[0].y}L${end.x} ${end.y}L${wings[1].x} ${wings[1].y}`:'');
-   }else if(position){
-    rects.push(position.rect);
-    const angle=Math.atan2(direction.dy,direction.dx)*180/Math.PI,key=['heading',id,angle,position.x,position.y].join('/');
-    if(i.key===key)continue;i.key=key;i.group.dataset.ballId=String(id);i.group.dataset.kind='heading';
-    i.arrow.setAttribute('transform',`translate(${position.x} ${position.y}) rotate(${angle})`);
+   }else if(heading){
+    const {x,y,angle,offset}=heading,key=['attached',id,x,y,angle,offset].join('/');
+    if(i.key===key)continue;i.key=key;i.group.dataset.ballId=String(id);i.group.dataset.kind='attached';
+    i.arrow.setAttribute('transform',`translate(${x} ${y}) rotate(${angle}) translate(${offset} 0)`);
    }
   }
  }

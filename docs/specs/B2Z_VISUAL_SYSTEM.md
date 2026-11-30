@@ -144,3 +144,18 @@ and time. Adaptive performance is measured separately with the established
 eligible pins and basin rims use pixel derivatives. Geometry has no new
 multisample or image processing pass. Physical GPU pacing and colour-vision
 acceptance require hardware observations.
+
+## Tactical material definition
+
+Directional ceramic shading keeps the accepted territory tint. Filtered bevel
+shoulders and opposite shadow edges appear at tactical zoom, fading into the
+quiet overview. The ownership atlas still supplies the exact boundaries. A
+stronger key and reduced fill separate existing armour planes, while satin
+hardware responds more narrowly than the graphite hull and authored light
+strips retain their owner colour. The shared footprint shadow keeps a darker
+contact core. Reservoirs retain their four-colour marbling with a quieter warm
+ribbon and stronger colour and depth separation at the wall.
+
+Compare the same world, CSS size, backing size, camera, and liquid phase.
+Directional ceramic relief requires no extra pass. Geometry, picking,
+DPR limits and adaptive backing budgets remain as before.

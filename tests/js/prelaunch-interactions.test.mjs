@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {friendlyGuideReach,headingIndicator,trajectoryGuide} from '../../apps/b2z-observer/guide-clearance.mjs';
+import {friendlyGuideReach,attachedBallHeading,trajectoryGuide} from '../../apps/b2z-observer/guide-clearance.mjs';
 import {arenaClickPair} from '../../apps/b2z-observer/interaction.mjs';
 import {clockwiseReorientation} from '../../apps/b2z-observer/headings.mjs';
 import {SCREEN_ORIENTATIONS} from '../../packages/protocol/context-structures.mjs';
@@ -52,15 +52,32 @@ test('an offscreen guide retains its original friendly run and clips on every ed
   }
  }
 });
-test('edge arrows occupy the nearest clear edge and respect other arrows',()=>{
- const bounds={left:0,top:0,right:320,bottom:640},point={sx:-200,sy:180};
- const cover={left:0,top:158,right:40,bottom:201},first=headingIndicator(point,bounds,[cover]);
- assert.ok(first);
- assert.equal(first.x,16);
- assert.ok(first.rect.bottom<=cover.top||first.rect.top>=cover.bottom);
- const second=headingIndicator(point,bounds,[cover,first.rect]);
- assert.notEqual(second.y,first.y);
- assert.equal(headingIndicator(point,{...bounds,right:18},[]),null);
+test('heading remains attached at every scale and uses the rendered torus copy',()=>{
+ const c=new Camera(),ball={x:999.75,y:.5},v={vx:2,vy:-1,owner:1};
+ const bounds={left:0,top:0,right:320,bottom:640};
+ c.configure(1000,1000,320,640,true);
+ for(let q=0;q<4;q++)for(let i=0;i<=48;i++){
+  c.angle=-Math.PI*q/2;
+  c.scale=c.fitScale*(c.maxScale/c.fitScale)**(i/48);
+  c.centre(.1,.5);
+  const p=c.point(ball.x,ball.y),eye=c.screen(p.x,p.y,.14*Math.max(1,10/c.scale));
+  const d=c.basis.project(v.vx,v.vy),actual=attachedBallHeading(c,ball,v,bounds);
+  assert.deepEqual(actual,{...eye,angle:Math.atan2(d.y,d.x)*180/Math.PI,offset:0});
+ }
+ c.scale=c.maxScale;c.centre(500,500);
+ assert.equal(attachedBallHeading(c,ball,v,bounds),null);
+ c.centre(ball.x,ball.y);c.angle=0;
+ const centre=attachedBallHeading(c,ball,v,bounds);
+ assert.equal(attachedBallHeading(c,ball,v,{...bounds,right:centre.x+8}).offset,-42);
+ const hud={left:centre.x+15,right:centre.x+65,top:centre.y-30,bottom:centre.y+30,width:50,height:60};
+ assert.deepEqual(attachedBallHeading(c,ball,v,bounds,[hud]),{...centre,offset:-42});
+ assert.equal(attachedBallHeading(c,ball,{vx:0,vy:0},bounds),null);
+ assert.equal(attachedBallHeading(c,null,v,bounds),null);
+ const neutral=grid(new Map()),foreign=grid(new Map(),2);
+ for(const view of [neutral,foreign]){
+  assert.equal(trajectoryGuide(c,ball,v,[],view),null);
+  assert.ok(attachedBallHeading(c,ball,v,bounds));
+ }
 });
 test('mouse navigation claims only a second click within the established time and distance',()=>{
  const first={at:50,p:{x:10,y:10}};

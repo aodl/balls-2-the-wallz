@@ -52,7 +52,7 @@ export function reservoirMaterials(occupancy, atlas, terrain) {
         // connects waterline and rim without a reflection or lighting pass.
         vec3 liquidTint = sqrt(texture2D(marbling,(wallPoint.xz-outward*.02)*repeats/worldSize).rgb);
         float rim = 1.-smoothstep(0., max(.038,fwidth(level)),level);
-        ink += liquidTint * (.17*gradient+.17*rim);
+        ink += liquidTint * (.20*gradient+.15*rim);
         ink = mix(ink, vec3(.45,.61,.70),rim*.24);
         ink *= 1. - .047 * abs(outward.y) * gradient;
         gl_FragColor = vec4(ink, 1.);
@@ -97,7 +97,7 @@ export function reservoirMaterials(occupancy, atlas, terrain) {
           if (tier > 1.5) {
             ribbon += inside * .036 * vec2(sin(phase.x + phase.y - clock * .37), cos(2. * phase.x - phase.y + clock * .29));
           }
-          ink = texture2D(marbling, ribbon).rgb * mix(.77,.99,inside);
+          ink = texture2D(marbling, ribbon).rgb * mix(.64,.96,inside);
         } else ink = texture2D(marbling, uv).rgb;
         gl_FragColor = vec4(max(ink, vec3(0.)), 1.);
         #include <colorspace_fragment>
