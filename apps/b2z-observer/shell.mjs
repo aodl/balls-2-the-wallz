@@ -109,7 +109,7 @@ export function createShell(doc,camera,arcade,onPick){
  $('status-button').onclick=()=>arcade.openStatus();$('centre-cannon').onclick=()=>arcade.openRoster();
  $('fit').onclick=()=>{arcade.cancelEntryNavigation?.();stopFollowing();cancelTap();if(lastView)anchor=anchorCache.resolve(lastView,lastSurface,arcade.account(),arcade.selectedCannon(),{x:camera.x,y:camera.y},{recenter:true,identity:lastIdentity});motion.overview(anchor??{x:camera.x,y:camera.y});zoomButtons();};
  $('zoom-in').onclick=()=>{arcade.cancelEntryNavigation?.();motion.zoom(1.4);zoomButtons();};$('zoom-out').onclick=()=>{arcade.cancelEntryNavigation?.();motion.zoom(1/1.4);zoomButtons();};
- listen(doc,'keydown',e=>{if(e.key==='Escape'){cancelTap();clearBalls();arcade.cancel();e.preventDefault();}});
+ listen(doc,'keydown',e=>{if(e.key==='Escape'){cancelTap();if(arcade.context()!=='account')clearBalls();arcade.cancel();e.preventDefault();}});
  function preferSite(cell){
   if(!arcade.structureContexts?.())return false;
   return arcade.tileSelectable?.(cell)||[...(lastView?.deflectors?.values()??[]),...(lastView?.cannons?.values()??[])].some(d=>d.cell===cell);
@@ -206,6 +206,10 @@ export function createShell(doc,camera,arcade,onPick){
  listen(canvas,'pointermove',e=>{if(e.pointerType!=='touch')pointer=point(e);});
  listen(canvas,'pointerleave',()=>{pointer=null;hover=null;canvas.dataset.cursor='camera';});
  function clearInput(){pendingAim=null;fireGesture=null;if(quantityPointers.size)quantityClickCancelled=true;quantityPointers.clear();hideHelp();clearHelp();pointer=null;hover=null;cancelTap();motion.cancel();for(const id of pointers.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);pointers.clear();owner=null;origin=last=pinch=aimOrigin=null;moved=true;pinched=true;canvas.dataset.cursor='camera';}
+ listen(doc,'b2z-reader-open',()=>{
+  for(const [id,{target}] of quantityPointers)if(target.hasPointerCapture?.(id))target.releasePointerCapture(id);
+  clearInput();
+ });
  listen(doc,'visibilitychange',()=>{if(doc.hidden)clearInput();});listen(doc,'freeze',clearInput);listen(canvas,'webglcontextlost',()=>{clearInput();stopFollowing();});
  listen(canvas,'pointerup',e=>{
   const p=point(e),tracked=pointers.has(e.pointerId),fire=fireGesture;
@@ -436,12 +440,17 @@ export function createShell(doc,camera,arcade,onPick){
     const left=bounds.left+8,right=bounds.left+W-cw-8;
     const options=[['right',at.sx+clearance],['left',at.sx-clearance-cw],
                    ['dock-right',right],['dock-left',left]];
-    const key=[context,c.cell,W,H].join('/');
-    const limitAt=px=>Math.min(bottom,...lowerObstacles.filter(r=>r.width&&r.right>px&&r.left<px+cw).map(r=>r.top-8));
+    // A machine's collapsed toolbar and its actions share one anchor. Price
+    // the space for expansion and the quantity rail at selection time.
+    const machine=c.id!=null;
+    const desired=machine?m.headerHeight+400:m.desired;
+    const obstacles=machine&&!quantityReserved?[...lowerObstacles,quantityRail(m,bounds)]:lowerObstacles;
+    const key=[c.id,c.cell,W,H].join('/');
+    const limitAt=px=>Math.min(bottom,...obstacles.filter(r=>r.width&&r.right>px&&r.left<px+cw).map(r=>r.top-8));
     const candidates=[];
     function offer(side,px,upper,limit){
      const retained=desktopPlacement?.key===key&&desktopPlacement.side===side;
-     const height=Math.min(m.desired,limit-upper);
+     const height=Math.min(desired,limit-upper);
      if(height<=m.headerHeight)return;
      let py=Math.max(upper,Math.min(at.sy-26,limit-height));
      if(retained&&Math.abs(desktopPlacement.x-px)<12&&Math.abs(desktopPlacement.y-py)<12

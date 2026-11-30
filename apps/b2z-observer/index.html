@@ -60,7 +60,7 @@
  <nav id="menu-routes" aria-label="Menu"><button id="help-button">Field Guide</button><button id="menu-account">Account</button><button id="menu-inspect">Inspect ownership</button></nav>
  <div id="help-view" hidden><label for="guide-chapter">Chapter</label><select id="guide-chapter"><option value="0">Start here</option><option value="1">Read the arena</option><option value="2">Play</option><option value="3">Controls</option><option value="4">Payments &amp; outcomes</option><option value="5">When the world waits</option></select>
  <article id="guide-article" tabindex="0"><section data-guide-chapter="0">
-<h3>Claim territory. Keep it active.</h3>
+<h3 id="guide-join">Claim territory. Keep it active.</h3>
 <p>Cannons launch Balls. Balls capture territory. Holding active territory as game time advances builds your area-time score.</p>
 <p>Watching is free. Select a moving Ball to follow it, drag to explore, and use the overview to find your bearings.</p>
 <p>When you are ready, <strong>Join</strong> prepares your first Cannon and one Ball. Placement is automatic. Review the current price and payment details before sending anything. Joining uses real ICP; preparing instructions sends nothing.</p>
@@ -77,18 +77,18 @@
 <h3>Diverter</h3>
 <canvas class="guide-model" data-kind="diverter" width="168" height="112" role="img" aria-label="Diverter viewed from above"></canvas>
 <p>Redirects Balls according to its facing and the side they hit. It can affect friendly and enemy Balls. Select your Diverter to prepare a reorientation or move.</p>
-<h3>Reservoir</h3>
+<h3 id="guide-reservoir">Reservoir</h3>
 <canvas class="guide-model" data-kind="reservoir" width="168" height="112" role="img" aria-label="Reservoir viewed from above"></canvas>
 <p><strong>Decorative excavation.</strong> Balls pass over it unchanged. It produces no resources and has no collision effect or score of its own. Neighbouring basins join visually; the excavation remains when ownership changes.</p>
 <h3>Score and the world</h3>
 <p>More active territory held for longer game time contributes more area-time score. Score records play; it is not a spendable balance. The arena wraps around, so travelling beyond one side brings you to the other.</p></section><section data-guide-chapter="2" hidden>
-<h3>Aim and launch</h3>
+<h3 id="guide-fire">Aim and launch</h3>
 <p>Select your Cannon, set its aim and choose the requested number of Balls. “Up to” is the maximum requested; processing conditions can limit fulfilment. Review the current proposal before paying.</p>
-<h3>Build</h3>
+<h3 id="guide-build">Build</h3>
 <p>Select an eligible tile in an active island you own, then choose an available structure. The preview shows the proposed cell. It does not reserve the tile or prove payment. Each structure has its own placement rules.</p>
-<h3>Move or reorient</h3>
+<h3 id="guide-move">Move or reorient</h3>
 <p>Select your structure and choose the available action. <strong>Move</strong> chooses a destination. <strong>Reorient</strong> changes a Diverter’s facing. Unavailable actions explain their current restriction.</p>
-<h3>Dormant Cannons</h3>
+<h3 id="guide-revive">Dormant Cannons</h3>
 <p>Without friendly Balls, an island’s Cannons can become dormant. If <strong>Revive</strong> is available, review its current proposal and restrictions.</p>
 <h3>Plans and results</h3>
 <p>Saved wallet instructions may leave a quiet local plan. That plan is not an active purchase or completed structure. The arena shows verified results. Editing or closing a plan does not cancel an earlier transfer.</p></section><section data-guide-chapter="3" hidden>

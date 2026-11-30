@@ -138,6 +138,8 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
      start:['Build Cannon','Add a launcher and territory anchor.'],deflect:['Build Diverter','Place a structure that redirects Balls.'],
      reservoir:['Build Reservoir','Decorative excavation. Balls pass over it unchanged.']
     }[mode]??['Proposal','Review the current instructions.'];
+   const topic=first?'join':revive?'revive':({ball:'fire',start:'build',deflect:'build',reservoir:'reservoir'})[mode]??'move';
+   $('about-action').dataset.topic=topic;
    text('task-name',task);
    text('panel-title',first?'':tileSelection!==null?'Tile '+tileSelection:title());
    text('task-purpose',purpose);

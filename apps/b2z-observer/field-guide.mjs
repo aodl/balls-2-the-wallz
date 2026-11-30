@@ -44,7 +44,7 @@ function illustrate(canvas){
 export function fieldGuide(doc,{refresh,account,inspect}){
  const $=id=>doc.getElementById(id),dialog=$('reading-layer'),chapter=$('guide-chapter');
  let opener=null,history=[];
- function route(topic){
+ function route({topic,offset}){
   const menu=topic===null;
   $('reader-title').textContent=menu?'Menu':'Field Guide';
   $('menu-routes').hidden=!menu;$('help-view').hidden=menu;
@@ -53,13 +53,18 @@ export function fieldGuide(doc,{refresh,account,inspect}){
    chapter.value=String(topic);
    for(const section of doc.querySelectorAll('[data-guide-chapter]'))section.hidden=section.dataset.guideChapter!==chapter.value;
    if(topic===1)doc.querySelectorAll('.guide-model').forEach(illustrate);
-   $('guide-article').scrollTop=0;
+   $('guide-article').scrollTop=offset;
   }
  }
  function open(topic,trigger){
-  if(!dialog.open){opener=trigger??doc.activeElement;history=[];dialog.showModal();}
-  if(!history.length||history.at(-1)!==topic)history.push(topic);
-  route(topic);(topic===null?$('help-button'):chapter).focus();
+  if(!dialog.open){
+   opener=trigger??doc.activeElement;history=[];
+   doc.dispatchEvent(new Event('b2z-reader-open'));dialog.showModal();
+  }
+  const previous=history.at(-1);
+  if(previous)previous.offset=$('guide-article').scrollTop;
+  if(!previous||previous.topic!==topic)history.push({topic,offset:0});
+  route(history.at(-1));(topic===null?$('help-button'):chapter).focus({preventScroll:true});
  }
  function close(){
   if(!dialog.open)return;
@@ -68,17 +73,23 @@ export function fieldGuide(doc,{refresh,account,inspect}){
   back.focus({preventScroll:true});
  }
  $('reader-close').onclick=close;
- $('reader-back').onclick=()=>{history.pop();route(history.at(-1));(history.at(-1)===null?$('help-button'):chapter).focus();};
+ $('reader-back').onclick=()=>{history.pop();route(history.at(-1));(history.at(-1).topic===null?$('help-button'):chapter).focus();};
  $('identify-button').onclick=e=>open(null,e.currentTarget);
  $('help-button').onclick=()=>open(0);
- $('about-action').onclick=e=>open(2,e.currentTarget);
+ $('about-action').onclick=e=>{
+  const heading=$('guide-'+e.currentTarget.dataset.topic);
+  open(Number(heading.closest('[data-guide-chapter]').dataset.guideChapter),e.currentTarget);
+  const article=$('guide-article');
+  article.scrollTop+=heading.getBoundingClientRect().top-article.getBoundingClientRect().top-8;
+ };
  chapter.onchange=()=>open(Number(chapter.value));
  $('menu-account').onclick=()=>{close();account();};
  for(const button of [$('inspect-ownership'),$('menu-inspect')])button.onclick=()=>{close();inspect();};
+ dialog.addEventListener('copy',e=>e.stopPropagation());
  dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
  dialog.addEventListener('keydown',e=>{
   e.stopPropagation();
   if(e.key==='Escape'){e.preventDefault();close();}
  });
- return {open:()=>open(0),active:()=>dialog.open};
+ return {open:()=>open(0)};
 }

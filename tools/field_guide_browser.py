@@ -42,6 +42,14 @@ def field_guide_routes(browser, url, output):
             expect(page.locator("#reservoir-action")).to_have_attribute("aria-pressed", "true")
             settled_panel(page)
             rows.append({"reservoir": reading(290)})
+            page.locator("#about-action").click()
+            expect(page.locator("#guide-chapter")).to_have_value("1")
+            assert page.locator("#guide-reservoir").evaluate("""n=>{
+                const a=n.closest('article').getBoundingClientRect(),h=n.getBoundingClientRect();
+                return h.top>=a.top-1 && h.bottom<=a.bottom;
+            }""")
+            page.keyboard.press("Escape")
+            expect(page.locator("#about-action")).to_be_focused()
             prior=page.locator("#workspace").bounding_box()
             page.evaluate("fixture.camera.pan(2,0);fixture.draw()")
             settled_panel(page)
