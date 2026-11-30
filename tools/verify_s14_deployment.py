@@ -866,7 +866,7 @@ def main():
             assert 'Waiting for players' in page.locator('#arena-note').text_content()
             page.screenshot(path=str(out/'healthy-idle.png'))
             record('certified-idle-genesis-allows-transfer-preparation')
-            assert not page.locator('dialog').count()
+            assert not page.locator('dialog[open]').count()
             assert page.title()=='B2Z · on ICP'
             brand=page.locator('.arena-header .brand').get_by_role('img',name='B2Z',exact=True)
             wordmark='/balls-to-the-wallz-b2z-wordmark.svg'
@@ -954,7 +954,7 @@ def main():
             assert page.locator('body').get_attribute('data-phase')=='IDLE'
             assert page.evaluate('globalThis.__dtrLive.heads.at(-1) ?? -1')==initial
             assert page.locator('[data-copy="text"]').is_enabled()
-            assert not page.locator('dialog').count()
+            assert not page.locator('dialog[open]').count()
             record('fresh-idle-certificates-with-stable-publication-and-copyable-transfer')
             (out/'browser-connected').write_text('ready\n')
             wait_until(page,lambda:page.evaluate('__b2zExperience.session.referenceWorld.cannons.length')==1,60000)
@@ -1023,7 +1023,7 @@ def main():
             assert len(navigation_count)==1,navigation_count
             record('paid-join-ball-fallback-and-legal-move-visible-once-without-refresh',receipts)
             # Canonical quote below supplies the exact current price (UX-10).
-            assert not page.locator('dialog').count()
+            assert not page.locator('dialog[open]').count()
             page.screenshot(path=str(out/'arcade-paid-cannon.png'),full_page=True)
             close_players(page);choose_action(page,'ball')
             # A new ball changes the automatic quote from the same verified revision.

@@ -47,7 +47,7 @@ def main():
   try:
    response=page.goto(a.url);wait_until(page,lambda:page.evaluate('Boolean(__b2zExperience?.session?.ready)'))
    assert page.evaluate('isSecureContext&&typeof crypto.subtle.digest==="function"');record('native-browser-web-crypto')
-   assert response and "script-src 'self'" in response.headers.get('content-security-policy','');assert page.locator('#workspace').is_hidden();assert not page.locator('dialog').count();record('csp-and-unobstructed-arena')
+   assert response and "script-src 'self'" in response.headers.get('content-security-policy','');assert page.locator('#workspace').is_hidden();assert not page.locator('dialog[open]').count();record('csp-and-unobstructed-arena')
    if a.trust=='offline':assert page.evaluate('__b2zExperience.status.kind')=='replay';assert 'not IC-certified' in page.evaluate('__b2zExperience.status.detail')
    if a.trust=='live':
     c=a.coordination;c.mkdir(parents=True,exist_ok=True);wait_until(page,lambda:page.evaluate('Boolean(__dtrLive?.connected)'));(c/'browser-connected').write_text('connected\n');wait_until(page,lambda:page.evaluate('__dtrLive.heads.length')>=2)

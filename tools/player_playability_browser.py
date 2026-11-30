@@ -116,7 +116,17 @@ def verify_player_controls(page,width,height):
  page.locator('#fire-action').click();settled_panel(page);assert page.locator('#text-memo').text_content()==fire_memo;assert page.locator('#quantity-controls').is_visible()
  # Keyboard viewport contraction retains an editable heading, then restores space.
  if width<=700:
-  page.locator('[data-copy=owner]').focus();page.set_viewport_size({'width':width,'height':400});page.wait_for_function('(w)=>fixture.camera.viewport.height===400&&fixture.camera.viewport.width===w',arg=width);page.locator('[data-copy=owner]').scroll_into_view_if_needed();bounds=page.locator('[data-copy=owner]').evaluate('(n)=>{const r=n.getBoundingClientRect(),p=n.closest(".panel-body").getBoundingClientRect();return {focus:n===document.activeElement,top:r.top,bottom:r.bottom,bodyTop:p.top,bodyBottom:p.bottom}}');assert bounds['focus']and bounds['top']>=bounds['bodyTop']and bounds['bottom']<=bounds['bodyBottom'],bounds
+  copy=page.locator('[data-copy=owner]')
+  copy.focus();page.set_viewport_size({'width':width,'height':400})
+  page.wait_for_function('(w)=>fixture.camera.viewport.height===400&&fixture.camera.viewport.width===w',arg=width)
+  copy.scroll_into_view_if_needed()
+  # Check the centres of both edge pixels. Fractional font metrics can put
+  # a box edge on the far side of an integer scroll offset by less than half a pixel.
+  assert copy.evaluate("""n=>{
+   const r=n.getBoundingClientRect(),p=n.closest('.panel-scroll').getBoundingClientRect(),x=r.x+r.width/2;
+   return n===document.activeElement && r.top>=p.top-.5 && r.bottom<=p.bottom+.5
+    && [r.top+.5,r.bottom-.5].every(y=>n.contains(document.elementFromPoint(x,y)));
+  }""")
   page.set_viewport_size({'width':width,'height':height});page.wait_for_function('(h)=>fixture.camera.viewport.height===h',arg=height)
  # A cancelled aim does not turn into a board tap; two fingers own the camera.
  if width<=700:

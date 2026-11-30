@@ -42,6 +42,14 @@ def field_guide_routes(browser, url, output):
             expect(page.locator("#reservoir-action")).to_have_attribute("aria-pressed", "true")
             settled_panel(page)
             rows.append({"reservoir": reading(290)})
+            prior=page.locator("#workspace").bounding_box()
+            page.evaluate("fixture.camera.pan(2,0);fixture.draw()")
+            settled_panel(page)
+            assert page.locator("#workspace").bounding_box()==prior
+            for x,y in ((100,160),(width-100,160),(100,height-160),(width-100,height-160)):
+                scene(page,997004,67,x,y)
+                settled_panel(page)
+                rows.append({"corner":[x,y],"reservoir":reading(290)})
             page.keyboard.press("Escape")
             select(1)
             page.set_viewport_size({"width": 320, "height": 640})
@@ -69,6 +77,14 @@ def field_guide_routes(browser, url, output):
             assert reader.evaluate("""n=>{
               const box=n.getBoundingClientRect(),x=box.left+box.width/2,y=box.top+box.height/2;
               return box.height>=44 && n.contains(document.elementFromPoint(x,y));
+            }""")
+            assert reader.evaluate("""n=>{
+             const box=n.getBoundingClientRect(),layer=n.closest('dialog');
+             return [...document.querySelectorAll('#arena button')].every(b=>{
+              const r=b.getBoundingClientRect(),l=Math.max(r.left,box.left),t=Math.max(r.top,box.top);
+              const right=Math.min(r.right,box.right),bottom=Math.min(r.bottom,box.bottom);
+              return right<=l||bottom<=t||layer.contains(document.elementFromPoint((l+right)/2,(t+bottom)/2));
+             });
             }""")
             page.locator("#board").evaluate("n=>n.focus()")
             assert page.locator("#reading-layer").evaluate("n=>n.contains(document.activeElement)")

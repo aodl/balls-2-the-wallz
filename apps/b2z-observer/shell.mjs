@@ -437,21 +437,32 @@ export function createShell(doc,camera,arcade,onPick){
     const options=[['right',at.sx+clearance],['left',at.sx-clearance-cw],
                    ['dock-right',right],['dock-left',left]];
     const key=[context,c.cell,W,H].join('/');
+    const limitAt=px=>Math.min(bottom,...lowerObstacles.filter(r=>r.width&&r.right>px&&r.left<px+cw).map(r=>r.top-8));
     const candidates=[];
+    function offer(side,px,upper,limit){
+     const retained=desktopPlacement?.key===key&&desktopPlacement.side===side;
+     const height=Math.min(m.desired,limit-upper);
+     if(height<=m.headerHeight)return;
+     let py=Math.max(upper,Math.min(at.sy-26,limit-height));
+     if(retained&&Math.abs(desktopPlacement.x-px)<12&&Math.abs(desktopPlacement.y-py)<12
+       &&desktopPlacement.y>=upper&&desktopPlacement.y+height<=Math.min(limit,limitAt(desktopPlacement.x))){
+      px=desktopPlacement.x;py=desktopPlacement.y;
+     }
+     candidates.push({side,x:px,y:py,limit,score:height+(retained?16:0)-(side.startsWith('dock')?8:0)});
+    }
     for(const [side,px] of options){
      if(px<left||px>right||side.startsWith('dock')&&at.sx>=px-clearance&&at.sx<=px+cw+clearance)continue;
-     const limit=Math.min(bottom,...lowerObstacles.filter(r=>r.width&&r.right>px&&r.left<px+cw).map(r=>r.top-8));
-     const height=Math.min(m.desired,limit-top);
-     const py=Math.max(top,Math.min(at.sy-26,limit-height));
-     const retained=desktopPlacement?.key===key&&desktopPlacement.side===side;
-     candidates.push({side,x:px,y:py,height,score:height+(retained?16:0)-(side.startsWith('dock')?8:0)});
+     offer(side,px,top,limitAt(px));
     }
+    // A landscape tablet can be too narrow for either side. Also compare
+    // the lanes above and below the actual object before choosing a dock.
+    const middle=Math.max(left,Math.min(right,at.sx-cw/2));
+    offer('dock-above',middle,top,Math.min(limitAt(middle),at.sy-clearance));
+    offer('dock-below',middle,Math.max(top,at.sy+clearance),limitAt(middle));
     const best=candidates.sort((a,b)=>b.score-a.score)[0];
     if(best){
-     const stable=desktopPlacement?.key===key&&desktopPlacement.side===best.side;
-     x=best.x;y=best.y;
-     if(stable&&Math.abs(desktopPlacement.y-y)<12&&desktopPlacement.y<=y)y=desktopPlacement.y;
-     desktopPlacement={key,side:best.side,y};
+     x=best.x;y=best.y;bottom=best.limit;
+     desktopPlacement={key,side:best.side,x,y};
     }
    }
   }
