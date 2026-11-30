@@ -1,35 +1,30 @@
 # B2Z current status
 
-**30 November 2026.** The European developer frontend with persistent
-Ball headings and tactical materials is installed for controlled owner
-review. PR #34 merged the exact qualified tree at
-`8d3d818c92e9a01e3962ccb016cdf3141262db36`.
-[Production acceptance](evidence/B2Z/development-programme/RULES20_BALL_HEADING_PRODUCTION_2026-11-30.md) · [Live gallery and review ZIP](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-ball-heading-materials-2026-11-30)
+**30 November 2026.** The European Field Guide and ceramic arena frontend
+is installed for controlled owner review. [PR #36](https://github.com/aodl/balls-2-the-wallz/pull/36)
+merged the exact qualified tree `88763c653cc32b57a6acc62675c59d9af1d3fdfc` at
+`974483d4cdf3031a91fb526384d4d83a007118be`.
+[Production acceptance](evidence/B2Z/development-programme/RULES20_FIELD_GUIDE_PRODUCTION_2026-11-30.md) · [Production gallery and review ZIP](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-field-guide-2026-11-30)
 
 | Role | Canister | Raw Wasm SHA-256 |
 | --- | --- | --- |
-| Installed Ball-heading developer frontend | `s2jxj-liaaa-aaaas-amynq-cai` | `306943194e3af840eff8b5c950e55341ee2c68fe8c045e3da9b3dec200db33d7` |
-| Immediate compatible frontend recovery | `s2jxj-liaaa-aaaas-amynq-cai` | `89c9fedbbe2375436bed27906af50ca4ea0e00c67c4d7459c9c6b7448591d72a` |
+| Installed Field Guide developer frontend | `s2jxj-liaaa-aaaas-amynq-cai` | `56e857026057109118d4e4be2502e16d338c84b2775c07aefccdfb5b86289d48` |
+| Immediate compatible Ball-heading frontend recovery | `s2jxj-liaaa-aaaas-amynq-cai` | `306943194e3af840eff8b5c950e55341ee2c68fe8c045e3da9b3dec200db33d7` |
 | Installed Rules20 backend | `s5ir5-gqaaa-aaaas-amyna-cai` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
 
-The qualified frontend source is `7efe8acdb4904fdb7a0bcda79728d1c7dfaa5637`. The recovery
-source is `3a01f8c81a33c9cff7a4be56e2708abba2bcc72f` and the backend source is
-`42190e82880bde75cb6517f7fa229fccf077aa8c`.
-[Immutable frontend and recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-ball-heading-materials-2026-11-30) · [Permanent player and Internet Identity origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io)
+Qualified source `784f3847387529457eae3e97477347cf36c62e76`.
+[Immutable frontend and recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-field-guide-2026-11-30) · [Permanent player and Internet Identity origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io)
 
-The Rules20 / Schema12 / Adapter12 backend serves capped Trickle at
-**0.01 ticks/s** with DTR 0.16.0 and certified operational burn.
-Authentication, zero pending source records and open admission passed.
-At **12:05:15 UTC**, the frontend held **1.037T** cycles with **203.744B**
-estimated freezing and **383.457B** beyond the 450B installation and
-recovery allowance. Backend liquid was **1.974T**. Observed settled
-decline was **652.240B/day**, with a conditional **1.49 days** to
-ReserveProtection. Full Speed was inactive.
+Rules20 / Schema12 / Adapter12 with DTR 0.16.0 serves capped Trickle
+at **0.01 ticks/s**. At **21:19:47 UTC**, the settled frontend balance was
+**848.961B** cycles with **203.811B** estimated freezing and
+**195.151B** beyond the 450B installation and recovery allowance.
+Backend liquid cycles were **1,720.328B**. Admission was open.
 
-Historical integrated audio P09 remains FAIL. Physical GPU and phone
-performance, colour usability, listening and actual owner sign-in remain
-open.
-[Previous premium follow-up acceptance](evidence/B2Z/development-programme/RULES20_PREMIUM_FOLLOWUP_PRODUCTION_2026-11-30.md)
+Historical integrated audio P09 remains FAIL. The paired hardware procedure
+is retained in the candidate gallery. Physical GPU and phone pacing,
+listening, colour usability, owner authentication, additional platform
+lifecycle paths and formative newcomer testing remain open.
 
 ## Qualification for the historical combined installation
 
