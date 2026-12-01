@@ -1,17 +1,17 @@
 # European executable retention
 
-The European game serves the Field Guide follow-up over the combined Rules20
-capped-Trickle backend. Retain the immediately previous Field Guide for
-compatible same-ID recovery.
-[Production acceptance](../../evidence/B2Z/development-programme/RULES20_FIELD_GUIDE_FOLLOWUP_PRODUCTION_2026-12-01.md) · [Production review package](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-field-guide-followup-2026-12-01)
+The European game serves Compact Actions over the combined Rules20
+capped-Trickle backend. Retain the exact Field Guide follow-up for
+immediate compatible same-ID recovery.
+[Production acceptance](../../evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_CLEAN_PRODUCTION_2026-12-01.md) · [Production review package](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-compact-actions-2026-12-01)
 
 | Role | Qualified source | Raw Wasm SHA-256 |
 | --- | --- | --- |
 | Installed Rules20 backend | `42190e82880bde75cb6517f7fa229fccf077aa8c` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
-| Installed Field Guide follow-up | `3d17229d5384204ba900f662211b27cd84d5ceb4` | `b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee` |
-| Immediate compatible Field Guide recovery | `784f3847387529457eae3e97477347cf36c62e76` | `56e857026057109118d4e4be2502e16d338c84b2775c07aefccdfb5b86289d48` |
+| Installed Compact Actions | `c49ea162456f2d2d01f45f949e5797a4f268b81a` | `b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d` |
+| Immediate compatible Field Guide follow-up recovery | `3d17229d5384204ba900f662211b27cd84d5ceb4` | `b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee` |
 
-[Exact installed frontend and recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-field-guide-followup-2026-12-01) ·
+[Exact installed frontend and recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-compact-actions-2026-12-01) ·
 [Historical Field Guide installation](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-field-guide-2026-11-30) ·
 [Backend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-prelaunch-combined-2026-11-28) ·
 [Ball heading and tactical materials](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-ball-heading-materials-2026-11-30) ·
@@ -23,7 +23,7 @@ PR #40 merged `c49ea162456f2d2d01f45f949e5797a4f268b81a` at
 `8b8aeae917713fb2154b5ed8801e1b90dfcf2596` with exact qualified tree
 `93e905e20a009a6a5ac3c62df157b23d768f1137`. The revised frontend-only
 preflight passed and the replica rejected the subsequent install call with
-IC0207. The installed roles in the table above still apply.
+IC0207. The later clean same-ID reinstall succeeded with the exact frozen candidate.
 [Installation attempt](../../evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_INSTALL_ATTEMPT_2026-12-01.md) · [Original preflight](../../evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_PREFLIGHT_2026-12-01.md)
 
 | Role for compact-actions deployment | Qualified source | Raw Wasm SHA-256 |
@@ -33,8 +33,7 @@ IC0207. The installed roles in the table above still apply.
 
 The immutable candidate bundle retains both exact Wasm payloads, their
 inventories, checksums and verified same-ID rehearsal. The older Field Guide
-recovery in the installed inventory is retained for the currently installed
-release. [Compact-actions executable bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-compact-actions-2026-12-01)
+module is retained as historical recovery for Field Guide follow-up. [Compact-actions executable bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-compact-actions-2026-12-01)
 
 A later disposable study measured deterministic gzip delivery of the same
 raw bytes. The compressed bytes produce their own installed module hashes.
@@ -46,8 +45,7 @@ same-ID reinstall and recovery. Incremental hosting builds are disposable
 probes and have no production role. [Delivery comparison](../../evidence/B2Z/development-programme/RULES20_FRONTEND_STORAGE_COMPARISON_2026-12-01.md)
 
 The signed gateway and browser rehearsal now qualify the same frozen pair
-for a separate clean-reinstall decision. No new production executable was
-built or installed. [Clean reinstall qualification](../../evidence/B2Z/development-programme/RULES20_CLEAN_REINSTALL_QUALIFICATION_2026-12-01.md)
+for the clean reinstall. The production operation reused those exact executables. [Clean reinstall qualification](../../evidence/B2Z/development-programme/RULES20_CLEAN_REINSTALL_QUALIFICATION_2026-12-01.md)
 
 ## Historical Rules19
 

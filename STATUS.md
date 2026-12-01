@@ -1,56 +1,31 @@
 # B2Z current status
 
-**1 December 2026.** PR #38 integrated the exact qualified Field Guide follow-up
-tree `ff7644bfb3d6e91cf91ae57cae3290cb49d015c3` at `c0fed8f59996159e87b07f5f2082f6e96cd1e5d4`. The European frontend is installed for
-controlled prelaunch owner review. [Production acceptance](evidence/B2Z/development-programme/RULES20_FIELD_GUIDE_FOLLOWUP_PRODUCTION_2026-12-01.md) · [Review package](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-field-guide-followup-2026-12-01)
+**1 December 2026.** Compact Actions is installed on the permanent European
+frontend for controlled prelaunch owner review. The clean same-ID reinstall
+used the frozen PR #40 candidate and reclaimed **75,890,688 stable bytes**.
+The original blocked preflight and rejected ordinary upgrade remain
+historical records. [Production evidence](evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_CLEAN_PRODUCTION_2026-12-01.md) ·
+[Immutable review package](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-compact-actions-2026-12-01)
 
 | Role | Canister | Raw Wasm SHA-256 |
 | --- | --- | --- |
-| Installed Field Guide follow-up | `s2jxj-liaaa-aaaas-amynq-cai` | `b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee` |
-| Immediate compatible Field Guide recovery | `s2jxj-liaaa-aaaas-amynq-cai` | `56e857026057109118d4e4be2502e16d338c84b2775c07aefccdfb5b86289d48` |
+| Installed Compact Actions | `s2jxj-liaaa-aaaas-amynq-cai` | `b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d` |
+| Immediate same-ID recovery | `s2jxj-liaaa-aaaas-amynq-cai` | `b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee` |
 | Installed Rules20 backend | `s5ir5-gqaaa-aaaas-amyna-cai` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
 
-PR #40 integrated the exact compact-actions tree
-`93e905e20a009a6a5ac3c62df157b23d768f1137` at
-`8b8aeae917713fb2154b5ed8801e1b90dfcf2596`. The revised frontend-only
-preflight passed on 1 December. The replica then rejected the install call
-with **IC0207** and a reported **75.985B** frontend cycle shortfall. The
-installed Field Guide follow-up and Rules20 backend remain active.
-[Installation attempt](evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_INSTALL_ATTEMPT_2026-12-01.md) · [Original preflight](evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_PREFLIGHT_2026-12-01.md) · [Immutable candidate and recovery](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-compact-actions-2026-12-01)
+The exact Wasms are retained in the [frozen release](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-compact-actions-2026-12-01).
+The [permanent player and Internet Identity origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/) is unchanged.
+The Rules20 backend retains its existing capped Trickle configuration
+and heap lifetime. Both canisters closed with zero snapshots and zero
+staging chunks. The operation used **0.31769544 ICP** including fees.
 
-At **13:23:48.058 UTC on 1 December 2026**, after verified staging cleanup,
-the frontend held **488.090B** cycles against **203.820B** estimated freezing,
-**165.729B** below freezing plus the existing **450B** allowance. The
-observed frontend balance debit including cleanup was **170.710B**.
-Backend liquid cycles were **1,274.779B**. Capped Trickle and open admission
-were verified across the attempt. Certified delivery and independent replay
-passed for the installed release. Compact-actions production acceptance
-remains pending. [Permanent origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/)
-
-The subsequent economics investigation reproduced the peak install limit
-with a matched stable-memory fixture. It also confirmed zero snapshots and
-zero staging chunks on both canisters. Its dated starting-balance options
-and snapshot procedures leave the installed release position intact.
-[Deployment economics and storage audit](evidence/B2Z/development-programme/RULES20_FRONTEND_DEPLOYMENT_ECONOMICS_2026-12-01.md)
-
-The follow-up comparison measured a clean same-ID reinstall and immediate
-fallback at an 863B disposable starting balance, with 75,890,688 fewer
-billed stable bytes after the reinstall. The approved ordinary raw path
-now has an executable 921B resource gate for its measured window. The clean
-reinstall and incremental hosting have separate qualification requirements.
-[Storage provenance and deployment paths](evidence/B2Z/development-programme/RULES20_FRONTEND_STORAGE_COMPARISON_2026-12-01.md)
-
-The clean same-ID fallback passed signed HTTP on the known-good baseline,
-reinstall and exact recovery, with browser account and saved-instruction
-continuity and a fresh independent Rules20 replay. The operation-specific
-gate remains short on both canisters at the latest recorded observation.
-Incremental hosting remains a development item. Production continues to
-serve the installed Field Guide follow-up.
-[Clean reinstall qualification and hosting decision](evidence/B2Z/development-programme/RULES20_CLEAN_REINSTALL_QUALIFICATION_2026-12-01.md)
-
-Historical integrated audio P09 remains FAIL. Physical-device pacing, listening,
-colour usability, owner authentication, additional platform lifecycle paths and
-newcomer observation remain open.
+Historical integrated audio P09 remains FAIL. Owner authentication,
+physical-device pacing, listening, colour usability, additional lifecycle
+paths and newcomer observation remain open. Incremental certified hosting
+is a separate development item.
+[Original reserve hold](evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_PREFLIGHT_2026-12-01.md) ·
+[Rejected ordinary upgrade](evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_INSTALL_ATTEMPT_2026-12-01.md) ·
+[Clean reinstall qualification](evidence/B2Z/development-programme/RULES20_CLEAN_REINSTALL_QUALIFICATION_2026-12-01.md)
 
 ## Qualification for the historical combined installation
 
