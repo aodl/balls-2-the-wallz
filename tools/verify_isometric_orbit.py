@@ -11,7 +11,7 @@ from pathlib import Path
 import subprocess
 from threading import Thread
 
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, expect, sync_playwright
 from interaction_polish_browser import point, board_point, compass_and_turret, movement, rotate_to, scene, tile_cases
 from floating_aim_browser import fire_gestures, scout_hover
 from fluid_playability_browser import settled_panel
@@ -583,12 +583,17 @@ def visual_refinement(browser):
             raise AssertionError(("no usable target", width, height, cell))
 
         def prepared(cell):
+            # The native hit is resolved on the next draw. Wait for that
+            # selection before checking the accessible controls and packet.
             try:
+                page.wait_for_function("""cell=>{const p=fixture.proposal();
+                    return p.mode==='reservoir'&&p.cell===cell;}""", arg=cell)
                 expect(page.locator("#reservoir-action")).to_have_attribute("aria-pressed", "true")
-            except AssertionError as error:
+            except (AssertionError, PlaywrightTimeout) as error:
                 observed = page.evaluate("""()=>({context:fixture.paymentTestArcade.context(),
-                    selected:fixture.paymentTestArcade.selectedTile(), camera:fixture.summary().camera})""")
-                raise AssertionError(("Reservoir action",width,height,cell,observed)) from error
+                    selected:fixture.paymentTestArcade.selectedTile(), camera:fixture.summary().camera,
+                    proposal:fixture.proposal()})""")
+                raise AssertionError(("Reservoir action",width,height,cell,observed,errors)) from error
             expect(page.locator("#amount-detail")).to_have_text("1 reservoir")
             expect(page.locator("#transfer-amount")).to_have_text("0.1 ICP")
             expect(page.locator("#text-memo")).to_have_text(f"RESERVOIR {cell}")
@@ -799,7 +804,7 @@ try:
             report["before"] = [test(browser, "before", 1440, 900)]
         if args.interaction_polish:
             candidate = url + "/after/?case=reservoir&reservoir"
-            interaction = {"movement": [movement(browser, candidate, declare, screen, w, h, d, floating=args.floating_aim)
+            interaction = {"movement": [movement(browser, candidate, declare, screen, w, h, d)
                                         for w,h in [(1440,900),(390,844),(320,640)] for d in [False,True]]}
             for variant, sizes in (("after", [(1440,900),(320,640)]),("before", [(1440,900),(320,640)] if args.reference else [])):
                 for w,h in sizes:
