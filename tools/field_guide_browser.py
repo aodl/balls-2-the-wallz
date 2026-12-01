@@ -5,6 +5,17 @@ from fluid_playability_browser import settled_panel
 from interaction_polish_browser import scene
 
 
+def focus_selected_source(page):
+    # Locate and Focus share a camera command. Its animation and the next
+    # layout pass can disable Focus as soon as the source fits its aiming lane.
+    for selector in ("#locate-context", "#focus-cannon"):
+        settled_panel(page)
+        control = page.locator(selector)
+        if control.is_visible() and control.is_enabled():
+            control.click()
+    settled_panel(page)
+
+
 def field_guide_routes(browser, url, output):
     rows = []
     for width, height in ((320, 640), (1528, 892), (390, 844), (320, 350)):
@@ -23,11 +34,7 @@ def field_guide_routes(browser, url, output):
         def select(number):
             page.locator("#centre-cannon").click()
             page.locator("#own-cannons button").nth(number - 1).click()
-            for target in ("#locate-context", "#focus-cannon"):
-                control = page.locator(target)
-                if control.is_visible() and control.is_enabled():
-                    control.click()
-            settled_panel(page)
+            focus_selected_source(page)
             expect(page.locator("#task-heading")).to_contain_text(f"Cannon #{number}")
 
         def reading(minimum):
@@ -75,13 +82,15 @@ def field_guide_routes(browser, url, output):
             settled_panel(page)
         page.locator("#about-action").click()
         expect(page.locator("#guide-chapter")).to_have_value("2")
-        page.locator("#guide-chapter").select_option("1")
+        choose_chapter(page, 1)
         expect(page.locator(".guide-model[data-drawn=true]")).to_have_count(3)
         page.locator("#reader-back").click()
         expect(page.locator("#guide-chapter")).to_have_value("2")
         for scale in (1, 2):
             page.evaluate("s=>document.documentElement.style.fontSize=(s*16)+'px'", scale)
             reader = page.locator("#guide-article")
+            if width==320 and height==350 and scale==1:
+                assert reader.bounding_box()["height"]>=213
             assert reader.evaluate("""n=>{
               const box=n.getBoundingClientRect(),x=box.left+box.width/2,y=box.top+box.height/2;
               return box.height>=44 && n.contains(document.elementFromPoint(x,y));
@@ -104,4 +113,139 @@ def field_guide_routes(browser, url, output):
         expect(page.locator("#text-memo")).to_have_text(memo)
         page.evaluate("document.documentElement.style.fontSize=''")
         context.close()
+    rows.extend(verify_narrow_focus(browser,url,output))
+    rows.append(verify_wallet_and_reasons(browser,url,output))
     return rows
+
+
+def choose_chapter(page, number):
+    compact = page.locator("#guide-chapter")
+    if compact.is_visible():
+        compact.select_option(str(number))
+    else:
+        page.locator("#chapter-rail button").nth(number).click()
+
+
+def verify_narrow_focus(browser, url, output):
+    """An animated Focus must show the real source in the measured aim lane."""
+    rows = []
+    for long_route, quarter in ((False, 0), (True, 0), (False, 1), (True, 2), (False, 3)):
+        ctx = browser.new_context(viewport={"width": 1440, "height": 900},
+                                  has_touch=True, reduced_motion="no-preference")
+        page = ctx.new_page()
+        page.goto(url)
+        page.wait_for_function("()=>!!window.fixture")
+        page.locator("#join-action").click()
+        page.locator("#sending-account").fill(page.evaluate("fixture.world().cannons[0].account"))
+        page.locator("#identity-save").click()
+        page.wait_for_function("()=>document.querySelector('#workspace').hidden")
+        page.evaluate("q=>{fixture.camera.angle=-q*Math.PI/2;fixture.draw()}", quarter)
+        if long_route:
+            page.locator("#board").focus()
+            page.keyboard.press("b")
+            page.wait_for_function("()=>fixture.shell.selectedBalls().size>0")
+        fit = page.locator("#fit")
+        if fit.is_enabled():
+            fit.click()
+        page.wait_for_function("()=>!fixture.shell.controller.active")
+        if long_route:
+            page.locator("#identify-button").click()
+            page.locator("#help-button").click()
+            page.set_viewport_size({"width": 320, "height": 350})
+            page.keyboard.press("Escape")
+        page.set_viewport_size({"width": 320, "height": 640})
+        page.locator("#centre-cannon").click()
+        page.locator("#own-cannons button").nth(1).click()
+        settled_panel(page)
+        memo = page.locator("#text-memo").text_content()
+        focus_selected_source(page)
+        page.wait_for_function("()=>!fixture.shell.controller.active && fixture.camera.scale>=59")
+        state = page.evaluate("""()=>{const c=fixture.camera,p=fixture.point(2);
+            const hit=document.elementFromPoint(p.x,p.y),h=document.querySelector('#aim-handle');
+            const r=h.getBoundingClientRect();return {pose:[c.x,c.y,c.scale],source:p,
+            sourceClear:hit===document.querySelector('#board')||hit===h,
+            aimClear:h.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
+            focused:document.querySelector('#focus-cannon').disabled,
+            reading:document.querySelector('.panel-scroll').clientHeight}}""")
+        assert state["sourceClear"] and state["aimClear"] and state["focused"], state
+        assert state["reading"] >= 240, state
+        page.wait_for_timeout(450)
+        assert state["pose"] == page.evaluate("fixture.summary().camera")
+        expect(page.locator("#text-memo")).to_have_text(memo)
+        rows.append(dict(long_route=long_route, quarter=quarter, **state))
+        ctx.close()
+    return rows
+
+
+def verify_wallet_and_reasons(browser, url, output):
+    ctx=browser.new_context(viewport={"width":390,"height":844},has_touch=True,
+                            reduced_motion="reduce",permissions=["clipboard-read","clipboard-write"])
+    page=ctx.new_page()
+    page.goto(url)
+    page.wait_for_function("()=>!!window.fixture")
+    account=page.evaluate("fixture.world().cannons[0].account")
+    page.locator("#join-action").click()
+    page.locator("#sending-account").fill(account)
+    page.locator("#identity-save").click()
+    page.wait_for_function("()=>document.querySelector('#workspace').hidden")
+    page.locator("#centre-cannon").click()
+    page.locator("#own-cannons button").nth(1).click()
+    if page.locator("#locate-context").is_visible():
+        page.locator("#locate-context").click()
+    settled_panel(page)
+    review=page.locator("#transfer-review")
+    review.locator("summary").click()
+    expect(page.locator("#review-account")).to_have_text(account)
+    expect(page.locator("#review-network")).to_have_text("pocketic-local-ui-fixture")
+    for field,label,value in (("amount","Amount","review-amount"),("owner","Recipient","review-recipient"),("text","Memo","review-memo")):
+        control=page.locator('[data-copy="'+field+'"]')
+        control.scroll_into_view_if_needed()
+        before=control.bounding_box()
+        control.click()
+        expect(control).to_be_focused()
+        expect(control).to_have_attribute("data-copied","true")
+        expect(page.locator("#copy-feedback")).to_contain_text(label+" copied.")
+        assert control.evaluate("b=>getComputedStyle(b,'::before').content").strip('"')==label+" copied · no payment sent"
+        assert before==control.bounding_box()
+        assert page.evaluate("navigator.clipboard.readText()")==page.locator("#"+value).text_content().removesuffix(" ICP")
+    page.screenshot(path=output/"wallet-copy.png")
+    page.locator("#quantity-plus").click()
+    assert not review.evaluate("n=>n.open")
+    assert not page.locator("[data-copied=true]").count()
+    page.evaluate("()=>{navigator.clipboard.writeText=async()=>{throw Error('denied')}}")
+    page.locator('[data-copy="text"]').click()
+    expect(page.locator('#manual-value')).to_be_focused()
+    assert page.locator('#manual-value').input_value()==page.locator('#text-memo').text_content()
+    page.keyboard.press("Escape")
+    page.evaluate("fixture.paymentTestArcade.selectTile(997004)")
+    if page.locator("#locate-context").is_visible():
+        page.locator("#locate-context").click()
+    settled_panel(page)
+    expect(page.locator("#reservoir-action")).to_have_attribute("aria-pressed","true")
+    for action in ("build","deflect"):
+        btn=page.locator("#"+action+"-action")
+        expect(btn).to_have_attribute("aria-disabled","true")
+        page.locator("#close-panel").focus()
+        for _ in range(12):
+            page.keyboard.press("Shift+Tab")
+            if btn.evaluate("n=>document.activeElement===n"):
+                break
+        expect(btn).to_be_focused()
+        hint=page.locator("#toolbar-hint")
+        expect(hint).to_contain_text(btn.get_attribute("title"))
+        page.keyboard.press("Enter")
+        box=btn.bounding_box()
+        page.touchscreen.tap(box["x"]+22,box["y"]+22)
+        expect(hint).to_be_visible()
+        expect(page.locator("#reservoir-action")).to_have_attribute("aria-pressed","true")
+        assert page.evaluate("fixture.proposal().cell")==997004
+    page.locator("#identify-button").click()
+    page.locator("#menu-account").click()
+    page.locator("#territory-progress summary").click()
+    expect(page.locator("#territory-facts")).to_be_visible()
+    page.evaluate("fixture.status({worldReady:true,presentationLagSeconds:10,verified:true,fresh:true,live:false})")
+    expect(page.locator("#territory-frontier")).to_contain_text("playback is behind")
+    page.evaluate("fixture.status({worldReady:false,verified:true,fresh:false})")
+    expect(page.locator("#territory-facts")).to_be_hidden()
+    ctx.close()
+    return {"copies":3,"denied_clipboard":True,"touch_and_keyboard_reasons":2,"progress_fence":True}

@@ -265,7 +265,7 @@ def tile_cases(page, screen, variant, width):
     icon=page.locator('[data-copy=text]')
     before=page.locator('#text-memo').text_content()
     icon.click()
-    expect(page.locator('#copy-feedback')).to_contain_text('Copied.')
+    expect(page.locator('#copy-feedback')).to_contain_text(' copied.')
     assert before.startswith('NEW ') and page.evaluate('navigator.clipboard.readText()')==before
     assert page.evaluate('fixture.choose(10004)')
     expect(page.locator('#text-memo')).to_contain_text(' 10004')
@@ -277,7 +277,7 @@ def tile_cases(page, screen, variant, width):
     expect(page.locator("#text-memo")).to_contain_text("DEFLECT 10003")
     expect(icon).to_be_enabled()
     icon.click()
-    expect(page.locator('#copy-feedback')).to_contain_text('Copied.')
+    expect(page.locator('#copy-feedback')).to_contain_text(' copied.')
     assert page.evaluate('navigator.clipboard.readText()') == 'DEFLECT 10003 N'
     assert page.evaluate('fixture.choose(10004)')
     expect(page.locator('#text-memo')).to_have_text('DEFLECT 10004 N')

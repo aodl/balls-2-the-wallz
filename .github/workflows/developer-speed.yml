@@ -211,12 +211,12 @@ jobs:
           gh release download candidate/europe-rules20-prelaunch-combined-2026-11-28 \
             --repo "$GITHUB_REPOSITORY" --dir .work/rules20-installed-pair \
             --pattern rules20-combined-capped-trickle-backend.wasm
-          gh release download candidate/europe-rules20-ball-heading-materials-2026-11-30 \
+          gh release download candidate/europe-rules20-field-guide-2026-11-30 \
             --repo "$GITHUB_REPOSITORY" --dir .work/rules20-installed-frontend \
-            --pattern rules20-ball-heading-materials-developer-frontend.wasm --pattern module.json --pattern embedded-inventory.json
-          printf '%s  %s\n' 306943194e3af840eff8b5c950e55341ee2c68fe8c045e3da9b3dec200db33d7 .work/rules20-installed-frontend/rules20-ball-heading-materials-developer-frontend.wasm | sha256sum --check
+            --pattern rules20-field-guide-developer-frontend.wasm --pattern module.json --pattern embedded-inventory.json
+          printf '%s  %s\n' 56e857026057109118d4e4be2502e16d338c84b2775c07aefccdfb5b86289d48 .work/rules20-installed-frontend/rules20-field-guide-developer-frontend.wasm | sha256sum --check
           printf '%s  %s\n' e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d .work/rules20-installed-pair/rules20-combined-capped-trickle-backend.wasm | sha256sum --check
-          ln .work/rules20-installed-frontend/{rules20-ball-heading-materials-developer-frontend.wasm,frontend.wasm}
+          ln .work/rules20-installed-frontend/{rules20-field-guide-developer-frontend.wasm,frontend.wasm}
           export CARGO_TARGET_DIR="$PWD/.work/dev-target"
           export B2Z_DEV_SPEED_FRONTEND="$PWD/.work/qualified-dev-frontend/ci-dev-a/release"
           export B2Z_DEV_FRONTEND_RECOVERY="$PWD/.work/rules20-installed-frontend"

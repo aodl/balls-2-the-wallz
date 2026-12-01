@@ -1,4 +1,5 @@
 /** One explicit navigation from the latest authenticated world. No purchases. */
+import {islandAt} from './action-quote-v6.mjs';
 import {territoryLayout} from './terrain.mjs';
 import {wrap} from './camera.mjs';
 import {isometricBasis} from './isometric-projection.mjs';
@@ -18,4 +19,21 @@ export function accountTerritoryFrame(world,account,basis=isometricBasis()){
  const x=compactAxis(rects.map(r=>[r.x,r.x+r.width]),world.width),y=compactAxis(rects.map(r=>[r.y,r.y+r.height]),world.height);let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
  for(const r of rects){const a=wrap(r.x-x.origin,world.width),b=wrap(r.y-y.origin,world.height);for(const [dx,dy]of[[0,0],[r.width,0],[0,r.height],[r.width,r.height]]){const p=basis.project(a+dx,b+dy);left=Math.min(left,p.x);right=Math.max(right,p.x);top=Math.min(top,p.y);bottom=Math.max(bottom,p.y);}}
  const p=basis.unproject((left+right)/2,(top+bottom)/2);return{x:wrap(x.origin+p.x,world.width),y:wrap(y.origin+p.y,world.height),projectedWidth:Math.max(1,right-left),projectedHeight:Math.max(1,bottom-top),regions:rects.length,xSpan:x.span,ySpan:y.span};
+}
+
+/** One reference world, independent of the visible segment and its score delta. */
+export function accountProgress(world,account){
+ const player=world.playability.players.find(p=>p.account===account);
+ const islands=new Set(world.playability.territories.filter(t=>t.player===player?.id).map(t=>t.id));
+ const balls=world.balls.filter(b=>b.owner===player?.id);
+ const active=new Set(balls.map(b=>islandAt(world,b.cell)));
+ let area=0,activeArea=0;
+ for(const {owner,cells} of world.ownership.counts){
+  if(!islands.has(owner))continue;
+  area+=cells;
+  if(active.has(owner))activeArea+=cells;
+ }
+ const [n,d]=world.credits.find(c=>c.account===account)?.units??[0n,1n];
+ const score=d===1n?String(n):n>=d?`${n/d} + ${n%d}/${d}`:`${n}/${d}`;
+ return {area,activeArea,balls:balls.length,cannons:world.cannons.filter(c=>c.account===account).length,score};
 }

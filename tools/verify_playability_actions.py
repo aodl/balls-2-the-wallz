@@ -55,7 +55,7 @@ with sync_playwright() as pw:
     wallet_layout=verify_wallet_expansion(page,fields)
     expect(page.locator('#text-memo')).to_have_text('FIRE 2 315 2');expect(page.locator('#transfer-amount')).to_have_text('4.1 ICP')
     for kind,value in [('amount','4.1'),('owner','s5ir5-gqaaa-aaaas-amyna-cai'),('text','FIRE 2 315 2')]:
-     page.locator(f'[data-copy="{kind}"]').click();expect(page.locator('#copy-feedback')).to_contain_text('Copied.');page.wait_for_function('(v)=>copied.at(-1)===v',arg=value)
+     page.locator(f'[data-copy="{kind}"]').click();expect(page.locator('#copy-feedback')).to_contain_text(' copied.');page.wait_for_function('(v)=>copied.at(-1)===v',arg=value)
     set_heading(page,'180');assert page.locator('#replace-choice').count()==0
     expect(page.locator('#text-memo')).to_have_text('FIRE 2 45 2')
     page.locator('[data-copy="text"]').click();page.wait_for_function('(v)=>copied.at(-1)===v',arg='FIRE 2 45 2')

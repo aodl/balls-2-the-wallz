@@ -1492,3 +1492,22 @@ contracted height retain at least 96px. Desktop contextual placement favours
 available reading height, including a dock, and retains a suitable side across
 small camera movements. Exercise both roster entries and the desktop-to-phone
 route with the populated Rules20 browser fixture.
+
+Explicit Focus uses one readable real-source pose. Where a narrow Fire task
+reserves the lower aiming lane, the Focus target and Already focused check
+both use that lane. Pan and pinch immediately take ownership.
+
+Each wallet Copy control confirms the field locally and keeps keyboard focus.
+The Wallet instructions group discloses the separate Ledger fee and a collapsed
+review of canonical sending account, Ledger recipient, amount, complete memo
+and source network. A changed packet or authority fence closes the review.
+The optional signed Pay control identifies the actual transfer submission.
+Unavailable tile actions retain their legality checks and expose their current
+specific reason on keyboard focus or a tap.
+
+The Field Guide uses a desktop chapter rail and compact chapter picker. Start
+here illustrates a Cannon, a moving Ball and an active island. Account offers
+Your territory on demand from the latest verified financial reference world.
+Active tiles count only owned islands containing a friendly Ball. Cumulative
+area-time uses the account's exact rational world credits, with 1,024 units
+per full arena per logical tick. A retained score can outlive all holdings.
