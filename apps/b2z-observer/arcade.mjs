@@ -1,5 +1,5 @@
 import {accountProgress} from './territory-entry.mjs';
-import {fieldGuide} from './field-guide.mjs';
+import {actionTopics,fieldGuide} from './field-guide.mjs';
 import {constructionPresentation} from './manufacturing.mjs';
 import {economyAt} from '../../packages/kernels/b2z/economy17.mjs';
 import {DAY_NS} from '../../packages/protocol/economy17.generated.mjs';
@@ -35,6 +35,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  const $=id=>doc.getElementById(id),text=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
  let cry='',composing=false,cryProblem='',cryBudget=null,copyVersion=0,copyTimer=null;
  let pricedAt=null,pricingRate=null;
+ let aboutTopic=null,aboutIntent=null;
  let intentVersion=0,entryGeneration=0,entryPending=null,observationReady=null;
  let deflectWorld=null,deflectConfig=null,deflectKey=null,deflectSearch=null,deflectLegality=null,deflectReady=false,defaultDeflect=null;
  let moveWorld=null,moveConfig=null,moveFingerprint=null,moveKey=null,moveSearch=null,moveLegality=null,moveReady=false,defaultMove=null;
@@ -77,6 +78,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   const row=accountProgress(world,declaration.account);
   text('territory-area',row.activeArea+' / '+row.area);text('territory-pieces',row.balls+' / '+row.cannons);
   text('territory-score',row.score+' area-time units');
+  text('territory-score-exact',row.exactScore);
   progressWorld=world;progressAccount=declaration.account;
  }
  $('territory-progress').addEventListener('toggle',renderProgress);
@@ -127,10 +129,8 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  }
  function renderPacket(q){
   text('transfer-amount',formatIcp(BigInt(q.amount)));text('payment-owner',shortRecipient(q.owner));text('full-recipient',q.owner);text('text-memo',q.memo);text('paying-account',shortRecipient(q.payer??q.account));text('full-payer',q.payer??q.account);
-  text('review-payer',paymentCopyValue(q,'payer'));text('review-account',q.account);text('review-recipient',paymentCopyValue(q,'owner'));
-  text('review-amount',paymentCopyValue(q,'amount')+' ICP');text('review-memo',paymentCopyValue(q,'text'));
-  text('review-network',q.network==='ic'?'Internet Computer (IC mainnet)':q.network);
-  text('payment-risk',paymentWarning(q));$('payment-risk').title=clearanceActive(config)&&['move','start','deflect','deflector_move','reservoir'].includes(q.action)&&Number.isSafeInteger(q.cell)?'A new enemy claim within four cells can also invalidate the action.':'';const balls=`${q.requested} ${q.requested===1?'ball':'balls'}`;
+  text('payment-risk',paymentWarning(q));
+  const balls=`${q.requested} ${q.requested===1?'ball':'balls'}`;
   const detail=strictPlacement()&&q.action==='start'?'1 cannon + '+balls:
     strictPlacement()&&q.action==='deflect'?'1 diverter':strictPlacement()&&q.action==='reservoir'?'1 reservoir':
     q.action==='ball'||q.action==='start'&&mine().length>0?balls:'';
@@ -141,17 +141,34 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   const controls=$('transfer-controls');
   const disabled=view!=='action'||!status.canPrepare||!quote||Boolean(quote.reason)
    ||(shoutActive()&&(composing||Boolean(cryProblem)));
-  if(disabled){
-   $('transfer-review').open=false;
-   if(controls.dataset.paymentReady==='true')clearCopyFeedback();
-  }
-  $('transfer-review').inert=disabled;
+  if(disabled&&controls.dataset.paymentReady==='true')clearCopyFeedback();
+  renderAboutTransfer(!disabled);
   const ready=String(!disabled);
   if(controls.dataset.paymentReady!==ready)controls.dataset.paymentReady=ready;
+  $('transfer-unavailable').hidden=!(view==='action'&&quote&&!quote.reason&&!status.canPrepare);
   for(const button of copyControls)if(button.disabled!==disabled)button.disabled=disabled;
   const manualDisabled=disabled||busy||!manual;
   for(const control of [$('manual-value'),$('manual-handoff')])if(control.disabled!==manualDisabled)control.disabled=manualDisabled;
   return !disabled&&!busy;
+ }
+ function renderAboutTransfer(ready){
+  const transfer=$('transfer-review');
+  if(!aboutTopic)return;
+  const current=view==='action'&&aboutIntent===api.intentContext()&&aboutTopic===$('about-action').dataset.topic;
+  const valid=current&&ready&&paymentCurrent();
+  if(!valid)transfer.open=false;
+  transfer.hidden=!valid;
+  const contextual=current&&quote&&!quote.reason;
+  $('payment-risk').hidden=!contextual;
+  $('clearance-risk').hidden=!(contextual&&clearanceActive(config)&&['move','start','deflect','deflector_move','reservoir'].includes(quote.action)&&Number.isSafeInteger(quote.cell));
+  text('action-about-subject',current?$('panel-title').textContent:'');
+  if(!valid)return;
+  text('review-payer',paymentCopyValue(quote,'payer'));
+  text('review-account',quote.account);
+  text('review-recipient',paymentCopyValue(quote,'owner'));
+  text('review-amount',paymentCopyValue(quote,'amount')+' ICP');
+  text('review-memo',paymentCopyValue(quote,'text'));
+  text('review-network',quote.network==='ic'?'Internet Computer (IC mainnet)':quote.network);
  }
  function setCopyBusy(value){
   // Preserve focus while an asynchronous clipboard request owns the handoff.
@@ -165,18 +182,12 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  function refreshAction(){
   if(view==='action'){
    const first=mode==='start'&&!mine().length,revive=mode==='ball'&&selected()?.dormant;
-   const [task,purpose]=first?['Join','Your first Cannon is placed automatically and includes one Ball.']:
-    revive?['Revive','Request this dormant Cannon’s return to play.']:{
-     ball:['Fire','Aim this Cannon and request Balls.'],move:['Move','Choose a new eligible cell for this Cannon.'],
-     deflector_move:['Move','Choose a new eligible cell for this Diverter.'],deflector_reorient:['Reorient','Set this Diverter’s facing.'],
-     start:['Build Cannon','Add a launcher and territory anchor.'],deflect:['Build Diverter','Place a structure that redirects Balls.'],
-     reservoir:['Build Reservoir','Decorative excavation. Balls pass over it unchanged.']
-    }[mode]??['Proposal','Review the current instructions.'];
-   const topic=first?'join':revive?'revive':({ball:'fire',start:'build',deflect:'build',reservoir:'reservoir'})[mode]??'move';
-   $('about-action').dataset.topic=topic;
-   text('task-name',task);
+   const topic=first?'join':revive?'revive':({ball:'fire',start:'cannon',deflect:'diverter',reservoir:'reservoir',move:'moveCannon',deflector_move:'moveDiverter',deflector_reorient:'reorient'})[mode];
+   const info=$('about-action');
+   if(info.dataset.topic!==topic)info.dataset.topic=topic;
+   const name=actionTopics[topic].name;
+   if(info.getAttribute('aria-label')!==name){info.setAttribute('aria-label',name);info.title=name;}
    text('panel-title',first?'':tileSelection!==null?'Tile '+tileSelection:title());
-   text('task-purpose',purpose);
    text('action-prompt',mode==='reservoir'?(strictPlacement()?'Pay to Build':'Pay to Build Reservoir'):mode==='deflector_reorient'?'Pay to Reorient':mode==='deflect'?(strictPlacement()?'Pay to Build':'Pay to Build & Divert'):['move','deflector_move'].includes(mode)?'Pay to Move':mode==='start'?(mine().length?'Pay to Build & Fire':'Pay to Join'):'Pay to Fire');
    const next=candidate();
    if(instructionKey(next)!==instructionKey(quote))clearHandoff();
@@ -189,7 +200,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
    else for(const field of ['transfer-amount','payment-owner','full-recipient','text-memo','paying-account','full-payer'])text(field,'');
    paymentReadiness();
    text('preparation-note',quote?.reason??'');
-   text('placement-note',planningBehind?'Preview uses the latest verified position.':mode==='start'&&!mine().length?'Automatic first site.':'');
+   text('placement-note',planningBehind?'Preview uses the latest verified position.':'');
   }
  }
  function renderEconomy(){
@@ -213,7 +224,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   if(heading.parentElement!==slot){
    if(view==='action')slot.append(heading);else slot.prepend(heading);
   }
-  const label=view==='action'?'task-name panel-title':'panel-title';
+  const label=view==='action'?'action-prompt panel-title':'panel-title';
   if($('workspace').getAttribute('aria-labelledby')!==label)$('workspace').setAttribute('aria-labelledby',label);
   paymentReadiness();
   const c=selected(),own=Boolean(c&&declaration&&c.account===declaration.account),successor=structureContexts();
@@ -477,17 +488,25 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
    if(fallback&&manual===fallback&&mayHandoff()){$('manual-value').focus();$('manual-value').select();}
   }
  });
+ // Full values in About use native selection. A partial selection does not
+ // create a saved instruction, and a stale or replaced packet cannot escape.
+ doc.addEventListener('copy',event=>{
+  if(!aboutTopic)return;
+  const transfer=$('transfer-review'),selection=doc.getSelection();
+  if(!selection?.rangeCount||selection.isCollapsed||!selection.getRangeAt(0).intersectsNode(transfer.querySelector('dl')))return;
+  if(!mayHandoff()||transfer.hidden||!transfer.open)event.preventDefault();
+ },true);
  // UX-08: native Copy bypasses clipboard.writeText (including the fallback).
  // Freeze conservatively on the event, without claiming that the OS write worked.
  // Keep the selected DOM intact so the browser's default copy can still complete.
  doc.addEventListener('copy',event=>{
   const active=doc.activeElement,selection=doc.getSelection(),range=selection?.rangeCount?selection.getRangeAt(0):null;
-  const keys=[['payer','review-payer'],['amount','review-amount'],['text','review-memo'],['owner','review-recipient'],['owner','payment-owner'],['amount','transfer-amount'],['text','text-memo'],['payer','paying-account']],hits=keys.filter(([,name])=>range&&!selection.isCollapsed&&range.intersectsNode($(name))).map(([key])=>key);
-  const fallback=manual&&active===$('manual-value'),full=active===$('full-recipient')||range&&!selection.isCollapsed&&range.intersectsNode($('full-recipient')),payer=active===$('full-payer')||range&&!selection.isCollapsed&&range.intersectsNode($('full-payer'));const canonical=range&&!selection.isCollapsed&&range.intersectsNode($('review-account'));
-  if(!fallback&&!full&&!payer&&!canonical&&!hits.length)return;
+  const keys=[['owner','payment-owner'],['amount','transfer-amount'],['text','text-memo'],['payer','paying-account']],hits=keys.filter(([,name])=>range&&!selection.isCollapsed&&range.intersectsNode($(name))).map(([key])=>key);
+  const fallback=manual&&active===$('manual-value'),full=active===$('full-recipient')||range&&!selection.isCollapsed&&range.intersectsNode($('full-recipient')),payer=active===$('full-payer')||range&&!selection.isCollapsed&&range.intersectsNode($('full-payer'));
+  if(!fallback&&!full&&!payer&&!hits.length)return;
   const q=fallback?manual.q:quote,h=fallback?manual.h:history;
   if(!mayHandoff()||!q||q.reason||!h){event.preventDefault();event.clipboardData?.setData('text/plain','');text('copy-feedback','Payment instructions temporarily unavailable.');return;}
-  const value=fallback?manual.value:canonical?q.account:full?paymentCopyValue(q,'owner'):payer?paymentCopyValue(q,'payer'):hits.length===1?paymentCopyValue(q,hits[0]):`To ${q.owner}\n${formatIcp(BigInt(q.amount))}\nMemo ${q.memo}\nFrom ${q.payer??q.account}`;
+  const value=fallback?manual.value:full?paymentCopyValue(q,'owner'):payer?paymentCopyValue(q,'payer'):hits.length===1?paymentCopyValue(q,hits[0]):`To ${q.owner}\n${formatIcp(BigInt(q.amount))}\nMemo ${q.memo}\nFrom ${q.payer??q.account}`;
   if(!event.clipboardData)return;event.preventDefault();event.clipboardData.setData('text/plain',value);saveInstructions(q,h);text('copy-feedback',savedNote(h));refresh();
  });
  $('manual-handoff').onclick=()=>{if(!manual||instructionKey(manual.q)!==instructionKey(quote)||!mayHandoff())return;const h=manual.h;saveInstructions(manual.q,h);clearHandoff();text('copy-feedback',savedNote(h));refresh();};
@@ -670,7 +689,12 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   preferences(value){if(value){preferences={...preferences,...value};delete preferences.paused;try{storage?.setItem(`B2Z-view-v1:${context}`,JSON.stringify(preferences));}catch{}}return preferences;},
   camera(value){if(value){cameraState=value;persist();}return cameraState;},locate:()=>null
  };
- const reader=fieldGuide(doc,{refresh,account:()=>{
+ const reader=fieldGuide(doc,{refresh,showTransfer:topic=>{
+  if(topic&&!aboutIntent)aboutIntent=api.intentContext();
+  aboutTopic=topic;
+  if(!$('reading-layer').open){aboutIntent=null;$('transfer-review').open=false;}
+  paymentReadiness();
+ },account:()=>{
   if(['inspect','action'].includes(view))accountReturn={view,intent:api.intentContext(),cell:focusTarget()?.cell};
   api.openAccount();
  },inspect:()=>doc.dispatchEvent(new Event('b2z-inspect-ownership'))});

@@ -592,7 +592,8 @@ def visual_refinement(browser):
             expect(page.locator("#transfer-amount")).to_have_text("0.1 ICP")
             expect(page.locator("#text-memo")).to_have_text(f"RESERVOIR {cell}")
             expect(page.locator("#full-recipient")).to_have_text("s5ir5-gqaaa-aaaas-amyna-cai")
-            expect(page.locator("#payment-risk")).to_be_visible()
+            expect(page.locator("#about-action")).to_be_visible()
+            expect(page.locator("#payment-risk")).to_be_hidden()
             assert page.evaluate("fixture.proposal().cell") == cell
             page.evaluate("fixture.draw()")
             assert page.evaluate("fixture.inspect().reservoirProposal") == cell

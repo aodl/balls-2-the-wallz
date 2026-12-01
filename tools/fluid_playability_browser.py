@@ -14,13 +14,19 @@ ORDINARY_PAYMENT_WARNING='Payments and unused ICP are kept; no automatic refunds
 
 def payment_warning(page,expected):
  from playwright.sync_api import expect
- expect(page.locator('#payment-risk')).to_have_text(expected);assert page.locator('#payment-fee').count()==0;assert page.locator('#payment-guidance').count()==0;assert 'automatic refunds are unavailable' in page.locator('#help-view').text_content();assert 'Ledger fee' in page.locator('#help-view').text_content()
- other=ORDINARY_PAYMENT_WARNING if expected==TILE_PAYMENT_WARNING else TILE_PAYMENT_WARNING
- assert other not in page.locator('#prepared-card').inner_text()
- assert page.locator('#payment-risk').evaluate('(n)=>Boolean(document.querySelector(".payment-grid").compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING)')
- settled_panel(page)
- page.locator('#payment-risk').scroll_into_view_if_needed()
- page.wait_for_function('()=>{const n=document.getElementById("payment-risk").getBoundingClientRect(),p=document.querySelector(".panel-body").getBoundingClientRect();return n.top>=p.top-2&&n.bottom<=p.bottom+2&&n.left>=0&&n.right<=innerWidth}')
+ about=page.locator('#about-action');about.click()
+ warning=page.locator('#action-about #payment-risk')
+ expect(warning).to_have_text(expected)
+ expect(warning).to_be_visible()
+ assert 'automatic refunds are unavailable' in page.locator('#help-view').text_content()
+ assert 'Ledger fee' in page.locator('#action-about').text_content()
+ assert page.locator('#workspace #payment-risk').count()==0
+ assert page.locator('#payment-fee, #payment-guidance').count()==0
+ warning.scroll_into_view_if_needed()
+ expect(warning).to_be_in_viewport()
+ page.keyboard.press('Escape')
+ expect(about).to_be_focused()
+
 
 def settled(page):page.wait_for_function('()=>!fixture.shell.controller.active',timeout=8000)
 
@@ -93,7 +99,7 @@ def verify_fluid_controls(page,width,height,out):
   if page.evaluate('p=>document.elementFromPoint(p.sx,p.sy)===document.getElementById("board")',p):point=p;break
  assert point;before=page.evaluate('fixture.camera.scale');page.mouse.dblclick(point['sx'],point['sy'],delay=50);settled(page);assert chosen_cell(page)==old;expect(page.locator('#text-memo')).to_have_text(memo);assert page.evaluate('fixture.camera.scale')>=before
  page.locator('#build-action').click();expect(page.locator('#action-prompt')).to_have_text('Pay to Build & Fire');site=page.evaluate('fixture.sites()[0]');choose_cell(page,str(site));set_heading(page,'0')
- assert page.evaluate('fixture.aim().cannon.cell')==site;expect(page.locator('#text-memo')).to_have_text(f'NEW 225 1 {site}');payment_warning(page,TILE_PAYMENT_WARNING);page.locator('#payment-risk').scroll_into_view_if_needed();page.screenshot(path=str(out/f'{width}-build.png'));close();assert page.evaluate('fixture.summary().selected')is None
+ assert page.evaluate('fixture.aim().cannon.cell')==site;expect(page.locator('#text-memo')).to_have_text(f'NEW 225 1 {site}');payment_warning(page,TILE_PAYMENT_WARNING);page.screenshot(path=str(out/f'{width}-build.png'));close();assert page.evaluate('fixture.summary().selected')is None
  # The same stable player cut is used by map centre and widest view.
  select();anchor=page.evaluate('fixture.shell.mapAnchor()');page.locator('#fit').click();settled(page);position=page.evaluate('[fixture.camera.x,fixture.camera.y,fixture.camera.scale]');assert abs(position[0]-anchor['x'])<1e-6 or abs(abs(position[0]-anchor['x'])-1000)<1e-6;assert page.evaluate('fixture.camera.scale===fixture.camera.fitScale');close();mini=page.locator('#minimap').bounding_box();page.mouse.click(mini['x']+mini['width']/2,mini['y']+mini['height']/2);settled(page)
  # Shared displayed positions, following, stopped coverage and later interval.

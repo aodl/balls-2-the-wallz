@@ -12,7 +12,7 @@ export function createShell(doc,camera,arcade,onPick){
  const $=id=>doc.getElementById(id),canvas=$('board'),card=$('workspace'),handle=$('aim-handle'),ring=$('aim-ring'),cleanups=[];
  let hover=null,pointer=null,desktopPlacement=null,saveTimer=null,disposed=false,lastView=null,lastSurface=null,lastPoints=[],lastTime=0,lastIdentity='',positionKey='',lastViewport='',layoutDirty=true,layout=null,cardBounds=null,wasShort=false,anchor=null,pendingTap=null,lastTap=null,followRebase=false,gestureSequence=0,doubleHandled=false,nativePairWorld=null,compositionKey='',locateGeneration=0,completedTouch=null,narrowPositionKey='',narrowY=null,narrowAimClearance=0,narrowAimTop=0,narrowAimBottom=Infinity,narrowQuarter=camera.quarter;
  let pendingTerritory=null,quantitySlot=null;const quantityPointers=new Map(),quantityWidget=$('launch-editors');let quantitySize={width:130,height:46},quantityDocked=false,quantityContext='',quantityReserved=false,quantityReservation='none',quantityClickCancelled=false;
- let contractedCamera=null,shoutDock=null,focusLane=null;
+ let contractedCamera=null,focusLane=null;
  const ballSlots=new Map();
  const cameraPose=()=>[camera.x,camera.y,camera.scale,camera.angle];
  const anchorCache=playerAnchor(),reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -292,30 +292,18 @@ export function createShell(doc,camera,arcade,onPick){
  function positionQuantity(){
   const q=arcade.quantity?.(),editor=arcade.launchEditor?.(),qa=arcade.aim(),standalone=editor?.cryActive&&!qa;
   $('quantity-controls').hidden=!q?.active;
-  const slot=editor?.inline?$('action-inputs'):$('arena');
+  const local=standalone&&!editor.inline;
+  const slot=local||editor?.inline?$('action-inputs'):$('arena');
   if(quantityWidget.parentElement!==slot){slot.append(quantityWidget);invalidateLayout();}
-  if(editor?.inline){
-   quantityWidget.hidden=!editor.active;quantityWidget.dataset.first='true';quantitySlot=null;quantityContext='';return;
+  quantityWidget.toggleAttribute('data-local',local);
+  if(local||editor?.inline){
+   quantityWidget.hidden=!editor.active||card.hidden||card.inert;
+   if(editor.inline)quantityWidget.dataset.first='true';else delete quantityWidget.dataset.first;
+   quantitySlot=null;quantityContext='';return;
   }
   delete quantityWidget.dataset.first;
-  quantityWidget.hidden=!editor?.active||card.hidden||card.inert||!standalone&&(!qa||!camera.cellPoint(qa.cannon.cell).visible);
+  quantityWidget.hidden=!editor?.active||card.hidden||card.inert||!qa||!camera.cellPoint(qa.cannon.cell).visible;
   if(quantityWidget.hidden){quantitySlot=null;quantityContext='';return;}
-  if(standalone){
-   const next=shoutDock??quantityDockStrip({viewport:visibleBounds(),top:measure().top,...quantitySize,obstacles:[cardBounds,...lowerChrome(measure()),measure().sound]});
-   if(next){
-    const context=arcade.intentContext(),v=visibleBounds(),m=measure();
-    const obstacles=[cardBounds,...m.guideObstacles,m.mini,m.cycles,m.buttons,m.sound,...(!wasShort?compassRects(m):[])].filter(Boolean);
-    const at=arcade.movementPanel()?.destination,point=at==null?null:camera.cellPoint(at);
-    if(point?.visible)obstacles.push({left:point.sx-28,right:point.sx+28,top:point.sy-32,bottom:point.sy+16});
-    const previous=quantityContext===context?quantitySlot:null;
-    const p=quantityPlacement({origin:{x:(cardBounds.left+cardBounds.right)/2,y:cardBounds.top},direction:{x:0,y:1},
-     width:next.width,height:next.height,scale:1,viewport:v,top:Math.max(m.headerBottom+4,v.top+8),obstacles,
-     dock:next,previous,locked:quantityWidget.contains(doc.activeElement)||quantityPointers.size>0});
-    quantityContext=context;quantitySlot=p;
-    if(p){quantityWidget.dataset.placement=p.mode;quantityWidget.style.left=Math.round(p.rect.left)+'px';quantityWidget.style.top=Math.round(p.rect.top)+'px';}
-   }
-   return;
-  }
   const origin=camera.cellPoint(qa.cannon.cell),a=qa.angle*Math.PI/180,end=camera.screen(origin.x+Math.cos(a),origin.y+Math.sin(a)),m=measure(),viewport=visibleBounds(),obstacles=[...m.guideObstacles,minimapArea(m.mini),m.cycles,m.buttons,m.sound];if(!card.hidden&&!card.inert&&cardBounds)obstacles.push(cardBounds);
   const context=[qa.cannon.id,qa.cannon.cell,viewport.left,viewport.top,viewport.width,viewport.height,quantitySize.width,quantitySize.height].join('/');
   if(context!==quantityContext){quantityContext=context;quantityDocked=viewport.height<520||viewport.width<2*(Math.max(24,camera.scale*.62+2)+quantitySize.width+8);}
@@ -421,11 +409,7 @@ export function createShell(doc,camera,arcade,onPick){
    top=Math.max(bounds.top+8,m.headerBottom+8,m.sound.bottom-m.headerHeight+8);
   }
   if(short&&!quantityReserved)top=Math.max(top,m.cycles.bottom+6);
-  const editor=arcade.launchEditor?.(),dockTop=top,floatingShout=editor?.cryActive&&!editor.inline&&!aim;
-  const siteBounds=movement&&at?.visible?{left:at.sx-32,right:at.sx+32,top:at.sy-36,bottom:at.sy+20}:null;
-  shoutDock=floatingShout?quantityDockStrip({viewport:bounds,top,width:$('war-cry-editor').offsetWidth||146,height:$('war-cry-editor').offsetHeight||46,
-   obstacles:[...m.guideObstacles,m.mini,m.cycles,m.buttons,m.sound,siteBounds,...(!short?compassRects(m):[])]}):null;
-  if(shoutDock)top=shoutDock.bottom+8;
+  const dockTop=top;
   let x=bounds.left+W-cw-8,y=top,bottom=bounds.top+H-(short?8:72);
   if(short&&m.cycles.top>bounds.top+H/2)bottom=Math.min(bottom,m.cycles.top-4);
   if(movement){({x,y,bottom}=positionMove(at,movement,bounds,cw,m,top,short,dockTop));}

@@ -48,13 +48,13 @@ def field_guide_routes(browser, url, output):
             page.mouse.click(858, 558)
             expect(page.locator("#reservoir-action")).to_have_attribute("aria-pressed", "true")
             settled_panel(page)
-            rows.append({"reservoir": reading(290)})
+            details=reading(0)
+            assert details["height"]==details["natural"] and details["height"]<=230,details
+            rows.append({"reservoir": details})
             page.locator("#about-action").click()
-            expect(page.locator("#guide-chapter")).to_have_value("1")
-            assert page.locator("#guide-reservoir").evaluate("""n=>{
-                const a=n.closest('article').getBoundingClientRect(),h=n.getBoundingClientRect();
-                return h.top>=a.top-1 && h.bottom<=a.bottom;
-            }""")
+            expect(page.locator("#guide-chapter")).to_have_value("about")
+            expect(page.locator("#action-about-title")).to_have_text("Build a Reservoir")
+            expect(page.locator("#action-about-title")).to_be_in_viewport()
             page.keyboard.press("Escape")
             expect(page.locator("#about-action")).to_be_focused()
             prior=page.locator("#workspace").bounding_box()
@@ -64,7 +64,7 @@ def field_guide_routes(browser, url, output):
             for x,y in ((100,160),(width-100,160),(100,height-160),(width-100,height-160)):
                 scene(page,997004,67,x,y)
                 settled_panel(page)
-                rows.append({"corner":[x,y],"reservoir":reading(290)})
+                rows.append({"corner":[x,y],"reservoir":reading(200)})
             page.keyboard.press("Escape")
             select(1)
             page.set_viewport_size({"width": 320, "height": 640})
@@ -75,17 +75,17 @@ def field_guide_routes(browser, url, output):
         if height < 520:
             page.set_viewport_size({"width": width, "height": height})
         settled_panel(page)
-        rows.append({"entry": [width, height], "fire": reading(116 if height < 520 else 294 if width == 390 else 240)})
+        rows.append({"entry": [width, height], "fire": reading(116 if height < 520 else 240)})
         # Account navigation, Guide and browser focus must not commit a proposal.
         if width > 700:
             page.set_viewport_size({"width": width, "height": height})
             settled_panel(page)
         page.locator("#about-action").click()
-        expect(page.locator("#guide-chapter")).to_have_value("2")
+        expect(page.locator("#guide-chapter")).to_have_value("about")
         choose_chapter(page, 1)
         expect(page.locator(".guide-model[data-drawn=true]")).to_have_count(3)
         page.locator("#reader-back").click()
-        expect(page.locator("#guide-chapter")).to_have_value("2")
+        expect(page.locator("#action-about-title")).to_have_text("Fire Balls")
         for scale in (1, 2):
             page.evaluate("s=>document.documentElement.style.fontSize=(s*16)+'px'", scale)
             reader = page.locator("#guide-article")
@@ -115,6 +115,7 @@ def field_guide_routes(browser, url, output):
         context.close()
     rows.extend(verify_narrow_focus(browser,url,output))
     rows.append(verify_wallet_and_reasons(browser,url,output))
+    rows.append(verify_native_transfer_copy(browser,url,output))
     return rows
 
 
@@ -166,9 +167,9 @@ def verify_narrow_focus(browser, url, output):
             sourceClear:hit===document.querySelector('#board')||hit===h,
             aimClear:h.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
             focused:document.querySelector('#focus-cannon').disabled,
-            reading:document.querySelector('.panel-scroll').clientHeight}}""")
+            reading:document.querySelector('.panel-scroll').clientHeight,natural:document.querySelector('.panel-scroll').scrollHeight}}""")
         assert state["sourceClear"] and state["aimClear"] and state["focused"], state
-        assert state["reading"] >= 240, state
+        assert state["reading"] >= min(240,state["natural"]), state
         page.wait_for_timeout(450)
         assert state["pose"] == page.evaluate("fixture.summary().camera")
         expect(page.locator("#text-memo")).to_have_text(memo)
@@ -194,10 +195,13 @@ def verify_wallet_and_reasons(browser, url, output):
         page.locator("#locate-context").click()
     settled_panel(page)
     review=page.locator("#transfer-review")
+    page.locator("#about-action").click()
     review.locator("summary").click()
     expect(page.locator("#review-account")).to_have_text(account)
     expect(page.locator("#review-network")).to_have_text("pocketic-local-ui-fixture")
-    for field,label,value in (("amount","Amount","review-amount"),("owner","Recipient","review-recipient"),("text","Memo","review-memo")):
+    packet=page.locator("#transfer-review dd").all_text_contents()
+    page.keyboard.press("Escape")
+    for field,label,value in (("amount","Amount",packet[3].removesuffix(" ICP")),("owner","Recipient",packet[2]),("text","Memo",packet[4])):
         control=page.locator('[data-copy="'+field+'"]')
         control.scroll_into_view_if_needed()
         before=control.bounding_box()
@@ -207,11 +211,22 @@ def verify_wallet_and_reasons(browser, url, output):
         expect(page.locator("#copy-feedback")).to_contain_text(label+" copied.")
         assert control.evaluate("b=>getComputedStyle(b,'::before').content").strip('"')==label+" copied · no payment sent"
         assert before==control.bounding_box()
-        assert page.evaluate("navigator.clipboard.readText()")==page.locator("#"+value).text_content().removesuffix(" ICP")
+        assert page.evaluate("navigator.clipboard.readText()")==value
     page.screenshot(path=output/"wallet-copy.png")
     page.locator("#quantity-plus").click()
     assert not review.evaluate("n=>n.open")
     assert not page.locator("[data-copied=true]").count()
+    page.locator("#about-action").click()
+    page.evaluate("fixture.status({worldReady:false,resolved:{canPrepare:false,kind:'delivery',label:'Reconnecting'}})")
+    expect(review).to_be_hidden()
+    expect(page.locator("#action-about-title")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator('[data-copy="text"]')).to_be_disabled()
+    page.locator("#about-action").click()
+    expect(review).to_be_hidden()
+    page.keyboard.press("Escape")
+    page.evaluate("fixture.status({worldReady:true,resolved:{canPrepare:true,kind:'playing',label:'Live'}})")
+    expect(page.locator('[data-copy="text"]')).to_be_enabled()
     page.evaluate("()=>{navigator.clipboard.writeText=async()=>{throw Error('denied')}}")
     page.locator('[data-copy="text"]').click()
     expect(page.locator('#manual-value')).to_be_focused()
@@ -249,3 +264,96 @@ def verify_wallet_and_reasons(browser, url, output):
     expect(page.locator("#territory-facts")).to_be_hidden()
     ctx.close()
     return {"copies":3,"denied_clipboard":True,"touch_and_keyboard_reasons":2,"progress_fence":True}
+
+
+def verify_native_transfer_copy(browser, url, output):
+    # Use the full Chromium browser and paste into a separate document with
+    # no application event handlers. The headless shell has different paste
+    # behaviour under delayed writes.
+    from re import sub
+    full = browser.browser_type.launch(channel="chromium", headless=True, chromium_sandbox=True)
+    ctx = full.new_context(viewport={"width": 1000, "height": 800},
+                           permissions=["clipboard-read", "clipboard-write"],
+                           reduced_motion="reduce")
+    target = "http://127.0.0.1:8042/external-paste"
+    ctx.route(target, lambda r: r.fulfill(content_type="text/html",body='<textarea aria-label="External paste"></textarea>'))
+    try:
+        page = ctx.new_page()
+        page.goto(url)
+        page.wait_for_function("()=>!!window.fixture")
+        page.locator("#join-action").click()
+        page.locator("#sending-account").fill(page.evaluate("fixture.world().cannons[0].account"))
+        page.locator("#identity-save").click()
+        page.wait_for_function("()=>document.querySelector('#workspace').hidden")
+        page.locator("#centre-cannon").click()
+        page.locator("#own-cannons button").nth(1).click()
+        focus_selected_source(page)
+        page.locator("#war-cry").fill("Nord 🏰")
+        page.locator("#war-cry").press("Enter")
+        draft=page.locator("#text-memo").text_content()
+        assert "🏰" in draft
+        wallet=ctx.new_page()
+        wallet.goto(target)
+        page.bring_to_front()
+        before=page.evaluate("fixture.records().length")
+        page.locator("#about-action").press("Enter")
+        expect(page.locator("#action-about-title")).to_be_focused()
+        page.locator("#transfer-review summary").click()
+        rows=[]
+        for start,end,partial in [
+            ("review-account","review-memo",False),("review-payer","review-network",False),
+            ("review-recipient","review-memo",False),("review-recipient","review-recipient",False),
+            ("review-memo","review-memo",True),("action-about-purpose","action-about-purpose",False),
+        ]:
+            page.evaluate("document.querySelector('#guide-article').focus()")
+            selected=page.evaluate("""([a,b,partial])=>{
+              const first=document.getElementById(a).firstChild,last=document.getElementById(b).firstChild;
+              const r=new Range(),s=getSelection();
+              r.setStart(first,partial?1:0);r.setEnd(last,partial?last.length-1:last.length);
+              s.removeAllRanges();s.addRange(r);return s.toString();
+            }""",[start,end,partial])
+            assert selected
+            page.keyboard.press("Control+c")
+            wallet.bring_to_front()
+            sink=wallet.locator("textarea")
+            sink.fill("")
+            sink.press("Control+v")
+            pasted=sink.input_value()
+            # The browser's plain-text serialization of a definition list
+            # can represent block boundaries as spaces, tabs or newlines.
+            assert (sub(r"\s+"," ",pasted).strip()==sub(r"\s+"," ",selected).strip() if start!=end else pasted==selected),(start,end,partial,selected,pasted)
+            rows.append({"from":start,"to":end,"partial":partial,"selected":selected,"pasted":pasted})
+            page.bring_to_front()
+        assert page.evaluate("fixture.records().length")==before
+        page.evaluate("""()=>{
+          const selected=getSelection(),r=new Range();
+          r.selectNodeContents(document.getElementById('review-memo'));
+          selected.removeAllRanges();selected.addRange(r);
+          fixture.status({worldReady:false,resolved:{canPrepare:false,kind:'delivery',label:'Reconnecting'}});
+        }""")
+        expect(page.locator("#transfer-review")).to_be_hidden()
+        page.keyboard.press("Control+c")
+        wallet.bring_to_front()
+        sink.fill("")
+        sink.press("Control+v")
+        assert sink.input_value()!=draft
+        page.bring_to_front()
+        page.evaluate("fixture.status({worldReady:true,resolved:{canPrepare:true,kind:'playing',label:'Live'}})")
+        page.keyboard.press("Escape")
+        expect(page.locator("#about-action")).to_be_focused()
+        expect(page.locator("#text-memo")).to_have_text(draft)
+        for field,value in (("amount",page.locator("#transfer-amount").text_content().removesuffix(" ICP")),
+                            ("owner",page.locator("#full-recipient").text_content()),("text",draft)):
+            control=page.locator('[data-copy="'+field+'"]')
+            control.click()
+            expect(control).to_have_attribute("data-copied","true")
+            wallet.bring_to_front()
+            sink.fill("")
+            sink.press("Control+v")
+            expect(sink).to_have_value(value)
+            page.bring_to_front()
+        return {"native_external_paste":rows,"dedicated_external_copy":3,
+                "reader_copy_saves_no_instructions":True,"stale_transfer_withheld":True}
+    finally:
+        ctx.close()
+        full.close()
