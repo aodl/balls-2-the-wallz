@@ -15,7 +15,10 @@ def main():
     parser.add_argument("--bundle", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--profile", action="append", choices=("raw", "gzip", "gzip-raw-recovery"))
+    parser.add_argument("--floating-shout", action="store_true", help="ordinary raw upgrades from a clean Compact Actions frontend")
     args = parser.parse_args()
+    if args.floating_shout and args.profile not in (None, ["raw"]):
+        parser.error("Floating Shout qualifies only the frozen raw pair")
     binary = args.pocket_ic.resolve()
     if sha256(binary) != POCKET_IC_SHA256:
         parser.error("the local PocketIC 16.1.0 server differs from the pinned Linux release")
@@ -25,7 +28,7 @@ def main():
     try:
         subprocess.run(
             ["node", "tools/rehearse_frontend_affordability.mjs", server[3],
-             str(args.bundle.resolve()), str(output / "rehearsal.json"), *(args.profile or [])],
+             str(args.bundle.resolve()), str(output / "rehearsal.json"), *(["--floating-shout", "raw"] if args.floating_shout else args.profile or [])],
             cwd=ROOT, check=True, timeout=1150,
         )
     finally:

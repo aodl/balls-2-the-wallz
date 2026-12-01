@@ -1,0 +1,312 @@
+{
+  "outcome": "BLOCKED before staging",
+  "integration": "40201cc9b945c6bd8bd096f370fd1096852d5d83",
+  "source": "181794350e57701d58e6f9771418fe6eee851477",
+  "tree": "a813e9f0d032cffda6ee547d21c1818da02c0f30",
+  "frozen_assets_sha256": {
+    "ACCEPTANCE.md": "d889b99079051c07a192ff1cf838bcc9bb94d0b353ee67032f75de47e8ef33f2",
+    "candidate-certified.json": "45cefa455207f1726e51e14ba422308710841cf929bcb747887f262a8dac525f",
+    "clipboard.json": "d201445be7a628ca518ed737efa5e1e0d2c9ff3bf2df795550f1de6891ab2486",
+    "embedded-inventory.json": "6bbda434bd4e3a664ae5e40efbbdef1bdd0587d99499df68ec1c74d62de5bc04",
+    "floating-shout-review.zip": "9060d2642da24213667cf00e123a6f39f4553170c0854e04d0c445d493c7e644",
+    "focused-shout-contraction.webm": "6e19bc8689d5afe013307e4acf72563003b36cd8a5d5119934e06d2c74a3971b",
+    "frontend.did": "9c5d4382d7dc279ab1fbd63de66311e3d9a38bc7e2562501861701b26f60c141",
+    "installed-rules20.json": "513f58f9399830aa44ccb1fcb81964f290b8e90617e6b64026a3de9b5ffb65c9",
+    "keyboard-and-offscreen.txt": "b2b733b81c60e71313a7975d59cc015c91796b7af8ca4c0f62664491713424fb",
+    "manifest.json": "67034260e4f4dc9b986fbf8d83563ffd27b6597975e05d176ae2b285902d5ee5",
+    "module.json": "4bb80c9974346783c378bb676289570b29d2c8e7b8f2ff9c7f195fe8f80ca4c3",
+    "prior-certified.json": "9d7e70a6738097bbece5cf612700f754a88f633cce423e62c3c4d1b0c520455e",
+    "recovery-certified.json": "8831f3e9d6b66849ceae2ff0bf8c36d53026e0c68948d84958b3b1bfabb31ef9",
+    "recovery-embedded-inventory.json": "9c4e96316a68220278587bd99db74ac439b195b86ec0716e9f91420ca0cc2e16",
+    "recovery-frontend.wasm": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+    "recovery-module.json": "405eadd6ac1ff75fb98eded6da9e3900047ecabc7c9c6348818598d140979121",
+    "REPORT.md": "8cd0f2acb6ff0c7a23fc01a3c09fd7ff33bed26afce9dc303bf90fbfb1070d86",
+    "rules20-floating-shout-developer-frontend.wasm": "6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b",
+    "same-id-frontend.json": "86635b9b96e86f386fa0b0787edc78419747c767519621fa8319825659e6b428",
+    "SHA256SUMS": "0f3f3ebc83115545d8fc405cbbd85b00bdb7292f49fd536e151cffa05a2cfe58"
+  },
+  "phase_gate": {
+    "required": 863000000000,
+    "precise": 862441935693,
+    "elapsed": 87663720,
+    "allocation_margin": 2625810,
+    "drift_per_leg": 43592672,
+    "measured_leg_peak": 676578260860,
+    "phase": "pre-upgrade",
+    "observed_at": "2026-12-01T21:57:07.719Z",
+    "frontend_balance": 676315188188,
+    "freezing": 145656642060,
+    "frontend_deficit": 186684811812,
+    "backend_liquid": 1140385013847,
+    "backend_required": 1262777889800,
+    "backend_window": 12777889800,
+    "backend_deficit": 122392875953,
+    "blockers": [
+      "backend liquid balance below bounded Trickle requirement",
+      "the unchanged Rules20 backend must have healthy capped Trickle and source admission",
+      "Adaptive capped Trickle and open admission required",
+      "frontend balance below calibrated peak"
+    ],
+    "passed": false,
+    "mutation_authorized": false
+  },
+  "certified_cmc_and_fee": {
+    "observed_at": "2026-12-01T21:57:09.993Z",
+    "cmc": "rkp4c-7iaaa-aaaaa-aaaca-cai",
+    "verified": true,
+    "market_timestamp": "2026-12-01T21:54:00.000Z",
+    "xdr_permyriad_per_icp": "14598",
+    "cycles_per_icp": "1459800000000",
+    "subnets": [
+      {
+        "canister": "s2jxj-liaaa-aaaas-amynq-cai",
+        "id": "bkfrj-6k62g-dycql-7h53p-atvkj-zg4to-gaogh-netha-ptybj-ntsgw-rqe",
+        "certified_node_keys": 13
+      },
+      {
+        "canister": "s5ir5-gqaaa-aaaas-amyna-cai",
+        "id": "bkfrj-6k62g-dycql-7h53p-atvkj-zg4to-gaogh-netha-ptybj-ntsgw-rqe",
+        "certified_node_keys": 13
+      }
+    ],
+    "ledger": "ryjl3-tyaaa-aaaaa-aaaba-cai",
+    "ledger_fee_e8s": "10000",
+    "certificate": "2dn3omR0cmVlgwGDAYMBggRYIMsWkh4PB/HJqaIt99m/VboAk35SGLmUizdYwIeriK7VgwJIY2FuaXN0ZXKDAYMBgwGCBFggNf3Gqrboj9XVwD76FE9k2XQ1cWVCiP2AP0pHgVkIFaWDAYMBgwJKAAAAAAAAAAQBAYMBgwGDAYMCTmNlcnRpZmllZF9kYXRhggNYIN6rWSdwah7iO4ZsZC/In7GXDaihZ2GR0rdXTFEtwis7ggRYINj2T3r8pqVdTube2bAgC6xmUcr0x6GSAhK1oDyb8d82ggRYIB6YWYsF3S16WE/Zcbhi6OizjRUgI/ujqlCOAv1yH2+7ggRYIBLeaBtLeSMJRiTTpi/Ip5SXoropt06ePcv+Db/VSkGbggRYIBQu1P1X/zxft5DZ5D7ZFZr2zCeNwYfhHIC54DIaNiRtggRYIJboKICVwpleyV18YoYg7c6bPrpcBEVoTFYdTVgKqGvRggRYIGWEUKdmSJ1lQWGExLBaarwXUts51GfcnveZ8giPasS6ggRYIHOvp12VeRz/XjCwGRkD7Rxql2vDcFb3XyiZtNsxKVz6ggRYIJDJ2k5lADsKf4qWEDbCpT1XUJs51yXkSZuNeTbF9tD5gwGCBFgge4zih9ZFBsWxmagzAZRobhQJRCIp5QEsEFFiLnxSX9WDAYIEWCCk/6LtRmwwIX9aFmynBiGZZNU4E2KeWeUSGG+liLRnrYMCRHRpbWWCA0n3xYzu94DQ9hhpc2lnbmF0dXJlWDClRNB+jk6rBha38AtLSxShWk2cEeJKgv79zDWVrnOBwuLhAZH9RxDMmVbENvPWbpc=",
+    "hash_tree": "2dn3gwGCBFgg7rGOgKycVY8tiTumtrIhfWP04nVZ8y7kV9gFHb66MBeDAldJQ1BfWERSX0NPTlZFUlNJT05fUkFURYIDWCVESURMAWwC3/WBoAh41tXaxg94AQAGOQAAAAAAAPhBD2sAAAAA"
+  },
+  "funding_quote": {
+    "frontend": {
+      "deficit": 186684811812,
+      "spot_mint_e8s": 12788383,
+      "fee_e8s": 10000,
+      "spot_wallet_debit_e8s": 12798383,
+      "delay_cycles": 4165020,
+      "delay_adjusted_debit_e8s": 12798669
+    },
+    "backend": {
+      "deficit": 122392875953,
+      "spot_mint_e8s": 8384223,
+      "fee_e8s": 10000,
+      "spot_wallet_debit_e8s": 8394223,
+      "delay_cycles": 491457300,
+      "delay_adjusted_debit_e8s": 8427889
+    },
+    "spot_total_e8s": 21192606,
+    "at_60_seconds_e8s": 21226558
+  },
+  "resources": {
+    "frontend": {
+      "cycles": "676_315_188_188",
+      "memory_size": "156_224_167",
+      "idle_cycles_burned_per_day": "4_855_221_402",
+      "reserved_cycles": "0",
+      "memory_metrics": {
+        "canister_history_size": "3_840",
+        "custom_sections_size": "0",
+        "global_memory_size": "128",
+        "log_memory_store_size": "12_288",
+        "snapshots_size": "0",
+        "stable_memory_size": "0",
+        "wasm_binary_size": "77_761_319",
+        "wasm_chunk_store_size": "0",
+        "wasm_memory_size": "78_446_592"
+      },
+      "snapshots": [],
+      "chunks": [],
+      "status": "Canister status call result for s2jxj-liaaa-aaaas-amynq-cai.\nStatus: Running\nControllers: amzih-bssz4-twanl-zf6nr-bqsnn-d7rlt-eerbc-oe7vv-uggn5-3naqo-3ae zkkkd-i34qc-367ln-e2u7o-ezznu-dkfqh-gtfvz-cviph-6qa4v-evtfs-wqe\nMemory allocation: 0 Bytes\nCompute allocation: 0 %\nFreezing threshold: 2_592_000 Seconds\nIdle cycles burned per day: 4_855_221_402 Cycles\nMemory Size: 156_224_167 Bytes\nBalance: 676_319_088_188 Cycles\nReserved: 0 Cycles\nReserved cycles limit: 5_000_000_000_000 Cycles\nWasm memory limit: 3_221_225_472 Bytes\nWasm memory threshold: 0 Bytes\nModule hash: 0xb584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d\nNumber of queries: 19_318\nInstructions spent in queries: 482_304_741_568\nTotal query request payload size: 8_220_251 Bytes\nTotal query response payload size: 7_635_064_567 Bytes\nLog visibility: public\n",
+      "module": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d"
+    },
+    "backend": {
+      "cycles": "1_205_317_741_377",
+      "memory_size": "50_901_134",
+      "idle_cycles_burned_per_day": "2_164_424_251",
+      "reserved_cycles": "0",
+      "memory_metrics": {
+        "canister_history_size": "3_162",
+        "custom_sections_size": "0",
+        "global_memory_size": "128",
+        "log_memory_store_size": "12_288",
+        "snapshots_size": "0",
+        "stable_memory_size": "42_008_576",
+        "wasm_binary_size": "4_617_140",
+        "wasm_chunk_store_size": "0",
+        "wasm_memory_size": "4_259_840"
+      },
+      "snapshots": [],
+      "chunks": [],
+      "status": "Canister status call result for s5ir5-gqaaa-aaaas-amyna-cai.\nStatus: Running\nControllers: amzih-bssz4-twanl-zf6nr-bqsnn-d7rlt-eerbc-oe7vv-uggn5-3naqo-3ae zkkkd-i34qc-367ln-e2u7o-ezznu-dkfqh-gtfvz-cviph-6qa4v-evtfs-wqe\nMemory allocation: 0 Bytes\nCompute allocation: 0 %\nFreezing threshold: 2_592_000 Seconds\nIdle cycles burned per day: 2_164_424_251 Cycles\nMemory Size: 50_901_134 Bytes\nBalance: 1_205_322_117_349 Cycles\nReserved: 0 Cycles\nReserved cycles limit: 5_000_000_000_000 Cycles\nWasm memory limit: 3_221_225_472 Bytes\nWasm memory threshold: 0 Bytes\nModule hash: 0xe81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d\nNumber of queries: 116_558\nInstructions spent in queries: 1_271_291_783_671\nTotal query request payload size: 1_332_812 Bytes\nTotal query response payload size: 1_238_100_669 Bytes\nLog visibility: public\n",
+      "module": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d"
+    }
+  },
+  "settled": {
+    "started_at": "2026-12-01T21:57:04.929Z",
+    "scope": "Read-only certified public and signed operational queries",
+    "observed_at": "2026-12-01T21:57:07.719Z",
+    "backend": {
+      "id": "s5ir5-gqaaa-aaaas-amyna-cai",
+      "module_sha256": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+      "module_certificate_verified": true,
+      "status": {
+        "running": null
+      },
+      "cycles": "1205317741377",
+      "settings": {
+        "freezing_threshold": "2592000"
+      },
+      "idle_cycles_burned_per_day": "2164424251",
+      "reserved_cycles": "0"
+    },
+    "frontend": {
+      "id": "s2jxj-liaaa-aaaas-amynq-cai",
+      "module_sha256": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+      "module_certificate_verified": true,
+      "status": {
+        "running": null
+      },
+      "cycles": "676315188188",
+      "settings": {
+        "freezing_threshold": "2592000"
+      },
+      "idle_cycles_burned_per_day": "4855221402",
+      "reserved_cycles": "0"
+    },
+    "publication": {
+      "root": "2969520b66e98f6f00297e3845db03f8c07822f23ae2c65757a9c786866c17be",
+      "head": "22875",
+      "logical_time": "22853",
+      "source_cursor": "40647923",
+      "identity": {
+        "config_hash": "cc9a7925c7818976750738aa614d2df6d2972aa5efe57080c4fa021832912f4c",
+        "rules_hash": "4e5ddc6f2108115e567894c5827047d76915d84c74d797f951a518390d62cc21",
+        "schema_hash": "efedaa4a8350dcc126369de4c911c564abc0b61b79d64ddb7a18e43788958778",
+        "source_id": "54d927b945f7f0e99f40544e8e909eb10a3adf93d66d59467f68c5880b3d4125"
+      },
+      "certified_operational_burn": {
+        "quality": "established",
+        "cyclesPerDay": "359482585640",
+        "sampleCount": 12,
+        "startNs": "1796158880940555947",
+        "endNs": "1796162191348249173",
+        "detail": "55-minute sample window ending 0 minutes before certification. Approximate settled net balance decline. Established estimate."
+      },
+      "state_sha256": "f26a8ebd04d2f98a3d31c0aad9c8b51cc326f801955c439207fb207653b626a9",
+      "accounts_with_cannons": 1,
+      "cannons": 2,
+      "balls": 2,
+      "diverters": 1,
+      "reservoirs": 4,
+      "source": {
+        "index": "qhbym-qaaaa-aaaaa-aaafq-cai",
+        "ledger": "ryjl3-tyaaa-aaaaa-aaaba-cai",
+        "subaccount": "0",
+        "network": "ic"
+      }
+    },
+    "signed_status": {
+      "run": {
+        "last_error": [],
+        "world_transition": false,
+        "idle": false,
+        "pace": {
+          "nominal_milli": 0,
+          "supported_milli": 0,
+          "mode": "ReserveProtection",
+          "admission_open": false,
+          "performance_limited": false
+        },
+        "segment_ticks": "1",
+        "publication_ticks": "1",
+        "completed_segments": "22853",
+        "running": true
+      },
+      "source": {
+        "last_error": [],
+        "binding_checked": true,
+        "pending_records": 0,
+        "admitted_to_exclusive": "40647923"
+      }
+    },
+    "health": {
+      "observed_at_ns": "1796162226592943388",
+      "runtime_started_ns": "1795879925393971514",
+      "known_treasury_credit_delta": "0",
+      "version": 1,
+      "reservation_gap_end": "64932727530",
+      "total_cycles": "1205317741377",
+      "reservation_gap_start": "64932727530",
+      "liquid_cycles": "1140385013847"
+    },
+    "settlement": {
+      "settled": true,
+      "management_before": "1205318217349",
+      "management_after": "1205317741377",
+      "management_gap": "475972",
+      "health_gap": "64932727530",
+      "estimated_freezing": "64932727530",
+      "unexpected_gap": "0"
+    },
+    "runway": {
+      "backend_freezing_estimate_cycles": "64932727530",
+      "frontend_freezing_estimate_cycles": "145656642060",
+      "frontend_install_recovery_headroom_cycles": "80658546128",
+      "backend_liquid_cycles": "1140385013847",
+      "full_speed_cycle_floor_met": false,
+      "reason": "Two comparable settled samples are required for a fresh projection."
+    }
+  },
+  "sample1": {
+    "at": "2026-12-01T21:50:36.274Z",
+    "frontend": "676342329973",
+    "backend_liquid": "1141328061963"
+  },
+  "observed_interval_seconds_floor": 391,
+  "observed_cycles_per_second": {
+    "frontend": 69417,
+    "backend": 2411888
+  },
+  "controller": "amzih-bssz4-twanl-zf6nr-bqsnn-d7rlt-eerbc-oe7vv-uggn5-3naqo-3ae",
+  "controller_work": {
+    "pending_inputs": 0,
+    "phase": [],
+    "ready_manifest": [],
+    "revision": "68595",
+    "source_cursor": "40647923"
+  },
+  "treasury": {
+    "phase": {
+      "Idle": null
+    },
+    "paused": false,
+    "halted": false,
+    "last_error": []
+  },
+  "speed": {
+    "adaptive_tier": "ReserveProtection",
+    "admission_open": false,
+    "can_start": false,
+    "default_seconds": 120,
+    "effective_milli": [
+      0
+    ],
+    "idle": false,
+    "last_stop": [],
+    "liquid_cycles": "1_140_385_489_819",
+    "mode": "Adaptive",
+    "recovery_reserve": "1_350_000_000_000",
+    "remaining_seconds": 0,
+    "running": true
+  },
+  "paid_anchor": {
+    "segment": "22875",
+    "source_to_exclusive": "40647923",
+    "received_e8s": "108100000",
+    "authorization_hash": "ea088f8172bcb9c122e2c5fe148a433d86045aa94f68a0ac80f7e66d8d542b7a",
+    "hashes": {
+      "publication": "2969520b66e98f6f00297e3845db03f8c07822f23ae2c65757a9c786866c17be",
+      "state": "f26a8ebd04d2f98a3d31c0aad9c8b51cc326f801955c439207fb207653b626a9",
+      "events": "3a7599d0cdfbdb6136893d3508b592cd7fa8c08f378324b150a4de13457b0620",
+      "scores": "28bbfb47f71ca1d279565c6912c62496c591adc6986b4503b9c02606b7ca73e5"
+    }
+  },
+  "live_acceptance": "NOT RUN"
+}

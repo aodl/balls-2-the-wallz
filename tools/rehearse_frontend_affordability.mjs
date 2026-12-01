@@ -9,19 +9,23 @@ import {join} from 'node:path';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {disposableReplica} from './frontend_disposable_replica.mjs';
 
-const [endpoint,bundle,output,...requested] = process.argv.slice(2);
+const [endpoint,bundle,output,...options] = process.argv.slice(2);
 assert(endpoint && bundle && output,'usage: node tools/rehearse_frontend_affordability.mjs http://127.0.0.1:PORT BUNDLE OUTPUT.json [raw|gzip|gzip-raw-recovery ...]');
+const floating=options[0]==='--floating-shout';
+const requested=floating?options.slice(1):options;
+if(floating)assert.deepEqual(requested,['raw']);
+const release=floating?JSON.parse(await readFile(new URL('../config/frontend/floating-shout-upgrade.json',import.meta.url))):null;
 const supported=['raw','gzip','gzip-raw-recovery'];
 assert(requested.every(name=>supported.includes(name)),'unknown delivery profile');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-const rawFile='rules20-compact-actions-developer-frontend.wasm';
-const pins={candidate:'b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d',
+const rawFile=release?.candidate_file??'rules20-compact-actions-developer-frontend.wasm';
+const pins=release?{candidate:release.candidate,recovery:release.recovery}:{candidate:'b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d',
   recovery:'b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee'};
 const raw={candidate:await readFile(join(bundle,rawFile)),recovery:await readFile(join(bundle,'recovery-frontend.wasm'))};
 for(const key of Object.keys(pins))assert.equal(sha(raw[key]),pins[key]);
 const CHUNK=1024*1024;
-const PRODUCTION_START=658800322734n;
-const OBSERVED_STABLE_BYTES=75_890_688;
+const PRODUCTION_START=floating?650_000_000_000n:658800322734n;
+const OBSERVED_STABLE_BYTES=floating?0:75_890_688;
 const out={scope:'PocketIC 16.1.0 default Application, Production limits, normal 13-node tariff; no mainnet traffic',
   pins,production_preflight_balance:PRODUCTION_START,disposable_stable_bytes:OBSERVED_STABLE_BYTES,
   gzip_toolchain:{node:process.version,zlib:process.versions.zlib,level:9},encoding:{},profiles:{}};
@@ -47,7 +51,7 @@ async function bootstrap(replica){
  assert(!result.error,json(result));
  await replica.clear(id);
  assert.equal((await replica.status(id)).module_sha256,pins.recovery);
- await replica.emulateStableFootprint(id);
+ if(OBSERVED_STABLE_BYTES)await replica.emulateStableFootprint(id);
  const state=await replica.status(id);
  assert.equal(state.memory_metrics.stable_memory_size,BigInt(OBSERVED_STABLE_BYTES));
  return id;
@@ -92,6 +96,12 @@ async function profile(name,data){
   assert.equal(row.recovery.final.memory_metrics.wasm_chunk_store_size,0n);
   row.recovery.minimum_start=row.recovery.minimum_install_call_balance+recovered.debit;
   row.recovery.net=rereadNet(recovered,row.recovery);
+  if(floating)for(const leg of [row.original,row.candidate.final,row.recovery.final]){
+   assert.equal(leg.memory_metrics.stable_memory_size,0n);
+   assert.equal(leg.memory_metrics.snapshots_size,0n);
+   assert.equal(leg.memory_metrics.wasm_chunk_store_size,0n);
+   assert.deepEqual(leg.settings,row.original.settings);
+  }
   row.pair_minimum_start=max(row.candidate.minimum_start,row.candidate.net+row.recovery.minimum_start);
   await save();
   console.log(name,'single',String(row.candidate.minimum_start),'pair',String(row.pair_minimum_start));
