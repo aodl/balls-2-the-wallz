@@ -1,0 +1,2010 @@
+{
+  "scope": "Disposable normal Application cycles and read-only European production observations",
+  "pins": {
+    "candidate": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+    "immediate_recovery": "b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee",
+    "unchanged_backend": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+    "historical_dfx_asset_delivery": "04e565b3425fe7510ee16b02adcfe3f01abc9a2725c82a21cb08969241debd62"
+  },
+  "production": {
+    "observed_at": "2026-12-01T14:53:13.489Z",
+    "frontend_certificate_verified": true,
+    "backend_certificate_verified": true,
+    "backend_mode": {
+      "nominal_milli": 10,
+      "supported_milli": 10,
+      "mode": "Trickle",
+      "admission_open": true,
+      "performance_limited": false
+    },
+    "source_binding_checked": true,
+    "pending_records": 0,
+    "balance_gate": {
+      "phase": "pre-upload",
+      "frontend_minimum_balance_cycles": 921000000000,
+      "frontend_cycles": 487662380203,
+      "frontend_estimated_window_cycles": 122669174,
+      "frontend_margin_cycles": -433337619797,
+      "backend_margin_cycles": -28890602177,
+      "passed": false
+    },
+    "backend_liquid_cycles": 1233348597783,
+    "backend_required_cycles": 1262239199960,
+    "storage_observed_at": "2026-12-01T14:35:43Z",
+    "storage": {
+      "frontend": {
+        "id": "s2jxj-liaaa-aaaas-amynq-cai",
+        "snapshots": [],
+        "chunks": [],
+        "memory_metrics": {
+          "canister_history_size": "3_840",
+          "custom_sections_size": "0",
+          "global_memory_size": "128",
+          "log_memory_store_size": "12_288",
+          "snapshots_size": "0",
+          "stable_memory_size": "75_890_688",
+          "wasm_binary_size": "77_757_607",
+          "wasm_chunk_store_size": "0",
+          "wasm_memory_size": "78_446_592"
+        }
+      },
+      "backend": {
+        "id": "s5ir5-gqaaa-aaaas-amyna-cai",
+        "snapshots": [],
+        "chunks": [],
+        "memory_metrics": {
+          "canister_history_size": "3_162",
+          "custom_sections_size": "0",
+          "global_memory_size": "128",
+          "log_memory_store_size": "12_288",
+          "snapshots_size": "0",
+          "stable_memory_size": "42_008_576",
+          "wasm_binary_size": "4_617_140",
+          "wasm_chunk_store_size": "0",
+          "wasm_memory_size": "4_259_840"
+        }
+      }
+    }
+  },
+  "storage_lifecycle": {
+    "legacy": {
+      "mode": "install",
+      "observed_net_cycles": "235478576",
+      "affordability_from_observed_freezing": "26965718616",
+      "end": {
+        "balance": "1999763013424",
+        "memory_size": "78406",
+        "idle_cycles_burned_per_day": "866003119",
+        "estimated_freezing": "25980093570",
+        "module_sha256": "7140a83aba5451c5940df9dcce7717cc8804d15af8adcec99fa26bcf1647df09",
+        "memory_metrics": {
+          "wasm_binary_size": "136",
+          "wasm_chunk_store_size": "0",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "65536"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      },
+      "staged": {
+        "balance": "1999795190000",
+        "memory_size": "1061086",
+        "idle_cycles_burned_per_day": "891108668",
+        "estimated_freezing": "26733260040",
+        "module_sha256": "",
+        "memory_metrics": {
+          "wasm_binary_size": "0",
+          "wasm_chunk_store_size": "1048576",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "0"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      }
+    },
+    "embedded_upgrade": {
+      "mode": "upgrade",
+      "observed_net_cycles": "185681233914",
+      "affordability_from_observed_freezing": "556898678210",
+      "end": {
+        "balance": "1814081779510",
+        "memory_size": "232107909",
+        "idle_cycles_burned_per_day": "6793902344",
+        "estimated_freezing": "203817070320",
+        "module_sha256": "b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee",
+        "memory_metrics": {
+          "wasm_binary_size": "77757607",
+          "wasm_chunk_store_size": "0",
+          "stable_memory_size": "75890688",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      },
+      "staged": {
+        "balance": "1829131541424",
+        "memory_size": "78721606",
+        "idle_cycles_burned_per_day": "2875182807",
+        "estimated_freezing": "86255484210",
+        "module_sha256": "7140a83aba5451c5940df9dcce7717cc8804d15af8adcec99fa26bcf1647df09",
+        "memory_metrics": {
+          "wasm_binary_size": "136",
+          "wasm_chunk_store_size": "78643200",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "65536"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      }
+    },
+    "zeroed_upgrade": {
+      "mode": "upgrade",
+      "observed_net_cycles": "242330606",
+      "affordability_from_observed_freezing": "204853216816",
+      "end": {
+        "balance": "1813839448904",
+        "memory_size": "75969439",
+        "idle_cycles_burned_per_day": "2804870332",
+        "estimated_freezing": "84146109960",
+        "module_sha256": "ce0288fd79c66b261699be2e73dd34b83e9063f2089a4e0d09a7c7dde949f74d",
+        "memory_metrics": {
+          "wasm_binary_size": "97",
+          "wasm_chunk_store_size": "0",
+          "stable_memory_size": "75890688",
+          "snapshots_size": "0",
+          "wasm_memory_size": "65536"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      },
+      "staged": {
+        "balance": "1813878557510",
+        "memory_size": "233156485",
+        "idle_cycles_burned_per_day": "6820691407",
+        "estimated_freezing": "204620742210",
+        "module_sha256": "b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee",
+        "memory_metrics": {
+          "wasm_binary_size": "77757607",
+          "wasm_chunk_store_size": "1048576",
+          "stable_memory_size": "75890688",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      }
+    },
+    "clean_same_id_compact": {
+      "mode": "reinstall",
+      "observed_net_cycles": "185689219555",
+      "affordability_from_observed_freezing": "615072118570",
+      "end": {
+        "balance": "1628150229349",
+        "memory_size": "156221317",
+        "idle_cycles_burned_per_day": "4855148590",
+        "estimated_freezing": "145654457700",
+        "module_sha256": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+        "memory_metrics": {
+          "wasm_binary_size": "77761319",
+          "wasm_chunk_store_size": "0",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      },
+      "staged": {
+        "balance": "1643200552904",
+        "memory_size": "154612639",
+        "idle_cycles_burned_per_day": "4814050019",
+        "estimated_freezing": "144421500570",
+        "module_sha256": "ce0288fd79c66b261699be2e73dd34b83e9063f2089a4e0d09a7c7dde949f74d",
+        "memory_metrics": {
+          "wasm_binary_size": "97",
+          "wasm_chunk_store_size": "78643200",
+          "stable_memory_size": "75890688",
+          "snapshots_size": "0",
+          "wasm_memory_size": "65536"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      }
+    },
+    "raw_immediate_recovery": {
+      "mode": "upgrade",
+      "observed_net_cycles": "181317499477",
+      "affordability_from_observed_freezing": "676573042340",
+      "end": {
+        "balance": "1446832729872",
+        "memory_size": "156217797",
+        "idle_cycles_burned_per_day": "4855058661",
+        "estimated_freezing": "145651759830",
+        "module_sha256": "b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee",
+        "memory_metrics": {
+          "wasm_binary_size": "77757607",
+          "wasm_chunk_store_size": "0",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      },
+      "staged": {
+        "balance": "1457518757349",
+        "memory_size": "234864517",
+        "idle_cycles_burned_per_day": "6864328278",
+        "estimated_freezing": "205929848340",
+        "module_sha256": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+        "memory_metrics": {
+          "wasm_binary_size": "77761319",
+          "wasm_chunk_store_size": "78643200",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      }
+    }
+  },
+  "legacy_exact_binary_reproduction": {
+    "seed_payload_bytes": 76448876,
+    "id": "xp3jw-ot777-77777-aaaaa-cai",
+    "legacy_seeded": {
+      "balance": "1833253679596",
+      "memory_size": "81357204",
+      "idle_cycles_burned_per_day": "2942517172",
+      "estimated_freezing": "88275515160",
+      "module_sha256": "04e565b3425fe7510ee16b02adcfe3f01abc9a2725c82a21cb08969241debd62",
+      "memory_metrics": {
+        "wasm_binary_size": "465172",
+        "wasm_chunk_store_size": "0",
+        "stable_memory_size": "0",
+        "snapshots_size": "0",
+        "wasm_memory_size": "80871424"
+      },
+      "settings": {
+        "freezing_threshold": "2592000",
+        "controllers": [
+          {
+            "__principal__": "2vxsx-fae"
+          }
+        ],
+        "memory_allocation": "0",
+        "compute_allocation": "0"
+      }
+    },
+    "exact_embedded_upgrade": {
+      "net_cycles": "186050358717",
+      "peak_projection": "619194099800",
+      "observed_execution_reservation": "300011722000",
+      "installed": {
+        "balance": "1647203320879",
+        "memory_size": "232763269",
+        "idle_cycles_burned_per_day": "6810645508",
+        "estimated_freezing": "204319365240",
+        "module_sha256": "b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee",
+        "memory_metrics": {
+          "wasm_binary_size": "77757607",
+          "wasm_chunk_store_size": "0",
+          "stable_memory_size": "76546048",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      },
+      "staged": {
+        "balance": "1662622207596",
+        "memory_size": "160000404",
+        "idle_cycles_burned_per_day": "4951696860",
+        "estimated_freezing": "148550905800",
+        "module_sha256": "04e565b3425fe7510ee16b02adcfe3f01abc9a2725c82a21cb08969241debd62",
+        "memory_metrics": {
+          "wasm_binary_size": "465172",
+          "wasm_chunk_store_size": "78643200",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "80871424"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      }
+    }
+  },
+  "reinstall_boundary": {
+    "starting_balance": 863000000000,
+    "end_balance": 495993280968,
+    "candidate": {
+      "mode": "reinstall",
+      "observed_net_cycles": "185689219555",
+      "affordability_from_observed_freezing": "734743078960",
+      "conservative_peak_projection": "734743072960",
+      "end": {
+        "balance": "677310780445",
+        "memory_size": "156221125",
+        "idle_cycles_burned_per_day": "4855143685",
+        "estimated_freezing": "145654310550",
+        "module_sha256": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+        "memory_metrics": {
+          "wasm_binary_size": "77761319",
+          "wasm_chunk_store_size": "0",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      },
+      "staged": {
+        "balance": "692361104000",
+        "memory_size": "310751109",
+        "idle_cycles_burned_per_day": "8803082032",
+        "estimated_freezing": "264092460960",
+        "module_sha256": "b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee",
+        "memory_metrics": {
+          "wasm_binary_size": "77757607",
+          "wasm_chunk_store_size": "78643200",
+          "stable_memory_size": "75890688",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      }
+    },
+    "recovery": {
+      "mode": "upgrade",
+      "observed_net_cycles": "181317499477",
+      "affordability_from_observed_freezing": "676572895190",
+      "conservative_peak_projection": "676572889190",
+      "end": {
+        "balance": "495993280968",
+        "memory_size": "156217605",
+        "idle_cycles_burned_per_day": "4855053756",
+        "estimated_freezing": "145651612680",
+        "module_sha256": "b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee",
+        "memory_metrics": {
+          "wasm_binary_size": "77757607",
+          "wasm_chunk_store_size": "0",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      },
+      "staged": {
+        "balance": "506679308445",
+        "memory_size": "234864325",
+        "idle_cycles_burned_per_day": "6864323373",
+        "estimated_freezing": "205929701190",
+        "module_sha256": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+        "memory_metrics": {
+          "wasm_binary_size": "77761319",
+          "wasm_chunk_store_size": "78643200",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      }
+    }
+  },
+  "reinstall_http_and_rejection": {
+    "legacy": {
+      "mode": "install",
+      "observed_net_cycles": "235478576",
+      "affordability_from_observed_freezing": "26965718616",
+      "conservative_peak_projection": "326943394040",
+      "end": {
+        "balance": "1999763013424",
+        "memory_size": "78406",
+        "idle_cycles_burned_per_day": "866003119",
+        "estimated_freezing": "25980093570",
+        "module_sha256": "7140a83aba5451c5940df9dcce7717cc8804d15af8adcec99fa26bcf1647df09",
+        "memory_metrics": {
+          "wasm_binary_size": "136",
+          "wasm_chunk_store_size": "0",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "65536"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      },
+      "staged": {
+        "balance": "1999795190000",
+        "memory_size": "1061086",
+        "idle_cycles_burned_per_day": "891108668",
+        "estimated_freezing": "26733260040",
+        "module_sha256": "",
+        "memory_metrics": {
+          "wasm_binary_size": "0",
+          "wasm_chunk_store_size": "1048576",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "0"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      }
+    },
+    "embedded_upgrade": {
+      "mode": "upgrade",
+      "observed_net_cycles": "185681233914",
+      "affordability_from_observed_freezing": "556898678210",
+      "conservative_peak_projection": "556898672210",
+      "end": {
+        "balance": "1814081779510",
+        "memory_size": "232107909",
+        "idle_cycles_burned_per_day": "6793902344",
+        "estimated_freezing": "203817070320",
+        "module_sha256": "b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee",
+        "memory_metrics": {
+          "wasm_binary_size": "77757607",
+          "wasm_chunk_store_size": "0",
+          "stable_memory_size": "75890688",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      },
+      "staged": {
+        "balance": "1829131541424",
+        "memory_size": "78721606",
+        "idle_cycles_burned_per_day": "2875182807",
+        "estimated_freezing": "86255484210",
+        "module_sha256": "7140a83aba5451c5940df9dcce7717cc8804d15af8adcec99fa26bcf1647df09",
+        "memory_metrics": {
+          "wasm_binary_size": "136",
+          "wasm_chunk_store_size": "78643200",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "65536"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      }
+    },
+    "rejected_reinstall": {
+      "observation": {
+        "balance": "1813841926932",
+        "memory_size": "232107909",
+        "idle_cycles_burned_per_day": "6793902344",
+        "estimated_freezing": "203817070320",
+        "module_sha256": "b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee",
+        "memory_metrics": {
+          "wasm_binary_size": "77757607",
+          "wasm_chunk_store_size": "0",
+          "stable_memory_size": "75890688",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      },
+      "reject_code": "CanisterTrapped"
+    },
+    "clean_same_id_compact": {
+      "mode": "reinstall",
+      "observed_net_cycles": "185689219555",
+      "affordability_from_observed_freezing": "734743078960",
+      "conservative_peak_projection": "734743072960",
+      "contract": {
+        "status": "FAIL",
+        "error": "disposable certificate does not contain the 32-byte site root\n\n0 !== 32\n"
+      },
+      "direct_http_contract": {
+        "assets": 92,
+        "gets": 99,
+        "heads": 92,
+        "routes": 28
+      },
+      "end": {
+        "balance": "1628152707377",
+        "memory_size": "156221125",
+        "idle_cycles_burned_per_day": "4855143685",
+        "estimated_freezing": "145654310550",
+        "module_sha256": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+        "memory_metrics": {
+          "wasm_binary_size": "77761319",
+          "wasm_chunk_store_size": "0",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      },
+      "staged": {
+        "balance": "1643203030932",
+        "memory_size": "310751109",
+        "idle_cycles_burned_per_day": "8803082032",
+        "estimated_freezing": "264092460960",
+        "module_sha256": "b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee",
+        "memory_metrics": {
+          "wasm_binary_size": "77757607",
+          "wasm_chunk_store_size": "78643200",
+          "stable_memory_size": "75890688",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      }
+    },
+    "raw_immediate_recovery": {
+      "mode": "upgrade",
+      "observed_net_cycles": "181317499477",
+      "affordability_from_observed_freezing": "676572895190",
+      "conservative_peak_projection": "676572889190",
+      "contract": {
+        "status": "FAIL",
+        "error": "disposable certificate does not contain the 32-byte site root\n\n0 !== 32\n"
+      },
+      "direct_http_contract": {
+        "assets": 92,
+        "gets": 99,
+        "heads": 92,
+        "routes": 28
+      },
+      "end": {
+        "balance": "1446835207900",
+        "memory_size": "156217605",
+        "idle_cycles_burned_per_day": "4855053756",
+        "estimated_freezing": "145651612680",
+        "module_sha256": "b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee",
+        "memory_metrics": {
+          "wasm_binary_size": "77757607",
+          "wasm_chunk_store_size": "0",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      },
+      "staged": {
+        "balance": "1457521235377",
+        "memory_size": "234864325",
+        "idle_cycles_burned_per_day": "6864323373",
+        "estimated_freezing": "205929701190",
+        "module_sha256": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+        "memory_metrics": {
+          "wasm_binary_size": "77761319",
+          "wasm_chunk_store_size": "78643200",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      }
+    }
+  },
+  "official": {
+    "sha256": "1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1",
+    "unseeded_response": 404,
+    "http_observations": {
+      "head_status": 200,
+      "head_body_bytes": 48112,
+      "missing_status": 404,
+      "missing_body_bytes": 9,
+      "cached_original_index_still_names_mutable_assets": true
+    },
+    "initial_same_id_install": {
+      "net_cycles": "5161120107",
+      "peak_projection": "209778695137",
+      "observed_execution_reservation": "4156486107",
+      "installed": {
+        "balance": "1808147924116",
+        "memory_size": "1747372",
+        "idle_cycles_burned_per_day": "908641931",
+        "estimated_freezing": "27259257930",
+        "module_sha256": "1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1",
+        "memory_metrics": {
+          "wasm_binary_size": "399288",
+          "wasm_chunk_store_size": "0",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "1310720"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      },
+      "staged": {
+        "balance": "1812307430223",
+        "memory_size": "233156293",
+        "idle_cycles_burned_per_day": "6820686501",
+        "estimated_freezing": "204620595030",
+        "module_sha256": "b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee",
+        "memory_metrics": {
+          "wasm_binary_size": "77757607",
+          "wasm_chunk_store_size": "1048576",
+          "stable_memory_size": "75890688",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      }
+    },
+    "raw_same_id_fallback": {
+      "net_cycles": "185680993777",
+      "peak_projection": "693244947050",
+      "observed_execution_reservation": "300011722000",
+      "installed": {
+        "balance": "1455079797479",
+        "memory_size": "251703365",
+        "idle_cycles_burned_per_day": "7294527855",
+        "estimated_freezing": "218835835650",
+        "module_sha256": "b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee",
+        "memory_metrics": {
+          "wasm_binary_size": "77757607",
+          "wasm_chunk_store_size": "0",
+          "stable_memory_size": "95485952",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      },
+      "staged": {
+        "balance": "1470129319256",
+        "memory_size": "256616876",
+        "idle_cycles_burned_per_day": "7420058435",
+        "estimated_freezing": "222601753050",
+        "module_sha256": "1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1",
+        "memory_metrics": {
+          "wasm_binary_size": "399288",
+          "wasm_chunk_store_size": "78643200",
+          "stable_memory_size": "95485952",
+          "snapshots_size": "0",
+          "wasm_memory_size": "82051072"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      }
+    },
+    "in_place_attempt_reject": "CanisterInstallCodeRateLimited",
+    "controller_restriction_checked": true,
+    "stale_session_rejected": true,
+    "rejected_manifest_preserved_previous_content": true,
+    "total_candidate_net_cycles": 165138095803,
+    "transfers": {
+      "full_seed": {
+        "net_cycles": "156070373554",
+        "rawBytes": 76448876,
+        "chunks": 151,
+        "changed": [
+          "/404.html",
+          "/agent-api.md",
+          "/app.mjs",
+          "/audio/b2z-v1/manifest.json",
+          "/audio/b2z-v1/music/000-978533bbde679a0d.flac",
+          "/audio/b2z-v1/music/001-7ab28b46da414f75.flac",
+          "/audio/b2z-v1/music/002-ab9e812cea73ff2d.flac",
+          "/audio/b2z-v1/music/003-5a9a811a71e0dbf5.flac",
+          "/audio/b2z-v1/music/004-f3bfe0c913ec1cfd.flac",
+          "/audio/b2z-v1/music/005-4bf13903e457fd94.flac",
+          "/audio/b2z-v1/music/006-13c63a85b790037a.flac",
+          "/audio/b2z-v1/music/007-a3a654ad7e6ccf3b.flac",
+          "/audio/b2z-v1/music/008-6a0965d52f29842d.flac",
+          "/audio/b2z-v1/music/009-752cf09ae99741b3.flac",
+          "/audio/b2z-v1/music/010-6de1162e34b4268f.flac",
+          "/audio/b2z-v1/music/011-8a18bb8efc6b46e0.flac",
+          "/audio/b2z-v1/music/012-01e06f63ca07d0ae.flac",
+          "/audio/b2z-v1/music/013-f8a6c8b91760e70e.flac",
+          "/audio/b2z-v1/music/014-837b53aa95a943b5.flac",
+          "/audio/b2z-v1/music/015-e35652430b453d65.flac",
+          "/audio/b2z-v1/music/016-2168c415461a767c.flac",
+          "/audio/b2z-v1/music/017-7f4e43a4cf5d162b.flac",
+          "/audio/b2z-v1/music/018-cd646c231bb0e032.flac",
+          "/audio/b2z-v1/music/019-d9dcce5e55fccf6e.flac",
+          "/audio/b2z-v1/music/020-e854dac44dcbcd65.flac",
+          "/audio/b2z-v1/music/021-0053cc0eb9d2a475.flac",
+          "/audio/b2z-v1/music/022-9ebd709381955bf9.flac",
+          "/audio/b2z-v1/music/023-59e1236bb33062e5.flac",
+          "/audio/b2z-v1/music/024-041c140c3e948c0d.flac",
+          "/audio/b2z-v1/music/025-b3d815be06bfb494.flac",
+          "/audio/b2z-v1/music/026-cc3cdb40392b4641.flac",
+          "/audio/b2z-v1/music/027-64598ff9932ebab9.flac",
+          "/audio/b2z-v1/music/028-24c195f5b8f77c5b.flac",
+          "/audio/b2z-v1/music/029-ac52e6b415d35c71.flac",
+          "/audio/b2z-v1/music/030-601ae0b00a50cf31.flac",
+          "/audio/b2z-v1/music/031-91fc9d7d00634258.flac",
+          "/audio/b2z-v1/music/032-cd7886d01d110959.flac",
+          "/audio/b2z-v1/music/033-57b4a3df81bf24e6.flac",
+          "/audio/b2z-v1/music/034-98a099fe7a6eb4a0.flac",
+          "/audio/b2z-v1/music/035-9e6aaca300a74182.flac",
+          "/audio/b2z-v1/music/036-6633c68f9f5a1ed6.flac",
+          "/audio/b2z-v1/music/037-e9e76ddc65f4dae0.flac",
+          "/audio/b2z-v1/music/038-3a72de09ed721511.flac",
+          "/audio/b2z-v1/music/039-4d32d148feef91d2.flac",
+          "/audio/b2z-v1/music/040-f61e4d02b52e2342.flac",
+          "/audio/b2z-v1/music/041-9a8da6cd0a526b32.flac",
+          "/audio/b2z-v1/music/042-ac772140522270b4.flac",
+          "/audio/b2z-v1/music/043-2c460e278e88ab13.flac",
+          "/audio/b2z-v1/music/044-dde8cc578bcf7431.flac",
+          "/audio/b2z-v1/music/045-210a3a96ec7e2678.flac",
+          "/audio/b2z-v1/music/046-d727238bc1e57a9f.flac",
+          "/audio/b2z-v1/music/047-77fb039c12c797d6.flac",
+          "/audio/b2z-v1/music/048-53ac1f64316cb328.flac",
+          "/audio/b2z-v1/music/049-4e9038e965eb50a8.flac",
+          "/audio/b2z-v1/music/050-0bea9a768b71ccb2.flac",
+          "/audio/b2z-v1/sfx/cannon-launch-full-726a4bc9aa376db1.flac",
+          "/audio/b2z-v1/sfx/cannon-launch-soft-00052a3c9bb1f50d.flac",
+          "/audio/b2z-v1/sfx/friendly-contact-a-e561a8e1413e5b89.flac",
+          "/audio/b2z-v1/sfx/friendly-contact-b-c46c20436673ab27.flac",
+          "/audio/b2z-v1/sfx/neutral-contact-3c37d8751e36c470.flac",
+          "/audio/b2z-v1/sfx/territory-soft-swell-377399da11d31316.flac",
+          "/audio/b2z-v1/sfx/wall-ripple-a-3644a32147c83a21.flac",
+          "/audio/b2z-v1/sfx/wall-ripple-b-b00a94f8e88ec309.flac",
+          "/audio/b2z-v1/sfx/wall-ripple-c-12d52c1290972681.flac",
+          "/backend.did",
+          "/balls-to-the-wallz-b2-icon-matched.svg",
+          "/balls-to-the-wallz-b2z-wordmark.svg",
+          "/configuration-clearance.bin",
+          "/configuration-combined.bin",
+          "/configuration-compact-reservoir.bin",
+          "/configuration-context.bin",
+          "/configuration-deflector.bin",
+          "/configuration-delegated.bin",
+          "/configuration-economy.bin",
+          "/configuration-entry.bin",
+          "/configuration-legacy.bin",
+          "/configuration-million.bin",
+          "/configuration-playability.bin",
+          "/configuration-reservoir.bin",
+          "/configuration-rules20.bin",
+          "/configuration-shout.bin",
+          "/configuration-spacing.bin",
+          "/configuration-torus.bin",
+          "/configuration-war-cry.bin",
+          "/configuration.bin",
+          "/cursors/reticle.svg",
+          "/developer-speed.mjs",
+          "/favicon.ico",
+          "/icon.svg",
+          "/index.html",
+          "/not-found.css",
+          "/style.css"
+        ],
+        "peak_storage_projection": "314639589640",
+        "start": {
+          "balance": "1808129534527",
+          "memory_size": "16492972",
+          "idle_cycles_burned_per_day": "1285363122",
+          "estimated_freezing": "38560893660",
+          "module_sha256": "1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1",
+          "memory_metrics": {
+            "wasm_binary_size": "399288",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "14745600",
+            "snapshots_size": "0",
+            "wasm_memory_size": "1310720"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        },
+        "staged": {
+          "balance": "1652601619797",
+          "memory_size": "173779372",
+          "idle_cycles_burned_per_day": "5303722497",
+          "estimated_freezing": "159111674910",
+          "module_sha256": "1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1",
+          "memory_metrics": {
+            "wasm_binary_size": "399288",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "91291648",
+            "snapshots_size": "0",
+            "wasm_memory_size": "82051072"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        },
+        "committed": {
+          "balance": "1652059160973",
+          "memory_size": "173779372",
+          "idle_cycles_burned_per_day": "5303722497",
+          "estimated_freezing": "159111674910",
+          "module_sha256": "1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1",
+          "memory_metrics": {
+            "wasm_binary_size": "399288",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "91291648",
+            "snapshots_size": "0",
+            "wasm_memory_size": "82051072"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        }
+      },
+      "compact": {
+        "net_cycles": "3906602142",
+        "rawBytes": 1847703,
+        "chunks": 7,
+        "changed": [
+          "/app.mjs",
+          "/index.html",
+          "/style.css"
+        ],
+        "peak_storage_projection": "164575274434",
+        "start": {
+          "balance": "1652057652973",
+          "memory_size": "173779372",
+          "idle_cycles_burned_per_day": "5303722497",
+          "estimated_freezing": "159111674910",
+          "module_sha256": "1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1",
+          "memory_metrics": {
+            "wasm_binary_size": "399288",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "91291648",
+            "snapshots_size": "0",
+            "wasm_memory_size": "82051072"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        },
+        "staged": {
+          "balance": "1648201397199",
+          "memory_size": "175876524",
+          "idle_cycles_burned_per_day": "5357300622",
+          "estimated_freezing": "160719018660",
+          "module_sha256": "1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1",
+          "memory_metrics": {
+            "wasm_binary_size": "399288",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "93388800",
+            "snapshots_size": "0",
+            "wasm_memory_size": "82051072"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        },
+        "committed": {
+          "balance": "1648151050831",
+          "memory_size": "175876524",
+          "idle_cycles_burned_per_day": "5357300622",
+          "estimated_freezing": "160719018660",
+          "module_sha256": "1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1",
+          "memory_metrics": {
+            "wasm_binary_size": "399288",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "93388800",
+            "snapshots_size": "0",
+            "wasm_memory_size": "82051072"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        }
+      },
+      "large": {
+        "net_cycles": "3460634491",
+        "rawBytes": 1664812,
+        "chunks": 2,
+        "changed": [
+          "/media-probe.flac"
+        ],
+        "peak_storage_projection": "164159780209",
+        "start": {
+          "balance": "1648149542831",
+          "memory_size": "175876524",
+          "idle_cycles_burned_per_day": "5357300622",
+          "estimated_freezing": "160719018660",
+          "module_sha256": "1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1",
+          "memory_metrics": {
+            "wasm_binary_size": "399288",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "93388800",
+            "snapshots_size": "0",
+            "wasm_memory_size": "82051072"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        },
+        "staged": {
+          "balance": "1644708781282",
+          "memory_size": "175876524",
+          "idle_cycles_burned_per_day": "5357300622",
+          "estimated_freezing": "160719018660",
+          "module_sha256": "1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1",
+          "memory_metrics": {
+            "wasm_binary_size": "399288",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "93388800",
+            "snapshots_size": "0",
+            "wasm_memory_size": "82051072"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        },
+        "committed": {
+          "balance": "1644688908340",
+          "memory_size": "175876524",
+          "idle_cycles_burned_per_day": "5357300622",
+          "estimated_freezing": "160719018660",
+          "module_sha256": "1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1",
+          "memory_metrics": {
+            "wasm_binary_size": "399288",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "93388800",
+            "snapshots_size": "0",
+            "wasm_memory_size": "82051072"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        }
+      },
+      "recovery": {
+        "net_cycles": "3892389889",
+        "rawBytes": 1843887,
+        "chunks": 7,
+        "changed": [
+          "/app.mjs",
+          "/index.html",
+          "/style.css"
+        ],
+        "peak_storage_projection": "166176322386",
+        "start": {
+          "balance": "1644687400340",
+          "memory_size": "175876524",
+          "idle_cycles_burned_per_day": "5357300622",
+          "estimated_freezing": "160719018660",
+          "module_sha256": "1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1",
+          "memory_metrics": {
+            "wasm_binary_size": "399288",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "93388800",
+            "snapshots_size": "0",
+            "wasm_memory_size": "82051072"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        },
+        "staged": {
+          "balance": "1640837440364",
+          "memory_size": "177973676",
+          "idle_cycles_burned_per_day": "5410878747",
+          "estimated_freezing": "162326362410",
+          "module_sha256": "1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1",
+          "memory_metrics": {
+            "wasm_binary_size": "399288",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "95485952",
+            "snapshots_size": "0",
+            "wasm_memory_size": "82051072"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        },
+        "committed": {
+          "balance": "1640795010451",
+          "memory_size": "177973676",
+          "idle_cycles_burned_per_day": "5410878747",
+          "estimated_freezing": "162326362410",
+          "module_sha256": "1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1",
+          "memory_metrics": {
+            "wasm_binary_size": "399288",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "95485952",
+            "snapshots_size": "0",
+            "wasm_memory_size": "82051072"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        }
+      }
+    }
+  },
+  "adaptation": {
+    "sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+    "unseeded_response": 500,
+    "total_candidate_net_cycles": 208239452828,
+    "module_upgrade": {
+      "net_cycles": "7917339152",
+      "peak_projection": "213331684072",
+      "observed_execution_reservation": "4723369152",
+      "installed": {
+        "balance": "1806400159071",
+        "memory_size": "78473098",
+        "idle_cycles_burned_per_day": "2868833914",
+        "estimated_freezing": "86065017420",
+        "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+        "memory_metrics": {
+          "wasm_binary_size": "1389740",
+          "wasm_chunk_store_size": "0",
+          "stable_memory_size": "75890688",
+          "snapshots_size": "0",
+          "wasm_memory_size": "1179648"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      },
+      "staged": {
+        "balance": "1811133450223",
+        "memory_size": "234204869",
+        "idle_cycles_burned_per_day": "6847475564",
+        "estimated_freezing": "205424266920",
+        "module_sha256": "b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee",
+        "memory_metrics": {
+          "wasm_binary_size": "77757607",
+          "wasm_chunk_store_size": "2097152",
+          "stable_memory_size": "75890688",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        },
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        }
+      }
+    },
+    "full_inventory_transfer": {
+      "full_seed": {
+        "net_cycles": "184869756900",
+        "release_hash": "fdb7b2771ace08291333d0a7b6f96d86943b8e7ce875ecb33c21323b3925f5d3",
+        "uploadedBytes": 76448876,
+        "uploadCalls": 151,
+        "mediaBytes": 74078792,
+        "retainedPayloadBytes": "76448876",
+        "observed_staged_liquidity": "321725641893",
+        "start": {
+          "balance": "1806391521886",
+          "memory_size": "78473098",
+          "idle_cycles_burned_per_day": "2868833914",
+          "estimated_freezing": "86065017420",
+          "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+          "memory_metrics": {
+            "wasm_binary_size": "1389740",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "75890688",
+            "snapshots_size": "0",
+            "wasm_memory_size": "1179648"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        },
+        "staged": {
+          "balance": "1632663861283",
+          "memory_size": "159278986",
+          "idle_cycles_burned_per_day": "4933266043",
+          "estimated_freezing": "147997981290",
+          "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+          "memory_metrics": {
+            "wasm_binary_size": "1389740",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "75890688",
+            "snapshots_size": "0",
+            "wasm_memory_size": "81985536"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        },
+        "committed": {
+          "balance": "1621521764986",
+          "memory_size": "349333386",
+          "idle_cycles_burned_per_day": "9788783621",
+          "estimated_freezing": "293663508630",
+          "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+          "memory_metrics": {
+            "wasm_binary_size": "1389740",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "75890688",
+            "snapshots_size": "0",
+            "wasm_memory_size": "272039936"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        }
+      },
+      "compact_exact": {
+        "net_cycles": "15452356776",
+        "release_hash": "fe4a7812632814f4935ab33f07b0959731f4fd56eb3ac592349a28103cd74f2e",
+        "uploadedBytes": 1847703,
+        "uploadCalls": 7,
+        "mediaBytes": 0,
+        "retainedPayloadBytes": "78296579",
+        "observed_staged_liquidity": "297921849880",
+        "start": {
+          "balance": "1621520256986",
+          "memory_size": "349333386",
+          "idle_cycles_burned_per_day": "9788783621",
+          "estimated_freezing": "293663508630",
+          "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+          "memory_metrics": {
+            "wasm_binary_size": "1389740",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "75890688",
+            "snapshots_size": "0",
+            "wasm_memory_size": "272039936"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        },
+        "staged": {
+          "balance": "1617261915736",
+          "memory_size": "349333386",
+          "idle_cycles_burned_per_day": "9788783621",
+          "estimated_freezing": "293663508630",
+          "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+          "memory_metrics": {
+            "wasm_binary_size": "1389740",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "75890688",
+            "snapshots_size": "0",
+            "wasm_memory_size": "272039936"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        },
+        "committed": {
+          "balance": "1606067900210",
+          "memory_size": "429549450",
+          "idle_cycles_burned_per_day": "11838146902",
+          "estimated_freezing": "355144407060",
+          "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+          "memory_metrics": {
+            "wasm_binary_size": "1389740",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "75890688",
+            "snapshots_size": "0",
+            "wasm_memory_size": "352256000"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        }
+      }
+    },
+    "full_http_payload_sweep": {
+      "assets": 92,
+      "gets": 99,
+      "heads": 92,
+      "routes": 28
+    },
+    "full_certification": "BLOCKED_LOCAL_CERTIFIED_DATA_ROOT",
+    "full_multi_release_run": "BLOCKED_LOCAL_DISK_CAPACITY",
+    "subset": {
+      "cached_client": "Retained exact old and new addressed bundles concurrently through publication.",
+      "direct_http": {
+        "assets": 7,
+        "gets": 12,
+        "heads": 7,
+        "routes": 28
+      },
+      "raw_same_id_fallback": {
+        "net_cycles": "181317499477",
+        "peak_projection": "651039197750",
+        "observed_execution_reservation": "300011722000",
+        "installed": {
+          "balance": "1595925057198",
+          "memory_size": "232108101",
+          "idle_cycles_burned_per_day": "6793907249",
+          "estimated_freezing": "203817217470",
+          "module_sha256": "b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee",
+          "memory_metrics": {
+            "wasm_binary_size": "77757607",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "75890688",
+            "snapshots_size": "0",
+            "wasm_memory_size": "78446592"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        },
+        "staged": {
+          "balance": "1606611084675",
+          "memory_size": "201549706",
+          "idle_cycles_burned_per_day": "6013200125",
+          "estimated_freezing": "180396003750",
+          "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+          "memory_metrics": {
+            "wasm_binary_size": "1389740",
+            "wasm_chunk_store_size": "78643200",
+            "stable_memory_size": "75890688",
+            "snapshots_size": "0",
+            "wasm_memory_size": "45613056"
+          },
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          }
+        }
+      },
+      "transfers": {
+        "compact_exact": {
+          "net_cycles": "5110947254",
+          "release_hash": "e7ca262b49dd164d677d90bd75a8b1d16ac23c402d0368b18692c36d14c37d26",
+          "uploadedBytes": 1847703,
+          "uploadCalls": 7,
+          "mediaBytes": 0,
+          "retainedPayloadBytes": "7055223",
+          "observed_staged_liquidity": "107031466420",
+          "start": {
+            "balance": "1793658355702",
+            "memory_size": "100296586",
+            "idle_cycles_burned_per_day": "3426381277",
+            "estimated_freezing": "102791438310",
+            "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+            "memory_metrics": {
+              "wasm_binary_size": "1389740",
+              "wasm_chunk_store_size": "0",
+              "stable_memory_size": "75890688",
+              "snapshots_size": "0",
+              "wasm_memory_size": "23003136"
+            },
+            "settings": {
+              "freezing_threshold": "2592000",
+              "controllers": [
+                {
+                  "__principal__": "2vxsx-fae"
+                }
+              ],
+              "memory_allocation": "0",
+              "compute_allocation": "0"
+            }
+          },
+          "staged": {
+            "balance": "1789418327592",
+            "memory_size": "100296586",
+            "idle_cycles_burned_per_day": "3426381277",
+            "estimated_freezing": "102791438310",
+            "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+            "memory_metrics": {
+              "wasm_binary_size": "1389740",
+              "wasm_chunk_store_size": "0",
+              "stable_memory_size": "75890688",
+              "snapshots_size": "0",
+              "wasm_memory_size": "23003136"
+            },
+            "settings": {
+              "freezing_threshold": "2592000",
+              "controllers": [
+                {
+                  "__principal__": "2vxsx-fae"
+                }
+              ],
+              "memory_allocation": "0",
+              "compute_allocation": "0"
+            }
+          },
+          "committed": {
+            "balance": "1788547408448",
+            "memory_size": "107833226",
+            "idle_cycles_burned_per_day": "3618927664",
+            "estimated_freezing": "108567829920",
+            "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+            "memory_metrics": {
+              "wasm_binary_size": "1389740",
+              "wasm_chunk_store_size": "0",
+              "stable_memory_size": "75890688",
+              "snapshots_size": "0",
+              "wasm_memory_size": "30539776"
+            },
+            "settings": {
+              "freezing_threshold": "2592000",
+              "controllers": [
+                {
+                  "__principal__": "2vxsx-fae"
+                }
+              ],
+              "memory_allocation": "0",
+              "compute_allocation": "0"
+            }
+          }
+        },
+        "cache_compact": {
+          "net_cycles": "1731668398",
+          "release_hash": "a4953a48036559c95e67dea8a297fdd5a8a0d9f32fdeac95af46faa62aaccf83",
+          "uploadedBytes": 36165,
+          "uploadCalls": 2,
+          "mediaBytes": 0,
+          "retainedPayloadBytes": "7055326",
+          "observed_staged_liquidity": "112094054273",
+          "start": {
+            "balance": "1787161834895",
+            "memory_size": "112289674",
+            "idle_cycles_burned_per_day": "3732781180",
+            "estimated_freezing": "111983435400",
+            "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+            "memory_metrics": {
+              "wasm_binary_size": "1389740",
+              "wasm_chunk_store_size": "0",
+              "stable_memory_size": "75890688",
+              "snapshots_size": "0",
+              "wasm_memory_size": "34996224"
+            },
+            "settings": {
+              "freezing_threshold": "2592000",
+              "controllers": [
+                {
+                  "__principal__": "2vxsx-fae"
+                }
+              ],
+              "memory_allocation": "0",
+              "compute_allocation": "0"
+            }
+          },
+          "staged": {
+            "balance": "1787051216022",
+            "memory_size": "112289674",
+            "idle_cycles_burned_per_day": "3732781180",
+            "estimated_freezing": "111983435400",
+            "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+            "memory_metrics": {
+              "wasm_binary_size": "1389740",
+              "wasm_chunk_store_size": "0",
+              "stable_memory_size": "75890688",
+              "snapshots_size": "0",
+              "wasm_memory_size": "34996224"
+            },
+            "settings": {
+              "freezing_threshold": "2592000",
+              "controllers": [
+                {
+                  "__principal__": "2vxsx-fae"
+                }
+              ],
+              "memory_allocation": "0",
+              "compute_allocation": "0"
+            }
+          },
+          "committed": {
+            "balance": "1785430166497",
+            "memory_size": "119826314",
+            "idle_cycles_burned_per_day": "3925327566",
+            "estimated_freezing": "117759826980",
+            "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+            "memory_metrics": {
+              "wasm_binary_size": "1389740",
+              "wasm_chunk_store_size": "0",
+              "stable_memory_size": "75890688",
+              "snapshots_size": "0",
+              "wasm_memory_size": "42532864"
+            },
+            "settings": {
+              "freezing_threshold": "2592000",
+              "controllers": [
+                {
+                  "__principal__": "2vxsx-fae"
+                }
+              ],
+              "memory_allocation": "0",
+              "compute_allocation": "0"
+            }
+          }
+        },
+        "recovery": {
+          "net_cycles": "1625032288",
+          "uploadedBytes": 0,
+          "start": {
+            "balance": "1785428658497",
+            "memory_size": "119826314",
+            "idle_cycles_burned_per_day": "3925327566",
+            "estimated_freezing": "117759826980",
+            "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+            "memory_metrics": {
+              "wasm_binary_size": "1389740",
+              "wasm_chunk_store_size": "0",
+              "stable_memory_size": "75890688",
+              "snapshots_size": "0",
+              "wasm_memory_size": "42532864"
+            },
+            "settings": {
+              "freezing_threshold": "2592000",
+              "controllers": [
+                {
+                  "__principal__": "2vxsx-fae"
+                }
+              ],
+              "memory_allocation": "0",
+              "compute_allocation": "0"
+            }
+          },
+          "committed": {
+            "balance": "1783803626209",
+            "memory_size": "122906506",
+            "idle_cycles_burned_per_day": "4004020438",
+            "estimated_freezing": "120120613140",
+            "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+            "memory_metrics": {
+              "wasm_binary_size": "1389740",
+              "wasm_chunk_store_size": "0",
+              "stable_memory_size": "75890688",
+              "snapshots_size": "0",
+              "wasm_memory_size": "45613056"
+            },
+            "settings": {
+              "freezing_threshold": "2592000",
+              "controllers": [
+                {
+                  "__principal__": "2vxsx-fae"
+                }
+              ],
+              "memory_allocation": "0",
+              "compute_allocation": "0"
+            }
+          }
+        },
+        "media_new_bytes": {
+          "net_cycles": "5262991075",
+          "release_hash": "0797cc1d22597e90c6c90815d2be80b0f33efdb92c9fec64dd7d7d0f53f18b2b",
+          "uploadedBytes": 1664820,
+          "uploadCalls": 2,
+          "mediaBytes": 1664820,
+          "retainedPayloadBytes": "6872398",
+          "observed_staged_liquidity": "123907504464",
+          "start": {
+            "balance": "1782505547750",
+            "memory_size": "122906506",
+            "idle_cycles_burned_per_day": "4004020438",
+            "estimated_freezing": "120120613140",
+            "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+            "memory_metrics": {
+              "wasm_binary_size": "1389740",
+              "wasm_chunk_store_size": "0",
+              "stable_memory_size": "75890688",
+              "snapshots_size": "0",
+              "wasm_memory_size": "45613056"
+            },
+            "settings": {
+              "freezing_threshold": "2592000",
+              "controllers": [
+                {
+                  "__principal__": "2vxsx-fae"
+                }
+              ],
+              "memory_allocation": "0",
+              "compute_allocation": "0"
+            }
+          },
+          "staged": {
+            "balance": "1778718656426",
+            "memory_size": "122906506",
+            "idle_cycles_burned_per_day": "4004020438",
+            "estimated_freezing": "120120613140",
+            "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+            "memory_metrics": {
+              "wasm_binary_size": "1389740",
+              "wasm_chunk_store_size": "0",
+              "stable_memory_size": "75890688",
+              "snapshots_size": "0",
+              "wasm_memory_size": "45613056"
+            },
+            "settings": {
+              "freezing_threshold": "2592000",
+              "controllers": [
+                {
+                  "__principal__": "2vxsx-fae"
+                }
+              ],
+              "memory_allocation": "0",
+              "compute_allocation": "0"
+            }
+          },
+          "committed": {
+            "balance": "1777242556675",
+            "memory_size": "122906506",
+            "idle_cycles_burned_per_day": "4004020438",
+            "estimated_freezing": "120120613140",
+            "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+            "memory_metrics": {
+              "wasm_binary_size": "1389740",
+              "wasm_chunk_store_size": "0",
+              "stable_memory_size": "75890688",
+              "snapshots_size": "0",
+              "wasm_memory_size": "45613056"
+            },
+            "settings": {
+              "freezing_threshold": "2592000",
+              "controllers": [
+                {
+                  "__principal__": "2vxsx-fae"
+                }
+              ],
+              "memory_allocation": "0",
+              "compute_allocation": "0"
+            }
+          }
+        },
+        "media_reuse": {
+          "net_cycles": "1295062459",
+          "release_hash": "f26eae21137b574cf84c9c2ccced8450e95a689527c9880e2bc1ae494c1b75f7",
+          "uploadedBytes": 0,
+          "uploadCalls": 0,
+          "mediaBytes": 0,
+          "retainedPayloadBytes": "5207578",
+          "observed_staged_liquidity": "120131636109",
+          "start": {
+            "balance": "1783802118209",
+            "memory_size": "122906506",
+            "idle_cycles_burned_per_day": "4004020438",
+            "estimated_freezing": "120120613140",
+            "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+            "memory_metrics": {
+              "wasm_binary_size": "1389740",
+              "wasm_chunk_store_size": "0",
+              "stable_memory_size": "75890688",
+              "snapshots_size": "0",
+              "wasm_memory_size": "45613056"
+            },
+            "settings": {
+              "freezing_threshold": "2592000",
+              "controllers": [
+                {
+                  "__principal__": "2vxsx-fae"
+                }
+              ],
+              "memory_allocation": "0",
+              "compute_allocation": "0"
+            }
+          },
+          "staged": {
+            "balance": "1783791095240",
+            "memory_size": "122906506",
+            "idle_cycles_burned_per_day": "4004020438",
+            "estimated_freezing": "120120613140",
+            "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+            "memory_metrics": {
+              "wasm_binary_size": "1389740",
+              "wasm_chunk_store_size": "0",
+              "stable_memory_size": "75890688",
+              "snapshots_size": "0",
+              "wasm_memory_size": "45613056"
+            },
+            "settings": {
+              "freezing_threshold": "2592000",
+              "controllers": [
+                {
+                  "__principal__": "2vxsx-fae"
+                }
+              ],
+              "memory_allocation": "0",
+              "compute_allocation": "0"
+            }
+          },
+          "committed": {
+            "balance": "1782507055750",
+            "memory_size": "122906506",
+            "idle_cycles_burned_per_day": "4004020438",
+            "estimated_freezing": "120120613140",
+            "module_sha256": "0196852d0b2faa16a73b3c9f248ac83c85481fb11bf8a20c4a92f121f46acfd5",
+            "memory_metrics": {
+              "wasm_binary_size": "1389740",
+              "wasm_chunk_store_size": "0",
+              "stable_memory_size": "75890688",
+              "snapshots_size": "0",
+              "wasm_memory_size": "45613056"
+            },
+            "settings": {
+              "freezing_threshold": "2592000",
+              "controllers": [
+                {
+                  "__principal__": "2vxsx-fae"
+                }
+              ],
+              "memory_allocation": "0",
+              "compute_allocation": "0"
+            }
+          }
+        }
+      },
+      "reject_unauthorized": true,
+      "stale_batch_rejected": true,
+      "rejected_manifest_preserved_previous_content": true
+    }
+  }
+}

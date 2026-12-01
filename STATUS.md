@@ -33,6 +33,13 @@ zero staging chunks on both canisters. Its dated starting-balance options
 and snapshot procedures leave the installed release position intact.
 [Deployment economics and storage audit](evidence/B2Z/development-programme/RULES20_FRONTEND_DEPLOYMENT_ECONOMICS_2026-12-01.md)
 
+The follow-up comparison measured a clean same-ID reinstall and immediate
+fallback at an 863B disposable starting balance, with 75,890,688 fewer
+billed stable bytes after the reinstall. The approved ordinary raw path
+now has an executable 921B resource gate for its measured window. The clean
+reinstall and incremental hosting have separate qualification requirements.
+[Storage provenance and deployment paths](evidence/B2Z/development-programme/RULES20_FRONTEND_STORAGE_COMPARISON_2026-12-01.md)
+
 Historical integrated audio P09 remains FAIL. Physical-device pacing, listening,
 colour usability, owner authentication, additional platform lifecycle paths and
 newcomer observation remain open.
