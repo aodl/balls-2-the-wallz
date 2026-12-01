@@ -290,27 +290,40 @@ export function createShell(doc,camera,arcade,onPick){
   return {aimLane,top:m.top,safeTop:m.headerBottom+8,expanded,obstacles:expanded&&cardBounds?[...obstacles,cardBounds]:obstacles};
  }
  function positionQuantity(){
-  const q=arcade.quantity?.(),editor=arcade.launchEditor?.(),qa=arcade.aim(),standalone=editor?.cryActive&&!qa;
-  $('quantity-controls').hidden=!q?.active;
-  const local=standalone&&!editor.inline;
-  const slot=local||editor?.inline?$('action-inputs'):$('arena');
-  if(quantityWidget.parentElement!==slot){slot.append(quantityWidget);invalidateLayout();}
-  quantityWidget.toggleAttribute('data-local',local);
-  if(local||editor?.inline){
-   quantityWidget.hidden=!editor.active||card.hidden||card.inert;
-   if(editor.inline)quantityWidget.dataset.first='true';else delete quantityWidget.dataset.first;
-   quantitySlot=null;quantityContext='';return;
-  }
-  delete quantityWidget.dataset.first;
-  quantityWidget.hidden=!editor?.active||card.hidden||card.inert||!qa||!camera.cellPoint(qa.cannon.cell).visible;
+  const editor=arcade.launchEditor?.(),qa=arcade.aim(),movement=arcade.movementPanel?.();
+  $('quantity-controls').hidden=!arcade.quantity?.()?.active;
+  quantityWidget.hidden=!editor?.active||card.hidden||card.inert;
   if(quantityWidget.hidden){quantitySlot=null;quantityContext='';return;}
-  const origin=camera.cellPoint(qa.cannon.cell),a=qa.angle*Math.PI/180,end=camera.screen(origin.x+Math.cos(a),origin.y+Math.sin(a)),m=measure(),viewport=visibleBounds(),obstacles=[...m.guideObstacles,minimapArea(m.mini),m.cycles,m.buttons,m.sound];if(!card.hidden&&!card.inert&&cardBounds)obstacles.push(cardBounds);
-  const context=[qa.cannon.id,qa.cannon.cell,viewport.left,viewport.top,viewport.width,viewport.height,quantitySize.width,quantitySize.height].join('/');
-  if(context!==quantityContext){quantityContext=context;quantityDocked=viewport.height<520||viewport.width<2*(Math.max(24,camera.scale*.62+2)+quantitySize.width+8);}
+  const cell=qa?.cannon.cell??movement?.destination??movement?.source??arcade.anchor?.()?.cell;
+  const origin=cell==null?null:camera.cellPoint(cell);
+  const m=measure(),viewport=visibleBounds();
+  const obstacles=[...m.guideObstacles,minimapArea(m.mini),m.cycles,m.buttons,m.sound,cardBounds];
+  if(movement?.source!=null){
+   const source=camera.cellPoint(movement.source),radius=Math.max(24,camera.scale*.62);
+   if(source.visible)obstacles.push({left:source.sx-radius,right:source.sx+radius,top:source.sy-radius,bottom:source.sy+radius});
+  }
+  const context=[arcade.mode(),cell,viewport.left,viewport.top,viewport.width,viewport.height,quantitySize.width,quantitySize.height].join('/');
+  if(context!==quantityContext){quantityContext=context;quantitySlot=null;quantityDocked=viewport.height<520||viewport.width<2*(Math.max(24,camera.scale*.62+2)+quantitySize.width+8);}
   const strip=quantityStrip(m,viewport);
   const rail=quantityReservation==='rail'?quantityRail(m,viewport):null;
   const dockLeft=rail?rail.left:strip?strip.left:quantityReservation==='inline'?Math.max(viewport.left+8,cardBounds.left+6):Math.max(viewport.left+8,Math.min(viewport.left+viewport.width-quantitySize.width-8,cardBounds.left+(cardBounds.right-cardBounds.left-quantitySize.width)/2)),dockTop=rail?rail.top:strip?strip.top:cardBounds.top+m.headerHeight-quantitySize.height-4,dock={left:dockLeft,top:dockTop,right:dockLeft+quantitySize.width,bottom:dockTop+quantitySize.height,...quantitySize};
-  const next=quantityPlacement({origin:{x:origin.sx,y:origin.sy},direction:{x:end.x-origin.sx,y:end.y-origin.sy},...quantitySize,scale:camera.scale,viewport,top:quantityReservation==='inline'?viewport.top+8:Math.max(m.headerBottom+10,viewport.top+8),obstacles,arrow:aimingArrow(camera,qa,m.guideObstacles)?.screen??[],dock,preferDock:quantityDocked,previous:quantitySlot,locked:quantityPointers.size>0||pointers.size>0||quantityWidget.contains(doc.activeElement)});
+  // Unanchored actions use the external workspace dock. No world point is
+  // assigned to automatic Join or an offscreen destination.
+  let next={slot:'dock',mode:'dock',rect:dock};
+  if(!origin?.visible&&viewport.width>700){
+   const {width,height}=quantitySize,top=cardBounds.top;
+   for(const left of [cardBounds.left-width-8,cardBounds.right+8]){
+    const rect={left,top,right:left+width,bottom:top+height,width,height};
+    if(left>=viewport.left+8&&rect.right<=viewport.left+viewport.width-8&&top>=viewport.top+8&&rect.bottom<=viewport.top+viewport.height-8
+       &&!obstacles.some(r=>r&&r.left<rect.right+2&&r.right>left-2&&r.top<rect.bottom+2&&r.bottom>top-2)){
+     next={slot:'workspace-side',mode:'dock',rect};break;
+    }
+   }
+  }else if(origin?.visible){
+   const a=(qa?.angle??0)*Math.PI/180,end=camera.screen(origin.x+Math.cos(a),origin.y+Math.sin(a));
+   const guide=qa?aimingArrow(camera,qa,m.guideObstacles):movement?movementArrow(camera,movement.source,movement.destination):null;
+   next=quantityPlacement({origin:{x:origin.sx,y:origin.sy},direction:{x:end.x-origin.sx,y:end.y-origin.sy},...quantitySize,scale:camera.scale,viewport,top:quantityReservation==='inline'?viewport.top+8:Math.max(m.headerBottom+10,viewport.top+8),obstacles,arrow:guide?.screen??[],dock,preferDock:quantityDocked,allowTopSlots:Boolean(qa),previous:quantitySlot,locked:quantityPointers.size>0||pointers.size>0||quantityWidget.contains(doc.activeElement)});
+  }
   // A supported visible action has reserved measured space; never hide on slot exhaustion.
   if(!next)throw Error('Quantity dock outside usable viewport');
   quantitySlot=next;if(next.mode==='dock')quantityDocked=true;quantityWidget.dataset.placement=next.mode;$('quantity-controls').dataset.placement=next.mode;
@@ -318,7 +331,7 @@ export function createShell(doc,camera,arcade,onPick){
  }
  function positionMove(at,movement,bounds,width,m,top,short,dockTop){
   const left=bounds.left+8,right=bounds.left+bounds.width-8,maxBottom=bounds.top+bounds.height-8;
-  const obstacles=[...m.guideObstacles,m.cycles,m.sound,...(!short?[m.buttons,minimapArea(m.mini)]:[])];
+  const obstacles=[...m.guideObstacles,m.cycles,m.sound,...(!short?[...lowerChrome(m)]:[])];
   const lane=(x,y)=>{
    let upper=top,lower=maxBottom;
    for(const r of obstacles){
@@ -369,7 +382,7 @@ export function createShell(doc,camera,arcade,onPick){
   if(doc.documentElement.classList.contains('rules20-layout')!==rules20){
    doc.documentElement.classList.toggle('rules20-layout',rules20);layoutDirty=true;
   }
-  const reserve=Boolean(arcade.launchEditor?.().active&&arcade.aim()),reservation=reserve?(Math.min(camera.viewport.height,globalThis.visualViewport?.height??Infinity)<280?'inline':Math.min(camera.viewport.height,globalThis.visualViewport?.height??Infinity)<520?'strip':'rail'):'none';if(reservation!==quantityReservation){quantityReserved=reserve;quantityReservation=reservation;card.dataset.quantityReserved=reservation;doc.documentElement.classList.toggle('quantity-constrained',reservation==='inline');doc.documentElement.classList.toggle('quantity-rail',reservation==='rail');audioMask=null;layoutDirty=true;}
+  const reserve=Boolean(arcade.launchEditor?.().active),reservation=reserve?(Math.min(camera.viewport.height,globalThis.visualViewport?.height??Infinity)<280?'inline':Math.min(camera.viewport.height,globalThis.visualViewport?.height??Infinity)<520?'strip':'rail'):'none';if(reservation!==quantityReservation){quantityReserved=reserve;quantityReservation=reservation;card.dataset.quantityReserved=reservation;doc.documentElement.classList.toggle('quantity-constrained',reservation==='inline');doc.documentElement.classList.toggle('quantity-rail',reservation==='rail');audioMask=null;layoutDirty=true;}
   const movement=arcade.movementPanel?.();
   const editing=Boolean(doc.activeElement?.closest?.('#action-inputs')),height=Math.min(camera.viewport.height,globalThis.visualViewport?.height??Infinity),short=(editing||arcade.context()==='action')&&height<520;
   const changedShort=short!==wasShort,viewport=[camera.viewport.width,height].join('/');
@@ -412,6 +425,7 @@ export function createShell(doc,camera,arcade,onPick){
   const dockTop=top;
   let x=bounds.left+W-cw-8,y=top,bottom=bounds.top+H-(short?8:72);
   if(short&&m.cycles.top>bounds.top+H/2)bottom=Math.min(bottom,m.cycles.top-4);
+  if(movement&&short){const strip=quantityStrip(m,bounds);if(strip)top=Math.max(top,strip.bottom+8);}
   if(movement){({x,y,bottom}=positionMove(at,movement,bounds,cw,m,top,short,dockTop));}
   else if(at){
    if(narrow){x=bounds.left+8;y=short?Math.max(top,Math.min(154,H-158)):Math.min(top+96,Math.max(top,H-360));

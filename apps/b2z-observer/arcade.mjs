@@ -643,7 +643,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   launchEditor(){
    const first=mode==='start'&&!mine().length,kind=orientationMode()?'orientation':!['ball','start'].includes(mode)?'action':'launch';
    return {active:view==='action'&&(shoutActive()||orientationMode()&&deflectorSupported(config)||['ball','start'].includes(mode)&&(mode==='ball'||warCrySupported(config))),
-    kind,cryActive:view==='action'&&shoutActive(),first,inline:!spacingSupported(config)&&(first||kind==='action')};
+    kind,cryActive:view==='action'&&shoutActive(),first};
   },
   adjustAngle(delta){if(orientationMode()){
    const turn=Math.sign(delta)*90,from=Number(worldAngle??encodedHeading(degrees)),next=orientationFromDegrees(snappedDeflectorDegrees(from+turn));

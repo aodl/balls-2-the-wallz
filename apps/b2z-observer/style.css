@@ -289,8 +289,6 @@ input,select,textarea{border-radius:6px}
 @media(forced-colors:active){.speech-bubble{background:Canvas;color:CanvasText;border-color:CanvasText}}
 
 
-#launch-editors[data-first=true]{position:static;grid-column:2;align-self:center;max-width:100%}
-#launch-editors[data-first=true] #war-cry-editor{max-width:100%}
 
 .quantity-constrained #war-cry-editor{width:100px;min-width:100px;max-width:100px}
 
@@ -411,10 +409,10 @@ canvas[data-cursor=tile],canvas[data-cursor=deflector]{cursor:pointer}
  .rules20-layout #cycles-display{left:max(4px,env(safe-area-inset-left));width:118px;padding-inline:2px;bottom:max(62px,calc(env(safe-area-inset-bottom) + 56px))}
  /* Stack the Shout field under the quantity editor. A full-width rail
     leaves no aiming lane beside the normal payment pane. */
- .rules20-layout.quantity-rail #launch-editors:not([data-first]):has(#quantity-controls:not([hidden])):has(#war-cry-editor:not([hidden])){
+ .rules20-layout.quantity-rail #launch-editors:has(#quantity-controls:not([hidden])):has(#war-cry-editor:not([hidden])){
   max-width:130px;gap:4px
  }
- .rules20-layout.quantity-rail #launch-editors:not([data-first]):has(#quantity-controls:not([hidden])) #war-cry-editor{width:130px}
+ .rules20-layout.quantity-rail #launch-editors:has(#quantity-controls:not([hidden])) #war-cry-editor{width:130px}
 }
 @media(max-height:500px){
  #arena{--overview-width:80px;--overview-height:46.19px}
@@ -539,10 +537,8 @@ canvas[data-cursor=tile],canvas[data-cursor=deflector]{cursor:pointer}
 #task-heading{min-width:0}
 .payment-title #action-prompt{display:block;overflow-wrap:anywhere}
 .payment-grid #about-action{flex:none}
-#action-about h2{margin-top:0}
+#action-about h2{font-size:1.5rem;line-height:1.2;margin:0 0 .35em}
 #action-about #payment-risk{color:var(--warning-ink)}
-#launch-editors[data-local]{position:static;max-width:100%;margin-top:6px}
-#launch-editors[data-local] #war-cry-editor{max-width:100%}
 #territory-score-exact{overflow-wrap:anywhere}
 
 .payment-price{position:relative}
