@@ -17,6 +17,24 @@ compatible same-ID recovery.
 [Ball heading and tactical materials](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-ball-heading-materials-2026-11-30) ·
 [Premium follow-up](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-premium-followup-2026-11-30)
 
+## Integrated compact-actions candidate
+
+PR #40 merged `c49ea162456f2d2d01f45f949e5797a4f268b81a` at
+`8b8aeae917713fb2154b5ed8801e1b90dfcf2596` with exact qualified tree
+`93e905e20a009a6a5ac3c62df157b23d768f1137`. Installation was blocked by the
+backend recovery reserve. The installed roles in the table above still apply.
+[Settled preflight record](../../evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_PREFLIGHT_2026-12-01.md)
+
+| Role for compact-actions deployment | Qualified source | Raw Wasm SHA-256 |
+| --- | --- | --- |
+| Frozen candidate | `c49ea162456f2d2d01f45f949e5797a4f268b81a` | `b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d` |
+| Immediate same-ID recovery | `3d17229d5384204ba900f662211b27cd84d5ceb4` | `b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee` |
+
+The immutable candidate bundle retains both exact Wasm payloads, their
+inventories, checksums and verified same-ID rehearsal. The older Field Guide
+recovery in the installed inventory is retained for the currently installed
+release. [Compact-actions executable bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-compact-actions-2026-12-01)
+
 ## Historical Rules19
 
 The capped Trickle installation of 25 November 2026 and its compatible
