@@ -1479,16 +1479,20 @@ persistent navigation. Escape closes the reader, returns focus to its opener
 and preserves selected Balls and the current valid draft. Current verification
 still governs the handoff. Account changes invalidate incompatible intent.
 
-The action body shows the task, object or proposed tile, a short purpose and
-an About route. Keep the 44px tool strip and one authoritative quantity and
-Shout editor. Use the ordinary retention warning for Fire, Revive and first Join.
-A verified selected-site packet uses the exact tile-risk warning, including
-cell zero. Guide illustrations and locally saved plans convey no purchase.
+The action starts with the shared payment grid. Its object or proposed tile
+and a 44px information button share the label cell. About opens the selected
+action in the Field Guide, even when preparation is unavailable. The payment
+controls keep one authoritative quantity and Shout editor. Standalone Shout
+lives in the local action editor group. About shows the ordinary retention
+warning for Fire, Revive and first Join, and the exact tile-risk warning for
+a selected-site packet, including cell zero. Previews and saved plans convey
+no purchase or reservation.
 
 At normal 320×640, reserve the natural payment body up to 240px before composing
 the aim lane. Include the quantity rail and real compass targets. The toolbar
 can share a horizontal band with the speaker when both hit areas fit. At
-contracted height retain at least 96px. Desktop contextual placement favours
+320×350 retain the established Fire reading capacity of 116px when content
+overflows. The panel can shrink to the actual content height. Desktop contextual placement favours
 available reading height, including a dock, and retains a suitable side across
 small camera movements. Exercise both roster entries and the desktop-to-phone
 route with the populated Rules20 browser fixture.
@@ -1498,10 +1502,12 @@ reserves the lower aiming lane, the Focus target and Already focused check
 both use that lane. Pan and pinch immediately take ownership.
 
 Each wallet Copy control confirms the field locally and keeps keyboard focus.
-The Wallet instructions group discloses the separate Ledger fee and a collapsed
-review of canonical sending account, Ledger recipient, amount, complete memo
-and source network. A changed packet or authority fence closes the review.
-The optional signed Pay control identifies the actual transfer submission.
+About discloses the separate Ledger fee and a collapsed Current transfer with
+the canonical sending account, recipient, exact amount, complete memo and
+verified network. A changed packet or authority fence closes the disclosure.
+Native selection in that disclosure copies the selected text when current and
+creates no history entry. Dedicated Copy keeps its exact single-field bytes.
+The optional signed Pay control remains the actual signed submission.
 Unavailable tile actions retain their legality checks and expose their current
 specific reason on keyboard focus or a tap.
 
@@ -1510,4 +1516,7 @@ here illustrates a Cannon, a moving Ball and an active island. Account offers
 Your territory on demand from the latest verified financial reference world.
 Active tiles count only owned islands containing a friendly Ball. Cumulative
 area-time uses the account's exact rational world credits, with 1,024 units
-per full arena per logical tick. A retained score can outlive all holdings.
+per full arena per logical tick. The primary score rounds using integer
+arithmetic to at most two decimals and marks approximation. Exact area-time
+reveals the original numerator and denominator. Saved instructions and recent
+outcomes remain available under their respective Account disclosures.

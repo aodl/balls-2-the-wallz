@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {compactAxis,accountTerritoryFrame,accountProgress} from '../../apps/b2z-observer/territory-entry.mjs';
+import {compactAxis,accountTerritoryFrame,accountProgress,formatAreaTime} from '../../apps/b2z-observer/territory-entry.mjs';
 import {Camera} from '../../apps/b2z-observer/camera.mjs';
 import {CameraController} from '../../apps/b2z-observer/camera-controller.mjs';
 test('wrapped ownership extent chooses the empty cut, not the canonical atlas boundary',()=>{assert.deepEqual(compactAxis([[0,3],[997,1000]],1000),{origin:997,span:6});assert.deepEqual(compactAxis([[0,1000]],1000),{origin:0,span:1000});});
@@ -12,9 +12,18 @@ test('account progress uses friendly occupation per island and cumulative ration
  w.ownership.counts=[{owner:20,cells:3},{owner:30,cells:3}];
  w.balls=[{owner:7,cell:0},{owner:20,cell:997}];
  w.credits=[{account:'A',units:[25n,3n]},{account:'former',units:[101n,1n]}];
- assert.deepEqual(accountProgress(w,'A'),{area:6,activeArea:3,balls:1,cannons:2,score:'8 + 1/3'});
- assert.deepEqual(accountProgress(w,'former'),{area:0,activeArea:0,balls:0,cannons:0,score:'101'});
- assert.deepEqual(accountProgress(w,'new'),{area:0,activeArea:0,balls:0,cannons:0,score:'0'});
+ assert.deepEqual(accountProgress(w,'A'),{area:6,activeArea:3,balls:1,cannons:2,score:'≈8.33',exactScore:'25/3'});
+ assert.deepEqual(accountProgress(w,'former'),{area:0,activeArea:0,balls:0,cannons:0,score:'101',exactScore:'101/1'});
+ assert.deepEqual(accountProgress(w,'new'),{area:0,activeArea:0,balls:0,cannons:0,score:'0',exactScore:'0/1'});
  w.balls=[];
  assert.equal(accountProgress(w,'A').activeArea,0);
+});
+
+test('area-time formatting rounds with exact BigInt arithmetic and retains the ratio',()=>{
+ assert.deepEqual(formatAreaTime(1n,1000n),{score:'≈0',exactScore:'1/1000'});
+ assert.deepEqual(formatAreaTime(999995n,1000n),{score:'≈1,000',exactScore:'999995/1000'});
+ assert.deepEqual(formatAreaTime(625n,100n),{score:'6.25',exactScore:'625/100'});
+ assert.deepEqual(formatAreaTime(123456789012345678901n,3n),{
+  score:'≈41,152,263,004,115,226,300.33',exactScore:'123456789012345678901/3'
+ });
 });

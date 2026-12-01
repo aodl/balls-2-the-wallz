@@ -200,7 +200,7 @@ def verify_saved_world_heading(page):
  page.evaluate('fixture.render("additional","initial");fixture.select(1)')
  if page.locator('#locate-context').is_visible():page.locator('#locate-context').click();page.wait_for_function('()=>!fixture.shell.controller.active',timeout=8000)
  page.locator('#fire-action').click();set_heading(page,'167.15');expect(page.locator('#text-memo')).to_have_text('FIRE 1 37.5 1');memo=page.locator('#text-memo').inner_text();hex_value=memo.encode().hex();page.locator('[data-copy="text"]').click();expect(page.locator('#copy-feedback')).to_contain_text('saved')
- page.reload();page.wait_for_function('()=>!!window.fixture');open_account(page);page.get_by_text('View saved instructions',exact=True).click()
+ page.reload();page.wait_for_function('()=>!!window.fixture');open_account(page);page.get_by_text('Saved instructions',exact=True).click();page.get_by_text('View saved instructions',exact=True).click()
  expect(page.locator('#saved-list article')).to_contain_text('Memo '+memo)
  assert page.evaluate('fixture.records().map(r=>[r.angle,r.hex])')==[['37.5',hex_value]]
  expect(page.locator('#account-view')).to_contain_text('may no longer apply')
@@ -224,7 +224,7 @@ def capture_player_review(page,width,height,out):
  page.screenshot(path=str(out/f'{width}x{height}-populated.png'))
  for kind in ['amount','owner','text']:page.locator(f'[data-copy="{kind}"]').click();expect(page.locator('#copy-feedback')).to_contain_text(' copied.')
  set_heading(page,'90');assert page.locator('#replace-choice').count()==0;page.locator('[data-copy="text"]').click();expect(page.locator('#text-memo')).to_have_text('FIRE 1 315 2')
- page.locator('#payment-risk').scroll_into_view_if_needed();page.screenshot(path=str(out/f'{width}x{height}-wallet.png'));page.wait_for_timeout(350)
+ page.locator('#text-memo').scroll_into_view_if_needed();page.screenshot(path=str(out/f'{width}x{height}-wallet.png'));page.wait_for_timeout(350)
  before=page.evaluate('fixture.summary().time');page.locator('#close-panel').click();point=page.evaluate('fixture.point(1)');page.mouse.click(point['x'],point['y']);page.wait_for_timeout(500);assert page.evaluate('fixture.sameClock()')and page.evaluate('fixture.summary().time')>before
  page.locator('#move-action').click();choose_cell(page,'101');
  expect(page.locator('#text-memo')).to_have_text('MOVE 1 101');target=page.evaluate('fixture.camera.cellPoint(101)');page.mouse.move(target['sx'],target['sy']);page.wait_for_timeout(350);page.mouse.click(target['sx'],target['sy']);page.wait_for_timeout(500);page.locator('#close-panel').click();page.evaluate('fixture.select(1)');page.locator('#build-action').click();site=page.evaluate('fixture.sites()[0]');choose_cell(page,str(site));assert page.evaluate('fixture.aim().cannon.cell')==site;page.wait_for_timeout(700);page.locator('#close-panel').click()

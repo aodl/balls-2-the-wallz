@@ -39,8 +39,8 @@ class ObserverServerTests(unittest.TestCase):
         self.assertEqual(set(local),{'payer-change'})
         self.assertEqual(self_tags,{'paying-account':'span','payment-owner':'span'})
         self.assertTrue(all('disabled' not in row for row in local.values()))
-        # Approved panel: risk describes controls; network fee remains documented in Help.
-        self.assertEqual(set(controls[0]['aria-describedby'].split()),{'payment-risk'})
+        # Contextual About describes the action and its risk.
+        self.assertNotIn('aria-describedby',controls[0])
         self.assertIn("frame-ancestors 'none'",headers['Content-Security-Policy'])
         self.assertEqual(headers['X-Content-Type-Options'],'nosniff')
     def test_module_mime(self):

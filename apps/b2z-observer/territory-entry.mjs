@@ -21,6 +21,16 @@ export function accountTerritoryFrame(world,account,basis=isometricBasis()){
  const p=basis.unproject((left+right)/2,(top+bottom)/2);return{x:wrap(x.origin+p.x,world.width),y:wrap(y.origin+p.y,world.height),projectedWidth:Math.max(1,right-left),projectedHeight:Math.max(1,bottom-top),regions:rects.length,xSpan:x.span,ySpan:y.span};
 }
 
+const scoreGrouping=new Intl.NumberFormat('en',{maximumFractionDigits:0});
+export function formatAreaTime(n,d){
+ const scale=100n;
+ const hundredths=(n*scale+d/2n)/d;
+ const fraction=String(hundredths%scale).padStart(2,'0').replace(/0+$/,'');
+ const rounded=hundredths*d!==n*scale;
+ const amount=scoreGrouping.format(hundredths/scale)+(fraction?'.'+fraction:'');
+ return {score:(rounded?'≈':'')+amount,exactScore:n+'/'+d};
+}
+
 /** One reference world, independent of the visible segment and its score delta. */
 export function accountProgress(world,account){
  const player=world.playability.players.find(p=>p.account===account);
@@ -34,6 +44,5 @@ export function accountProgress(world,account){
   if(active.has(owner))activeArea+=cells;
  }
  const [n,d]=world.credits.find(c=>c.account===account)?.units??[0n,1n];
- const score=d===1n?String(n):n>=d?`${n/d} + ${n%d}/${d}`:`${n}/${d}`;
- return {area,activeArea,balls:balls.length,cannons:world.cannons.filter(c=>c.account===account).length,score};
+ return {area,activeArea,balls:balls.length,cannons:world.cannons.filter(c=>c.account===account).length,...formatAreaTime(n,d)};
 }

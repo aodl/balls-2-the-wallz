@@ -11,7 +11,7 @@ def verify_refinement(page,width,height,out):
   close();page.evaluate('fixture.render("additional","initial");fixture.select(1);document.dispatchEvent(new CustomEvent("b2z-locate"))');settled(page);page.locator('#'+{'move':'move-action','new':'build-action','fire':'fire-action'}[kind]).click();page.wait_for_timeout(230)
   if kind=='move':choose_cell(page,'')
   if kind=='new':choose_cell(page,'')
-  for selector in ['#payment-risk','#text-memo','#payment-owner']:
+  for selector in ['#text-memo','#payment-owner']:
    assert page.locator(selector).evaluate('(n)=>parseFloat(getComputedStyle(n).fontSize)>=14'),'financial text must retain a readable size'
   if page.locator('#toolbar-hint').is_visible():
    hint=page.locator('#toolbar-hint').bounding_box();header=page.locator('.panel-header').bounding_box();assert hint['y']+hint['height']<=header['y']+1,'icon hint must not obscure the action prompt'
@@ -67,8 +67,8 @@ def verify_refinement(page,width,height,out):
   for delay in [35,65,150]:
    page.wait_for_timeout(delay);samples.append([page.locator('#'+n).bounding_box()for n in controls])
   drift=max(math.hypot(b['x']-c['x'],b['y']-c['y'])for sample in samples for b,c in zip(sample,beforeboxes));assert drift<=2,(width,drift)
-  geom=page.locator('.panel-scroll').evaluate('(n)=>({height:n.clientHeight,content:n.scrollHeight})');room=page.locator('#workspace').evaluate('(n)=>parseFloat(n.style.getPropertyValue("--body-space"))');assert geom['height']>=min(240,room),(width,geom,room)
-  for selector in ['#transfer-amount','#payment-owner','#text-memo','#paying-account','#payment-risk']:
+  geom=page.locator('.panel-scroll').evaluate('(n)=>({height:n.clientHeight,content:n.scrollHeight})');room=page.locator('#workspace').evaluate('(n)=>parseFloat(n.style.getPropertyValue("--body-space"))');assert geom['height']>=min(240,room,geom['content']),(width,geom,room)
+  for selector in ['#transfer-amount','#payment-owner','#text-memo','#paying-account']:
    page.locator(selector).scroll_into_view_if_needed();assert page.locator(selector).evaluate('(n)=>{const r=n.getBoundingClientRect(),p=document.querySelector(".panel-scroll").getBoundingClientRect();return r.top>=p.top-2&&r.bottom<=p.bottom+2}'),selector
   payment_warning(page,ORDINARY_PAYMENT_WARNING);compositions.append({'clicked_at':[sx,sy],'transition_wall_seconds':transition_elapsed,'journey_seconds_including_layout_checks':time.monotonic()-started,'toolbar_max_drift':drift,'panel':geom});page.screenshot(path=str(out/f'{width}-refined-payment.png'))
  # Build ghost and toolbar keep distinct identities; no quote or frozen packet
@@ -100,11 +100,11 @@ def verify_refinement(page,width,height,out):
  for vw,vh in [(width,430),(width,300),(844,390)]:
   page.set_viewport_size({'width':vw,'height':vh});page.wait_for_timeout(300)
   if page.locator('#locate-context').is_visible():page.locator('#locate-context').click();settled(page)
-  for selector in ['#text-memo','#payment-owner','#paying-account','#payment-risk']:
+  for selector in ['#text-memo','#payment-owner','#paying-account']:
    page.locator(selector).scroll_into_view_if_needed();assert page.locator(selector).evaluate('(n)=>{const r=n.getBoundingClientRect(),p=document.querySelector(".panel-scroll").getBoundingClientRect();return r.top>=p.top-2&&r.bottom<=p.bottom+2&&r.left>=0&&r.right<=innerWidth}')
   diagnostic=page.evaluate('''()=>{const p=fixture.point(1),r=n=>n?.getBoundingClientRect().toJSON();return{viewport:[innerWidth,innerHeight],dpr:devicePixelRatio,point:p,hit:document.elementsFromPoint(p.x,p.y).map(n=>({id:n.id,tag:n.tagName,class:String(n.className),rect:r(n)})),board:r(document.getElementById('board')),panel:r(document.querySelector('.panel-scroll')),scroll:document.querySelector('.panel-scroll').scrollTop,camera:fixture.summary().camera,selected:fixture.summary().selected,activeElement:document.activeElement?.id,layout:fixture.shell.layoutState(),audioPopoverHidden:document.getElementById('audio-popover')?.hidden,animationActive:fixture.shell.controller.active}}''');(out/f'{width}-{vw}-{vh}-contraction.json').write_text(__import__('json').dumps(diagnostic,indent=2)+'\n');page.screenshot(path=str(out/f'{width}-{vw}-{vh}-contraction.png'))
   point=page.evaluate('fixture.point(1)');assert page.evaluate('p=>document.elementFromPoint(p.x,p.y)===document.getElementById("board")',point),'selected source must remain visible with keyboard contraction'
   geom=page.locator('.panel-scroll').evaluate('(n)=>({height:n.clientHeight,content:n.scrollHeight})');assert geom['height']>=96;contraction.append({'viewport':[vw,vh],**geom})
- page.set_viewport_size({'width':width,'height':height});page.emulate_media(reduced_motion='reduce');page.wait_for_function('([w,h])=>fixture.camera.viewport.width===w&&fixture.camera.viewport.height===h',arg=[width,height]);page.evaluate('document.dispatchEvent(new CustomEvent("b2z-locate"));fixture.draw()');page.evaluate('fixture.camera.pan(Math.min(170,innerWidth*.35),0);fixture.draw()');page.locator('#focus-cannon').click();assert not page.evaluate('fixture.shell.controller.active');page.emulate_media(forced_colors='active');assert page.locator('#payment-risk').is_visible();page.emulate_media(forced_colors='none',reduced_motion='no-preference')
+ page.set_viewport_size({'width':width,'height':height});page.emulate_media(reduced_motion='reduce');page.wait_for_function('([w,h])=>fixture.camera.viewport.width===w&&fixture.camera.viewport.height===h',arg=[width,height]);page.evaluate('document.dispatchEvent(new CustomEvent("b2z-locate"));fixture.draw()');page.evaluate('fixture.camera.pan(Math.min(170,innerWidth*.35),0);fixture.draw()');page.locator('#focus-cannon').click();assert not page.evaluate('fixture.shell.controller.active');page.emulate_media(forced_colors='active');assert page.locator('#about-action').is_visible();page.emulate_media(forced_colors='none',reduced_motion='no-preference')
  assert page.locator('#legacy-details,#hex-memo,#transaction-index,[data-copy="hex"]').count()==0
  return{'target_integrity':rows,'compositions':compositions,'ball_immediate_follow':True,'max_zoom_follow_preserved':True,'wheel_accumulation_and_reversal':True,'same_clock_queue':True,'contracted_layouts':contraction}
