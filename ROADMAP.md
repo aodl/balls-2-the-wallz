@@ -4,13 +4,14 @@ See [STATUS](STATUS.md) for the installed release and operating position.
 Rules19 compact Reservoirs, the capped Trickle upgrade, optional delegated
 payments, and independent replay are completed for the qualified scope.
 The Field Guide follow-up developer frontend is installed
-for controlled European owner review. Compact actions is integrated and awaiting
-a passing production resource preflight. Owner gameplay feedback drives subsequent work.
+for controlled European owner review. Compact actions is integrated and its
+frontend installation was rejected by the replica. Owner gameplay feedback
+drives subsequent work.
 The following items track operating work and owner-driven follow-up.
 
 | Priority and item | Current state and evidence | Work and acceptance | Owner and release boundary |
 | --- | --- | --- | --- |
-| 1. Compact actions | Exact PR #40 tree integrated. The 1 December settled preflight blocked installation because backend liquid cycles were 58.989B below the existing recovery reserve. [Preflight record](evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_PREFLIGHT_2026-12-01.md) | Refresh the authenticated preflight before any authorized installation. Complete compact-actions production acceptance once installed. | The immutable candidate retains the exact Field Guide follow-up as same-ID recovery. [Candidate and review](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-compact-actions-2026-12-01) |
+| 1. Compact actions | Exact PR #40 tree integrated. The revised frontend-only preflight passed. Mainnet rejected the install call with IC0207. [Installation attempt](evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_INSTALL_ATTEMPT_2026-12-01.md) | Verify mainnet peak staging and install-message affordability before a separately authorized retry. Production acceptance follows successful installation. | The immutable bundle retains the exact Field Guide follow-up as same-ID recovery. [Candidate and review](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-compact-actions-2026-12-01) |
 | 1. Field Guide follow-up | PR #38 merged the exact qualified tree and the European frontend is installed. [Production acceptance](evidence/B2Z/development-programme/RULES20_FIELD_GUIDE_FOLLOWUP_PRODUCTION_2026-12-01.md) | Owner review of Focus, wallet handoff, Guide and arena during ordinary play. | The multi-row Copy correction passed disposable qualification in compact actions. Paired device pacing, listening, colour usability, owner sign-in, additional lifecycle paths and newcomer observation remain open. |
 | 1. Persistent Ball headings and tactical materials | The exact qualified PR #34 tree is integrated and the frontend is installed. [Production acceptance](evidence/B2Z/development-programme/RULES20_BALL_HEADING_PRODUCTION_2026-11-30.md) | Review the live heading, material comparison and four-viewport evidence. | Owner gameplay, device and sign-in checks remain open. |
 | 1. Owner sign-in | The previously verified owner binding was restored. Controller acknowledgement and anonymous denial passed. [Corrective record](evidence/B2Z/development-programme/RULES20_MOBILE_FRONTEND_2026-11-28.md) | Complete [real owner sign-in](docs/operations/B2Z_PRELAUNCH_TRICKLE.md#owner-sign-in-acceptance) at the permanent origin and verify the owner panel. | Full Speed remains inactive. |

@@ -27,6 +27,35 @@ verified compatible executable.
 For an operation explicitly approved for the existing `codex_local`
 controller, use the [command-scoped DFX acknowledgement and principal checks](RULES20_SECURE_CONTROLLER_PREFLIGHT.md).
 
+### Resource requirements by operation
+
+- **Frontend-only maintenance.** Keep the frontend freezing requirement and
+  full 450B installation and recovery allowance. With healthy source binding,
+  open admission and capped Trickle, keep settled backend liquid cycles above
+  or equal to 1.250T after the bounded install and acceptance window. Calculate
+  the window allowance from recent comparable settled net decline and a
+  measured acceptance duration. The backend continues on its current module,
+  with its existing 1.000T protection and 1.250T entry thresholds.
+- **Backend installation or recovery.** Use the separately approved exact
+  transition and rehearsal. Budget for backend restart and Trickle re-entry,
+  installation, compatible recovery, staging and contingency. The historical
+  Rules17 combined cutover used 1.350T for those purposes. [Rules17 closeout](../../evidence/B2Z/rules17-daily-economy/CLOSEOUT.md#cycle-gate)
+- **Temporary Full Speed.** The installed backend retains its compiled 1.350T
+  developer recovery reserve and the separate 6B cycles per requested second
+  plus the existing start, performance and stop conditions. This reserve
+  governs the developer override. [Installed pacing source](https://github.com/aodl/balls-2-the-wallz/blob/42190e82880bde75cb6517f7fa229fccf077aa8c/canisters/runtime-lab/src/pace.rs)
+
+Before staging a frontend upgrade, check peak mainnet affordability across
+chunk upload, temporary storage freezing and replica install execution,
+alongside the 450B installation and recovery allowance. Use observations
+for the exact artifact and target environment. A disposable net upgrade
+debit alone does not establish peak affordability. On an install rejection,
+record the replica error and settled balances, verify the certified module
+and contents of the chunk stores, and preserve the evidence. Under the
+maintenance lock, clear a previously empty store only after verifying it
+contains solely the attempt's exact staged chunks. Keep the exact compatible
+recovery available. [Compact-actions installation attempt](../../evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_INSTALL_ATTEMPT_2026-12-01.md)
+
 ### Installed Field Guide follow-up
 
 The [immutable frontend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-field-guide-followup-2026-12-01) retains the installed executable

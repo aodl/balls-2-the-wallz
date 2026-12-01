@@ -21,9 +21,10 @@ compatible same-ID recovery.
 
 PR #40 merged `c49ea162456f2d2d01f45f949e5797a4f268b81a` at
 `8b8aeae917713fb2154b5ed8801e1b90dfcf2596` with exact qualified tree
-`93e905e20a009a6a5ac3c62df157b23d768f1137`. Installation was blocked by the
-backend recovery reserve. The installed roles in the table above still apply.
-[Settled preflight record](../../evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_PREFLIGHT_2026-12-01.md)
+`93e905e20a009a6a5ac3c62df157b23d768f1137`. The revised frontend-only
+preflight passed and the replica rejected the subsequent install call with
+IC0207. The installed roles in the table above still apply.
+[Installation attempt](../../evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_INSTALL_ATTEMPT_2026-12-01.md) · [Original preflight](../../evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_PREFLIGHT_2026-12-01.md)
 
 | Role for compact-actions deployment | Qualified source | Raw Wasm SHA-256 |
 | --- | --- | --- |

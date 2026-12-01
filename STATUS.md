@@ -10,17 +10,22 @@ controlled prelaunch owner review. [Production acceptance](evidence/B2Z/developm
 | Immediate compatible Field Guide recovery | `s2jxj-liaaa-aaaas-amynq-cai` | `56e857026057109118d4e4be2502e16d338c84b2775c07aefccdfb5b86289d48` |
 | Installed Rules20 backend | `s5ir5-gqaaa-aaaas-amyna-cai` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
 
-PR #40 merged the exact compact-actions tree `93e905e20a009a6a5ac3c62df157b23d768f1137`
-at `8b8aeae917713fb2154b5ed8801e1b90dfcf2596` from qualified source
-`c49ea162456f2d2d01f45f949e5797a4f268b81a`. Installation is blocked by the backend
-recovery reserve. [Preflight record](evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_PREFLIGHT_2026-12-01.md) · [Immutable candidate and immediate recovery](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-compact-actions-2026-12-01)
+PR #40 integrated the exact compact-actions tree
+`93e905e20a009a6a5ac3c62df157b23d768f1137` at
+`8b8aeae917713fb2154b5ed8801e1b90dfcf2596`. The revised frontend-only
+preflight passed on 1 December. The replica then rejected the install call
+with **IC0207** and a reported **75.985B** frontend cycle shortfall. The
+installed Field Guide follow-up and Rules20 backend remain active.
+[Installation attempt](evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_INSTALL_ATTEMPT_2026-12-01.md) · [Original preflight](evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_PREFLIGHT_2026-12-01.md) · [Immutable candidate and recovery](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-compact-actions-2026-12-01)
 
-At **2026-12-01 12:49:26.927 UTC**, the settled frontend held **658.953B**
-cycles against **203.820B** estimated freezing and the **450B** installation
-and recovery allowance. Backend settled liquid cycles were
-**1,291.011B**, **58.989B** below the existing **1,350B** recovery reserve.
-Capped Trickle remained at **0.01 ticks/s** with open admission.
-[Installed executable bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-field-guide-followup-2026-12-01) · [Permanent origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io)
+At **13:23:48.058 UTC on 1 December 2026**, after verified staging cleanup,
+the frontend held **488.090B** cycles against **203.820B** estimated freezing,
+**165.729B** below freezing plus the existing **450B** allowance. The
+observed frontend balance debit including cleanup was **170.710B**.
+Backend liquid cycles were **1,274.779B**. Capped Trickle and open admission
+were verified across the attempt. Certified delivery and independent replay
+passed for the installed release. Compact-actions production acceptance
+remains pending. [Permanent origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/)
 
 Historical integrated audio P09 remains FAIL. Physical-device pacing, listening,
 colour usability, owner authentication, additional platform lifecycle paths and
