@@ -6,14 +6,14 @@ from quantity_browser import editor, gesture_probes, resize, status
 
 VALUES = [
     ("established", "1788854947640", "605139188931",
-     "55-minute sample window ending 1 minutes before certification. Approximate settled net balance decline. Established estimate."),
+     "55-minute sample window ending 1 minute before certification. Approximate settled net balance decline. Established estimate."),
     ("preliminary", "1814225195388", "628827487421",
      "5-minute sample window ending 2 minutes before certification. Approximate settled net balance decline. Preliminary estimate."),
     ("stale", "1788854947640", "605139188931",
      "55-minute sample window ending 14 minutes before certification. Approximate settled net balance decline. Last valid measurement is stale."),
     ("unavailable", "1788854947640", None, None),
     ("established-again", "1788854947640", "605139188931",
-     "55-minute sample window ending 1 minutes before certification. Approximate settled net balance decline. Established estimate."),
+     "55-minute sample window ending 1 minute before certification. Approximate settled net balance decline. Established estimate."),
 ]
 
 READOUT = """() => {

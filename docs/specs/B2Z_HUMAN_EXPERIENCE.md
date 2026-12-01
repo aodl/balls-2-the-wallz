@@ -1482,8 +1482,12 @@ still governs the handoff. Account changes invalidate incompatible intent.
 The action starts with the shared payment grid. Its object or proposed tile
 and a 44px information button share the label cell. About opens the selected
 action in the Field Guide, even when preparation is unavailable. The payment
-controls keep one authoritative quantity and Shout editor. Standalone Shout
-lives in the local action editor group. About shows the ordinary retention
+controls keep one authoritative quantity and Shout editor. Every supported Shout uses the same external floating editor, including first Join,
+both Move actions and a visible action awaiting fresh verification. Reserve
+space outside the payment panel for a dock when world placement is unavailable.
+Keep the same input, caret, composition and per-action value across viewport
+changes. Recheck natural visibility and hit testing before any scroll or refocus.
+Offscreen Fire continues to yield to Locate. Reservoir has no Shout. About shows the ordinary retention
 warning for Fire, Revive and first Join, and the exact tile-risk warning for
 a selected-site packet, including cell zero. Previews and saved plans convey
 no purchase or reservation.

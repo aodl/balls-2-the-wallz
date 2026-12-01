@@ -16,9 +16,10 @@ export function decodeBurnRecord(record,certifiedAt){
     end>certifiedAt||quality===2&&span<55n*MINUTE||quality===1&&span>=55n*MINUTE)
   throw Error('Invalid certified operational burn fields');
  const stale=quality===3||certifiedAt-end>12n*MINUTE;
+ const ageMinutes=(certifiedAt-end)/MINUTE;
  const kind=stale?'stale':quality===1?'preliminary':'established';
  return {quality:kind,cyclesPerDay:perDay,sampleCount,startNs:start,endNs:end,
-  detail:`${span/MINUTE}-minute sample window ending ${(certifiedAt-end)/MINUTE} minutes before certification. Approximate settled net balance decline. `+
+  detail:`${span/MINUTE}-minute sample window ending ${ageMinutes} minute${ageMinutes===1n?'':'s'} before certification. Approximate settled net balance decline. `+
    (stale?'Last valid measurement is stale.':kind==='preliminary'?'Preliminary estimate.':'Established estimate.')};
 }
 

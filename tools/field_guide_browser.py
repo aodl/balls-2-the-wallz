@@ -306,12 +306,18 @@ def verify_native_transfer_copy(browser, url, output):
         before=page.evaluate("fixture.records().length")
         page.locator("#about-action").press("Enter")
         expect(page.locator("#action-about-title")).to_be_focused()
+        assert page.evaluate("""()=>{
+          const title=document.querySelector('#action-about-title'),article=title.closest('article');
+          const choice=document.querySelector('#action-about-choice');
+          return parseFloat(getComputedStyle(title).fontSize)>parseFloat(getComputedStyle(article.querySelector('h3')).fontSize)
+            && choice.getBoundingClientRect().bottom<=article.getBoundingClientRect().bottom+1;
+        }""")
         page.locator("#transfer-review summary").click()
         rows=[]
         for start,end,partial in [
             ("review-account","review-memo",False),("review-payer","review-network",False),
             ("review-recipient","review-memo",False),("review-recipient","review-recipient",False),
-            ("review-memo","review-memo",True),("action-about-purpose","action-about-purpose",False),
+            ("review-memo","review-memo",True),("action-about-choice","action-about-choice",False),
         ]:
             page.evaluate("document.querySelector('#guide-article').focus()")
             selected=page.evaluate("""([a,b,partial])=>{

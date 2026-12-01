@@ -20,7 +20,7 @@ def open_account(page):
 
 def physical_storage(page):
     return page.evaluate("""() => Object.fromEntries(Object.entries(localStorage)
-      .filter(([name]) => name.startsWith('BTZ-identify') || name.startsWith('B2Z-activity')))""")
+      .filter(([name]) => name.startsWith('BTZ-identify-v1:') || name.startsWith('B2Z-activity-v1:')))""")
 
 def instruction_digests(storage):
     return {name: sha256(value.encode()).hexdigest() for name, value in storage.items()

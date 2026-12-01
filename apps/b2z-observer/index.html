@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; font-src 'none'; base-uri 'none'; form-action 'none'"><title>B2Z · on ICP</title><link rel="icon" type="image/x-icon" sizes="16x16 24x24 32x32 48x48 64x64 128x128 256x256" href="/favicon.ico"><link rel="icon" type="image/svg+xml" sizes="any" href="/balls-to-the-wallz-b2-icon-matched.svg"><link rel="stylesheet" href="./style.css"></head>
 <body>
 <main id="arena" aria-label="B2Z game">
- <p id="arena-keys" class="sr-only">Arrow keys pan. Alt plus arrow keys choose a destination tile, then Enter commits it. Aim with bracket keys or the direction handle: arrow keys adjust one degree, Shift five degrees, Alt one hundredth of a degree. Escape closes the action or stops following a ball.</p><canvas id="board" tabindex="0" aria-label="B2Z arena" aria-describedby="arena-keys board-help"></canvas>
+ <p id="arena-keys" class="sr-only">Arrow keys pan. Alt plus arrow keys choose a destination tile, then Enter commits it. Aim with bracket keys or the direction handle: arrow keys adjust the on-screen aim by one degree, Shift five degrees, Alt one hundredth of a degree. Escape closes the action or stops following a ball.</p><canvas id="board" tabindex="0" aria-label="B2Z arena" aria-describedby="arena-keys board-help"></canvas>
  <svg id="trajectory-guide" aria-hidden="true" hidden>
   <g hidden><defs><linearGradient gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="currentColor" stop-opacity=".9"/><stop offset="1" stop-color="currentColor" stop-opacity=".72"/></linearGradient></defs>
    <line stroke-width="2.1" stroke-linecap="round" stroke-dasharray="7 4"/>
@@ -68,17 +68,8 @@
  <nav id="chapter-rail" aria-label="Field Guide chapters"></nav>
  <article id="guide-article" tabindex="0"><section id="action-about" hidden>
   <h2 id="action-about-title" tabindex="-1"></h2>
-  <p id="action-about-purpose"></p>
   <p id="action-about-subject" class="hint"></p>
-     <details id="transfer-review"><summary>Current transfer</summary><dl>
-      <dt>From</dt><dd id="review-payer"></dd>
-      <dt>Canonical sending account</dt><dd id="review-account"></dd>
-      <dt>Recipient</dt><dd id="review-recipient"></dd>
-      <dt>Amount</dt><dd id="review-amount"></dd>
-      <dt>Memo</dt><dd id="review-memo"></dd>
-      <dt>Network</dt><dd id="review-network"></dd>
-     </dl></details>
-  <h3>What to choose</h3>
+
   <p id="action-about-choice"></p>
   <h3>Action rules</h3>
   <p id="action-about-rule"></p>
@@ -87,6 +78,14 @@
   <p id="payment-risk"></p>
   <h3>After payment</h3>
   <p>Wallet instructions send nothing. Signed Pay submits a transfer when available. The Ledger fee is extra. Check the game outcome after Ledger confirmation.</p>
+     <details id="transfer-review"><summary>Current transfer</summary><dl>
+      <dt>From</dt><dd id="review-payer"></dd>
+      <dt>Canonical sending account</dt><dd id="review-account"></dd>
+      <dt>Recipient</dt><dd id="review-recipient"></dd>
+      <dt>Amount</dt><dd id="review-amount"></dd>
+      <dt>Memo</dt><dd id="review-memo"></dd>
+      <dt>Network</dt><dd id="review-network"></dd>
+     </dl></details>
   <button type="button" id="about-payments">Payments &amp; outcomes</button>
  </section><section data-guide-chapter="0">
 <h3 id="guide-join">Claim territory. Keep it active.</h3>
@@ -130,7 +129,7 @@
 <h4>Keyboard</h4><dl class="control-pairs">
 <dt>Explore</dt><dd>Focus the board. Arrows pan, + or − zooms, and Home opens the widest view.</dd>
 <dt>Select</dt><dd>B cycles displayed Balls. Enter selects at the centre.</dd>
-<dt>Aim</dt><dd>Use [ and ] on the board, or arrows on the focused aim handle. Hold Shift with an arrow for 5° or Alt for 0.01°.</dd>
+<dt>Aim</dt><dd>Adjust the on-screen aim with [ and ] on the board, or arrows on the focused aim handle. Hold Shift with an arrow for 5° or Alt for 0.01°.</dd>
 <dt>Choose a site</dt><dd>When choosing a destination, use Alt + arrows on the board, then Enter.</dd>
 <dt>Close</dt><dd>Escape closes the top reading layer first.</dd></dl>
 <p>Dragging stops camera follow while keeping selected Ball references. With the arena active, Escape clears Ball selection. In the Guide or Menu, Escape closes the top layer first.</p>

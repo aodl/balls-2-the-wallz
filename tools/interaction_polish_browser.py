@@ -125,14 +125,17 @@ def guide_overlap(page, screen, width, source, destination, stem):
     raise AssertionError('movement fixture needs a genuine panel overlap')
 
 
-def expect_local_shout(shout):
-    shout.scroll_into_view_if_needed()
-    expect(shout).to_be_in_viewport()
-    assert shout.evaluate("""node=>{
-      const workspace=node.closest('#workspace'), r=node.getBoundingClientRect();
-      const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-      return workspace&&hit===node;
+def expect_floating_shout(shout):
+    # Pure observation. Locator scrolling/focus can mask the contracted Move bug.
+    state = shout.evaluate("""node=>{
+      const r=node.getBoundingClientRect(), v=visualViewport;
+      const inside=r.width>0 && r.height>0 && r.left>=v.offsetLeft && r.top>=v.offsetTop
+        && r.right<=v.offsetLeft+v.width && r.bottom<=v.offsetTop+v.height;
+      const hit=[.1,.5,.9].every(x=>[.1,.5,.9].every(y=>
+        document.elementFromPoint(r.left+x*r.width,r.top+y*r.height)===node));
+      return {inside,hit,external:!node.closest('#workspace'),rect:r.toJSON()};
     }""")
+    assert state["inside"] and state["hit"] and state["external"], state
 
 
 def movement(browser, url, declare, screen, width, height, diverter):
@@ -173,7 +176,7 @@ def movement(browser, url, declare, screen, width, height, diverter):
     assert page.evaluate("fixture.summary().camera") == pose
     assert page.evaluate("fixture.inspect().ghostKind") == ("deflector" if diverter else "cannon")
     shout = page.get_by_placeholder("Shout (optional)")
-    expect_local_shout(shout)
+    expect_floating_shout(shout)
     shout.fill("far")
     payload = f"{'DMOVE' if diverter else 'MOVE'} 1 {first}|far"
     expect(page.locator("#text-memo")).to_have_text(payload)
@@ -194,20 +197,27 @@ def movement(browser, url, declare, screen, width, height, diverter):
     expect(page.locator("#workspace")).to_be_visible()
     expect(page.locator('[data-copy="text"]')).to_be_enabled()
     assert not page.locator("#workspace").evaluate("node=>node.inert")
-    expect_local_shout(shout)
+    expect_floating_shout(shout)
     expect(shout).to_have_value("far")
     fallback = denied_move_copy(page, context, updated) if width==1440 and not diverter else None
     screen(page, f"{stem}-offscreen-dock")
     scene(page, third, 22, width/2, 160 if width<700 else 390)
     target_panel(page, third)
     if width == 320:
-        page.set_viewport_size({"width":320,"height":360})
-        page.wait_for_function("()=>fixture.camera.viewport.height===360")
+        shout.focus()
+        shout.evaluate("n=>{globalThis.focusedShout=n;n.setSelectionRange(1,3)}")
+        for h in (350,640,350):
+            page.set_viewport_size({"width":320,"height":h})
+            page.wait_for_function("h=>fixture.camera.viewport.height===h",arg=h)
+            page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+            expect_floating_shout(shout)
+            assert shout.evaluate("""n=>n===focusedShout && document.activeElement===n
+                && n.value==='far' && n.selectionStart===1 && n.selectionEnd===3""")
         expect(page.locator("#workspace")).to_be_visible()
         expect(page.locator("#cycles-display")).to_be_visible()
         expect(page.locator('[data-copy="text"]')).to_be_enabled()
         assert not page.locator("#workspace").evaluate("node=>node.inert")
-        expect_local_shout(shout)
+        expect_floating_shout(shout)
         expect(shout).to_have_value("far")
         screen(page, f"{stem}-contracted-move")
     if width==320:

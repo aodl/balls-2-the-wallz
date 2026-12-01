@@ -51,15 +51,15 @@ function illustrate(canvas){
 
 // Contextual routes share the Guide's dialog and history. The composer owns all packet bytes.
 export const actionTopics={
- join:{title:'Join',name:'About joining',chapter:0,purpose:'Start with one Cannon and one Ball.',choice:'Choose your sending account and initial aim. The game chooses your first site automatically.',rule:'Pointing at a tile does not choose the automatic site.'},
- fire:{title:'Fire Balls',name:'About firing Balls',chapter:2,purpose:'Launch Balls from the selected Cannon.',choice:'Set its aim and choose the maximum number of Balls to request.',rule:'Capacity and processing conditions can limit fulfilment. An optional Shout is public on-chain text.'},
- revive:{title:'Revive a dormant Cannon',name:'About reviving this Cannon',chapter:2,purpose:'Use Fire to request Balls from this dormant Cannon.',choice:'Choose the Cannon, aim and maximum number of Balls to request.',rule:'Revive before the Cannon expires. A dormant Cannon cannot move, and Ball capacity can limit fulfilment.'},
- cannon:{title:'Build a Cannon',name:'About building a Cannon',chapter:2,purpose:'Add a launcher and territory anchor.',choice:'Choose an eligible owned tile and the initial aim and Ball request.',rule:'The proposed site must clear the applicable placement restrictions. A preview is not a reservation.'},
- diverter:{title:'Build a Diverter',name:'About building a Diverter',chapter:2,purpose:'Redirect friendly and enemy Balls.',choice:'Choose the exact proposed tile and facing shown by the preview.',rule:'Facing and the side the Ball hits determine whether it turns or reflects. The preview does not reserve the site.'},
- reservoir:{title:'Build a Reservoir',name:'About building a Reservoir',chapter:1,purpose:'Add a decorative excavation.',choice:'The dry preview marks the exact proposed tile. Completed neighbouring basins join visually.',rule:'A Reservoir has no resources or score of its own. Balls pass over it unchanged. The preview does not reserve the tile.'},
- moveCannon:{title:'Move a Cannon',name:'About moving this Cannon',chapter:2,purpose:'Relocate the selected Cannon.',choice:'Select an eligible destination for this Cannon. The memo identifies both.',rule:'The move does not launch Balls or reserve its destination. An optional Shout is public on-chain text.'},
- moveDiverter:{title:'Move a Diverter',name:'About moving this Diverter',chapter:2,purpose:'Relocate the selected Diverter.',choice:'Select an eligible destination. The move keeps the Diverter’s facing.',rule:'Use Reorient to change its facing. A preview does not reserve the site. An optional Shout is public on-chain text.'},
- reorient:{title:'Reorient a Diverter',name:'About reorienting this Diverter',chapter:2,purpose:'Change the selected Diverter’s facing on its existing tile.',choice:'Choose a different direction. Use the preview and the compass to check the facing.',rule:'Reorient keeps the Diverter on its existing cell. An optional Shout is public on-chain text.'},
+ join:{title:'Join',name:'About joining',chapter:0,choice:'Choose your sending account and initial aim. Your first Cannon and one Ball appear at an automatically chosen site.',rule:'Pointing at a tile does not choose the automatic site.'},
+ fire:{title:'Fire Balls',name:'About firing Balls',chapter:2,choice:'Set its aim and choose the maximum number of Balls to request.',rule:'Capacity and processing conditions can limit fulfilment. An optional Shout is public on-chain text.'},
+ revive:{title:'Revive a dormant Cannon',name:'About reviving this Cannon',chapter:2,choice:'Choose the Cannon, aim and maximum number of Balls to request.',rule:'Revive before the Cannon expires. A dormant Cannon cannot move, and Ball capacity can limit fulfilment.'},
+ cannon:{title:'Build a Cannon',name:'About building a Cannon',chapter:2,choice:'Choose an eligible owned tile and the initial aim and Ball request.',rule:'The proposed site must clear the applicable placement restrictions. A preview is not a reservation.'},
+ diverter:{title:'Build a Diverter',name:'About building a Diverter',chapter:2,choice:'Choose the exact proposed tile and facing shown by the preview.',rule:'Facing and hit side determine how friendly and enemy Balls turn or reflect. The preview does not reserve the site.'},
+ reservoir:{title:'Build a Reservoir',name:'About building a Reservoir',chapter:1,choice:'The dry preview marks the exact proposed tile. Completed neighbouring basins join visually.',rule:'A Reservoir has no resources or score of its own. Balls pass over it unchanged. The preview does not reserve the tile.'},
+ moveCannon:{title:'Move a Cannon',name:'About moving this Cannon',chapter:2,choice:'Select an eligible destination for this Cannon. The memo identifies both.',rule:'The move does not launch Balls or reserve its destination. An optional Shout is public on-chain text.'},
+ moveDiverter:{title:'Move a Diverter',name:'About moving this Diverter',chapter:2,choice:'Select an eligible destination. The move keeps the Diverter’s facing.',rule:'Use Reorient to change its facing. A preview does not reserve the site. An optional Shout is public on-chain text.'},
+ reorient:{title:'Reorient a Diverter',name:'About reorienting this Diverter',chapter:2,choice:'Choose a different direction. Use the preview and the compass to check the facing.',rule:'Reorient keeps the Diverter on its existing cell. An optional Shout is public on-chain text.'},
 };
 
 export function fieldGuide(doc,{refresh,account,inspect,showTransfer}){
@@ -80,7 +80,6 @@ export function fieldGuide(doc,{refresh,account,inspect,showTransfer}){
   about.hidden=!action;
   if(action){
    $('action-about-title').textContent=action.title;
-   $('action-about-purpose').textContent=action.purpose;
    $('action-about-choice').textContent=action.choice;
    $('action-about-rule').textContent=action.rule;
   }
