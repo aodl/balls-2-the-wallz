@@ -267,7 +267,7 @@ export function createShell(doc,camera,arcade,onPick){
  function quantityRail(m,viewport){
   const left=Math.max(viewport.left+8,Math.min(m.buttons.left,viewport.left+viewport.width-quantitySize.width-8));
   // An empty corner of the compass cluster leaves space for the editor.
-  const obstacles=[m.mini,...compassRects(m),m.cycles].filter(r=>left<r.right&&left+quantitySize.width>r.left);
+  const obstacles=[m.mini,...compassRects(m),m.cycles,...(m.sound.top>viewport.top+viewport.height/2?[m.sound]:[])].filter(r=>left<r.right&&left+quantitySize.width>r.left);
   const top=Math.min(m.buttons.top,viewport.top+viewport.height,...obstacles.map(r=>r.top))-quantitySize.height-4;
   return{left,top,right:left+quantitySize.width,bottom:top+quantitySize.height,...quantitySize};
  }
@@ -326,7 +326,7 @@ export function createShell(doc,camera,arcade,onPick){
   }
   // A supported visible action has reserved measured space; never hide on slot exhaustion.
   if(!next)throw Error('Quantity dock outside usable viewport');
-  quantitySlot=next;if(next.mode==='dock')quantityDocked=true;quantityWidget.dataset.placement=next.mode;$('quantity-controls').dataset.placement=next.mode;
+  quantitySlot=next;if(next.mode==='dock'&&qa)quantityDocked=true;quantityWidget.dataset.placement=next.mode;$('quantity-controls').dataset.placement=next.mode;
   const left=`${Math.round(next.rect.left)}px`,top=`${Math.round(next.rect.top)}px`;if(quantityWidget.style.left!==left)quantityWidget.style.left=left;if(quantityWidget.style.top!==top)quantityWidget.style.top=top;
  }
  function positionMove(at,movement,bounds,width,m,top,short,dockTop){
@@ -520,7 +520,7 @@ export function createShell(doc,camera,arcade,onPick){
      if(right-left>=120&&frameBottom-frameTop>=120)fireFrame={left,right,top:frameTop,bottom:frameBottom};
     }
    }
-  }else if(quantityReserved&&!short){
+  }else if(!movement&&quantityReserved&&!short){
    const useful=Math.min(240,Math.max(0,m.desired-m.headerHeight));
    y=Math.max(top,Math.min(y,bottom-m.headerHeight-useful));
   }
