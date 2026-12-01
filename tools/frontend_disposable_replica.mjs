@@ -46,9 +46,10 @@ class Replica {
   return fetch(new URL(this.path+requestUrl.pathname+requestUrl.search,root),
    {...options,redirect:'error',signal:AbortSignal.timeout(90_000)});
  }
- async open(){
+ async open({gateway=false}={}){
+  const subnet={state_config:'New',instruction_config:'Production',cost_schedule:'Normal'};
   const [status,reply]=await request('/instances','POST',{subnet_config_set:{
-   application:[{state_config:'New',instruction_config:'Production',cost_schedule:'Normal'}],
+   application:[subnet],...(gateway?{nns:subnet}:{}),
    system:[],verified_application:[]}});
   assert.equal(status,201,json(reply));
   assert(reply.Created,json(reply));
@@ -56,6 +57,13 @@ class Replica {
   const topology=reply.Created.topology;
   assert.equal(Object.values(topology.subnet_configs).filter(s=>s.subnet_kind==='Application').length,1);
   return topology;
+ }
+ async openGateway(){
+  const [,reply]=await request('/http_gateway','POST',{
+   ip_addr:'127.0.0.1',forward_to:{PocketIcInstance:Number(this.path.split('/').at(-1))},
+  });
+  assert(reply.Created,json(reply));
+  return 'http://127.0.0.1:'+reply.Created.port;
  }
  async close(){
   const path=this.path;

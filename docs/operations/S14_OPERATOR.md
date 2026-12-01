@@ -88,6 +88,47 @@ about 0.367B of contingency above the adjusted estimate. Measure again if
 the operation takes longer or the artifacts, subnet, settings or footprint
 change. The calculator never submits management calls.
 
+### Qualified clean frontend reinstall fallback
+
+The same-ID clean reinstall rehearsal used the exact Compact Actions
+candidate and immediate Field Guide follow-up recovery. It verified the
+baseline, candidate and recovery through the signed IC HTTP gateway and
+reused one disposable browser origin and profile. This is a separate
+operation from ordinary upgrade. The owner must approve a production
+reinstall explicitly. It is limited to the frontend and requires the
+expected HTTP-only module and legacy allocation before staging.
+[Qualification and frozen resource model](../../evidence/B2Z/development-programme/RULES20_CLEAN_REINSTALL_QUALIFICATION_2026-12-01.md)
+
+Use `frontend_reinstall_gate.py` with fresh authenticated observations,
+the two published machine-readable evidence files and both exact local
+Wasms. Run the `pre-reinstall` gate ahead of staging and the
+`staged-reinstall` gate ahead of calling the replica. Capture both
+canisters' settled resources, audit inventories and controller settings
+using the existing procedures. The independent backend window allowance
+still applies. A gate result describes resource eligibility and grants
+no operational authority.
+
+```sh
+python3.11 -B tools/frontend_reinstall_gate.py pre-reinstall \
+  --observation "$settled" --storage "$audit_dir/s2jxj-liaaa-aaaas-amynq-cai.storage.json" \
+  --chunks "$audit_dir/s2jxj-liaaa-aaaas-amynq-cai.chunks.json" \
+  --ordinary-evidence "$ordinary_evidence" --reinstall-evidence "$reinstall_evidence" \
+  --candidate "$frozen_candidate" --recovery "$frozen_recovery" \
+  --window-seconds "$remaining_operation_seconds" --backend-window-allowance "$backend_window_cycles" \
+  --prior-start 658800322734 --prior-shortfall 75984683718
+```
+
+After a rejected or ambiguous response, use `reconcile` with newly
+authenticated status and independently certified module identity.
+If the old module and legacy allocation remain intact, prove its full
+delivery and disposition only the abandoned staging. No recovery
+upload is needed for that verified intact frontend. An ambiguous
+classification requires stopping until identity, allocation, settings
+and chunk inventory agree. Only a verified candidate with **zero**
+stable bytes can use the clean `pre-recovery` and `staged-recovery`
+resource model. A confirmed clean recovery still needs signed HTTP and
+browser closeout. Apply the zero snapshot and staging policies below.
+
 ### Snapshot and staging inventory
 
 Prelaunch uses zero retained on-chain snapshots after completed installation
