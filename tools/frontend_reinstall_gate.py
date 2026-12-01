@@ -35,20 +35,24 @@ def reconcile(live, status):
     return "ambiguous"
 
 
-def require_context(live, status, seconds, reconciliation=False):
+def require_context(live, status, seconds, phase):
     at = datetime.fromisoformat(live["observed_at"])
     if not (live["settlement"]["settled"] and 0 <= (datetime.now(timezone.utc) - at).total_seconds() <= seconds):
         raise ValueError("fresh settled authenticated observations are required")
     if abs(management_int(status["cycles"]) - int(live["frontend"]["cycles"])) > BILLION:
         raise ValueError("authenticated resources and settled balance disagree")
-    if reconciliation:
+    if phase == "reconcile":
         return
     backend = live["backend"]
+    if not (backend["id"] == BACKEND_ID and backend["module_certificate_verified"]
+            and backend["module_sha256"] == BACKEND_PIN):
+        raise ValueError("the exact compatible Rules20 backend identity must be certified")
+    if phase.endswith("recovery"):
+        return
     run = live["signed_status"]["run"]
     pace = run["pace"]
     source = live["signed_status"]["source"]
-    if not (backend["id"] == BACKEND_ID and backend["module_certificate_verified"]
-            and backend["module_sha256"] == BACKEND_PIN and run["running"]
+    if not (run["running"]
             and not run["world_transition"] and not run["last_error"]
             and pace["mode"] == "Trickle" and pace["supported_milli"] == 10
             and pace["admission_open"] and not pace["performance_limited"]
@@ -72,7 +76,7 @@ def check_inventory(status, inventory, payload):
 
 def affordability(live, status, inventory, prior, evidence, args):
     phase = args.phase
-    require_context(live, status, args.window_seconds, phase == "reconcile")
+    require_context(live, status, args.window_seconds, phase)
     state = reconcile(live, status)
     if phase == "reconcile":
         action = {
@@ -124,8 +128,8 @@ def affordability(live, status, inventory, prior, evidence, args):
     precise = max(projected, freezing + FRONTEND_ALLOWANCE - (stage_debit if staged else 0)) + idle_window
     rounded = divide_up(precise, BILLION) * BILLION
     balance = management_int(status["cycles"])
-    backend_bar = TRICKLE_REENTRY + args.backend_window_allowance
-    backend_margin = int(live["health"]["liquid_cycles"]) - backend_bar
+    backend_bar = TRICKLE_REENTRY + args.backend_window_allowance if role == "candidate" else None
+    backend_margin = int(live["health"]["liquid_cycles"]) - backend_bar if backend_bar is not None else None
     return {
         "state": state, "phase": phase, "precise_cycles": precise, "rounded_cycles": rounded,
         "measured_disposable_comparison_cycles": model["completed_pair_starting_balance_cycles"],
@@ -133,7 +137,8 @@ def affordability(live, status, inventory, prior, evidence, args):
         "elapsed_consumption_cycles": idle_window, "rounding_contingency_cycles": rounded - precise,
         "frontend_balance_cycles": balance, "frontend_margin_cycles": balance - rounded,
         "backend_required_cycles": backend_bar, "backend_margin_cycles": backend_margin,
-        "passed": balance >= rounded and backend_margin >= 0, "mutation_authorized": False,
+        "passed": balance >= rounded and (backend_margin is None or backend_margin >= 0),
+        "mutation_authorized": False,
     }
 
 
@@ -142,11 +147,14 @@ def main():
     parser.add_argument("phase", choices=("pre-reinstall", "staged-reinstall", "reconcile", "pre-recovery", "staged-recovery"))
     for name in ("observation", "storage", "chunks", "ordinary-evidence", "reinstall-evidence", "candidate", "recovery"):
         parser.add_argument("--" + name, type=Path, required=True)
-    for name in ("window-seconds", "backend-window-allowance", "prior-start", "prior-shortfall"):
+    parser.add_argument("--backend-window-allowance", type=int, default=0)
+    for name in ("window-seconds", "prior-start", "prior-shortfall"):
         parser.add_argument("--" + name, type=int, required=True)
     args = parser.parse_args()
-    if min(args.window_seconds, args.backend_window_allowance, args.prior_start, args.prior_shortfall) <= 0:
+    if min(args.window_seconds, args.prior_start, args.prior_shortfall) <= 0:
         parser.error("inputs must use positive observed durations and amounts")
+    if args.phase.endswith("reinstall") and args.backend_window_allowance <= 0:
+        parser.error("candidate installation requires a positive measured backend window allowance")
     try:
         inputs = [json.loads(path.read_text()) for path in (args.observation, args.storage, args.chunks,
                   args.ordinary_evidence, args.reinstall_evidence)]

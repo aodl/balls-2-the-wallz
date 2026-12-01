@@ -126,8 +126,19 @@ upload is needed for that verified intact frontend. An ambiguous
 classification requires stopping until identity, allocation, settings
 and chunk inventory agree. Only a verified candidate with **zero**
 stable bytes can use the clean `pre-recovery` and `staged-recovery`
-resource model. A confirmed clean recovery still needs signed HTTP and
-browser closeout. Apply the zero snapshot and staging policies below.
+resource model. A separately authorized frontend-only recovery uses
+`node tools/observe_europe_prelaunch.mjs --frontend-recovery --output "$settled"`
+to bracket frontend management resources and verify both module certificates
+without querying backend payment authority or requiring a fresh game head.
+Pair it with fresh controller-authenticated storage, controller and chunk
+observations. Both recovery gates still require the exact compatible Rules20
+backend module, frozen recovery bytes and frontend peak affordability.
+ReserveProtection or a backend balance below the candidate-maintenance
+window does not stop restoration of certified frontend delivery. Preserve
+backend protections, and verify that the restored frontend withholds
+payment preparation when current backend authority is unavailable.
+A confirmed clean recovery still needs signed HTTP and browser closeout.
+Apply the zero snapshot and staging policies below.
 
 ### Snapshot and staging inventory
 
