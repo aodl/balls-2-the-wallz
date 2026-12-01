@@ -27,12 +27,12 @@ verified compatible executable.
 For an operation explicitly approved for the existing `codex_local`
 controller, use the [command-scoped DFX acknowledgement and principal checks](RULES20_SECURE_CONTROLLER_PREFLIGHT.md).
 
-### Installed Field Guide and ceramic arena frontend
+### Installed Field Guide follow-up
 
-The [immutable frontend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-field-guide-2026-11-30) retains the installed executable
-and the exact Ball-heading frontend for compatible same-ID recovery.
-Repeat the fresh resource and controller preflight for each authorized
-maintenance operation. [Production acceptance](../../evidence/B2Z/development-programme/RULES20_FIELD_GUIDE_PRODUCTION_2026-11-30.md)
+The [immutable frontend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-field-guide-followup-2026-12-01) retains the installed executable
+and the immediate Field Guide recovery frontend. Repeat the fresh resource
+and controller preflight for each authorized maintenance operation.
+[Production acceptance](../../evidence/B2Z/development-programme/RULES20_FIELD_GUIDE_FOLLOWUP_PRODUCTION_2026-12-01.md)
 
 ## Rules20 prelaunch release
 
