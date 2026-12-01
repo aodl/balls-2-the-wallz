@@ -182,3 +182,12 @@ and brighter collar separate it from the armour. The Diverter uses its broad
 facing plane and existing thin owner strips. These are vertex material
 changes on the shared geometry. Terrain, water, antialiasing and the bounded
 backing controller keep their installed settings.
+
+
+### Compact-action material study
+
+Keep the Cannon deck edge and the Diverter's neutral base bevel subdued.
+Use the barrel and collar for the Cannon's working-metal highlights. The
+owner-colour channel, mesh profiles, antialiasing and adaptive backing policy
+keep their existing contracts. Compare the result at normal tactical zoom
+with shared world state, camera, backing size and Reservoir phase.
