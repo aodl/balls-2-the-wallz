@@ -256,14 +256,22 @@ def verify_wallet_and_reasons(browser, url, output):
         assert page.evaluate("fixture.proposal().cell")==997004
     page.locator("#identify-button").click()
     page.locator("#menu-account").click()
-    page.locator("#territory-progress summary").click()
+    page.locator("#territory-progress > summary").click()
     expect(page.locator("#territory-facts")).to_be_visible()
+    units = page.evaluate("account=>(fixture.world().credits.find(c=>c.account===account)?.units??[0n,1n]).join('/')", account)
+    exact_score = page.locator("#territory-score-exact")
+    expect(exact_score).to_be_hidden()
+    page.get_by_text("Exact area-time", exact=True).click()
+    expect(exact_score).to_be_visible()
+    expect(exact_score).to_have_text(units)
     page.evaluate("fixture.status({worldReady:true,presentationLagSeconds:10,verified:true,fresh:true,live:false})")
     expect(page.locator("#territory-frontier")).to_contain_text("playback is behind")
     page.evaluate("fixture.status({worldReady:false,verified:true,fresh:false})")
     expect(page.locator("#territory-facts")).to_be_hidden()
+    expect(exact_score).to_be_hidden()
     ctx.close()
-    return {"copies":3,"denied_clipboard":True,"touch_and_keyboard_reasons":2,"progress_fence":True}
+    return {"copies":3,"denied_clipboard":True,"touch_and_keyboard_reasons":2,
+            "progress_fence":True,"exact_area_time":units}
 
 
 def verify_native_transfer_copy(browser, url, output):
