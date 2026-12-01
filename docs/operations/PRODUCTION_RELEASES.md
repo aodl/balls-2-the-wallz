@@ -1,20 +1,19 @@
 # European executable retention
 
-The European game serves the Field Guide and ceramic arena developer
-frontend over the combined Rules20 capped-Trickle backend. The Ball-heading
-frontend is the exact compatible same-ID recovery.
-[Production acceptance](../../evidence/B2Z/development-programme/RULES20_FIELD_GUIDE_PRODUCTION_2026-11-30.md) · [Production gallery and review ZIP](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-field-guide-2026-11-30)
+The European game serves the Field Guide follow-up over the combined Rules20
+capped-Trickle backend. Retain the immediately previous Field Guide for
+compatible same-ID recovery.
+[Production acceptance](../../evidence/B2Z/development-programme/RULES20_FIELD_GUIDE_FOLLOWUP_PRODUCTION_2026-12-01.md) · [Production review package](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-field-guide-followup-2026-12-01)
 
 | Role | Qualified source | Raw Wasm SHA-256 |
 | --- | --- | --- |
 | Installed Rules20 backend | `42190e82880bde75cb6517f7fa229fccf077aa8c` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
-| Installed Field Guide developer frontend | `784f3847387529457eae3e97477347cf36c62e76` | `56e857026057109118d4e4be2502e16d338c84b2775c07aefccdfb5b86289d48` |
-| Immediate compatible Ball-heading recovery | `7efe8acdb4904fdb7a0bcda79728d1c7dfaa5637` | `306943194e3af840eff8b5c950e55341ee2c68fe8c045e3da9b3dec200db33d7` |
+| Installed Field Guide follow-up | `3d17229d5384204ba900f662211b27cd84d5ceb4` | `b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee` |
+| Immediate compatible Field Guide recovery | `784f3847387529457eae3e97477347cf36c62e76` | `56e857026057109118d4e4be2502e16d338c84b2775c07aefccdfb5b86289d48` |
 
-[Exact installed frontend and recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-field-guide-2026-11-30) ·
-[Backend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-prelaunch-combined-2026-11-28)
-
-Earlier bundles retain their historical recovery provenance.
+[Exact installed frontend and recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-field-guide-followup-2026-12-01) ·
+[Historical Field Guide installation](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-field-guide-2026-11-30) ·
+[Backend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-prelaunch-combined-2026-11-28) ·
 [Ball heading and tactical materials](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-ball-heading-materials-2026-11-30) ·
 [Premium follow-up](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-premium-followup-2026-11-30)
 

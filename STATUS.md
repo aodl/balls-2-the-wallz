@@ -1,30 +1,25 @@
 # B2Z current status
 
-**30 November 2026.** The European Field Guide and ceramic arena frontend
-is installed for controlled owner review. [PR #36](https://github.com/aodl/balls-2-the-wallz/pull/36)
-merged the exact qualified tree `88763c653cc32b57a6acc62675c59d9af1d3fdfc` at
-`974483d4cdf3031a91fb526384d4d83a007118be`.
-[Production acceptance](evidence/B2Z/development-programme/RULES20_FIELD_GUIDE_PRODUCTION_2026-11-30.md) · [Production gallery and review ZIP](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-field-guide-2026-11-30)
+**1 December 2026.** PR #38 integrated the exact qualified Field Guide follow-up
+tree `ff7644bfb3d6e91cf91ae57cae3290cb49d015c3` at `c0fed8f59996159e87b07f5f2082f6e96cd1e5d4`. The European frontend is installed for
+controlled prelaunch owner review. [Production acceptance](evidence/B2Z/development-programme/RULES20_FIELD_GUIDE_FOLLOWUP_PRODUCTION_2026-12-01.md) · [Review package](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-field-guide-followup-2026-12-01)
 
 | Role | Canister | Raw Wasm SHA-256 |
 | --- | --- | --- |
-| Installed Field Guide developer frontend | `s2jxj-liaaa-aaaas-amynq-cai` | `56e857026057109118d4e4be2502e16d338c84b2775c07aefccdfb5b86289d48` |
-| Immediate compatible Ball-heading frontend recovery | `s2jxj-liaaa-aaaas-amynq-cai` | `306943194e3af840eff8b5c950e55341ee2c68fe8c045e3da9b3dec200db33d7` |
+| Installed Field Guide follow-up | `s2jxj-liaaa-aaaas-amynq-cai` | `b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee` |
+| Immediate compatible Field Guide recovery | `s2jxj-liaaa-aaaas-amynq-cai` | `56e857026057109118d4e4be2502e16d338c84b2775c07aefccdfb5b86289d48` |
 | Installed Rules20 backend | `s5ir5-gqaaa-aaaas-amyna-cai` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
 
-Qualified source `784f3847387529457eae3e97477347cf36c62e76`.
-[Immutable frontend and recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-field-guide-2026-11-30) · [Permanent player and Internet Identity origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io)
+The frontend upgrade used **185.702B cycles** against **185.683B** in rehearsal.
+The 01:10:52 UTC settled frontend held **662.180B** cycles, with **203.820B**
+estimated freezing and **8.361B** beyond freezing plus the 450B allowance.
+Backend liquid cycles were **1,613.528B**. Admission remained open at capped
+Trickle of **0.01 ticks/s**.
+[Executable bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-field-guide-followup-2026-12-01) · [Permanent origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io)
 
-Rules20 / Schema12 / Adapter12 with DTR 0.16.0 serves capped Trickle
-at **0.01 ticks/s**. At **21:19:47 UTC**, the settled frontend balance was
-**848.961B** cycles with **203.811B** estimated freezing and
-**195.151B** beyond the 450B installation and recovery allowance.
-Backend liquid cycles were **1,720.328B**. Admission was open.
-
-Historical integrated audio P09 remains FAIL. The paired hardware procedure
-is retained in the candidate gallery. Physical GPU and phone pacing,
-listening, colour usability, owner authentication, additional platform
-lifecycle paths and formative newcomer testing remain open.
+Historical integrated audio P09 remains FAIL. Physical-device pacing, listening,
+colour usability, owner authentication, additional platform lifecycle paths and
+newcomer observation remain open.
 
 ## Qualification for the historical combined installation
 
