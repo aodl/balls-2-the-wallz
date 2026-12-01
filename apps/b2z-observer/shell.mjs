@@ -322,7 +322,7 @@ export function createShell(doc,camera,arcade,onPick){
   }else if(origin?.visible){
    const a=(qa?.angle??0)*Math.PI/180,end=camera.screen(origin.x+Math.cos(a),origin.y+Math.sin(a));
    const guide=qa?aimingArrow(camera,qa,m.guideObstacles):movement?movementArrow(camera,movement.source,movement.destination):null;
-   next=quantityPlacement({origin:{x:origin.sx,y:origin.sy},direction:{x:end.x-origin.sx,y:end.y-origin.sy},...quantitySize,scale:camera.scale,viewport,top:quantityReservation==='inline'?viewport.top+8:Math.max(m.headerBottom+10,viewport.top+8),obstacles,arrow:guide?.screen??[],dock,preferDock:quantityDocked,allowTopSlots:Boolean(qa),previous:quantitySlot,locked:quantityPointers.size>0||pointers.size>0||quantityWidget.contains(doc.activeElement)});
+   next=quantityPlacement({origin:{x:origin.sx,y:origin.sy},direction:{x:end.x-origin.sx,y:end.y-origin.sy},...quantitySize,scale:camera.scale,viewport,top:quantityReservation==='inline'?viewport.top+8:Math.max(m.headerBottom+10,viewport.top+8),obstacles,arrow:guide?.screen??[],dock,preferDock:quantityDocked,allowTopSlots:Boolean(qa),previous:quantitySlot,locked:quantityPointers.size>0||pointers.size>0,editing:quantityWidget.contains(doc.activeElement)});
   }
   // A supported visible action has reserved measured space; never hide on slot exhaustion.
   if(!next)throw Error('Quantity dock outside usable viewport');

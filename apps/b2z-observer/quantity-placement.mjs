@@ -1,12 +1,14 @@
 /** Bounded local preferences with a measured, layout-reserved control dock. */
 const intersects=(a,b,pad=2)=>a.left<b.right+pad&&a.right>b.left-pad&&a.top<b.bottom+pad&&a.bottom>b.top-pad;
-export function quantityPlacement({origin,direction,width,height,scale,viewport,top=74,obstacles=[],previous=null,locked=false,arrow=[],dock=null,preferDock=false,allowTopSlots=true,diagnostics=null}){
+export function quantityPlacement({origin,direction,width,height,scale,viewport,top=74,obstacles=[],previous=null,locked=false,editing=false,arrow=[],dock=null,preferDock=false,allowTopSlots=true,diagnostics=null}){
  const left=viewport.left??0,upper=viewport.top??0,right=left+viewport.width,bottom=upper+viewport.height;
  const rect=(x,y)=>({left:x,top:y,right:x+width,bottom:y+height,width,height}),fits=r=>r.left>=left+8&&r.right<=right-8&&r.top>=Math.max(top,upper+8)&&r.bottom<=bottom-8;
  // The caller reserves this rectangle before sizing the payment scrollport.
  // It is not another guessed candidate, and the preferred arrow may be clipped.
  const fallback=dock&&fits(dock)?{slot:'dock',mode:'dock',rect:dock}:null;
- if(locked&&previous&&fits(previous.rect)&&!obstacles.some(o=>o&&intersects(previous.rect,o)))return previous;
+ // A captured gesture owns its on-screen target until release. A focused
+ // text field can move when changing obstacles would cover the edit area.
+ if(previous&&fits(previous.rect)&&(locked||editing&&!obstacles.some(o=>o&&intersects(previous.rect,o))))return previous;
  if(preferDock&&fallback)return fallback;
  const radius=Math.max(38,scale*.62+4),half=Math.max(24,scale*.62+2),body=rect(origin.x-half,origin.y-Math.max(24,scale*.60+2));body.right=origin.x+half;body.bottom=origin.y+Math.max(18,scale*.17+2);
  const d=Math.hypot(direction.x,direction.y)||1,dx=direction.x/d,dy=direction.y/d;

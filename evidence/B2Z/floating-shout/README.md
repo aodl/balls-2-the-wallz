@@ -11,6 +11,9 @@ Base master was 8783848583520b07f10a613425f2765b242062cf. All accompanying captu
 | S06, P02 | Fire retained its 214px complete body and 116px contracted capacity. |
 | S03, S07, S10 | Disposable world revisions preserved the Unicode draft through native Chromium IME composition and resize. When the selected Diverter acquired the proposed facing, Reorient lost its aim, kept its external input and withheld Copy. Move → Fire → Move restored the Move draft. |
 | S08 | The populated Move regression exercised both machines at desktop, 390px and 320px widths, including offscreen targets, native clipboard and consecutive quotes. |
+| S09, R04 | Moving Fire offscreen hid its workspace and editor together. Locate restored both with the same memo. From canonical 225°, a right and left keypress produced 225.58° and 225° in the prepared memo. |
+| S08, P02 | The retained 1440×900 native Fire pan caught a mid-gesture quantity reposition in the first candidate. The corrected pointer lock held the editor through every edge pan, including the return from the 320px dock. Focused text remains free to relocate on viewport contraction. |
+| P04 | Full Chromium externally pasted six native selections and all three dedicated Copy values. The historical headless-shell delayed-paste failure remains recorded. |
 | G01–G03 | At 320×350, all nine articles had a 24px title and 17.92px subsections. Practical instructions ended within 177px of the 223px reading area. The Move instruction previously ended 326px from the top. `installed-about.png` · `next-about.png` |
 
 [Baseline geometry](installed.json) · [Candidate geometry](candidate.json) · `installed-moveCannon.png` · `next-moveCannon.png`
