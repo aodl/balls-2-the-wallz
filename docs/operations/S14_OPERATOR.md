@@ -45,16 +45,78 @@ controller, use the [command-scoped DFX acknowledgement and principal checks](RU
   plus the existing start, performance and stop conditions. This reserve
   governs the developer override. [Installed pacing source](https://github.com/aodl/balls-2-the-wallz/blob/42190e82880bde75cb6517f7fa229fccf077aa8c/canisters/runtime-lab/src/pace.rs)
 
-Before staging a frontend upgrade, check peak mainnet affordability across
-chunk upload, temporary storage freezing and replica install execution,
-alongside the 450B installation and recovery allowance. Use observations
-for the exact artifact and target environment. A disposable net upgrade
-debit alone does not establish peak affordability. On an install rejection,
-record the replica error and settled balances, verify the certified module
-and contents of the chunk stores, and preserve the evidence. Under the
-maintenance lock, clear a previously empty store only after verifying it
-contains solely the attempt's exact staged chunks. Keep the exact compatible
-recovery available. [Compact-actions installation attempt](../../evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_INSTALL_ATTEMPT_2026-12-01.md)
+Before staging a frontend upgrade, calculate the maximum balance required
+across candidate staging, temporary storage freezing, the replica install
+prepayment and immediate compatible recovery. Include ingress and management
+execution charges. Match the live canister's stable-memory footprint and
+current subnet tariff in the disposable rehearsal. Preserve the full 450B
+installation and recovery allowance and use the higher applicable starting
+balance. A high-balance disposable net debit alone does not test admission.
+Recheck the remaining installation and recovery margin after staging. On
+rejection, record the error and settled balances, verify the installed
+certified module, and audit the chunk stores. Under the maintenance lock,
+clear a previously empty store only after verifying that it contains solely
+the attempt's exact staged chunks.
+[Install attempt](../../evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_INSTALL_ATTEMPT_2026-12-01.md) ·
+[Peak affordability study](../../evidence/B2Z/development-programme/RULES20_FRONTEND_DEPLOYMENT_ECONOMICS_2026-12-01.md)
+
+### Snapshot and staging inventory
+
+Prelaunch uses zero retained on-chain snapshots after completed installation
+and acceptance. Routine frontend deployments omit snapshot creation. Keep
+the immutable executables, certified asset inventories and off-chain recovery
+evidence. If an inventory contains a snapshot, record its purpose, compatible
+epoch, byte count, expected storage charge and freezing effect. Identify any
+unique state-recovery backup before proposing retirement. Removing a
+snapshot with unique recovery value requires explicit approval and verified
+replacement evidence where available.
+
+At authenticated preflight and closeout, check **both** canisters. Use the
+authorized scoped `dfx_europe` wrapper and the
+[read-only management Candid](../../tools/fixtures/deployment_storage_readonly.did).
+Save the outputs with a UTC timestamp in an existing local `audit_dir`.
+Compare their content and memory accounting across the operation.
+
+```sh
+did=tools/fixtures/deployment_storage_readonly.did
+date -u +%FT%TZ > "$audit_dir/observed.utc"
+for id in s2jxj-liaaa-aaaas-amynq-cai s5ir5-gqaaa-aaaas-amyna-cai; do
+  args="(record { canister_id = principal \"$id\" })"
+  dfx_europe canister call aaaaa-aa list_canister_snapshots "$args" \
+    --network ic --candid "$did" --output json > "$audit_dir/$id.snapshots.json"
+  dfx_europe canister call aaaaa-aa stored_chunks "$args" \
+    --network ic --candid "$did" --output json > "$audit_dir/$id.chunks.json"
+  dfx_europe canister call aaaaa-aa canister_status "$args" --query \
+    --network ic --candid "$did" --output json > "$audit_dir/$id.storage.json"
+  jq '{snapshot_count: length,
+       snapshot_bytes: ([.[].total_size | tostring | gsub("_"; "") | tonumber] | add // 0)}' \
+    "$audit_dir/$id.snapshots.json"
+done
+```
+
+Record the snapshot count and sum of `total_size` for each snapshot list.
+Corroborate those counts and bytes against `memory_metrics.snapshots_size`.
+At closeout verify zero snapshots, zero snapshot bytes, empty chunk lists
+and zero `wasm_chunk_store_size` on both canisters. Apply the same residual
+chunk checks after an abandoned installation. A nonempty inventory requires
+a documented disposition before closing. Record stable memory separately
+from snapshots and temporary staging. Calculate the estimated freezing
+requirement from authenticated idle cycles/day and the configured freezing
+period, and retain the result alongside the replica's actual resource
+admission outcome.
+
+```sh
+# Routine zero-retention closeout after inventory capture.
+for id in s2jxj-liaaa-aaaas-amynq-cai s5ir5-gqaaa-aaaas-amyna-cai; do
+  jq -es 'length == 1 and (.[0] | type == "array" and length == 0)' \
+    "$audit_dir/$id.snapshots.json" &&
+  jq -es 'length == 1 and (.[0] | type == "array" and length == 0)' \
+    "$audit_dir/$id.chunks.json" &&
+  jq -es 'length == 1 and (.[0].memory_metrics |
+         (.snapshots_size | tonumber) == 0 and (.wasm_chunk_store_size | tonumber) == 0)' \
+    "$audit_dir/$id.storage.json" || exit 1
+done
+```
 
 ### Installed Field Guide follow-up
 

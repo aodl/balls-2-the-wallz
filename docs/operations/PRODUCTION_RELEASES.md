@@ -36,6 +36,11 @@ inventories, checksums and verified same-ID rehearsal. The older Field Guide
 recovery in the installed inventory is retained for the currently installed
 release. [Compact-actions executable bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-compact-actions-2026-12-01)
 
+A later disposable study measured deterministic gzip delivery of the same
+raw bytes. The compressed bytes produce their own installed module hashes.
+The qualified raw pair above remains the deployment and immediate recovery
+record. [Observed transport identities and costs](../../evidence/B2Z/development-programme/RULES20_FRONTEND_DEPLOYMENT_ECONOMICS_2026-12-01.md#measured-constrained-balances)
+
 ## Historical Rules19
 
 The capped Trickle installation of 25 November 2026 and its compatible

@@ -27,6 +27,12 @@ were verified across the attempt. Certified delivery and independent replay
 passed for the installed release. Compact-actions production acceptance
 remains pending. [Permanent origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/)
 
+The subsequent economics investigation reproduced the peak install limit
+with a matched stable-memory fixture. It also confirmed zero snapshots and
+zero staging chunks on both canisters. Its dated starting-balance options
+and snapshot procedures leave the installed release position intact.
+[Deployment economics and storage audit](evidence/B2Z/development-programme/RULES20_FRONTEND_DEPLOYMENT_ECONOMICS_2026-12-01.md)
+
 Historical integrated audio P09 remains FAIL. Physical-device pacing, listening,
 colour usability, owner authentication, additional platform lifecycle paths and
 newcomer observation remain open.
