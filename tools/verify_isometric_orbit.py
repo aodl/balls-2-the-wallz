@@ -361,6 +361,7 @@ def reservoir_quotes(browser):
             screen(page, f"reservoir-enemy-clearance-{width}")
             assert page.evaluate("fixture.reservoirs()!==null"), "verified state must mount excavation layer"
             open_account(page)
+            page.get_by_text('Saved instructions',exact=True).click()
             records=page.locator('#saved-list article')
             expect(records).to_have_count(2)
             expect(records.nth(0)).to_contain_text('RESERVOIR 4006')

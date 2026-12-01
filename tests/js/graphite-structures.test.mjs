@@ -45,13 +45,16 @@ test('cannon has four fixed neutral bolt heads and neutral structural trim',()=>
  assert.equal(bolts.size,4);
  const u=upper.attributes.position,finish=upper.attributes.materialFinish,accent=upper.attributes.accentChannel;
  let collar=0,cap=0;
+ let collarFinish=0,capFinish=0;
  for(let i=0;i<u.count;i++){
-  if(finish.getX(i)<.9)continue;
+  const value=finish.getX(i);
+  if(value===0)continue;
   assert.equal(accent.getX(i),0,"machined surfaces must remain neutral");
-  if(u.getY(i)>.375)cap++;
-  else if(u.getX(i)>.04&&u.getX(i)<.16)collar++;
+  if(u.getY(i)>.375&&u.getX(i)<-.07){cap++;capFinish=Math.max(capFinish,value);}
+  else if(u.getX(i)>.04&&u.getX(i)<.16&&u.getY(i)<.35){collar++;collarFinish=Math.max(collarFinish,value);}
  }
  assert(cap>=8&&collar>=8,'neutral armour trim must not be part of the owner accent mask');
+ assert(collarFinish>capFinish,'working metal must have a stronger finish than the cap');
  assert.equal((base.index.count+upper.index.count)/3,284);
  base.dispose();upper.dispose();
 });

@@ -200,7 +200,7 @@ def verify_saved_world_heading(page):
  page.evaluate('fixture.render("additional","initial");fixture.select(1)')
  if page.locator('#locate-context').is_visible():page.locator('#locate-context').click();page.wait_for_function('()=>!fixture.shell.controller.active',timeout=8000)
  page.locator('#fire-action').click();set_heading(page,'167.15');expect(page.locator('#text-memo')).to_have_text('FIRE 1 37.5 1');memo=page.locator('#text-memo').inner_text();hex_value=memo.encode().hex();page.locator('[data-copy="text"]').click();expect(page.locator('#copy-feedback')).to_contain_text('saved')
- page.reload();page.wait_for_function('()=>!!window.fixture');open_account(page);page.get_by_text('View saved instructions',exact=True).click()
+ page.reload();page.wait_for_function('()=>!!window.fixture');open_account(page);page.get_by_text('Saved instructions',exact=True).click();page.get_by_text('View saved instructions',exact=True).click()
  expect(page.locator('#saved-list article')).to_contain_text('Memo '+memo)
  assert page.evaluate('fixture.records().map(r=>[r.angle,r.hex])')==[['37.5',hex_value]]
  expect(page.locator('#account-view')).to_contain_text('may no longer apply')

@@ -17,6 +17,12 @@ test('UX-08 warning derives from the displayed frozen packet without modifying i
  const draft=Object.freeze({action:'move',cell:0,memo:'MOVE 1 0',amount:20000000n});
  assert.equal(arcade.paymentWarning(saved),ordinary);assert.equal(arcade.paymentWarning(draft),specific);assert.equal(saved.memo,'FIRE 1 255 1');assert.equal(saved.amount,10000000n);
 });
-test('approved panel keeps fee explanation in Help and retention information beside canonical data',()=>{
- const html=readFileSync('apps/b2z-observer/index.html','utf8');assert.doesNotMatch(html,/id="payment-fee"/);assert.match(html,/excludes the Ledger fee/);assert.match(html,/aria-describedby="payment-risk"/);assert.doesNotMatch(html,/id="payment-guidance"/);assert.match(html,/automatic refunds are unavailable/);assert.ok(html.indexOf('id="payment-risk"')>html.indexOf('id="text-memo"'));assert.match(html,/class="payment-information"/);assert.doesNotMatch(html,/id="(?:payer|recipient)-reveal"/);
+test('action About contains the transfer warning and common help explains the fee',()=>{
+ const html=readFileSync('apps/b2z-observer/index.html','utf8');
+ const about=html.slice(html.indexOf('id="action-about"'),html.indexOf('data-guide-chapter="0"'));
+ assert.match(about,/id="payment-risk"/);
+ assert.match(about,/Current transfer/);
+ assert.match(html,/excludes the Ledger fee/);
+ assert.match(html,/automatic refunds are unavailable/);
+ assert.doesNotMatch(html,/aria-describedby="payment-risk"|class="payment-information"|id="(?:payment-fee|payment-guidance|payer-reveal|recipient-reveal)"/);
 });
