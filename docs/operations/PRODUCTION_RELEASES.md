@@ -45,6 +45,10 @@ The storage comparison reuses the same frozen raw pair for disposable
 same-ID reinstall and recovery. Incremental hosting builds are disposable
 probes and have no production role. [Delivery comparison](../../evidence/B2Z/development-programme/RULES20_FRONTEND_STORAGE_COMPARISON_2026-12-01.md)
 
+The signed gateway and browser rehearsal now qualify the same frozen pair
+for a separate clean-reinstall decision. No new production executable was
+built or installed. [Clean reinstall qualification](../../evidence/B2Z/development-programme/RULES20_CLEAN_REINSTALL_QUALIFICATION_2026-12-01.md)
+
 ## Historical Rules19
 
 The capped Trickle installation of 25 November 2026 and its compatible

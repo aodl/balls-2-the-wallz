@@ -40,6 +40,14 @@ now has an executable 921B resource gate for its measured window. The clean
 reinstall and incremental hosting have separate qualification requirements.
 [Storage provenance and deployment paths](evidence/B2Z/development-programme/RULES20_FRONTEND_STORAGE_COMPARISON_2026-12-01.md)
 
+The clean same-ID fallback passed signed HTTP on the known-good baseline,
+reinstall and exact recovery, with browser account and saved-instruction
+continuity and a fresh independent Rules20 replay. The operation-specific
+gate remains short on both canisters at the latest recorded observation.
+Incremental hosting remains a development item. Production continues to
+serve the installed Field Guide follow-up.
+[Clean reinstall qualification and hosting decision](evidence/B2Z/development-programme/RULES20_CLEAN_REINSTALL_QUALIFICATION_2026-12-01.md)
+
 Historical integrated audio P09 remains FAIL. Physical-device pacing, listening,
 colour usability, owner authentication, additional platform lifecycle paths and
 newcomer observation remain open.
