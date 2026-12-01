@@ -41,6 +41,10 @@ raw bytes. The compressed bytes produce their own installed module hashes.
 The qualified raw pair above remains the deployment and immediate recovery
 record. [Observed transport identities and costs](../../evidence/B2Z/development-programme/RULES20_FRONTEND_DEPLOYMENT_ECONOMICS_2026-12-01.md#measured-constrained-balances)
 
+The storage comparison reuses the same frozen raw pair for disposable
+same-ID reinstall and recovery. Incremental hosting builds are disposable
+probes and have no production role. [Delivery comparison](../../evidence/B2Z/development-programme/RULES20_FRONTEND_STORAGE_COMPARISON_2026-12-01.md)
+
 ## Historical Rules19
 
 The capped Trickle installation of 25 November 2026 and its compatible

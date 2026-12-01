@@ -60,6 +60,34 @@ the attempt's exact staged chunks.
 [Install attempt](../../evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_INSTALL_ATTEMPT_2026-12-01.md) ·
 [Peak affordability study](../../evidence/B2Z/development-programme/RULES20_FRONTEND_DEPLOYMENT_ECONOMICS_2026-12-01.md)
 
+For the approved compact-actions raw pair, run the executable resource gate
+before any upload, and run it again with `--staged` before the install call.
+An exit of 1 means insufficient cycles. A validation error also stops the
+operation. The staged check binds the authenticated chunk set to the exact
+candidate and retains affordability for the immediate recovery. The gate
+assumes the other authenticated controller, subnet, maintenance, compatibility
+and financial preflight checks have passed.
+
+```sh
+python3.11 -B tools/frontend_deployment_budget.py "$raw_rehearsal" "$settled" \
+  --failed-attempt-start 658800322734 --replica-reported-shortfall 75984683718 \
+  --backend-window-allowance "$backend_window_cycles" --enforce-raw \
+  --frontend-window-seconds "$remaining_operation_seconds" \
+  --storage-status "$audit_dir/s2jxj-liaaa-aaaas-amynq-cai.storage.json" \
+  --chunk-inventory "$audit_dir/s2jxj-liaaa-aaaas-amynq-cai.chunks.json" \
+  --candidate "$frozen_candidate" --recovery "$frozen_recovery"
+```
+
+The 920.423B raw-pair result is a disposable admission boundary. It includes
+staging and the install reservation at the moment each leg must afford it.
+The reservation is refunded after unused execution, so the measured pair
+consumed about 367.001B across the two operations. For the 26-minute window,
+the executable gate adds about 0.123B of observed idle burn and 0.087B of
+calibration margin across the two legs, then rounds up to 921B. That leaves
+about 0.367B of contingency above the adjusted estimate. Measure again if
+the operation takes longer or the artifacts, subnet, settings or footprint
+change. The calculator never submits management calls.
+
 ### Snapshot and staging inventory
 
 Prelaunch uses zero retained on-chain snapshots after completed installation
