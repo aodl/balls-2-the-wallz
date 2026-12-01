@@ -12,22 +12,38 @@ import {certifiedSource,operationalReader} from '../apps/b2z-observer/mainnet.mj
 import {boundedObservationClient} from '../apps/b2z-observer/bounded-observation.mjs';
 import {bindOperationalBurn} from '../apps/b2z-observer/operational-burn.mjs';
 
-const {values}=parseArgs({options:{output:{type:'string'},baseline:{type:'string'}}});
+const {values}=parseArgs({options:{output:{type:'string'},baseline:{type:'string'},
+ 'frontend-recovery':{type:'boolean'}}});
 if(!values.output)throw Error('Use --output with a new local observation path.');
 const baseline=values.baseline?JSON.parse(await fs.readFile(values.baseline,'utf8')):null;
 const backend='s5ir5-gqaaa-aaaas-amyna-cai', frontend='s2jxj-liaaa-aaaas-amynq-cai';
 const policy={network:'ic',canister_id:backend,host:'https://icp-api.io'};
 const agent=await HttpAgent.create({host:policy.host,fetch:(url,options={})=>fetch(url,{...options,signal:options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(12000)]):AbortSignal.timeout(12000)}),shouldFetchRootKey:false,shouldSyncTime:false,verifyQuerySignatures:true,retryTimes:0});
 const detail={started_at:new Date().toISOString(),scope:'Read-only certified public and signed operational queries'};
+const identity=async id=>{
+ const module=await CanisterStatus.request({agent,canisterId:id,paths:['module_hash']});
+ return {id,module_sha256:module.get('module_hash'),module_certificate_verified:true};
+};
 const status=async id=>{
  const target=Principal.fromText(id);
  const actor=Actor.createActor(({IDL})=>IDL.Service({canister_status:IDL.Func([IDL.Record({canister_id:IDL.Principal})],
  [IDL.Record({status:IDL.Variant({running:IDL.Null,stopping:IDL.Null,stopped:IDL.Null}),cycles:IDL.Nat,reserved_cycles:IDL.Nat,
  idle_cycles_burned_per_day:IDL.Nat,settings:IDL.Record({freezing_threshold:IDL.Nat})})],['query'])}),
  {agent,canisterId:'aaaaa-aa',effectiveCanisterId:target});
- const [module,current]=await Promise.all([CanisterStatus.request({agent,canisterId:id,paths:['module_hash']}),actor.canister_status({canister_id:target})]);
- return {id,module_sha256:module.get('module_hash'),module_certificate_verified:true,...current};
+ const [installed,current]=await Promise.all([identity(id),actor.canister_status({canister_id:target})]);
+ return {...installed,...current};
 };
+if(values['frontend-recovery']){
+ const [first,back]=await Promise.all([status(frontend),identity(backend)]);
+ const last=await status(frontend);
+ const gap=first.cycles>last.cycles?first.cycles-last.cycles:last.cycles-first.cycles;
+ const settled=first.module_sha256===last.module_sha256&&gap<=1000000000n;
+ await fs.writeFile(values.output,JSON.stringify({...detail,observed_at:new Date().toISOString(),
+  frontend:last,backend:back,settlement:{settled,frontend_management_gap:gap}},
+  (_,value)=>typeof value==='bigint'?String(value):value,2)+'\n',{flag:'wx'});
+ process.exitCode=settled?0:1;
+}
+else {
 const state=async()=>{
  const client=await liveClient(policy), observation=await (await boundedObservationClient(policy,{agent})).observation();
  let certifiedBurn=null;
@@ -72,3 +88,4 @@ const serializable=JSON.parse(JSON.stringify(detail,(_,v)=>typeof v==='bigint'?S
 serializable.runway=prelaunchRunway(baseline,serializable);
 await fs.writeFile(values.output,JSON.stringify(serializable,null,2)+'\n',{flag:'wx'});
 console.log(JSON.stringify({observed_at:detail.observed_at,settled,publication:String(p.head),runway:serializable.runway}));
+}

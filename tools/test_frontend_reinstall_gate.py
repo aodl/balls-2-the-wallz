@@ -96,6 +96,27 @@ class CleanReinstallGate(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"chunk contents"):
             self.gate("staged-recovery",[{"hash":list(bytes.fromhex(self.pins["candidate"]))}])
 
+    def test_reserve_protection_blocks_reinstall_but_allows_frontend_only_recovery(self):
+        self.live["signed_status"]["run"]["pace"].update(mode="ReserveProtection", admission_open=False)
+        self.live["health"]["liquid_cycles"] = 990_000_000_000
+        with self.assertRaisesRegex(ValueError,"healthy capped Trickle"):
+            self.gate("pre-reinstall")
+        self.set_installed("candidate",0)
+        result = self.gate("pre-recovery")
+        self.assertTrue(result["passed"])
+        self.assertIsNone(result["backend_required_cycles"])
+        self.assertFalse(result["mutation_authorized"])
+        self.state["cycles"] = result["rounded_cycles"] - 1
+        self.assertFalse(self.gate("pre-recovery")["passed"])
+
+    def test_recovery_can_use_certified_identity_without_authority_queries(self):
+        self.set_installed("candidate",0)
+        del self.live["signed_status"], self.live["health"]
+        self.assertTrue(self.gate("pre-recovery")["passed"])
+        self.live["backend"]["module_sha256"] = "unqualified"
+        with self.assertRaisesRegex(ValueError,"compatible Rules20 backend"):
+            self.gate("pre-recovery")
+
 
 if __name__ == "__main__":
     unittest.main()
