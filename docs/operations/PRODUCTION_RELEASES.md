@@ -17,6 +17,10 @@ immediate compatible same-ID recovery.
 [Ball heading and tactical materials](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-ball-heading-materials-2026-11-30) ·
 [Premium follow-up](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-premium-followup-2026-11-30)
 
+## Integrated Floating Shout candidate
+
+PR #48 integrated the qualified tree at `40201cc9b945c6bd8bd096f370fd1096852d5d83`. Candidate raw SHA-256 is `6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b`. Compact Actions remains installed and is the immediate recovery for this candidate. The resource gate stopped before staging. [Observed balances and funding decision](../../evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_DEPLOYMENT_HOLD_2026-12-01.md) · [Frozen release](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-floating-shout-2026-12-01)
+
 ## Integrated compact-actions candidate
 
 PR #40 merged `c49ea162456f2d2d01f45f949e5797a4f268b81a` at

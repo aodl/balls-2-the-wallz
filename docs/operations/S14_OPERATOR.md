@@ -88,6 +88,21 @@ about 0.367B of contingency above the adjusted estimate. Measure again if
 the operation takes longer or the artifacts, subnet, settings or footprint
 change. The calculator never submits management calls.
 
+### Floating Shout ordinary upgrade from clean Compact Actions
+
+Use the exact raw pair and the [clean-state rehearsal](../../evidence/B2Z/development-programme/floating-shout-clean-upgrade-peak-2026-12-01.json). To reproduce it, run `tools/rehearse_frontend_affordability.py --floating-shout` with the pinned PocketIC binary, frozen bundle and a fresh output directory. Both ordinary upgrades preserve zero stable bytes.
+
+Hold the existing maintenance lock throughout production staging, installation and reconciliation. Collect a new UTC-stamped audit directory for each gate. Use the scoped controller and both management statuses, storage, chunk and snapshot inventories described below. Include `principal`, `observed.utc`, the per-canister `.status` files, signed `settled.json`, `rate.json` from the CMC verifier, and authenticated `dev_simulation_speed.json`, `controller_work.json` and `controller_funding.json` results. Verify the paid anchor, receipt totals, heap lifetime and owner-binding continuity separately. Reconcile transient backend withdrawals against the settled bracket.
+
+```sh
+python3.11 -B tools/frontend_clean_upgrade_gate.py pre-upgrade \
+  --rehearsal evidence/B2Z/development-programme/floating-shout-clean-upgrade-peak-2026-12-01.json \
+  --audit "$audit_dir" --bundle "$frozen_bundle" \
+  --window-seconds "$remaining_operation_seconds" --backend-cycles-per-second "$observed_backend_rate"
+```
+
+An exit of 1 or a validation error stops the operation. Repeat with `staged-upgrade` on fresh status and exact chunk hashes before calling install. On an ambiguous result, reconcile both certified module and authenticated storage first. An intact baseline calls for delivery verification and disposition of only the known abandoned chunks. Only the confirmed clean Floating Shout module can use the separately authorized `pre-recovery` and `staged-recovery` phases to restore Compact Actions. The recovery route preserves backend protection and checks its compatible identity. The dated funding record and execution counts are in the [deployment hold](../../evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_DEPLOYMENT_HOLD_2026-12-01.md).
+
 ### Qualified clean frontend reinstall fallback
 
 The same-ID clean reinstall rehearsal used the exact Compact Actions

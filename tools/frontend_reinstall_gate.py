@@ -35,20 +35,22 @@ def reconcile(live, status):
     return "ambiguous"
 
 
-def require_context(live, status, seconds, phase):
+def require_settled(live, status, seconds):
     at = datetime.fromisoformat(live["observed_at"])
     if not (live["settlement"]["settled"] and 0 <= (datetime.now(timezone.utc) - at).total_seconds() <= seconds):
         raise ValueError("fresh settled authenticated observations are required")
     if abs(management_int(status["cycles"]) - int(live["frontend"]["cycles"])) > BILLION:
         raise ValueError("authenticated resources and settled balance disagree")
-    if phase == "reconcile":
-        return
+
+
+def require_backend_identity(live):
     backend = live["backend"]
     if not (backend["id"] == BACKEND_ID and backend["module_certificate_verified"]
             and backend["module_sha256"] == BACKEND_PIN):
         raise ValueError("the exact compatible Rules20 backend identity must be certified")
-    if phase.endswith("recovery"):
-        return
+
+
+def require_candidate_admission(live):
     run = live["signed_status"]["run"]
     pace = run["pace"]
     source = live["signed_status"]["source"]
@@ -58,6 +60,14 @@ def require_context(live, status, seconds, phase):
             and pace["admission_open"] and not pace["performance_limited"]
             and source["binding_checked"] and not source["last_error"]):
         raise ValueError("the unchanged Rules20 backend must have healthy capped Trickle and source admission")
+
+
+def require_context(live, status, seconds, phase):
+    require_settled(live, status, seconds)
+    if phase != "reconcile":
+        require_backend_identity(live)
+        if not phase.endswith("recovery"):
+            require_candidate_admission(live)
 
 
 def check_inventory(status, inventory, payload):

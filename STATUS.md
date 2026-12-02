@@ -1,5 +1,7 @@
 # B2Z current status
 
+Floating Shout integrated at `40201cc9`. Production staging is blocked by both balances and closed admission under ReserveProtection. The exact-pair ordinary upgrade retained zero stable bytes in disposable qualification. [Dated resource decision](evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_DEPLOYMENT_HOLD_2026-12-01.md)
+
 **1 December 2026.** Compact Actions is installed on the permanent European
 frontend for controlled prelaunch owner review. The clean same-ID reinstall
 used the frozen PR #40 candidate and reclaimed **75,890,688 stable bytes**.

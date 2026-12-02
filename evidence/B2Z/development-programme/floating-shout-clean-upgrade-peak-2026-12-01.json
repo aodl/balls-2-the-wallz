@@ -1,0 +1,1132 @@
+{
+  "scope": "PocketIC 16.1.0 default Application, Production limits, normal 13-node tariff; no mainnet traffic",
+  "pins": {
+    "candidate": "6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b",
+    "recovery": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d"
+  },
+  "production_preflight_balance": "650000000000",
+  "disposable_stable_bytes": 0,
+  "gzip_toolchain": {
+    "node": "v24.15.0",
+    "zlib": "1.3.1-e00f703",
+    "level": 9
+  },
+  "encoding": {
+    "raw": {
+      "candidate": {
+        "raw_sha256": "6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b",
+        "delivery_sha256": "6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b",
+        "bytes": 77761191,
+        "chunks": 75
+      },
+      "recovery": {
+        "raw_sha256": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+        "delivery_sha256": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+        "bytes": 77761319,
+        "chunks": 75
+      }
+    }
+  },
+  "profiles": {
+    "raw": {
+      "topology": {
+        "subnet_configs": {
+          "33efl-jozzk-xzkcy-u2sk2-qqgeb-j4p4n-duv3f-qarrd-ds6oa-h6bd4-zqe": {
+            "subnet_kind": "Application",
+            "subnet_admins": null,
+            "cost_schedule": "Normal",
+            "subnet_seed": [
+              201,
+              71,
+              237,
+              215,
+              183,
+              154,
+              194,
+              75,
+              1,
+              182,
+              134,
+              162,
+              193,
+              241,
+              217,
+              251,
+              145,
+              125,
+              113,
+              132,
+              46,
+              182,
+              240,
+              27,
+              174,
+              93,
+              158,
+              165,
+              10,
+              68,
+              203,
+              202
+            ],
+            "instruction_config": "Production",
+            "canister_ranges": [
+              {
+                "start": {
+                  "canister_id": "f//////gAAABAQ=="
+                },
+                "end": {
+                  "canister_id": "f//////v//8BAQ=="
+                }
+              }
+            ]
+          }
+        },
+        "default_effective_canister_id": {
+          "canister_id": "f//////gAAABAQ=="
+        }
+      },
+      "original": {
+        "balance": "614309272445",
+        "measurement_debit": "1508000",
+        "module_sha256": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+        "memory_size": "156220741",
+        "idle_cycles_burned_per_day": "4855133875",
+        "estimated_freezing": "145654016250",
+        "reserved_cycles": "0",
+        "settings": {
+          "freezing_threshold": "2592000",
+          "controllers": [
+            {
+              "__principal__": "2vxsx-fae"
+            }
+          ],
+          "memory_allocation": "0",
+          "compute_allocation": "0"
+        },
+        "memory_metrics": {
+          "wasm_binary_size": "77761319",
+          "wasm_chunk_store_size": "0",
+          "stable_memory_size": "0",
+          "snapshots_size": "0",
+          "wasm_memory_size": "78446592"
+        }
+      },
+      "start": "650000000000",
+      "candidate_stage": {
+        "rows": [
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 166567,
+            "payload_bytes": 166605,
+            "debit": "534664000"
+          }
+        ],
+        "unique": 75,
+        "bytes": 77761191,
+        "delivery_sha256": "6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b",
+        "debit": "170637132000",
+        "status": {
+          "balance": "479361360000",
+          "measurement_debit": "1508000",
+          "module_sha256": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+          "memory_size": "234863941",
+          "idle_cycles_burned_per_day": "6864313562",
+          "estimated_freezing": "205929406860",
+          "reserved_cycles": "0",
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          },
+          "memory_metrics": {
+            "wasm_binary_size": "77761319",
+            "wasm_chunk_store_size": "78643200",
+            "stable_memory_size": "0",
+            "snapshots_size": "0",
+            "wasm_memory_size": "78446592"
+          }
+        }
+      },
+      "candidate": {
+        "minimum_install_call_balance": "505941128860",
+        "first_rejection": {
+          "before": "479361360000",
+          "after_submit": "479361360000",
+          "after": "479354638000",
+          "debit": "6722000",
+          "payload_bytes": 2628,
+          "error": {
+            "reject_code": "SysTransient",
+            "reject_message": "Canister installation failed with `Canister xp3jw-ot777-77777-aaaaa-cai is out of cycles: please top up the canister with at least 26_579_768_860 additional cycles`.\nTop up the canister with more cycles. See documentation: https://docs.internetcomputer.org/references/execution-errors#install-code-not-enough-cycles",
+            "error_code": "CanisterOutOfCycles",
+            "certified": true
+          }
+        },
+        "shortfall": "26579768860",
+        "one_cycle_below": {
+          "before": "505941128859",
+          "after_submit": "505941128859",
+          "after": "505934406859",
+          "debit": "6722000",
+          "payload_bytes": 2628,
+          "error": {
+            "reject_code": "SysTransient",
+            "reject_message": "Canister installation failed with `Canister xp3jw-ot777-77777-aaaaa-cai is out of cycles: please top up the canister with at least 1 additional cycles`.\nTop up the canister with more cycles. See documentation: https://docs.internetcomputer.org/references/execution-errors#install-code-not-enough-cycles",
+            "error_code": "CanisterOutOfCycles",
+            "certified": true
+          }
+        },
+        "successful_install": {
+          "before": "505941128860",
+          "after_submit": "505941128860",
+          "after_first_round": "205929406860",
+          "after": "490893877951",
+          "debit": "15047250909",
+          "payload_bytes": 2628,
+          "error": null
+        },
+        "cleanup": {
+          "debit": "1512000",
+          "payload_bytes": 27
+        },
+        "final": {
+          "balance": "490890857951",
+          "measurement_debit": "1508000",
+          "module_sha256": "6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b",
+          "memory_size": "156220805",
+          "idle_cycles_burned_per_day": "4855135510",
+          "estimated_freezing": "145654065300",
+          "reserved_cycles": "0",
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          },
+          "memory_metrics": {
+            "wasm_binary_size": "77761191",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "0",
+            "snapshots_size": "0",
+            "wasm_memory_size": "78446592"
+          }
+        },
+        "minimum_start": "676578260860",
+        "net": "185685894909"
+      },
+      "recovery_stage": {
+        "rows": [
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 1048576,
+            "payload_bytes": 1048614,
+            "debit": "2298682000"
+          },
+          {
+            "bytes": 166695,
+            "payload_bytes": 166733,
+            "debit": "534920000"
+          }
+        ],
+        "unique": 75,
+        "bytes": 77761319,
+        "delivery_sha256": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+        "debit": "170637388000",
+        "status": {
+          "balance": "320251961951",
+          "measurement_debit": "1508000",
+          "module_sha256": "6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b",
+          "memory_size": "234864005",
+          "idle_cycles_burned_per_day": "6864315197",
+          "estimated_freezing": "205929455910",
+          "reserved_cycles": "0",
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          },
+          "memory_metrics": {
+            "wasm_binary_size": "77761191",
+            "wasm_chunk_store_size": "78643200",
+            "stable_memory_size": "0",
+            "snapshots_size": "0",
+            "wasm_memory_size": "78446592"
+          }
+        }
+      },
+      "recovery": {
+        "minimum_install_call_balance": "505941177910",
+        "first_rejection": {
+          "before": "320251961951",
+          "after_submit": "320251961951",
+          "after": "320245239951",
+          "debit": "6722000",
+          "payload_bytes": 2628,
+          "error": {
+            "reject_code": "SysTransient",
+            "reject_message": "Canister installation failed with `Canister xp3jw-ot777-77777-aaaaa-cai is out of cycles: please top up the canister with at least 185_689_215_959 additional cycles`.\nTop up the canister with more cycles. See documentation: https://docs.internetcomputer.org/references/execution-errors#install-code-not-enough-cycles",
+            "error_code": "CanisterOutOfCycles",
+            "certified": true
+          }
+        },
+        "shortfall": "185689215959",
+        "one_cycle_below": {
+          "before": "505941177909",
+          "after_submit": "505941177909",
+          "after": "505934455909",
+          "debit": "6722000",
+          "payload_bytes": 2628,
+          "error": {
+            "reject_code": "SysTransient",
+            "reject_message": "Canister installation failed with `Canister xp3jw-ot777-77777-aaaaa-cai is out of cycles: please top up the canister with at least 1 additional cycles`.\nTop up the canister with more cycles. See documentation: https://docs.internetcomputer.org/references/execution-errors#install-code-not-enough-cycles",
+            "error_code": "CanisterOutOfCycles",
+            "certified": true
+          }
+        },
+        "successful_install": {
+          "before": "505941177910",
+          "after_submit": "505941177910",
+          "after_first_round": "205929455910",
+          "after": "495257368655",
+          "debit": "10683809255",
+          "payload_bytes": 2628,
+          "error": null
+        },
+        "cleanup": {
+          "debit": "1512000",
+          "payload_bytes": 27
+        },
+        "final": {
+          "balance": "495254348655",
+          "measurement_debit": "1508000",
+          "module_sha256": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+          "memory_size": "156221125",
+          "idle_cycles_burned_per_day": "4855143685",
+          "estimated_freezing": "145654310550",
+          "reserved_cycles": "0",
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          },
+          "memory_metrics": {
+            "wasm_binary_size": "77761319",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "0",
+            "snapshots_size": "0",
+            "wasm_memory_size": "78446592"
+          }
+        },
+        "minimum_start": "676578565910",
+        "net": "181322709255"
+      },
+      "pair_minimum_start": "862264460819",
+      "pair_boundary": {
+        "starting_balance": "862264460819",
+        "candidate": {
+          "before": "691627328819",
+          "after_submit": "691627328819",
+          "after": "676580077910",
+          "debit": "15047250909",
+          "payload_bytes": 2628,
+          "error": null
+        },
+        "candidate_cleanup": {
+          "debit": "1512000",
+          "payload_bytes": 27
+        },
+        "recovery": {
+          "before": "505941177910",
+          "after_submit": "505941177910",
+          "after": "495257368655",
+          "debit": "10683809255",
+          "payload_bytes": 2628,
+          "error": null
+        },
+        "recovery_cleanup": {
+          "debit": "1512000",
+          "payload_bytes": 27
+        },
+        "final": {
+          "balance": "495254348655",
+          "measurement_debit": "1508000",
+          "module_sha256": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+          "memory_size": "156221125",
+          "idle_cycles_burned_per_day": "4855143685",
+          "estimated_freezing": "145654310550",
+          "reserved_cycles": "0",
+          "settings": {
+            "freezing_threshold": "2592000",
+            "controllers": [
+              {
+                "__principal__": "2vxsx-fae"
+              }
+            ],
+            "memory_allocation": "0",
+            "compute_allocation": "0"
+          },
+          "memory_metrics": {
+            "wasm_binary_size": "77761319",
+            "wasm_chunk_store_size": "0",
+            "stable_memory_size": "0",
+            "snapshots_size": "0",
+            "wasm_memory_size": "78446592"
+          }
+        }
+      }
+    }
+  }
+}
