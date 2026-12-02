@@ -320,12 +320,22 @@ try {
       const three = await checked('third_publication',two,make(await durable(),third,begin+2));
       await cachedClient('legacy',legacy);
       await cachedClient('versioned',first);
+      async function exactStockBytes(path, expected) {
+        for (let offset=0; offset<expected.bytes; offset+=STOCK_UPLOAD_CHUNK_BYTES) {
+          const response = await http(path,'GET','identity',[['range',`bytes=${offset}-`]]);
+          const end = Math.min(offset+STOCK_UPLOAD_CHUNK_BYTES,expected.bytes);
+          const chunked = expected.bytes > STOCK_UPLOAD_CHUNK_BYTES;
+          assert.equal(response.status,chunked?206:200,path);
+          if (chunked) assert.equal(response.headers['content-range'],`bytes ${offset}-${end-1}/${expected.bytes}`);
+          assert.equal(sha(response.body),sha(expected.body.subarray(offset,end)),path);
+        }
+      }
       const held = await durable();
       assert.throws(()=>make(held,fourth,begin+3),/Retention capacity exhausted/);
       for (const release of [first,second,third]) {
         const audio = needle.at(-1);
-        assert.equal(sha((await http(release.manifest.prefix+audio)).body),base[audio][0].sha256);
-        assert.equal(sha((await http(release.manifest.prefix+'/app.mjs')).body),compact['/app.mjs'][0].sha256);
+        await exactStockBytes(release.manifest.prefix+audio,base[audio][0]);
+        await exactStockBytes(release.manifest.prefix+'/app.mjs',compact['/app.mjs'][0]);
       }
       const rolled = await checked('compatible_rollback',three,make(await durable(),second,begin+4));
       await boundary('compatible_rollback',official,routes(rolled));
@@ -336,7 +346,7 @@ try {
       const afterLegacy = await checked('legacy_expiry',expired,make(await durable(),fourth,begin+7*day));
       assert.equal((await http(needle.at(-1))).status,404);
       assert(afterLegacy.assets.has(second.manifest.routes[needle.at(-1)].key));
-      assert.equal(sha((await http(fourth.manifest.prefix+needle.at(-1))).body),base[needle.at(-1)][0].sha256);
+      await exactStockBytes(fourth.manifest.prefix+needle.at(-1),base[needle.at(-1)][0]);
       await save();
       result.exceptional_start = await replica.status(id);
       result.exceptional_restore = await measuredStage(replica,id,original,'upgrade','rounds');
