@@ -30,7 +30,15 @@ with sync_playwright()as pw:
     assert not row['mouse_hint_after_activation'];assert not row['my_cannon_visible'];assert all(p['board']and not p['navigation']for p in row['build_preview_points']),row
     assert row['ghost_style']and row['ghost_style']['wireframe']is False;assert 0<row['ghost_style']['opacity']<1
     for n in page.evaluate('fixture.sites()'):
-     choose_cell(page,str(n));settled_panel(page);assert all(p['board']and not p['navigation']for p in preview_points()),(w,n,preview_points());r=page.locator('.panel-header').bounding_box();assert abs(r['x']-header['x'])<=2 and abs(r['y']-header['y'])<=2
+     choose_cell(page,str(n));settled_panel(page);assert all(p['board']and not p['navigation']for p in preview_points()),(w,n,preview_points())
+     r=page.locator('.panel-header').bounding_box()
+     if abs(r['x']-header['x'])>2 or abs(r['y']-header['y'])>2:
+      # The original slot stays stable when it still fits. A wider payment
+      # note can add a line at 320px. The same lane may move up to preserve
+      # all content before falling back to an internal scrollport.
+      readable=page.locator('.panel-scroll').evaluate('n=>({natural:n.scrollHeight,shown:n.clientHeight,capacity:parseFloat(document.getElementById("workspace").style.getPropertyValue("--body-space"))})')
+      lane_end=r['y']+r['height']+readable['capacity']
+      assert abs(r['x']-header['x'])<=2 and readable['shown']==readable['natural'] and header['y']+header['height']+readable['natural']>lane_end+1,(w,n,header,r,readable)
     # All four encoded directions keep the touch handle clear of the card.
     aim_positions=[]
     for angle in ['0','90','180','270']:
