@@ -712,7 +712,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   preferences(value){if(value){preferences={...preferences,...value};delete preferences.paused;try{storage?.setItem(`B2Z-view-v1:${context}`,JSON.stringify(preferences));}catch{}}return preferences;},
   camera(value){if(value){cameraState=value;persist();}return cameraState;},locate:()=>null
  };
- const reader=fieldGuide(doc,{refresh,lookup:()=>api.openAccount(),showTransfer:topic=>{
+ const reader=fieldGuide(doc,{refresh,lookup:()=>{api.openAccount();if(!declaration)text('panel-title','Find my Cannons');},showTransfer:topic=>{
   if(topic&&!aboutIntent)aboutIntent=api.intentContext();
   aboutTopic=topic;
   if(!$('reading-layer').open){aboutIntent=null;$('transfer-review').open=false;}

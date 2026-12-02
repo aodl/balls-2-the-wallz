@@ -71,7 +71,7 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  }
  const groups=[];
  function batch(geometry,max=RENDER_LIMITS.pieces,mat=material){const m=new T.InstancedMesh(geometry,mat,max);m.count=0;m.frustumCulled=false;scene.add(m);groups.push(m);return m;}
- let seamTexture=null,seamKey=null,litCells=new Map();
+ let seamTexture=null,seamKey=null,litCells=new Map(),seamRevision=0,seamUploadBytes=0;
  function updateSeams(v,selection,key){
   if(key===seamKey)return;
   seamKey=key;
@@ -95,6 +95,8 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
    rows.add(Math.floor(cell/width));
   }
   if(fresh||rows.size){
+   seamRevision++;
+   seamUploadBytes+=!fresh&&rows.size<=32?rows.size*width*4:bytes.byteLength;
    seamTexture.clearUpdateRanges();
    if(!fresh&&rows.size<=32)for(const y of rows)seamTexture.addUpdateRange(y*width*4,width*4);
    seamTexture.needsUpdate=true;
@@ -254,7 +256,7 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  }
  function visible(camera,x,y,margin=2){const p=camera.screen(x,y);return p.x>=-margin*camera.scale&&p.y>=-margin*camera.scale&&p.x<=camera.viewport.width+margin*camera.scale&&p.y<=camera.viewport.height+margin*camera.scale;}
  const lostHandler=e=>{e.preventDefault();lost=true;motion.reset();onError('Graphics context lost. Waiting to restore the arena.');};
- const restoreHandler=()=>{quality.resetTime();structureKey='';lost=false;terrainKey='';lastDrawKey='';sizeKey='';forceTerrainUpload=true;texture?.clearUpdateRanges();if(texture)texture.needsUpdate=true;motion.reset();reservoirLayer?.restore();onRestore();};
+ const restoreHandler=()=>{quality.resetTime();structureKey='';lost=false;terrainKey='';lastDrawKey='';sizeKey='';forceTerrainUpload=true;seamTexture?.clearUpdateRanges();if(seamTexture)seamTexture.needsUpdate=true;texture?.clearUpdateRanges();if(texture)texture.needsUpdate=true;motion.reset();reservoirLayer?.restore();onRestore();};
  canvas.addEventListener('webglcontextlost',lostHandler);canvas.addEventListener('webglcontextrestored',restoreHandler);
  function renderFrame(v,camera,{time=0,selected=null,selectedTile=null,selectedDeflector=null,selection=null,hover=null,aim=null,followed=null,selectedBalls=null,points=null,guideObstacles=[],reducedMotion=false,audioEligible=false,manufacturing=[],wallMs=performance.now(),frameTime=null}={}){
   if(lost)return;lastHover=hover;lastFollowed=followed;
@@ -264,9 +266,10 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
    const point=camera.cellPoint(site.cell);
    if(visible(camera,point.x,point.y,0))sites.push({...site,...point});
   }
-  const seamIdentity=[v.width,v.height,v.version,v.entityKey(),[...v.deflectors?.values()??[]].map(d=>[d.id,d.cell,d.owner].join(':')).join(';'),selection?.id,selection?.deflector?.id].join('/');
+  const entities=v.entityKey();
+  const seamIdentity=[v.width,v.height,v.version,entities,[...v.deflectors?.values()??[]].map(d=>[d.id,d.cell,d.owner].join(':')).join(';'),selection?.id,selection?.deflector?.id].join('/');
   updateSeams(v,selection,seamIdentity);
-  const drawKey=[seamIdentity,sites.map(s=>s.key+':'+s.phase).join(','),sites.some(s=>s.phase!=='plan')&&!reducedMotion?wallMs:0,themeRevision,facingRevision,audioEligible,camera.x,camera.y,camera.scale,camera.angle,camera.viewport.width,camera.viewport.height,time,v.territoryRevision,v.entityKey(),selected,selectedTile,selectedDeflector,selection?.deflector?.orientation,followed,selectedBalls&&JSON.stringify([...selectedBalls]),hover?.kind,hover?.id,hover?.cell,selection?.key,selection?.cell,selection?.cells?.length,aim?.cannon.cell,aim?.angle,JSON.stringify(guideObstacles),reducedMotion,devicePixelRatio].join('/');
+  const drawKey=[seamIdentity,sites.map(s=>s.key+':'+s.phase).join(','),sites.some(s=>s.phase!=='plan')&&!reducedMotion?wallMs:0,themeRevision,facingRevision,audioEligible,camera.x,camera.y,camera.scale,camera.angle,camera.viewport.width,camera.viewport.height,time,v.territoryRevision,selected,selectedTile,selectedDeflector,selection?.deflector?.orientation,followed,selectedBalls&&JSON.stringify([...selectedBalls]),hover?.kind,hover?.id,hover?.cell,selection?.key,selection?.cell,selection?.cells?.length,aim?.cannon.cell,aim?.angle,JSON.stringify(guideObstacles),reducedMotion,devicePixelRatio].join('/');
   if(v.reservoirs)updateVerifiedReservoirs(v);
   else if(verifiedReservoirs){verifiedReservoirs=null;reservoirView=null;displayedReservoirCells.clear();updateReservoirLayer(null);}
   const reservoirRefresh=reservoirLayer?.prepare(camera,{wallMs,frameTime,reducedMotion,hidden:canvas.ownerDocument.hidden});
@@ -286,7 +289,7 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
   Object.assign(ortho,{left:-halfW,right:halfW,top:halfH,bottom:-halfH});orientSceneCamera(ortho,camera);
   const copies=camera.copies(1),bounds=camera.bounds();
   // One exact texture covers every canonical cell; camera LOD never changes owners.
-  const key=[camera.x,camera.y,camera.scale,camera.angle,width,height,v.torus,v.territoryRevision,v.entityKey()].join('/');
+  const key=[camera.x,camera.y,camera.scale,camera.angle,width,height,v.torus,v.territoryRevision,entities].join('/');
   const nextSurface=surface.get(v),changed=nextSurface.revision!==surfaceRevision,updateTerrain=key!==terrainKey;terrainKey=key;lastView=v;surfaceData=nextSurface;
   if(!texture||texture.image.width!==v.width||texture.image.height!==v.height){texture?.dispose();texture=new T.DataTexture(surfaceData.rgba,v.width,v.height);texture.minFilter=texture.magFilter=T.NearestFilter;texture.generateMipmaps=false;texture.needsUpdate=true;groundMaterial.uniforms.ownership.value=texture;groundMaterial.uniforms.worldSize.value.set(v.width,v.height);}
   else if(forceTerrainUpload){texture.clearUpdateRanges();texture.needsUpdate=true;}
@@ -376,7 +379,7 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
   reservoirLayer?.preflight(ortho);
   manufacturingLayer.draw(sites,ortho,camera.scale,wallMs,reducedMotion);
   renderer.render(scene,ortho);reservoirLayer?.drawn();if(audioMembership)audioMembership.generation=++audioGeneration;
-  lastStats={time,manufacturingSites:sites.length,deflectors:deflectorBases.count,structure_triangles:(cannonGeometry.base.index.count+cannonGeometry.upper.index.count)/3*bases.count+(deflectorGeometry.base.index.count+deflectorGeometry.upper.index.count)/3*deflectorBases.count,css_width:width,css_height:height,device_dpr:devicePixelRatio,effective_dpr:dpr,quality_events:qualityEvents,pixel_budget:quality.pixels,buffer_width:canvas.width,buffer_height:canvas.height,structure_uploads:updateStructures,instance_upload_bytes:groups.reduce((n,g)=>n+(structureBatches.has(g)&&!updateStructures?0:g.count*(64+(g.instanceColor?12:0))),turretBytes),draw_calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,tiles:tiles.count,pieces:bases.count+balls.count,effects:effects.length,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,terrain_revision:surfaceData?.revision,terrain_bytes:surfaceData?.rgba.byteLength,terrain_dirty_rows:surfaceData?.dirtyRows.length,preview_cells:previewData.length,tails:tails.count,motion:motion.inspect()};return lastStats;
+  lastStats={time,seam_revision:seamRevision,seam_requested_upload_bytes:seamUploadBytes,manufacturingSites:sites.length,deflectors:deflectorBases.count,structure_triangles:(cannonGeometry.base.index.count+cannonGeometry.upper.index.count)/3*bases.count+(deflectorGeometry.base.index.count+deflectorGeometry.upper.index.count)/3*deflectorBases.count,css_width:width,css_height:height,device_dpr:devicePixelRatio,effective_dpr:dpr,quality_events:qualityEvents,pixel_budget:quality.pixels,buffer_width:canvas.width,buffer_height:canvas.height,structure_uploads:updateStructures,instance_upload_bytes:groups.reduce((n,g)=>n+(structureBatches.has(g)&&!updateStructures?0:g.count*(64+(g.instanceColor?12:0))),turretBytes),draw_calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,tiles:tiles.count,pieces:bases.count+balls.count,effects:effects.length,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,terrain_revision:surfaceData?.revision,terrain_bytes:surfaceData?.rgba.byteLength,terrain_dirty_rows:surfaceData?.dirtyRows.length,preview_cells:previewData.length,tails:tails.count,motion:motion.inspect()};return lastStats;
  }
  function draw(...args){audioMembership=null;try{return renderFrame(...args);}catch(error){audioMembership=null;throw error;}}
  return {
