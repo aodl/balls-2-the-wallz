@@ -1,0 +1,22 @@
+# Exact Rules20 autonomous Trickle re-entry
+
+The frozen installed backend `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` remained in ReserveProtection at **1.332T** settled liquid cycles and re-entered automatically at **1.333T** in both refined trials. These are bounds from tested balances and timings. The two successful starts opened actual admission after **51 and 23 seconds** at 10 supported milliticks per second. Each published two subsequent authoritative game segments and reconciled through the official Index with the committed source cursor preserved.
+
+PocketIC 16.1.0 ran a normal 13-node Application subnet, an official valueless ICP Ledger and Index, and a million-cell, two-Ball fixture. The existing disposable test-hook artifact established a protected starting balance. The installed release hash was confirmed before the sweep. Only disposable cycle credits and consensus ticks were applied during the sweep. The second trial shifted the initial timer phase by 28 seconds. The observed driver state came from `lab_status`. The latest publication's capsule was checked under the disposable root, its retained predecessor and artifact hashes were checked, and independent JavaScript replay reproduced segment 7 state, events and scores in each trial. [Measurements](rules20-trickle-reentry-2026-12-02.json)
+
+At 1.263T the settled balance declined by about 0.254B cycles across 145 seconds, with three actual Index calls and no game publication. A sampled trough was 42.249B below the starting balance during outstanding work. The trough and settled debit separate the temporary reservation from expenditure. The earlier single-timer probe did not include the release's complete timer path. The installed driver reads instantaneous liquid cycles during execution, and its timer library invokes a self-update carrying an outstanding response reservation. The 1.332T to 1.333T bracket measures the effect of the complete paths under the tested conditions. It does not identify the exact combination of simultaneous reserves in every production round. [Installed backend source](https://github.com/aodl/balls-2-the-wallz/blob/42190e82880bde75cb6517f7fa229fccf077aa8c/canisters/runtime-lab/src/lib.rs) · [13-node cycle costs](https://docs.internetcomputer.org/references/cycle-costs/)
+
+## Dated funding quote
+
+At **07:57:31 UTC**, the wallet held **1.01992392 ICP** and the backend driver still reported ReserveProtection. The certified CMC rate was **1,460,700,000,000 cycles/ICP**, current at market timestamp 07:54 UTC. The fee was **0.00010000 ICP per transfer**.
+
+| Target | Observed cycles | Planned cycles at quote | Shortfall | Transfer before fee |
+| --- | ---: | ---: | ---: | ---: |
+| Frontend `s2jxj-liaaa-aaaas-amynq-cai` | 862,718,357,360 | 863,075,900,000 | 357,542,640 | 0.00024478 ICP |
+| Backend `s5ir5-gqaaa-aaaas-amyna-cai`, settled liquid | 1,251,516,637,763 | 1,333,228,526,767 | 81,711,889,004 | 0.05594023 ICP |
+
+The consolidated debit is **0.05638501 ICP including both fees**. The two transfer amounts round upward to whole e8s. Recalculate against fresh verified balances and tariff at the authorized time. Neither transfer was sent. [Machine-readable quote and certified rate](floating-shout-reentry-funding-quote-2026-12-02.json)
+
+The calculation uses a 26-minute installation and acceptance window at the established active rate of 8,190,955 cycles/s. It budgets 30 seconds before the frontend credit, 45 seconds through the backend credit, and 175 seconds for protected callback opportunities and authenticated readiness checks. Confirmed prior notifications took five or six seconds each. The protected rate of 2.55M cycles/s covers the observed mainnet interval rate of 2.473M cycles/s. Frontend preflight uses 300k cycles/s based on the roughly 6.91M-cycle decline between recent 24-second audit rounds. The frontend delay allowance is separate from the already-budgeted peak install and recovery window. The backend uses the higher of the measured callback target with live rate calibration and the ordinary operating-window floor. It does not add these two reserves. The validated driver and advancing publications determine readiness after the next confirmed credit.
+
+The Floating Shout Wasm and qualified clean ordinary frontend upgrade and recovery procedure are unchanged. This work used read-only production observations and disposable experiments.

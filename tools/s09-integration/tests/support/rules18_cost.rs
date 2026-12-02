@@ -6191,3 +6191,203 @@ fn certified_operational_burn_matched_cost() {
     )
     .unwrap();
 }
+
+#[test]
+#[ignore = "disposable exact Rules20 callback-time re-entry and source reconciliation"]
+fn rules20_exact_reserve_reentry() {
+    #[derive(CandidType, Deserialize)]
+    struct Balance {
+        liquid_cycles: candid::Nat,
+        total_cycles: candid::Nat,
+    }
+
+    let out = PathBuf::from(std::env::var_os("S14_DEPLOYMENT_OUTPUT").unwrap());
+    std::fs::create_dir_all(&out).unwrap();
+    let exact = bytes("B2Z_RULES20_CANDIDATE_WASM");
+    let pin = "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d";
+    assert_eq!(dtr_wire::hash(&exact), pin);
+    let (pic, id, ledger, _) = arena_setup_world(
+        bytes("B2Z_COST_PROFILE_WASM"),
+        seed("two_ball").encode().unwrap(),
+    );
+    let compact = PathBuf::from(std::env::var_os("B2Z_COST_COMPACT_WASM").unwrap());
+    compact_cutover(&pic, id, ledger, &compact, &out);
+    playability_installed::one_tick(&pic, id);
+    // A separate test-hook binary sets up the reduced starting balance.
+    // From the following exact-byte upgrade onward all pace changes are
+    // driven by unmodified timer/source code and disposable cycle credits.
+    upgrade_during_recovery(&pic, id, &bytes("B2Z_RULES20_PROTECTION_PROBE_WASM")).unwrap();
+    activate_rules20_for_burn(&pic, id);
+    get_result::<Status>(
+        &pic,
+        id,
+        "start_autonomous",
+        candid::encode_one(RunConfig {
+            segment_ticks: 1,
+            pacing_seconds: 1,
+            work_budget: 512,
+        })
+        .unwrap(),
+    );
+    get_result::<Status>(
+        &pic,
+        id,
+        "test_liquid_budget",
+        candid::encode_one(1_170_000_000_000u64).unwrap(),
+    );
+    upgrade_during_recovery(&pic, id, &exact).unwrap();
+    let installed = pic.canister_status(id, Some(controller())).unwrap();
+    assert_eq!(hex(&installed.module_hash.unwrap()), pin);
+    let read = || -> (u128, u128) {
+        let value: Balance = get_query(&pic, id, "controller_runtime", encode_args(()).unwrap());
+        (
+            value.liquid_cycles.0.to_string().parse().unwrap(),
+            value.total_cycles.0.to_string().parse().unwrap(),
+        )
+    };
+    let freezing = {
+        let (liquid, total) = read();
+        total - liquid
+    };
+    let initial = status(&pic, id);
+    assert_eq!(initial.run.pace.as_ref().unwrap().mode, "ReserveProtection");
+    assert!(initial.run.running && initial.source.binding_checked);
+    assert!(!initial.run.pace.as_ref().unwrap().admission_open);
+    let initial_world = arena_world(&pic, id);
+    assert_eq!(initial_world.version, 12);
+    assert!(!initial_world.balls.is_empty());
+    let initial_publication = observe(&pic, id).0.publication;
+    let phase: u64 = std::env::var("B2Z_REENTRY_PHASE_MS").map_or(0, |v| v.parse().unwrap());
+    if phase != 0 {
+        advance(&pic, phase);
+    }
+    let mut rows = vec![];
+    let mut passed = false;
+    for target in [
+        1_263_000_000_000u128,
+        1_290_000_000_000,
+        1_300_000_000_000,
+        1_328_000_000_000,
+        1_330_000_000_000,
+        1_330_250_000_000,
+        1_330_500_000_000,
+        1_330_750_000_000,
+        1_331_000_000_000,
+        1_332_000_000_000,
+        1_333_000_000_000,
+        1_335_000_000_000,
+        1_340_000_000_000,
+        1_380_000_000_000,
+    ] {
+        // Take the settled balance before credit. No management update reads
+        // advance the fixture during the measurement loop.
+        for _ in 0..20 {
+            let (_, total) = read();
+            if total == pic.cycle_balance(id) && !status(&pic, id).source.scan_in_flight {
+                break;
+            }
+            advance(&pic, 250);
+        }
+        let (liquid, total) = read();
+        assert_eq!(total - liquid, freezing);
+        assert!(!status(&pic, id).source.scan_in_flight);
+        pic.add_cycles(id, target.checked_sub(liquid).unwrap());
+        let (balance, start_total) = read();
+        assert_eq!(balance, target);
+        let before = status(&pic, id);
+        assert_eq!(before.run.pace.as_ref().unwrap().mode, "ReserveProtection");
+        let mut opened = None;
+        let mut minimum_total = start_total;
+        let mut trace = vec![];
+        let seconds = 145;
+        for second in 1..=seconds {
+            // Tick each consensus round so an outstanding Index await and
+            // the following refund remain distinct observations.
+            pic.advance_time(Duration::from_secs(1));
+            pic.tick();
+            let now = status(&pic, id);
+            let (liquid, current_total) = read();
+            minimum_total = minimum_total.min(current_total);
+            if now.run.pace.as_ref().unwrap().admission_open && opened.is_none() {
+                assert_eq!(now.run.pace.as_ref().unwrap().mode, "Trickle");
+                assert_eq!(now.run.pace.as_ref().unwrap().supported_milli, 10);
+                opened = Some(second);
+            }
+            if now.source.scan_in_flight || second % 10 == 0 || opened == Some(second) {
+                trace.push(json!({"second":second,"liquid_cycles":liquid.to_string(),"total_cycles":current_total.to_string(),
+                    "index_calls":now.source.index_calls,"index_in_flight":now.source.scan_in_flight,
+                    "open":now.run.pace.as_ref().unwrap().admission_open,"completed_segments":now.run.completed_segments}));
+            }
+        }
+        let after = status(&pic, id);
+        let (ending_liquid, ending_total) = read();
+        let row = json!({"starting_settled_liquid_cycles":target.to_string(),
+            "ending_query_liquid_cycles":ending_liquid.to_string(),
+            "net_balance_movement_cycles":(start_total as i128-ending_total as i128).to_string(),
+            "peak_balance_drop_cycles":(start_total-minimum_total).to_string(),
+            "ending_source_in_flight":after.source.scan_in_flight,"index_calls":after.source.index_calls-before.source.index_calls,
+            "source_cursor":after.source.admitted_to_exclusive,
+            "open_second":opened,"seconds":seconds,"publication_delta":after.run.completed_segments-before.run.completed_segments,
+            "trace":trace});
+        println!("REENTRY {}", serde_json::to_string(&row).unwrap());
+        rows.push(row);
+        if opened.is_some() {
+            assert_eq!(after.run.pace.as_ref().unwrap().mode, "Trickle");
+            assert!(after.run.pace.as_ref().unwrap().admission_open);
+            for _ in 0..310 {
+                if status(&pic, id).run.completed_segments >= before.run.completed_segments + 2 {
+                    break;
+                }
+                advance(&pic, 1000);
+            }
+            let accepted = status(&pic, id);
+            assert!(accepted.run.completed_segments >= before.run.completed_segments + 2);
+            assert!(
+                accepted.source.index_calls > initial.source.index_calls
+                    && accepted.source.binding_checked
+            );
+            assert!(accepted.source.last_error.is_none() && accepted.run.last_error.is_none());
+            assert!(accepted.run.pace.as_ref().unwrap().admission_open);
+            assert_eq!(
+                accepted.source.admitted_to_exclusive,
+                initial.source.admitted_to_exclusive
+            );
+            let (_, publication) = capture(&pic, id, &out, 1);
+            let last: u64 = publication
+                .head
+                .segment_id
+                .as_ref()
+                .unwrap()
+                .0
+                .to_string()
+                .parse()
+                .unwrap();
+            let preceding = capture_retained(&pic, id, &out, last - 1, 0);
+            assert!(preceding.head.seal.is_some());
+            assert!(publication.head.logical_end.0 > preceding.head.logical_end.0);
+            assert_eq!(
+                publication.head.source_to_exclusive,
+                preceding.head.source_to_exclusive
+            );
+            assert!(publication.head.seal.is_some());
+            assert_ne!(observe(&pic, id).0.publication, initial_publication);
+            let (settled_liquid, _) = read();
+            std::fs::write(out.join("reentry.json"),serde_json::to_vec_pretty(&json!({
+                "backend_sha256":pin,"observations":rows,"freezing_cycles":freezing.to_string(),
+                "published_segments":accepted.run.completed_segments-before.run.completed_segments,
+                "retained_segment":preceding.head.segment_id,"last_segment":publication.head.segment_id,"publication_state_hash":publication.head.state_hash,
+                "settled_liquid_after_publications":settled_liquid.to_string(),
+                "source_binding_checked":accepted.source.binding_checked,
+                "source_calls":accepted.source.index_calls-initial.source.index_calls,
+                "automatic_trickle":accepted.run.pace.as_ref().unwrap().admission_open,
+            })).unwrap()).unwrap();
+            passed = true;
+            break;
+        }
+        assert_eq!(after.run.completed_segments, before.run.completed_segments);
+    }
+    assert!(
+        passed,
+        "exact Rules20 failed to re-enter over the tested balances"
+    );
+}

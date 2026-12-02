@@ -90,6 +90,8 @@ class CleanUpgrade(unittest.TestCase):
                  patch.object(gate,'check_management'):
                 def run(phase):
                     return gate.evaluate(phase,self.evidence,audit,audit,1560,8190955)
+                speed.update(adaptive_tier='Trickle', effective_milli=[10], admission_open=True)
+                write('dev_simulation_speed.json',{'Ok':speed})
                 self.assertFalse(run('pre-upgrade')['passed'])
                 live['signed_status']['run']['pace'].update(mode='Trickle', supported_milli=10, admission_open=True)
                 speed.update(adaptive_tier='Trickle', effective_milli=[10], admission_open=True)
