@@ -4,13 +4,17 @@ import {readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {IDL} from '@icp-sdk/core/candid';
+import {stockRelease, stockPublication} from './frontend_stock_release.mjs';
+import {disposableProofs} from './lib/disposable_http_proofs.mjs';
 import {disposableReplica} from './frontend_disposable_replica.mjs';
 import {blob, contentType, controller, differs, digest, fixtureClient, headers, loadRelease,
   measuredStage, serialize, sha, stranger, text, u64} from './frontend_incremental_fixture.mjs';
 
-const [endpoint, bundle, work, output, officialFile, profile] = process.argv.slice(2);
+const [endpoint, bundle, work, output, officialFile, profile, option, migrationFile, migrationHash] = process.argv.slice(2);
 const official = await readFile(officialFile);
-assert.equal(sha(official), '1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1');
+const releaseLayout = ['seed-layout', 'release-layout'].includes(profile);
+assert.equal(sha(official), profile === 'release-layout' ? option :
+  '1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1');
 const base = await loadRelease(join(work, 'base'));
 const compact = await loadRelease(join(work, 'candidate'));
 const policy = JSON.parse(await readFile(join(work, 'policy.json')));
@@ -18,6 +22,7 @@ const encoding = IDL.Variant({Identity: IDL.Null, Gzip: IDL.Null});
 const rule = IDL.Record({from:IDL.Variant({Exact:text,Subtree:text}),
   to:text,status:IDL.Nat16,headers});
 const operation = IDL.Variant({
+  DeleteAsset: IDL.Record({key:text}),
   CreateAsset: IDL.Record({key:text, content_type:text, headers}),
   SetAssetContent: IDL.Record({key:text, encoding, chunk_ids:IDL.Vec(u64), sha256:blob, chunk_sha256:IDL.Vec(blob)}),
   SetRedirectRules: IDL.Record({rules:IDL.Vec(rule)}),
@@ -28,13 +33,30 @@ const upload = IDL.Record({session_id:u64, chunks:IDL.Vec(blob)});
 const execute = IDL.Record({session_id:u64, operations:IDL.Vec(operation), is_final:IDL.Bool});
 const chunkSize = 1024 * 1024;
 const replica = disposableReplica(endpoint);
-const topology = await replica.open();
+const topology = await replica.open({gateway: profile === 'release-layout'});
 const result = {topology, pin:sha(official)};
 const save = () => writeFile(output, serialize(result));
 try {
-  const id = await replica.create(2_000_000_000_000n);
+  if (profile === 'release-layout') {
+    await replica.api('update/set_certified_time',{nanos_since_epoch:Date.now()*1e6});
+  }
+  const id = await replica.create(3_000_000_000_000n);
   const {call, http} = fixtureClient(replica, id);
-  if (profile === 'same-id') {
+  if (profile === 'release-layout' && migrationFile) {
+    const original = await readFile(join(bundle, 'rules20-floating-shout-developer-frontend.wasm'));
+    assert.equal(sha(original),'6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b');
+    result.original = await measuredStage(replica,id,original,'install');
+    assert.equal(result.original.installed.memory_metrics.stable_memory_size,0n);
+    assert.equal(sha((await http('/')).body),base['/index.html'][0].sha256);
+    const migration = await readFile(migrationFile);
+    assert.equal(sha(migration),migrationHash);
+    assert.notEqual(migrationHash,sha(official),'migration is a one-use seed build');
+    result.migration = await measuredStage(replica,id,migration,'upgrade');
+    assert.deepEqual(result.migration.installed.settings,result.original.installed.settings);
+    assert(result.migration.installed.memory_metrics.stable_memory_size>0n);
+    assert.equal(sha((await http('/')).body),base['/index.html'][0].sha256);
+    await save();
+  } else if (profile === 'same-id') {
     const original = await readFile(join(bundle, 'recovery-frontend.wasm'));
     assert.equal(sha(original), 'b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee');
     result.original = await measuredStage(replica,id,original,'install');
@@ -79,6 +101,9 @@ try {
           chunk_ids:ids, sha256:digest(bytes), chunk_sha256:hashes}});
       }
     }
+    if (releaseLayout) {
+      for (const key of Object.keys(previous)) if (!next[key]) ops.push({DeleteAsset:{key}});
+    }
     if (rules) ops.push({SetRedirectRules:{rules}});
     const uploaded = await replica.status(id);
     await call('execute_operations', [execute], [{session_id, operations:ops, is_final:true}], IDL.Opt(blob));
@@ -91,7 +116,123 @@ try {
       net_cycles:start.balance - committed.balance,
       peak_storage_projection:start.balance - staged.balance + staged.estimated_freezing};
   }
-  if (profile === 'architecture') {
+  if (releaseLayout) {
+    const legacy = stockRelease(base, {legacy:true});
+    const first = stockRelease(compact);
+    const assets = plan => Object.fromEntries([...plan.assets].map(([key, value])=>[key,value.variants]));
+    const phase = plan => ({...plan, files: assets(plan)});
+    const baseline = phase(stockPublication({active:legacy,legacy}));
+    const candidate = phase(stockPublication({active:first,previous:legacy,legacy}));
+    const apply = (before, after, check) => publish(before?.files??{},after.files,check,after.rules);
+    const root = plan => plan.files[plan.rules.find(r=>r.from.Exact==='/').to][0];
+    const current = async plan => assert.equal(sha((await http('/')).body),root(plan).sha256,'active HTML');
+    if (!migrationFile) result.full_seed = await apply(null,baseline);
+    await current(baseline);
+    assert.equal(Object.keys(base).filter(key=>key.endsWith('.flac')).length,60);
+    await save();
+    if (profile === 'seed-layout') {
+      await call('set_governance',[IDL.Opt(IDL.Principal)],[[]]);
+      assert.deepEqual(await call('governance',[],[],IDL.Opt(IDL.Principal),{query:true}),[]);
+      assert.deepEqual(await call('list_authorized',[],[],IDL.Vec(IDL.Principal)),[]);
+      const bytes = await replica.api('read/get_stable_memory',{canister_id:Buffer.from(id.toUint8Array()).toString('base64')});
+      const seed = Buffer.from(bytes.blob,'base64');
+      assert.equal(BigInt(seed.length),(await replica.status(id)).memory_metrics.stable_memory_size);
+      await writeFile(option,seed);
+      result.seed = {bytes:seed.length,sha256:sha(seed),anonymous_governance_removed:true};
+      await save();
+    } else {
+      const stale = (await call('start_sync',[],[],syncType)).Started.session_id;
+      await call('upload_chunks',[upload],[{session_id:stale,chunks:[Buffer.from('interrupted')]}],IDL.Vec(u64));
+      await call('discard_proposed_state');
+      result.stale = Boolean(await call('upload_chunks',[upload],[{session_id:stale,chunks:[Buffer.from('late')]}],
+        IDL.Vec(u64),{rejected:true}));
+      await current(baseline);
+      result.versioned = await apply(baseline,candidate,async ()=>{
+        await current(baseline);
+        result.wrong_manifest = Boolean(await call('commit_proposed_state',[text],['0'.repeat(64)],null,{rejected:true}));
+      });
+      assert(!result.versioned.changed.some(path=>path.endsWith('.flac')));
+      await current(candidate);
+      const cssBody = Buffer.concat([compact['/style.css'][0].body,Buffer.from('\n/* Disposable scoped CSS update */\n')]);
+      const bodyVariant = (body, encoding) => ({body, encoding, bytes:body.length, sha256:sha(body)});
+      const second = stockRelease({...compact,'/style.css':[bodyVariant(cssBody,'identity'),bodyVariant(gzipSync(cssBody,{level:9}),'gzip')]});
+      const cssUpdate = phase(stockPublication({active:second,previous:first,legacy}));
+      result.css = await apply(candidate,cssUpdate,()=>current(candidate));
+      assert(!result.css.changed.some(path=>path.endsWith('.flac')));
+      await current(cssUpdate);
+      const rolledBack = phase(stockPublication({active:first,previous:second,legacy}));
+      result.rollback = await apply(cssUpdate,rolledBack,()=>current(cssUpdate));
+      assert.equal(result.rollback.rawBytes,0);
+      await current(rolledBack);
+      const mediaPath = Object.keys(base).filter(key=>key.endsWith('.flac'))
+        .sort((a,b)=>base[b][0].bytes-base[a][0].bytes)[0];
+      const large = variant => {
+        const body = Buffer.from(base[mediaPath][0].body);
+        body[body.length - 1] ^= variant;
+        return bodyVariant(body,'identity');
+      };
+      const mediaA = stockRelease({...compact,'/disposable-probe.flac':[large(1)]});
+      const added = phase(stockPublication({active:mediaA,previous:first,legacy}));
+      result.large_addition = await apply(rolledBack,added,()=>current(rolledBack));
+      const mediaB = stockRelease({...compact,'/disposable-probe.flac':[large(2)]});
+      const replaced = phase(stockPublication({active:mediaB,previous:mediaA,legacy}));
+      result.large_replacement = await apply(added,replaced,()=>current(added));
+      const final = phase(stockPublication({active:first,previous:second,legacy}));
+      await apply(replaced,final);
+      await current(final);
+      await save();
+      result.serving_upgrade = await measuredStage(replica,id,official,'upgrade');
+      await current(rolledBack);
+      assert.equal(sha((await http('/app.mjs','GET','gzip')).body),base['/app.mjs'].find(v=>v.encoding==='gzip').sha256);
+      await save();
+      const gateway = await replica.openGateway();
+      await replica.api('auto_progress',{artificial_delay_ms:null});
+      const {module,request,checkProof} = await disposableProofs(gateway,id.toText());
+      assert.equal(module,sha(official));
+      const headers = ['content-type','content-length','cache-control','content-security-policy','permissions-policy','referrer-policy',
+        'strict-transport-security','x-content-type-options','x-frame-options','x-xss-protection','cross-origin-resource-policy','etag'];
+      const gatewayRows = [];
+      for (const rule of rolledBack.rules) {
+        if (!rule.from.Exact) continue;
+        const url = rule.from.Exact;
+        const encodings = rolledBack.files[rule.to];
+        for (const encoding of encodings) {
+          const reply = await request(url,encoding.encoding,'GET');
+          assert.equal(reply.status,200,url);
+          assert.equal(sha(reply.body),encoding.sha256,url);
+          assert.equal(reply.h['content-encoding']??'identity',encoding.encoding,url);
+          for (const [name,value] of policy) assert.equal(reply.h[name],value,url);
+        }
+        const head = await request(url,'identity','HEAD');
+        assert.equal(head.status,200,url);
+        assert.equal(head.body.length,0,url);
+        assert.equal(Number(head.h['content-length']),encodings[0].bytes,url);
+        assert.equal(head.h['content-type'],contentType(rule.to),url);
+        const proof = await checkProof(head,'HEAD',headers);
+        assert.equal(proof.at(-1),'<$>');
+        if (url==='/') await assert.rejects(()=>checkProof(head,'GET',headers));
+        gatewayRows.push({url,gets:encodings.length,head:true});
+      }
+      for (const url of ['/missing.gif','/deployment.json','/.ic-assets.json5','/build-manifest.json','/app.mjs.gz']) {
+        const missing = await request(url,'identity','GET');
+        assert.equal(missing.status,404,url);
+        assert.equal(sha(missing.body),base['/404.html'][0].sha256,url);
+        const head = await request(url,'identity','HEAD');
+        assert.equal(head.status,404,url);
+        assert.equal(head.body.length,0,url);
+        assert.equal(Number(head.h['content-length']),base['/404.html'][0].bytes,url);
+        assert.equal((await checkProof(head,'HEAD',headers)).at(-1),'<*>',url);
+        gatewayRows.push({url,gets:1,head:true,status:404});
+      }
+      await replica.api('stop_progress',{});
+      const finalStatus = await replica.status(id);
+      assert.equal(finalStatus.memory_metrics.snapshots_size,0n);
+      assert.equal(finalStatus.memory_metrics.wasm_chunk_store_size,0n);
+      result.gateway = gatewayRows;
+      result.final = finalStatus;
+      await save();
+    }
+  } else if (profile === 'architecture') {
     const rules = [
       {from:{Exact:'/'},to:'/index.html',status:200,headers:[]},
       {from:{Subtree:'/'},to:'/404.html',status:404,headers:[]},
