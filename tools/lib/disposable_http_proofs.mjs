@@ -2,11 +2,20 @@
 import assert from 'node:assert/strict';
 import {request as httpRequest} from 'node:http';
 import {createHash} from 'node:crypto';
-import {CanisterStatus,Certificate,Cbor,HttpAgent,lookup_path,lookupResultToBuffer,reconstruct,requestIdOf} from '@icp-sdk/core/agent';
+import {CanisterStatus,Certificate,Cbor,HttpAgent,lookup_path,lookupResultToBuffer,reconstruct,requestIdOf,hashValue} from '@icp-sdk/core/agent';
 import {Principal} from '@icp-sdk/core/principal';
 
 const sha=bytes=>createHash('sha256').update(bytes).digest();
 const hex=bytes=>sha(bytes).toString('hex');
+// The gateway also checks route precedence. Verify revealed leaf membership
+// against the already authenticated root even when a merged wildcard witness
+// cannot be searched by the SDK's ordered lookup.
+function hasEmptyLeaf(tree, labels, index=0){
+ if(tree[0]===1)return hasEmptyLeaf(tree[1],labels,index)||hasEmptyLeaf(tree[2],labels,index);
+ if(tree[0]===3)return index===labels.length&&tree[1].length===0;
+ if(tree[0]!==2||index===labels.length||!Buffer.from(tree[1]).equals(Buffer.from(labels[index])))return false;
+ return hasEmptyLeaf(tree[2],labels,index+1);
+}
 export async function disposableProofs(host,id){
 const server=new URL(host);
 assert.equal(server.hostname,'127.0.0.1','Disposable verification only');
@@ -82,18 +91,21 @@ async function checkProof({status,h,body}, method="GET", certifiedHeaders=[]){
  assert.deepEqual(Buffer.from(await reconstruct(tree)),Buffer.from(root));
  const path=Cbor.decode(part('expr_path')).map(v=>typeof v==='string'?v:new TextDecoder().decode(v));
  const names=full?certifiedHeaders:JSON.parse(expression.match(/ResponseHeaderList\{headers: (\[[^\]]*\])/)[1]).map(n=>n.toLowerCase());
- const headers=Object.fromEntries(Object.entries(h).filter(([k])=>names.includes(k)||k==='ic-certificateexpression').map(([key,value])=>{
-  if(Array.isArray(value)){assert.equal(value.length,1,key);return [key,value[0]];}
-  return [key,value];
- }));
- headers[':ic-cert-status']=status;
- const response=sha(Buffer.concat([Buffer.from(requestIdOf(headers)),sha(body)]));
+ const fields=Object.entries(h).filter(([k])=>names.includes(k)||k==='ic-certificateexpression')
+  .flatMap(([key,value])=>(Array.isArray(value)?value:[value]).map(entry=>[key,entry]));
+ fields.push([':ic-cert-status',status]);
+ // The IC HTTP representation hash preserves repeated response headers,
+ // including the stock asset host's separate Set-Cookie values.
+ const pairs=fields.map(([name,value])=>Buffer.concat([sha(name),Buffer.from(hashValue(value))]));
+ pairs.sort(Buffer.compare);
+ const response=sha(Buffer.concat([sha(Buffer.concat(pairs)),sha(body)]));
  const requestBinding=full?sha(Buffer.concat([Buffer.from(requestIdOf({':ic-cert-method':method})),sha(new Uint8Array())])):'';
- const proof=lookupResultToBuffer(lookup_path([...path,sha(expression),requestBinding,response],tree));
- assert.ok(proof!==undefined,'response absent from the certified witness');
- assert.equal(proof.length,0);
+ const labels=[...path,sha(expression),requestBinding,response];
+ const proof=lookupResultToBuffer(lookup_path(labels,tree));
+ assert.ok(proof?.length===0||(path.at(-1)==='<*>'&&hasEmptyLeaf(tree,labels)),
+  'response absent from the certified witness');
  return path;
 }
-return {module:status.get('module_hash'),agent,canisterId,request,checkProof};
+return {module:status.get('module_hash'),nodes:status.get('subnet').nodeKeys?.size,agent,canisterId,request,checkProof};
 }
 export {hex};

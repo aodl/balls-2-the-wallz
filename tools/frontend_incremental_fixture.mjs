@@ -67,30 +67,32 @@ export function fixtureClient(replica, id) {
     assert(!response.Err, `${method}: ${JSON.stringify(response.Err)}`);
     return result ? IDL.decode([result], Uint8Array.from(Buffer.from(response.Ok, 'base64')))[0] : null;
   }
-  async function http(path, method = 'GET', encoding = 'identity', extra = []) {
+  async function http(path, method = 'GET', encoding = 'identity', extra = [], body = []) {
     const reply = await call('http_request', [httpArg], [{
       method, url: path, headers: [['accept-encoding', encoding], ...extra],
-      body: [], certificate_version: [2],
+      body, certificate_version: [2],
     }], httpResult, {query: true});
     return unpackHttp(reply);
   }
   return {call, http};
 }
-export async function measuredStage(replica, id, bytes, mode) {
+export async function measuredStage(replica, id, bytes, mode, observe = true) {
   const start = await replica.balance(id);
   const stage = await replica.stage(id, bytes);
   const staged = await replica.status(id);
-  let install = await replica.install(id, bytes, stage, mode, true);
+  let install = await replica.install(id, bytes, stage, mode, observe);
   if (install.error?.error_code === 'CanisterInstallCodeRateLimited') {
     for (let round = 0; round < 160; round++) await replica.api('update/tick', {});
-    install = await replica.install(id, bytes, stage, mode, true);
+    install = await replica.install(id, bytes, stage, mode, observe);
   }
   assert(!install.error, JSON.stringify(install.error));
   const cleanup = await replica.clear(id);
   const installed = await replica.status(id);
-  const reservation = install.before - install.after_first_round;
+  const samples = install.round_balances ?? [install.after_first_round];
+  const lowest = samples.reduce((a,b)=>a<b?a:b);
+  const reservation = install.before - lowest;
   assert.equal(installed.module_sha256, sha(bytes));
-  return {staged, install, cleanup, installed, net_cycles: start - installed.balance,
+  return {start, staging_debit:stage.debit, staged, install, cleanup, installed, net_cycles: start - installed.balance,
     observed_execution_reservation: reservation,
     peak_projection: start - staged.balance + reservation + staged.estimated_freezing};
 }
