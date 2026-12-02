@@ -1,7 +1,7 @@
 # Incremental certified frontend qualification
 
-The existing embedded Floating Shout executable is the production baseline.
-This procedure describes a disposable experiment on the pinned DFINITY
+The embedded Floating Shout executable is the historical migration baseline and exceptional recovery.
+The migration rehearsal and live serving module use the pinned DFINITY
 certified-assets store at `beca5e90fb23eb2de017a82c86c669776027606b`.
 The paid Rules20 backend is outside this operation.
 
@@ -124,3 +124,35 @@ recovery and temporary Full Speed budgets apply to their own operations.
 
 [DFINITY stock source](https://github.com/dfinity/certified-assets/tree/beca5e90fb23eb2de017a82c86c669776027606b) ·
 [Prior full-inventory stock evidence](../../evidence/B2Z/development-programme/RULES20_CLEAN_REINSTALL_QUALIFICATION_2026-12-01.md)
+
+## Routine publication on the European stock host
+
+1. Hold the maintenance lock. Confirm the exact installed serving module,
+   available balance, backend binding, current governance approver, empty
+   staging and signed active, previous and retention documents. Validate the
+   exact bytes named by each retained manifest.
+2. Reproduce the reviewed application and build the next stock plan from the
+   certified current state. Compare the current canonical stock digest.
+   Verify every release reference. Upload only changed content keys and
+   keep unchanged audio and unexpired clients. If both retired slots are
+   occupied, wait for a lease to expire. Account for the bounded staging
+   interval so a lease cannot expire less than its required period after
+   the actual commit.
+3. Use `start_sync` and `upload_chunks` for changed representations. Use
+   `execute_operations` in the same session to stage the exact
+   versioned entry graph, and active, previous and retention aliases.
+   Compare the independently reconstructed base and prospective digests
+   with the staged response before approval. Have only the configured
+   existing governance approver invoke `commit_proposed_state` for that digest. Acknowledge and
+   reconcile a failed or ambiguous response before any further write.
+4. Verify the installed stock digest, signed delivery, payment-authority
+   binding, cached dependencies, and absence of a pending publication.
+   For media and other multichunk GETs, verify the exact gateway-assembled
+   body and each direct certified 206 response under its own status and
+   range. Verify HEAD with its method-bound bodyless witness. Record actual
+   credit, settlement, artifact identity, cutover time and retention end.
+5. For ordinary application recovery, plan another atomic alias batch back
+   to the compatible previous release. Keep the outgoing release under
+   the same versioned retention rule. Verify both staged hashes and the
+   restored signed entry after commit. Restore the embedded module only
+   for a separately reconciled exceptional serving or storage failure.
