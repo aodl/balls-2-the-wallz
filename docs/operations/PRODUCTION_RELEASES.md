@@ -1,17 +1,66 @@
 # European executable retention
 
-The European game serves Floating Shout over the combined Rules20
-capped-Trickle backend. Retain the exact Compact Actions executable for
+The permanent European frontend `s2jxj-liaaa-aaaas-amynq-cai` serves
+Natural-height Panels through the normal stock certified-assets module.
+The backend `s5ir5-gqaaa-aaaas-amyna-cai` runs the combined Rules20
+capped-Trickle executable.
+[Permanent origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/) ·
+[Production acceptance](../../evidence/B2Z/development-programme/RULES20_STOCK_HOST_PRODUCTION_2026-12-02.md) ·
+[Public, immutable and attested production evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-stock-host-natural-panels-2026-12-02)
+
+| Role | Qualified source | Raw Wasm SHA-256 |
+| --- | --- | --- |
+| Installed normal stock serving module | `c1003546537cdd159b783161db5ee29772c5c20e` | `d394ab3baaa9d6c89189c90802a77574f4147fb8f5bec0291cea3d60bf617f3b` |
+| Exceptional embedded Floating Shout recovery | `181794350e57701d58e6f9771418fe6eee851477` | `6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b` |
+| Installed Rules20 backend | `42190e82880bde75cb6517f7fa229fccf077aa8c` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
+
+The installed frontend was integrated at
+`4ea67ee0ced638f8a4ca47ff823163833a050c67` with qualified tree
+`5b89dbe900031371a677f5c1ffd6d9fd531ab396`.
+The one-use bootstrap `5bbfe27e38bd70c7a272a2f2a9681a9c6d91cf133cdfa3b0388582e43eb6069f`
+is retained in the migration record.
+[Exact executable bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-stock-host-natural-panels-2026-12-02) ·
+[Machine-readable production inventory](../../evidence/B2Z/development-programme/incremental-hosting-production-2026-12-02.json)
+
+| Manifest recorded at production closeout | Release ID |
+| --- | --- |
+| Active Natural-height Panels | `4bb188e79f3554dc505a87c94987571f20c15005c10187dad13557ef966b76e3` |
+| Compatible previous Floating Shout | `7cb6382a115e46fc0fa988681480238843a091368013c4be503687ae3f87d6e5` |
+
+Ordinary recovery switches aliases atomically to the compatible previous
+manifest through stock governance. Verify the certified active, previous
+and retention documents before planning a rollback. The recorded legacy
+retention lease ends at 17:25:32.664 UTC on 9 December 2026. Exceptional
+serving or storage recovery can use the exact embedded Floating Shout
+Wasm. Restoring it by ordinary upgrade retains the stock stable allocation.
+[Publication and rollback procedure](B2Z_INCREMENTAL_HOSTING.md#routine-publication-on-the-european-stock-host)
+
+The settled backend balance rose by 2,906,706,211,573 cycles net between
+15:52:28 and 17:09:13 UTC on 2 December, before migration funding.
+The recorded wallet balance and backend treasury conversion totals stayed
+equal across the two observations. Existing evidence identifies no sender
+or transaction for that balance increase. It remains an **unattributed
+observed credit**. The difference is net balance movement.
+
+Historical integrated audio P09 and headless-shell delayed paste remain
+FAIL. Physical-device checks, actual owner authentication, listening,
+colour usability, remaining lifecycle paths and newcomer acceptance
+remain open.
+
+## Historical Floating Shout installation
+
+The embedded Floating Shout release previously served the European game
+over the combined Rules20 capped-Trickle backend. Compact Actions was its
 immediate compatible same-ID recovery.
 [Production acceptance](../../evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_PRODUCTION_2026-12-02.md) · [Production review package](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-floating-shout-2026-12-02)
 
 | Role | Qualified source | Raw Wasm SHA-256 |
 | --- | --- | --- |
 | Installed Rules20 backend | `42190e82880bde75cb6517f7fa229fccf077aa8c` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
-| Immediate compatible Compact Actions recovery | `c49ea162456f2d2d01f45f949e5797a4f268b81a` | `b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d` |
-| Installed Floating Shout | `181794350e57701d58e6f9771418fe6eee851477` | `6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b` |
+| Recovery for the embedded Floating Shout installation | `c49ea162456f2d2d01f45f949e5797a4f268b81a` | `b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d` |
+| Previously installed embedded Floating Shout | `181794350e57701d58e6f9771418fe6eee851477` | `6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b` |
 
-[Exact installed frontend and recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-floating-shout-2026-12-01) ·
+[Historical embedded Floating Shout and recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-floating-shout-2026-12-01) ·
 [Historical Field Guide installation](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-field-guide-2026-11-30) ·
 [Backend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-prelaunch-combined-2026-11-28) ·
 [Ball heading and tactical materials](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-ball-heading-materials-2026-11-30) ·
@@ -52,8 +101,8 @@ The qualified raw pair above remains the deployment and immediate recovery
 record. [Observed transport identities and costs](../../evidence/B2Z/development-programme/RULES20_FRONTEND_DEPLOYMENT_ECONOMICS_2026-12-01.md#measured-constrained-balances)
 
 The storage comparison reuses the same frozen raw pair for disposable
-same-ID reinstall and recovery. Incremental hosting builds are disposable
-probes and have no production role. [Delivery comparison](../../evidence/B2Z/development-programme/RULES20_FRONTEND_STORAGE_COMPARISON_2026-12-01.md)
+same-ID reinstall and recovery. Its incremental hosting builds were
+disposable probes at the time of the comparison. [Delivery comparison](../../evidence/B2Z/development-programme/RULES20_FRONTEND_STORAGE_COMPARISON_2026-12-01.md)
 
 The signed gateway and browser rehearsal now qualify the same frozen pair
 for the clean reinstall. The production operation reused those exact executables. [Clean reinstall qualification](../../evidence/B2Z/development-programme/RULES20_CLEAN_REINSTALL_QUALIFICATION_2026-12-01.md)
