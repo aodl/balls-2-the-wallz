@@ -11,7 +11,7 @@ import{actionPanelPlacement}from'./action-panel-placement.mjs';
 import{displayedBall,displayedBalls,selectTrajectory,trajectoryColors}from'./ball-presentation.mjs';
 export function createShell(doc,camera,arcade,onPick){
  const $=id=>doc.getElementById(id),canvas=$('board'),card=$('workspace'),handle=$('aim-handle'),ring=$('aim-ring'),cleanups=[];
- let hover=null,pointer=null,actionPlacement=null,saveTimer=null,disposed=false,lastView=null,lastSurface=null,lastPoints=[],lastTime=0,lastIdentity='',positionKey='',lastViewport='',layoutDirty=true,layout=null,cardBounds=null,wasShort=false,anchor=null,pendingTap=null,lastTap=null,followRebase=false,gestureSequence=0,doubleHandled=false,nativePairWorld=null,compositionKey='',locateGeneration=0,completedTouch=null,narrowPositionKey='',narrowY=null,narrowAimClearance=0,narrowAimTop=0,narrowAimBottom=Infinity,narrowQuarter=camera.quarter;
+ let hover=null,pointer=null,actionPlacement=null,saveTimer=null,disposed=false,lastView=null,lastSurface=null,lastPoints=[],lastTime=0,lastIdentity='',positionKey='',lastViewport='',layoutDirty=true,layout=null,cardBounds=null,wasShort=false,anchor=null,pendingTap=null,lastTap=null,followRebase=false,gestureSequence=0,doubleHandled=false,nativePairWorld=null,compositionKey='',locateGeneration=0,completedTouch=null,narrowPositionKey='',narrowFocusGeneration=0,narrowY=null,narrowAimClearance=0,narrowAimTop=0,narrowAimBottom=Infinity,narrowQuarter=camera.quarter;
  let pendingTerritory=null,quantitySlot=null;const quantityPointers=new Map(),quantityWidget=$('launch-editors');let quantitySize={width:130,height:46},quantityDocked=false,quantityContext='',quantityReserved=false,quantityReservation='none',quantityClickCancelled=false;
  let contractedCamera=null,focusLane=null;
  const ballSlots=new Map();
@@ -461,7 +461,10 @@ export function createShell(doc,camera,arcade,onPick){
     // orbit using the card. The selected tile and camera centre stay put.
     // Focus uses the current card as an obstacle. Keep its clearance stable
     // across that explicit camera movement, just as during ordinary panning.
-    const key=[c.id,c.cell,bounds.left,bounds.top,W,H,short,narrowQuarter].join('/');
+    // Explicit Focus can clear the old source from the toolbar's lane.
+    // Re-measure after it settles, before the player expands Fire.
+    if(context==='inspect'&&!motion.active)narrowFocusGeneration=locateGeneration;
+    const key=[c.id,c.cell,bounds.left,bounds.top,W,H,short,narrowQuarter,narrowFocusGeneration].join('/');
     if(key!==narrowPositionKey){narrowPositionKey=key;narrowY=y;narrowAimClearance=0;narrowAimTop=0;narrowAimBottom=Infinity;
      if(!short&&narrowQuarter&&at.sx+64>x&&at.sx-64<x+cw){
       const upper=at.sy-64,lower=at.sy+64;
