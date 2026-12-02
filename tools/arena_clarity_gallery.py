@@ -1,0 +1,29 @@
+"""Matched disposable camera studies. Run against a built verify_arena_clarity fixture."""
+import argparse, functools, json, threading
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('fixture',type=Path)
+parser.add_argument('output',type=Path)
+args=parser.parse_args()
+args.output.mkdir(parents=True,exist_ok=True)
+server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(SimpleHTTPRequestHandler,directory=args.fixture))
+threading.Thread(target=server.serve_forever,daemon=True).start()
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(headless=True,chromium_sandbox=True)
+    ctx=browser.new_context(viewport={'width':1528,'height':892},device_scale_factor=1,record_video_dir=args.output)
+    page=ctx.new_page()
+    page.goto(f'http://localhost:{server.server_port}/?case=fieldGuide&rules20')
+    page.wait_for_function('()=>!!window.fixture')
+    rows=[]
+    for scene,x,y in [('structures',2,.2),('empty',208,208)]:
+        for scale in [86,40,19,3]:
+            row=page.evaluate("""([x,y,scale])=>{fixture.pauseFrames(true);fixture.shell.controller.cancel();const c=fixture.camera;c.centre(x,y);c.scale=scale;fixture.draw();const b=document.querySelector('#board'),g=b.getContext('webgl2'),info=g.getExtension('WEBGL_debug_renderer_info');return {camera:fixture.summary().camera,time:fixture.summary().time,quarter:c.quarter,backing:[b.width,b.height],css:[innerWidth,innerHeight],dpr:devicePixelRatio,renderer:info?g.getParameter(info.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER),stats:fixture.summary().stats}}""",[x,y,scale])
+            rows.append(dict(scene=scene,scale=scale,**row))
+            page.screenshot(path=str(args.output/f'{scene}-{scale}.png'))
+    metrics=page.evaluate("""async()=>{const c=fixture.camera;c.centre(2,.2);c.scale=40;fixture.pauseFrames(false);fixture.metricsReset();const t=performance.now(),frames=[];let prev=t;await new Promise(done=>{function pan(now){frames.push(now-prev);prev=now;c.centre(2+Math.sin((now-t)/1200),.2);c.scale=40+5*Math.sin((now-t)/1800);if(now-t<6000)requestAnimationFrame(pan);else done()}requestAnimationFrame(pan)});frames.shift();frames.sort((a,b)=>a-b);return {samples:frames.length,intervals:[.5,.95,.99].map(q=>frames[Math.floor(frames.length*q)]),over50ms:frames.filter(n=>n>50).length,application:fixture.metrics(),backing:[board.width,board.height]}}""")
+    (args.output/'metadata.json').write_text(json.dumps({'browser':browser.version,'poses':rows,'movement':metrics},indent=2))
+    ctx.close()
+    browser.close()

@@ -1,3 +1,4 @@
+import {seamCells} from './structure-seams.mjs';
 import {createManufacturingLayer} from './manufacturing-render.mjs';
 import{trajectoryColors}from'./ball-presentation.mjs';
 import {ReservoirOccupancy} from './reservoir-occupancy.mjs';
@@ -70,8 +71,38 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  }
  const groups=[];
  function batch(geometry,max=RENDER_LIMITS.pieces,mat=material){const m=new T.InstancedMesh(geometry,mat,max);m.count=0;m.frustumCulled=false;scene.add(m);groups.push(m);return m;}
- const groundMaterial=new T.ShaderMaterial({toneMapped:false,uniforms:{ownership:{value:null},proposalTile:{value:new T.Vector3()},worldSize:{value:new T.Vector2(1,1)},reservoirMask:{value:null},reservoirBounds:{value:new T.Vector4()},reservoirAtlasWidth:{value:1},reservoirWrap:{value:0}},vertexShader:`varying vec2 ground;varying float topFace;void main(){vec4 p=instanceMatrix*vec4(position,1.);ground=p.xz;topFace=normal.y;gl_Position=projectionMatrix*modelViewMatrix*p;}`,fragmentShader:`
- uniform sampler2D ownership;uniform vec2 worldSize;uniform vec3 proposalTile;varying vec2 ground;varying float topFace;
+ let seamTexture=null,seamKey=null,litCells=new Map();
+ function updateSeams(v,selection,key){
+  if(key===seamKey)return;
+  seamKey=key;
+  const width=v.version>=12?v.width:1,height=v.version>=12?v.height:1;
+  const fresh=!seamTexture||seamTexture.image.width!==width||seamTexture.image.height!==height;
+  if(fresh){
+   seamTexture?.dispose();
+   seamTexture=new T.DataTexture(new Uint8Array(width*height*4),width,height);
+   groundMaterial.uniforms.vicinity.value=seamTexture;
+   litCells=new Map();
+  }
+  const moving=selection?.deflector?{kind:'deflector',id:selection.deflector.id}:selection?.id!=null?{kind:'cannon',id:selection.id}:null;
+  const next=v.version>=12?seamCells(v,moving):new Map(),rows=new Set(),bytes=seamTexture.image.data;
+  for(const cell of litCells.keys())if(!next.has(cell)){
+   bytes.fill(0,cell*4,cell*4+4);rows.add(Math.floor(cell/width));
+  }
+  for(const [cell,light] of next){
+   const old=litCells.get(cell);
+   if(old?.colour===light.colour&&old.offset===light.offset)continue;
+   bytes.set([light.colour>>16,light.colour>>8&255,light.colour&255,light.offset],cell*4);
+   rows.add(Math.floor(cell/width));
+  }
+  if(fresh||rows.size){
+   seamTexture.clearUpdateRanges();
+   if(!fresh&&rows.size<=32)for(const y of rows)seamTexture.addUpdateRange(y*width*4,width*4);
+   seamTexture.needsUpdate=true;
+  }
+  litCells=next;
+ }
+ const groundMaterial=new T.ShaderMaterial({toneMapped:false,uniforms:{vicinity:{value:null},ownership:{value:null},proposalTile:{value:new T.Vector3()},worldSize:{value:new T.Vector2(1,1)},reservoirMask:{value:null},reservoirBounds:{value:new T.Vector4()},reservoirAtlasWidth:{value:1},reservoirWrap:{value:0}},vertexShader:`varying vec2 ground;varying float topFace;void main(){vec4 p=instanceMatrix*vec4(position,1.);ground=p.xz;topFace=normal.y;gl_Position=projectionMatrix*modelViewMatrix*p;}`,fragmentShader:`
+ uniform sampler2D ownership,vicinity;uniform vec2 worldSize;uniform vec3 proposalTile;varying vec2 ground;varying float topFace;
  #ifdef USE_RESERVOIRS
  ${reservoirMaskShader}
  uniform vec4 reservoirBounds;
@@ -84,7 +115,7 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  #endif
  vec2 f=fract(cell),aa=max(fwidth(ground),vec2(.00001));vec4 t=texture2D(ownership,(floor(cell)+.5)/worldSize);float bits=floor(t.a*255.+.5);
  float pixels=1./max(aa.x,aa.y);
- float detail=smoothstep(10.,34.,pixels),finish=smoothstep(12.,42.,pixels);
+ float detail=smoothstep(12.,34.,pixels),finish=smoothstep(8.,28.,pixels);
  vec4 edge=vec4(mod(bits,2.),mod(floor(bits/2.),2.),mod(floor(bits/4.),2.),mod(floor(bits/8.),2.));
  vec4 distancePx=vec4(f.x,1.-f.x,f.y,1.-f.y)/aa.xxyy;
  vec4 breaks=edge*(1.-smoothstep(vec4(.45),vec4(1.65),distancePx));
@@ -102,6 +133,12 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  float bevel=max(shoulders.x,shoulders.z);
  float bevelShade=max(shoulders.y,shoulders.w);
  ink=ink*(1.-.095*seam*detail-.046*bevelShade*finish)+vec3(.015,.020,.024)*bevel*finish;
+ vec4 field=texture2D(vicinity,(floor(cell)+.5)/worldSize);
+ float packedOffset=floor(field.a*255.+.5)-1.;
+ vec2 delta=vec2(mod(packedOffset,8.),floor(packedOffset/8.))-3.+f-.5;
+ float weight=1.-smoothstep(.4,4.,max(abs(delta.x),abs(delta.y)));
+ float channel=1.-smoothstep(.18,1.24,min(min(distancePx.x,distancePx.y),min(distancePx.z,distancePx.w)));
+ ink+=field.rgb*(.18*weight*channel*smoothstep(3.,13.,pixels));
  vec3 edgeInk=mix(vec3(.31,.39,.46),vec3(.15)+t.rgb*.40,owned);
  ink=mix(ink,edgeInk,boundary*.72);
  if(topFace<.5)ink*=.65;
@@ -227,7 +264,9 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
    const point=camera.cellPoint(site.cell);
    if(visible(camera,point.x,point.y,0))sites.push({...site,...point});
   }
-  const drawKey=[sites.map(s=>s.key+':'+s.phase).join(','),sites.some(s=>s.phase!=='plan')&&!reducedMotion?wallMs:0,themeRevision,facingRevision,audioEligible,camera.x,camera.y,camera.scale,camera.angle,camera.viewport.width,camera.viewport.height,time,v.territoryRevision,v.entityKey(),selected,selectedTile,selectedDeflector,selection?.deflector?.orientation,followed,selectedBalls&&JSON.stringify([...selectedBalls]),hover?.kind,hover?.id,hover?.cell,selection?.key,selection?.cell,selection?.cells?.length,aim?.cannon.cell,aim?.angle,JSON.stringify(guideObstacles),reducedMotion,devicePixelRatio].join('/');
+  const seamIdentity=[v.width,v.height,v.version,v.entityKey(),[...v.deflectors?.values()??[]].map(d=>[d.id,d.cell,d.owner].join(':')).join(';'),selection?.id,selection?.deflector?.id].join('/');
+  updateSeams(v,selection,seamIdentity);
+  const drawKey=[seamIdentity,sites.map(s=>s.key+':'+s.phase).join(','),sites.some(s=>s.phase!=='plan')&&!reducedMotion?wallMs:0,themeRevision,facingRevision,audioEligible,camera.x,camera.y,camera.scale,camera.angle,camera.viewport.width,camera.viewport.height,time,v.territoryRevision,v.entityKey(),selected,selectedTile,selectedDeflector,selection?.deflector?.orientation,followed,selectedBalls&&JSON.stringify([...selectedBalls]),hover?.kind,hover?.id,hover?.cell,selection?.key,selection?.cell,selection?.cells?.length,aim?.cannon.cell,aim?.angle,JSON.stringify(guideObstacles),reducedMotion,devicePixelRatio].join('/');
   if(v.reservoirs)updateVerifiedReservoirs(v);
   else if(verifiedReservoirs){verifiedReservoirs=null;reservoirView=null;displayedReservoirCells.clear();updateReservoirLayer(null);}
   const reservoirRefresh=reservoirLayer?.prepare(camera,{wallMs,frameTime,reducedMotion,hidden:canvas.ownerDocument.hidden});
@@ -344,5 +383,5 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
   // Local presentation data only. Certified observations never supply this layer.
   setReservoirs:updateReservoirLayer,
   reservoirs:()=>reservoirLayer?.inspect()??null,
-  audioMembership:()=>lost?null:audioMembership,draw,surface:()=>surfaceData,previews:()=>previewData,inspect(){let span=0;const a=preview.instanceMatrix.array;for(let i=0;i<preview.count;i++)span=Math.max(span,Math.hypot(a[i*16],a[i*16+1],a[i*16+2]),Math.hypot(a[i*16+4],a[i*16+5],a[i*16+6]));return{reservoirProposal:reservoirProposal.cell(),ghostKind:provisionalDeflector.base.count?'deflector':ghostBase.count?'cannon':null,deflectorGhostParts:Object.fromEntries(Object.entries(provisionalDeflector).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),ghostStyle:{wireframe:ghostMaterial.wireframe,opacity:ghostMaterial.opacity,depthTest:ghostMaterial.depthTest,depthWrite:ghostMaterial.depthWrite,body:ghostMaterial.color.getHexString(),barrel:ghostBarrelMaterial.color.getHexString()},guideDepth:{test:guide.material.depthTest,write:guide.material.depthWrite,height:guideGeometry.attributes.instanceStart.getY(0)},tileHighlights,selectedContours:highlighted.base.count,selectedBodies:highlighted.base.count,cannonParts:Object.fromEntries(Object.entries(parts).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),ghostParts:Object.fromEntries(Object.entries(provisional).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),followed:lastFollowed, surfaceBound:texture?.image.data===surfaceData?.rgba,previewSpan:span,hover:lastHover,barrels:[...barrels.instanceMatrix.array.slice(0,barrels.count*16)],guideEnd:guide.visible?[guideGeometry.attributes.instanceEnd.getX(0),guideGeometry.attributes.instanceEnd.getZ(0)]:null,guide:guide.visible?[guideGeometry.attributes.instanceStart.getX(0),guideGeometry.attributes.instanceStart.getZ(0)]:null,ghost:ghostBase.count?[ghostBase.instanceMatrix.array[12],ghostBase.instanceMatrix.array[14]]:null};},reset(){audioMembership=null;motion.reset();facing.reset();lastDrawKey='';structureKey='';},dispose(){canvas.ownerDocument.removeEventListener('visibilitychange',visibility);manufacturingLayer.dispose();reservoirLayer?.dispose();reservoirProposal.dispose();canvas.ownerDocument.removeEventListener('b2z-theme',themeHandler);canvas.removeEventListener('webglcontextlost',lostHandler);canvas.removeEventListener('webglcontextrestored',restoreHandler);const disposedGeometry=new Set(),disposedMaterials=new Set();for(const m of groups){if(!disposedGeometry.has(m.geometry)){m.geometry.dispose();disposedGeometry.add(m.geometry);}if(m.material!==material&&!disposedMaterials.has(m.material)){m.material.dispose();disposedMaterials.add(m.material);}m.dispose();}material.dispose();marker.geometry.dispose();marker.material.dispose();indicatorGeometry.dispose();for(const line of tileLines)line.material.dispose();guide.geometry.dispose();guide.material.dispose();guideUnder.material.dispose();texture?.dispose();renderer.dispose();}};
+  audioMembership:()=>lost?null:audioMembership,draw,surface:()=>surfaceData,previews:()=>previewData,inspect(){let span=0;const a=preview.instanceMatrix.array;for(let i=0;i<preview.count;i++)span=Math.max(span,Math.hypot(a[i*16],a[i*16+1],a[i*16+2]),Math.hypot(a[i*16+4],a[i*16+5],a[i*16+6]));return{reservoirProposal:reservoirProposal.cell(),ghostKind:provisionalDeflector.base.count?'deflector':ghostBase.count?'cannon':null,deflectorGhostParts:Object.fromEntries(Object.entries(provisionalDeflector).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),ghostStyle:{wireframe:ghostMaterial.wireframe,opacity:ghostMaterial.opacity,depthTest:ghostMaterial.depthTest,depthWrite:ghostMaterial.depthWrite,body:ghostMaterial.color.getHexString(),barrel:ghostBarrelMaterial.color.getHexString()},guideDepth:{test:guide.material.depthTest,write:guide.material.depthWrite,height:guideGeometry.attributes.instanceStart.getY(0)},tileHighlights,selectedContours:highlighted.base.count,selectedBodies:highlighted.base.count,cannonParts:Object.fromEntries(Object.entries(parts).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),ghostParts:Object.fromEntries(Object.entries(provisional).map(([k,m])=>[k,[...m.instanceMatrix.array.slice(0,m.count*16)]])),followed:lastFollowed, surfaceBound:texture?.image.data===surfaceData?.rgba,previewSpan:span,hover:lastHover,barrels:[...barrels.instanceMatrix.array.slice(0,barrels.count*16)],guideEnd:guide.visible?[guideGeometry.attributes.instanceEnd.getX(0),guideGeometry.attributes.instanceEnd.getZ(0)]:null,guide:guide.visible?[guideGeometry.attributes.instanceStart.getX(0),guideGeometry.attributes.instanceStart.getZ(0)]:null,ghost:ghostBase.count?[ghostBase.instanceMatrix.array[12],ghostBase.instanceMatrix.array[14]]:null};},reset(){audioMembership=null;motion.reset();facing.reset();lastDrawKey='';structureKey='';},dispose(){canvas.ownerDocument.removeEventListener('visibilitychange',visibility);manufacturingLayer.dispose();reservoirLayer?.dispose();reservoirProposal.dispose();canvas.ownerDocument.removeEventListener('b2z-theme',themeHandler);canvas.removeEventListener('webglcontextlost',lostHandler);canvas.removeEventListener('webglcontextrestored',restoreHandler);const disposedGeometry=new Set(),disposedMaterials=new Set();for(const m of groups){if(!disposedGeometry.has(m.geometry)){m.geometry.dispose();disposedGeometry.add(m.geometry);}if(m.material!==material&&!disposedMaterials.has(m.material)){m.material.dispose();disposedMaterials.add(m.material);}m.dispose();}material.dispose();marker.geometry.dispose();marker.material.dispose();indicatorGeometry.dispose();for(const line of tileLines)line.material.dispose();guide.geometry.dispose();guide.material.dispose();guideUnder.material.dispose();seamTexture?.dispose();texture?.dispose();renderer.dispose();}};
 }
