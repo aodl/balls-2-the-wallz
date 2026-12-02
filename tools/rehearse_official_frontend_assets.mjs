@@ -4,7 +4,7 @@ import {readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {IDL} from '@icp-sdk/core/candid';
-import {stockRelease, stockPublication} from './frontend_stock_release.mjs';
+import {stockRelease, stockPublication, stockAssetHeaders, stockStateHash, STOCK_UPLOAD_CHUNK_BYTES} from './frontend_stock_release.mjs';
 import {disposableProofs} from './lib/disposable_http_proofs.mjs';
 import {disposableReplica} from './frontend_disposable_replica.mjs';
 import {blob, contentType, controller, differs, digest, fixtureClient, headers, loadRelease,
@@ -31,7 +31,7 @@ const syncType = IDL.Variant({Started:IDL.Record({session_id:u64})});
 const proposed = IDL.Variant({Staged:IDL.Record({prospective_state_hash:text, base_state_hash:text, changed_assets:u64})});
 const upload = IDL.Record({session_id:u64, chunks:IDL.Vec(blob)});
 const execute = IDL.Record({session_id:u64, operations:IDL.Vec(operation), is_final:IDL.Bool});
-const chunkSize = 1024 * 1024;
+const chunkSize = STOCK_UPLOAD_CHUNK_BYTES;
 const replica = disposableReplica(endpoint);
 const topology = await replica.open({gateway: profile === 'release-layout'});
 const result = {topology, pin:sha(official)};
@@ -84,9 +84,7 @@ try {
     for (const [key, variants] of Object.entries(next)) {
       if (!differs(previous[key], variants)) continue;
       changed.push(key);
-      if (!previous[key]) ops.push({CreateAsset:{key, content_type:contentType(key), headers:[
-        ...policy,['cache-control',key.endsWith('.flac')?'public, max-age=31536000, immutable':'no-cache'],
-      ]}});
+      if (!previous[key]) ops.push({CreateAsset:{key, content_type:contentType(key), headers:stockAssetHeaders(key,policy)}});
       for (const variant of variants) {
         const bytes = variant.body;
         const ids = [], hashes = [];
@@ -123,7 +121,11 @@ try {
     const phase = plan => ({...plan, files: assets(plan)});
     const baseline = phase(stockPublication({active:legacy,legacy}));
     const candidate = phase(stockPublication({active:first,previous:legacy,legacy}));
-    const apply = (before, after, check) => publish(before?.files??{},after.files,check,after.rules);
+    const apply = (before, after, check) => publish(before?.files??{},after.files,async pending => {
+      assert.equal(pending.prospective_state_hash,stockStateHash(after,policy),'independently built prospective hash');
+      if (before) assert.equal(pending.base_state_hash,stockStateHash(before,policy),'independently built base hash');
+      if (check) await check(pending);
+    },after.rules);
     const root = plan => plan.files[plan.rules.find(r=>r.from.Exact==='/').to][0];
     const current = async plan => assert.equal(sha((await http('/')).body),root(plan).sha256,'active HTML');
     if (!migrationFile) result.full_seed = await apply(null,baseline);

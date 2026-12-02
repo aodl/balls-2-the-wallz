@@ -32,12 +32,11 @@ until they expire. Remove a content key only when the active and retained
 manifests and legacy aliases all exclude it. Reclamation makes storage
 available for reuse. Observe billed pages separately.
 
-Use controller-only preparation and approval. Independently reproduce the
-expected prospective stock state digest and compare it to the proposal before
-committing. The rehearsal's intentionally wrong digest, interrupted batch
-and stale session checks exercise stock governance. An operational gate still
-needs to bind an independently calculated digest to the complete layout and
-metadata before any real publication.
+Use controller-only preparation and approval. The rehearsal independently
+reproduces the pinned stock state digest from the full input bytes and checks
+both the base and prospective digests before committing. The intentionally
+wrong digest, interrupted batch and stale session checks exercise stock
+governance. Keep this check in any production publication path.
 
 ## Same-ID bootstrap experiment
 

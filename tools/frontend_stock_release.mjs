@@ -1,5 +1,6 @@
 /** B2Z release planning over DFINITY certified-assets stock governance. */
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {contentType, sha} from './frontend_incremental_fixture.mjs';
 
@@ -93,4 +94,69 @@ export function stockPublication({active, previous, legacy}) {
   const missing = active.manifest.routes[brandedMissing].key;
   const rules = [...aliases.values(), {from: {Subtree: '/'}, to: missing, status: 404, headers: []}];
   return {assets, rules, active: active.manifest.id, previous: previous?.manifest.id ?? null};
+}
+
+const compare = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
+export const STOCK_UPLOAD_CHUNK_BYTES = 1024 * 1024;
+
+export function stockAssetHeaders(path, policy) {
+  return [...policy,['cache-control',path.endsWith('.flac')
+    ? 'public, max-age=31536000, immutable' : 'no-cache']];
+}
+
+/** Reproduce the pinned state-hash v1 format from the reviewed input bytes. */
+export function stockStateHash(plan, policy) {
+  const hash = createHash('sha256');
+  function number(value, width) {
+    const bytes = Buffer.alloc(width);
+    if (width === 8) bytes.writeBigUInt64LE(BigInt(value));
+    else bytes.writeUIntLE(value, 0, width);
+    hash.update(bytes);
+  }
+  function text(value) {
+    const bytes = Buffer.from(value);
+    number(bytes.length, 4);
+    hash.update(bytes);
+  }
+  function headers(values) {
+    const sorted = [...values].sort(([nameA, valueA], [nameB, valueB]) =>
+      compare(nameA.toLowerCase(), nameB.toLowerCase()) || compare(valueA, valueB));
+    number(sorted.length, 4);
+    for (const [name, value] of sorted) {
+      text(name);
+      text(value);
+    }
+  }
+  number(1, 1);
+  number(plan.assets.size, 8);
+  for (const [path, asset] of [...plan.assets].sort(([a], [b]) => compare(a, b))) {
+    text(path);
+    text(asset.contentType);
+    headers(stockAssetHeaders(path, policy));
+    number(asset.variants.length, 4);
+    const tags = {identity:0, gzip:1, br:2};
+    for (const variant of [...asset.variants].sort((a, b) => tags[a.encoding] - tags[b.encoding])) {
+      number(tags[variant.encoding], 1);
+      hash.update(Buffer.from(variant.sha256, 'hex'));
+      number(variant.bytes, 8);
+      const count = Math.max(1, Math.ceil(variant.bytes / STOCK_UPLOAD_CHUNK_BYTES));
+      number(count, 4);
+      if (count > 1) {
+        for (let offset = 0; offset < variant.bytes; offset += STOCK_UPLOAD_CHUNK_BYTES) {
+          const part = variant.body.subarray(offset, offset + STOCK_UPLOAD_CHUNK_BYTES);
+          number(part.length, 4);
+          hash.update(Buffer.from(sha(part), 'hex'));
+        }
+      }
+    }
+  }
+  number(plan.rules.length, 4);
+  for (const {from, to, status, headers: values} of plan.rules) {
+    number(from.Exact === undefined ? 1 : 0, 1);
+    text(from.Exact ?? from.Subtree);
+    text(to);
+    number(status, 2);
+    headers(values);
+  }
+  return hash.digest('hex');
 }
