@@ -413,8 +413,12 @@ def natural_move_pan(browser, url, declare):
         declare(page)
         source = page.evaluate("fixture.world().cannons[0].cell")
         scene(page, source, 42, 360, 350)
-        page.evaluate("fixture.select(1);fixture.action('move')")
-        assert page.evaluate("fixture.proposal().cell") is None
+        page.evaluate("fixture.select(1)")
+        expect(page.locator("#move-action")).to_be_enabled()
+        page.evaluate("fixture.action('move')")
+        assert page.evaluate("fixture.proposal().mode") == "move"
+        scene(page, 500500, 42, 360, 350)
+        assert page.evaluate("fixture.choose(500500)")
         scene(page, 0, 22, 720, 454.6)
         board_point(page, 0)
     finally:
