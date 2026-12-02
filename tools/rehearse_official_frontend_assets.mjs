@@ -219,6 +219,8 @@ try {
       const headers = ['content-type','content-length','cache-control','content-security-policy','permissions-policy','referrer-policy',
         'strict-transport-security','x-content-type-options','x-frame-options','x-xss-protection','cross-origin-resource-policy','etag','set-cookie'];
       const gatewayRows = [];
+      result.gateway = {status:'IN_PROGRESS',rows:gatewayRows};
+      await save();
       for (const rule of rolledBack.rules) {
         if (!rule.from.Exact) continue;
         const url = rule.from.Exact;
@@ -239,6 +241,7 @@ try {
         assert.deepEqual(proof,['http_expr',...url.slice(1).split('/'),'<$>']);
         if (url==='/') await assert.rejects(()=>checkProof(head,'GET',headers));
         gatewayRows.push({url,gets:encodings.length,head:true});
+        if (gatewayRows.length % 10 === 0) await save();
       }
       for (const url of ['/missing.gif','/deployment.json','/.ic-assets.json5','/build-manifest.json','/app.mjs.gz']) {
         const missing = await request(url,'identity','GET');
@@ -252,12 +255,13 @@ try {
         await assert.rejects(()=>checkProof({...head,status:200},'HEAD',headers));
         await assert.rejects(()=>checkProof(head,'GET',headers));
         gatewayRows.push({url,gets:1,head:true,status:404});
+        await save();
       }
       await replica.api('stop_progress',{});
       const finalStatus = await replica.status(id);
       assert.equal(finalStatus.memory_metrics.snapshots_size,0n);
       assert.equal(finalStatus.memory_metrics.wasm_chunk_store_size,0n);
-      result.gateway = gatewayRows;
+      result.gateway.status = 'PASS';
       result.final = finalStatus;
       await save();
       if (process.env.B2Z_REHEARSAL_BROWSER) assert.equal(result.browser_baseline,'PASS');
