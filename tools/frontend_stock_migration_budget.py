@@ -14,7 +14,7 @@ FLOATING_SHOUT = "6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a77
 # representative tariff, retained in the clean reinstall qualification.
 CALIBRATED_WITHDRAWAL = 300_012_000_000
 INSTALLS = ("migration", "normal_upgrade", "exceptional_restore")
-BATCHES = ("publication", "css_publication", "third_publication", "compatible_rollback", "safe_expiry")
+BATCHES = ("publication", "css_publication", "third_publication", "compatible_rollback", "safe_expiry", "legacy_expiry")
 CHAIN = (INSTALLS[0], BATCHES[0], INSTALLS[1], *BATCHES[1:], INSTALLS[2])
 BOUNDARIES = (
     "embedded", "bootstrap_legacy", "new_application", "normal_serving",

@@ -84,6 +84,7 @@ try {
       const rows = [];
       result.boundaries ??= {};
       result.boundaries[label] = {status:'IN_PROGRESS',module,rows};
+      await save();
       for (const path of [...tested,'/deployment.json','/missing.gif']) {
         const present = routes.has(path);
         const variants = routes.get(path) ?? base['/404.html'];
@@ -257,7 +258,11 @@ try {
       const day = 86_400_000;
       const make = (current, release, now) => phase(nextStockPublication({current, active:release.manifest.id,releases:sources,now}));
       const checked = async (label, before, next) => {
-        const row = await apply(before,next);
+        const row = await apply(before,next,label==='publication' ? async pending=>{
+          result.unauthorized_commit = await call('commit_proposed_state',[text],[pending.prospective_state_hash],null,
+            {sender:stranger,rejected:true});
+          result.wrong_manifest = await call('commit_proposed_state',[text],['0'.repeat(64)],null,{rejected:true});
+        } : null);
         assert.equal(sha((await http(stockRetentionPath)).body),next.files[next.rules.find(r=>r.from.Exact===stockRetentionPath).to][0].sha256);
         assert.deepEqual(JSON.parse((await http(stockRetentionPath)).body),next.retention);
         assert(!row.changed.some(path=>path.endsWith('.flac')));
@@ -327,6 +332,10 @@ try {
       assert.equal((await http(first.manifest.prefix+'/style.css')).status,404);
       assert(expired.assets.has(second.manifest.routes[needle.at(-1)].key));
       await browserAcceptance('candidate');
+      const afterLegacy = await checked('legacy_expiry',expired,make(await durable(),fourth,begin+7*day));
+      assert.equal((await http(needle.at(-1))).status,404);
+      assert(afterLegacy.assets.has(second.manifest.routes[needle.at(-1)].key));
+      assert.equal(sha((await http(fourth.manifest.prefix+needle.at(-1))).body),base[needle.at(-1)][0].sha256);
       await save();
       result.exceptional_start = await replica.status(id);
       result.exceptional_restore = await measuredStage(replica,id,original,'upgrade','rounds');
@@ -348,6 +357,7 @@ try {
       const beforeTrap = await replica.status(id);
       const stage = await replica.stage(id,migration);
       result.trapping_bootstrap = await replica.install(id,migration,stage,'upgrade','rounds');
+      await save();
       assert.match(result.trapping_bootstrap.error?.reject_message??'',/requires empty stable memory/);
       await replica.clear(id);
       const unchanged = await replica.status(id);
