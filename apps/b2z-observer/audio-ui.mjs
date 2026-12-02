@@ -3,7 +3,8 @@ import {createAudioEngine,AUDIO_SETTINGS_KEY} from './audio-engine.mjs';
 export function createAudioUI(doc){const button=doc.getElementById('audio-button');
  let requested=false,next='activate';
  const supported=Boolean(globalThis.AudioContext??globalThis.webkitAudioContext);
- const audio=createAudioEngine({onStatus(s){
+ const welcomeOpen=()=>Boolean(doc.querySelector('#reading-layer[open] #welcome-view:not([hidden])'));
+ const audio=createAudioEngine({waitForGesture:welcomeOpen(),onStatus(s){
   const muted=!s.settings.enabled;
   const needsActivation=s.blocked||!s.unlocked&&!requested||s.unlocked&&!s.owner;
   const state=muted?'muted':!supported?'unavailable':s.operational?'playing':
@@ -25,7 +26,7 @@ export function createAudioUI(doc){const button=doc.getElementById('audio-button
   else{requested=true;audio.set({enabled:true},{activate:true});}
  };
  const keyRepeat=e=>{if(e.repeat&&['Enter',' '].includes(e.key))e.preventDefault();};button.addEventListener('keydown',keyRepeat);
- const unlock=e=>{if(!e.isTrusted||e.repeat||e.target?.closest?.('#audio-button')||doc.querySelector('#reading-layer[open] #welcome-view:not([hidden])')||e.type==='pointerdown'&&(e.button!==0||e.isPrimary===false)||e.type==='keydown'&&['Shift','Alt','Control','Meta','Escape'].includes(e.key))return;if(audio.settings().enabled)requested=true;audio.gesture();};
+ const unlock=e=>{if(!e.isTrusted||e.repeat||e.target?.closest?.('#audio-button')||welcomeOpen()||e.type==='pointerdown'&&(e.button!==0||e.isPrimary===false)||e.type==='keydown'&&['Shift','Alt','Control','Meta','Escape'].includes(e.key))return;if(audio.settings().enabled)requested=true;audio.gesture();};
  doc.addEventListener('pointerdown',unlock,{capture:true,passive:true});doc.addEventListener('keydown',unlock,{capture:true});
  const online=()=>audio.reconcile();globalThis.addEventListener?.('online',online);
  const stored=e=>{if(e.key===AUDIO_SETTINGS_KEY)try{const v=JSON.parse(e.newValue);if(v?.version===2&&typeof v.enabled==='boolean')audio.set({enabled:v.enabled});}catch{}};globalThis.addEventListener?.('storage',stored);

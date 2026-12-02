@@ -837,6 +837,8 @@ def main():
             if page.locator('body').get_attribute('data-phase')=='ERROR':
                 message=page.locator('#observation-error').inner_text();page.screenshot(path=str(out/'startup-failure.png'))
                 raise RuntimeError('deployed observer startup: '+message)
+            if page.locator('#welcome-explore').is_visible():
+                page.locator('#welcome-explore').click()
             if scene_only:
                 if not (a.compact_reservoir_scene_only or a.prelaunch_trickle_scene_only or a.human_corrections_scene_only or a.paid_v8_scene_only or (a.playability_scene_only or a.entry_scene_only)):identify_account(page)
                 if a.human_corrections_scene_only:

@@ -19,7 +19,7 @@ waiting, blocked playback and unavailable audio from operational output.
 
 | State / input | Result |
 | --- | --- |
-| Fresh profile | Enabled intent; attempt when permitted |
+| Fresh profile | Enabled intent. First-visit Welcome defers audio context creation through dismissal. The next ordinary gameplay gesture or explicit speaker activation may start sound. |
 | Ordinary trusted primary pointer/key gesture | Synchronous native resume attempt, original interaction preserved |
 | Blocked sound icon | Enable and unlock once, never mute first |
 | Starting or operational sound icon | Mute both lanes and fence any pending completion |
