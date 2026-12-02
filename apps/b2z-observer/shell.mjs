@@ -388,7 +388,7 @@ export function createShell(doc,camera,arcade,onPick){
    }
   }
   if(narrow)lanes.unshift({x:initial.x,y:initial.y});
-  const key=[arcade.mode(),arcade.anchor?.()?.cell,movement?.destination,bounds.left,bounds.top,bounds.width,bounds.height].join('/');
+  const key=[arcade.anchor?.()?.cell,movement?.destination,bounds.left,bounds.top,bounds.width,bounds.height].join('/');
   const previous=actionPlacement?.key===key?actionPlacement:null;
   const candidate=actionPanelPlacement({
    bounds:{left,right,top:Math.ceil(top),bottom},width,header:m.headerHeight,

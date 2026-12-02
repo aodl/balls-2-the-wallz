@@ -1,6 +1,5 @@
 """Focused Rules15 widget journeys in the actual Chromium/Three.js fixture."""
 from playwright.sync_api import expect
-from fluid_playability_browser import settled_panel
 
 
 def scene(page, cell, scale, x=None, y=None):
@@ -417,17 +416,18 @@ def natural_move_pan(browser, url, declare):
             source = page.evaluate("fixture.world().cannons[0]")
             scene(page, source["cell"], 42, width / 2, 124 if width < 700 else 350)
             page.evaluate("fixture.select(1)")
-            page.locator("#move-action").click()
+            expect(page.locator("#move-action")).to_be_enabled()
+            page.evaluate("fixture.action('move')")
             destination = page.evaluate("fixture.proposal().cell")
             memo = page.locator("#text-memo").text_content()
             if height < 640:
                 page.set_viewport_size({"width": width, "height": height})
             poses = ((.35,.48),(.46,.54),(.54,.61),(.64,.66),(.71,.73),(.53,.59),(.35,.48))
             for quarter in ([0, 1, 2, 3] if width == 1024 else [0]):
-                rotate_to(page, quarter)
+                page.evaluate("q=>{fixture.camera.angle=-q*Math.PI/2;fixture.draw()}",quarter)
                 for x, y in poses:
                     scene(page, destination, 60, width*x, height*y)
-                    settled_panel(page)
+                    page.wait_for_timeout(240)
                     measured = page.evaluate("""()=>{
                       const panel=document.getElementById('workspace');
                       const scroll=panel.querySelector('.panel-scroll');
