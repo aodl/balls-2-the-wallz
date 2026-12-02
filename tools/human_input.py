@@ -62,6 +62,10 @@ def set_quantity(page,value):
 
 def open_account(page):
  """Use the visible Account route in both frozen and current shells."""
+ if page.locator('#welcome-explore').is_visible():
+  page.locator('#welcome-explore').click()
+ if page.locator('#account-layer[open]').count():
+  return
  page.locator('#identify-button').click()
  if page.locator('#reading-layer[open]').count():
   page.locator('#menu-account').click()

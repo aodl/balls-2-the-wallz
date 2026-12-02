@@ -14,8 +14,9 @@ import {blob, contentType, controller, differs, digest, fixtureClient, headers, 
 const [endpoint, bundle, work, output, officialFile, profile, option, migrationFile, migrationHash] = process.argv.slice(2);
 const official = await readFile(officialFile);
 const qualification = profile === 'qualify-layout';
-const signed = qualification || profile === 'release-layout';
-const releaseLayout = qualification || ['seed-layout', 'release-layout'].includes(profile);
+const routine = profile === 'routine-publication';
+const signed = routine || qualification || profile === 'release-layout';
+const releaseLayout = routine || qualification || ['seed-layout', 'release-layout'].includes(profile);
 assert.equal(sha(official), signed ? option :
   '1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1');
 const base = await loadRelease(join(work, 'base'));
@@ -248,6 +249,29 @@ try {
       assert.equal(BigInt(seed.length),(await replica.status(id)).memory_metrics.stable_memory_size);
       await writeFile(option,seed);
       result.seed = {bytes:seed.length,sha256:sha(seed),anonymous_governance_removed:true};
+      await save();
+    } else if (routine) {
+      const incumbent=stockRelease(await loadRelease(join(work,'incumbent')));
+      const releases=new Map([legacy,incumbent,first].map(r=>[r.manifest.id,r]));
+      const begin=Date.now();
+      const next=(before,r,at)=>phase(nextStockPublication({current:before,active:r.manifest.id,releases,now:at}));
+      const installed=next({active:legacy.manifest.id},incumbent,begin);
+      await apply(baseline,installed);
+      const routes=plan=>new Map(plan.rules.filter(rule=>rule.from.Exact).map(rule=>[rule.from.Exact,plan.files[rule.to]]));
+      let prior=installed;
+      for(const [name,release] of [['publication',first],['rollback',incumbent]]){
+        const observed=JSON.parse((await http(stockRetentionPath)).body);
+        assert.deepEqual(observed,prior.retention);
+        const plan=next(observed,release,Date.now());
+        const row=await apply(prior,plan);
+        assert(!row.changed.some(path=>path.endsWith('.flac')));
+        await current(plan);
+        assert.deepEqual(JSON.parse((await http(stockRetentionPath)).body),plan.retention);
+        await emptyAdministration([controller]);
+        result[name]={...row,retention:plan.retention};
+        await boundary(name,official,routes(plan),name==='publication');
+        prior=plan;
+      }
       await save();
     } else if (qualification) {
       const migration = await readFile(migrationFile);

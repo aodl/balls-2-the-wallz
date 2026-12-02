@@ -47,6 +47,10 @@ def main():
   try:
    response=page.goto(a.url);wait_until(page,lambda:page.evaluate('Boolean(__b2zExperience?.session?.ready)'))
    assert page.evaluate('isSecureContext&&typeof crypto.subtle.digest==="function"');record('native-browser-web-crypto')
+   assert page.locator('#welcome-view').is_visible()
+   page.locator('#welcome-explore').click()
+   assert page.locator('#board').evaluate("board=>document.activeElement===board")
+   record('first-visit-welcome-and-explore')
    assert response and "script-src 'self'" in response.headers.get('content-security-policy','');assert page.locator('#workspace').is_hidden();assert not page.locator('dialog[open]').count();record('csp-and-unobstructed-arena')
    if a.trust=='offline':assert page.evaluate('__b2zExperience.status.kind')=='replay';assert 'not IC-certified' in page.evaluate('__b2zExperience.status.detail')
    if a.trust=='live':

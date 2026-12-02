@@ -25,7 +25,7 @@ export function createAudioUI(doc){const button=doc.getElementById('audio-button
   else{requested=true;audio.set({enabled:true},{activate:true});}
  };
  const keyRepeat=e=>{if(e.repeat&&['Enter',' '].includes(e.key))e.preventDefault();};button.addEventListener('keydown',keyRepeat);
- const unlock=e=>{if(!e.isTrusted||e.repeat||e.target?.closest?.('#audio-button')||e.type==='pointerdown'&&(e.button!==0||e.isPrimary===false)||e.type==='keydown'&&['Shift','Alt','Control','Meta','Escape'].includes(e.key))return;if(audio.settings().enabled)requested=true;audio.gesture();};
+ const unlock=e=>{if(!e.isTrusted||e.repeat||e.target?.closest?.('#audio-button')||!doc.getElementById('welcome-view')?.hidden&&doc.getElementById('reading-layer')?.open||e.type==='pointerdown'&&(e.button!==0||e.isPrimary===false)||e.type==='keydown'&&['Shift','Alt','Control','Meta','Escape'].includes(e.key))return;if(audio.settings().enabled)requested=true;audio.gesture();};
  doc.addEventListener('pointerdown',unlock,{capture:true,passive:true});doc.addEventListener('keydown',unlock,{capture:true});
  const online=()=>audio.reconcile();globalThis.addEventListener?.('online',online);
  const stored=e=>{if(e.key===AUDIO_SETTINGS_KEY)try{const v=JSON.parse(e.newValue);if(v?.version===2&&typeof v.enabled==='boolean')audio.set({enabled:v.enabled});}catch{}};globalThis.addEventListener?.('storage',stored);
