@@ -56,7 +56,8 @@ Build from the verified upstream archive with
 `python3 tools/build_stock_b2z_frontend.py ARCHIVE OUTPUT --seed FILE --seed-sha256 DIGEST`.
 The pinned lock contains only the production crate graph. The build tool
 checks the source archive, applies the reviewed patch, pins Rust 1.96.0 and
-records both Wasm digests. Build in two independent output directories, compare
+records both Wasm digests. It builds the deployment cdylib only so that the
+bootstrap seed is never written to an unused library archive. Build in two independent output directories, compare
 both raw executables, and remove only rebuildable target directories when
 reclaiming disk. The `seed-layout` disposable profile imports the frozen
 legacy inventory and records the independently calculated stock state hash.

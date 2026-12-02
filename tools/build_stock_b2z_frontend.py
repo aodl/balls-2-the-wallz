@@ -80,8 +80,8 @@ def main():
         "SOURCE_DATE_EPOCH": "0",
     }
     command = [
-        "cargo", "+" + RUST, "build", "--locked", "--target", "wasm32-unknown-unknown",
-        "--profile", "canister-release", "-p", "canister",
+        "cargo", "+" + RUST, "rustc", "--locked", "--target", "wasm32-unknown-unknown",
+        "--profile", "canister-release", "-p", "canister", "--lib", "--crate-type", "cdylib",
     ]
     if args.offline:
         command.append("--offline")
