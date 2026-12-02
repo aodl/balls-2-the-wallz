@@ -98,6 +98,7 @@ with sync_playwright() as pw:
     page.locator('#identity-save').click()
     page.locator('#account-cannons button').first.click()
     page.locator('[data-copy=text]').click()
+    page.wait_for_function('()=>fixture.records().length>0')
     history=page.evaluate('fixture.records()')
     assert len(history)>0
     page.locator('#identify-button').click()
