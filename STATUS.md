@@ -1,5 +1,28 @@
 # B2Z current status
 
+**2 December 2026.** Natural-height panels are installed on the permanent
+European frontend, served by the qualified stock certified host. Same-ID
+bootstrap, exact application publication and the normal serving-module
+transition completed with the unchanged Rules20 backend in open capped
+Trickle. Live continuous pans kept the natural Move panel body and
+offscreen docking for both structure types.
+[Production record](evidence/B2Z/development-programme/RULES20_STOCK_HOST_PRODUCTION_2026-12-02.md) · [Immutable evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-stock-host-natural-panels-2026-12-02)
+
+| Role | Canister | Raw Wasm SHA-256 |
+| --- | --- | --- |
+| Installed stock serving module | `s2jxj-liaaa-aaaas-amynq-cai` | `d394ab3baaa9d6c89189c90802a77574f4147fb8f5bec0291cea3d60bf617f3b` |
+| Exceptional embedded Floating Shout recovery | `s2jxj-liaaa-aaaas-amynq-cai` | `6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b` |
+| Installed Rules20 backend | `s5ir5-gqaaa-aaaas-amyna-cai` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
+
+The [permanent player and Internet Identity origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/) is unchanged.
+Ordinary application recovery uses a stock manifest rollback.
+[Incremental publication and rollback](docs/operations/B2Z_INCREMENTAL_HOSTING.md#routine-publication-on-the-european-stock-host).
+Historical integrated audio P09 and headless-shell delayed paste remain FAIL.
+Physical-device checks, actual owner authentication, listening, colour usability,
+remaining lifecycle paths and newcomer observation remain open.
+
+## Historical Floating Shout installation
+
 **2 December 2026.** Floating Shout is installed on the permanent European
 frontend for controlled owner review. The exact PR #48 executable was
 installed by ordinary same-ID upgrade and retains zero stable bytes.
@@ -20,7 +43,6 @@ The [permanent player and Internet Identity origin](https://s2jxj-liaaa-aaaas-am
 Historical integrated audio P09 remains FAIL. Physical mobile keyboard
 and pinch, device pacing, listening, colour usability, owner authentication,
 remaining lifecycle paths and newcomer observation remain open.
-Incremental certified hosting remains a separate development item.
 
 [Original Floating Shout hold](evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_DEPLOYMENT_HOLD_2026-12-01.md) ·
 [Earlier funded hold](evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_FUNDED_HOLD_2026-12-02.md)
