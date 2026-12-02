@@ -490,8 +490,11 @@ def tactical(browser):
         expect(page.locator('#action-prompt')).to_have_text('Pay to Move')
         assert page.evaluate('fixture.proposal().cell') is None
         expect(page.locator('[data-copy=text]')).to_be_disabled()
+        page.wait_for_function('()=>Number.isInteger(fixture.destinations().cell)')
         site=page.evaluate('fixture.destinations().cell')
         pick(site,touch=width<700)
+        page.wait_for_function('n=>fixture.proposal().cell===n',arg=site)
+        expect(page.locator('[data-copy=text]')).to_be_enabled()
         old=page.locator('#text-memo').text_content()
         assert old.startswith('MOVE ')
         pick(500500,19,touch=width<700)
