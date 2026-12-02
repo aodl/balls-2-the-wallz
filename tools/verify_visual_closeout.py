@@ -62,8 +62,8 @@ with sync_playwright()as pw:
      # Installed harness regression: direct geometric mutation leaves old DOM
      # until the next frame. Native input must wait for the new layout, while
      # retaining its original canonical target (never click through a card).
-     row['layout_race']=page.evaluate('''()=>{const c=fixture.camera,r=document.querySelector('.panel-header').getBoundingClientRect(),old=[c.x,c.y,c.scale];c.centre(.5,.5);c.pan(r.left+60-innerWidth/2,r.top+22-innerHeight/2);const p=c.screen(.5,.5);return{old,point:p,canonical:c.cell(p.x,p.y),oldLayout:document.elementFromPoint(p.x,p.y)?.id};}''')
-     assert row['layout_race']['canonical']==0 and row['layout_race']['oldLayout']!='board'
+     row['layout_race']=page.evaluate('''()=>{const c=fixture.camera,r=document.querySelector('.panel-header').getBoundingClientRect(),old=[c.x,c.y,c.scale];c.centre(.5,.5);const initial=c.cellPoint(0);c.pan(r.left+60-initial.sx,r.top+22-initial.sy);const {sx:x,sy:y}=c.cellPoint(0);return{old,point:{x,y},canonical:c.cell(x,y),oldLayout:document.elementFromPoint(x,y)?.id};}''')
+     assert row['layout_race']['canonical']==0 and row['layout_race'].get('oldLayout') not in (None,'board')
      page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
      row['layout_race']['settledLayout']=page.evaluate('p=>document.elementFromPoint(p.x,p.y)?.id',row['layout_race']['point'])
      assert row['layout_race']['settledLayout']=='board',row['layout_race']
