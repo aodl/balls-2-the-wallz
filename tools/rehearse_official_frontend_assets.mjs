@@ -1,5 +1,6 @@
 /** Full frozen asset inventory through pinned official certified-assets v1.0.0. */
 import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
 import {readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {gzipSync} from 'node:zlib';
@@ -42,16 +43,38 @@ try {
   }
   const id = await replica.create(3_000_000_000_000n);
   const {call, http} = fixtureClient(replica, id);
+  let gateway;
+  async function browserAcceptance(phase) {
+    const python = process.env.B2Z_REHEARSAL_BROWSER;
+    if (!python) return;
+    gateway ??= await replica.openGateway();
+    const url = 'http://' + id.toText() + '.localhost:' + new URL(gateway).port;
+    await replica.api('auto_progress',{artificial_delay_ms:null});
+    try {
+      await new Promise((resolve,reject)=>{
+        const process = spawn(python,['-B','tools/verify_frontend_reinstall_browser.py',url,work,phase],{stdio:'inherit'});
+        process.once('error',reject);
+        process.once('exit',(code,signal)=>code===0?resolve():reject(Error('browser '+phase+' exited '+(signal??code))));
+      });
+      result['browser_'+phase] = 'PASS';
+    } catch (error) {
+      result['browser_'+phase] = {status:'FAIL',error:error.message};
+    } finally {
+      await replica.api('stop_progress',{});
+    }
+  }
   if (profile === 'release-layout' && migrationFile) {
     const original = await readFile(join(bundle, 'rules20-floating-shout-developer-frontend.wasm'));
     assert.equal(sha(original),'6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b');
-    result.original = await measuredStage(replica,id,original,'install');
+    result.original = await measuredStage(replica,id,original,'install','rounds');
     assert.equal(result.original.installed.memory_metrics.stable_memory_size,0n);
     assert.equal(sha((await http('/')).body),base['/index.html'][0].sha256);
+    await save();
+    await browserAcceptance('baseline');
     const migration = await readFile(migrationFile);
     assert.equal(sha(migration),migrationHash);
     assert.notEqual(migrationHash,sha(official),'migration is a one-use seed build');
-    result.migration = await measuredStage(replica,id,migration,'upgrade');
+    result.migration = await measuredStage(replica,id,migration,'upgrade','rounds');
     assert.deepEqual(result.migration.installed.settings,result.original.installed.settings);
     assert(result.migration.installed.memory_metrics.stable_memory_size>0n);
     assert.equal(sha((await http('/')).body),base['/index.html'][0].sha256);
@@ -183,16 +206,18 @@ try {
       await apply(replaced,final);
       await current(final);
       await save();
-      result.serving_upgrade = await measuredStage(replica,id,official,'upgrade');
+      result.serving_upgrade = await measuredStage(replica,id,official,'upgrade','rounds');
       await current(rolledBack);
       assert.equal(sha((await http('/app.mjs','GET','gzip')).body),base['/app.mjs'].find(v=>v.encoding==='gzip').sha256);
       await save();
-      const gateway = await replica.openGateway();
+      await browserAcceptance('candidate');
+      await save();
+      gateway ??= await replica.openGateway();
       await replica.api('auto_progress',{artificial_delay_ms:null});
       const {module,request,checkProof} = await disposableProofs(gateway,id.toText());
       assert.equal(module,sha(official));
       const headers = ['content-type','content-length','cache-control','content-security-policy','permissions-policy','referrer-policy',
-        'strict-transport-security','x-content-type-options','x-frame-options','x-xss-protection','cross-origin-resource-policy','etag'];
+        'strict-transport-security','x-content-type-options','x-frame-options','x-xss-protection','cross-origin-resource-policy','etag','set-cookie'];
       const gatewayRows = [];
       for (const rule of rolledBack.rules) {
         if (!rule.from.Exact) continue;
@@ -211,7 +236,7 @@ try {
         assert.equal(Number(head.h['content-length']),encodings[0].bytes,url);
         assert.equal(head.h['content-type'],contentType(rule.to),url);
         const proof = await checkProof(head,'HEAD',headers);
-        assert.equal(proof.at(-1),'<$>');
+        assert.deepEqual(proof,['http_expr',...url.slice(1).split('/'),'<$>']);
         if (url==='/') await assert.rejects(()=>checkProof(head,'GET',headers));
         gatewayRows.push({url,gets:encodings.length,head:true});
       }
@@ -224,6 +249,8 @@ try {
         assert.equal(head.body.length,0,url);
         assert.equal(Number(head.h['content-length']),base['/404.html'][0].bytes,url);
         assert.equal((await checkProof(head,'HEAD',headers)).at(-1),'<*>',url);
+        await assert.rejects(()=>checkProof({...head,status:200},'HEAD',headers));
+        await assert.rejects(()=>checkProof(head,'GET',headers));
         gatewayRows.push({url,gets:1,head:true,status:404});
       }
       await replica.api('stop_progress',{});
@@ -233,6 +260,8 @@ try {
       result.gateway = gatewayRows;
       result.final = finalStatus;
       await save();
+      if (process.env.B2Z_REHEARSAL_BROWSER) assert.equal(result.browser_baseline,'PASS');
+      if (process.env.B2Z_REHEARSAL_BROWSER) assert.equal(result.browser_candidate,'PASS');
     }
   } else if (profile === 'architecture') {
     const rules = [

@@ -168,14 +168,24 @@ class Replica {
   const before=await this.balance(id);
   const {message,payload_bytes}=await this.submit(id,'install_chunked_code',chunkInstall,args);
   const after_submit=await this.balance(id);
-  let after_first_round;
-  if(observe){
+  let after_first_round,round_balances,r;
+  if(observe==='rounds'){
+   round_balances=[];
+   for(let i=0;i<256;i++){
+    await this.api('update/tick',{});
+    round_balances.push(await this.balance(id));
+    r=await this.api('read/ingress_status',{raw_message_id:message,raw_caller:null});
+    if(r)break;
+   }
+   assert(r,'install did not finish within 256 observed replica rounds');
+   after_first_round=round_balances[0];
+  }else if(observe){
    await this.api('update/tick',{});
    after_first_round=await this.balance(id);
   }
-  const r=await this.wait(message);
+  r??=await this.wait(message);
   const after=await this.balance(id);
-  return {before,after_submit,after_first_round,after,debit:before-after,payload_bytes,error:r.Err??null};
+  return {before,after_submit,after_first_round,round_balances,after,debit:before-after,payload_bytes,error:r.Err??null};
  }
 }
 
