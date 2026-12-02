@@ -257,7 +257,7 @@ def tile_cases(page, screen, variant, width):
         screen(page,f"{prefix}-invalid")
         return
     expect(label).to_have_attribute("aria-pressed","true")
-    expect(page.locator("#preparation-note")).to_have_text("Choose a tile at least four tiles from every other structure.")
+    expect(page.locator("#preparation-note")).to_have_text("Choose a tile at least four tiles from every other Cannon or Diverter.")
     expect(page.locator('[data-copy="text"]')).to_be_disabled()
     page.wait_for_function("()=>fixture.inspect().tileHighlights.some(h=>h.kind==='invalid'&&h.cell===5003)")
     screen(page,f"{prefix}-invalid")

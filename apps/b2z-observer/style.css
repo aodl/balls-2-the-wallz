@@ -545,3 +545,25 @@ canvas[data-cursor=tile],canvas[data-cursor=deflector]{cursor:pointer}
 .payment-price:has(#transfer-unavailable:not([hidden])) #transfer-amount{visibility:hidden}
 #transfer-unavailable{position:absolute;inset-inline:8px 2px;color:var(--quiet);line-height:1.2;overflow-wrap:anywhere}
 #action-about-subject:empty{display:none}
+
+#account-layer{padding:0;border:0;background:transparent;color:var(--ink);width:min(28rem,calc(100% - 16px));max-height:var(--account-height,calc(100dvh - 16px));overflow:hidden}
+#account-layer::backdrop{background:#071016b8}
+#account-layer .panel{position:static;width:100%!important;margin:0;max-height:inherit;display:flex;flex-direction:column;transform:none}
+#account-layer .panel-header{flex:none}
+#account-layer .panel-body{height:auto;max-height:none;min-height:0;flex:0 1 auto;display:flex;transition:none}
+#account-layer .panel-scroll{height:auto;flex:auto;min-height:0;overscroll-behavior:contain}
+#account-layer #identity-form{display:grid;gap:6px}
+#account-layer #identity-form p{margin:0}
+#account-layer input:not([type=checkbox]){width:100%;min-width:0;min-height:44px}
+#welcome-view{overflow:auto;padding:14px 20px 20px;overscroll-behavior:contain}
+#welcome-view img{display:block;max-width:45%;object-fit:contain}
+#welcome-view h2{font-size:1.5rem;line-height:1.15;margin:.6em 0}
+#welcome-view p{max-width:40ch;line-height:1.4}
+#welcome-explore{border-color:#94c7c3}
+#welcome-account{margin-top:8px}
+#centre-cannon{width:44px;height:44px;padding:0;align-items:center;justify-content:center;display:inline-flex;position:relative}
+#centre-cannon:is(:focus-visible,:hover,[data-explained])::after{content:attr(data-hint);position:absolute;top:100%;right:0;background:#152329;color:#fff;padding:4px 8px;border-radius:4px;white-space:nowrap;pointer-events:none}
+@media(max-height:480px){#welcome-view img{display:none}#welcome-view{padding:4px 12px 8px}#welcome-view p{margin:.45em 0}}
+.guide-example{display:flex;align-items:center;gap:12px;margin:12px 0}
+.guide-example canvas{width:min(34%,168px);height:auto;flex:none}
+.guide-example figcaption{font-size:.94rem;line-height:1.45}

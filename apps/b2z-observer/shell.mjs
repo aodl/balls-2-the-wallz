@@ -59,6 +59,14 @@ export function createShell(doc,camera,arcade,onPick){
   if(panelPointers.delete(e.pointerId)&&event==='pointercancel')panelClickCancelled=true;
  },true);
  listen(card,'click',e=>{if(panelClickCancelled&&e.detail){panelClickCancelled=false;e.preventDefault();e.stopImmediatePropagation();}},true);
+ const home=$('centre-cannon');
+ let homeTimer=null,homeHeld=false;
+ listen(home,'pointerdown',e=>{
+  homeHeld=false;
+  if(e.pointerType==='touch')homeTimer=setTimeout(()=>{homeHeld=true;home.dataset.explained='';},550);
+ });
+ for(const event of ['pointerup','pointercancel','pointerleave'])listen(home,event,()=>{clearTimeout(homeTimer);delete home.dataset.explained;});
+ listen(home,'click',e=>{if(homeHeld&&e.detail){e.preventDefault();e.stopImmediatePropagation();homeHeld=false;}},true);
  const clearHelp=()=>{clearTimeout(helpTimer);helpTimer=null;};
  const hideHelp=()=>{clearTimeout(helpHide);hint.hidden=true;explained=null;};
  const showHelp=b=>{
@@ -402,6 +410,15 @@ export function createShell(doc,camera,arcade,onPick){
   return candidate;
  }
  function position(){
+  const accountLayer=$('account-layer');
+  if(accountLayer.open){
+   const viewport=visibleBounds();
+   accountLayer.style.setProperty('--account-height',Math.max(1,viewport.height-16)+'px');
+   accountLayer.style.top=viewport.top+'px';
+   $('locate-context').hidden=true;card.inert=false;card.classList.remove('offscreen');
+   $('focus-cannon').hidden=true;handle.hidden=ring.hidden=quantityWidget.hidden=true;
+   return;
+  }
   if([...quantityPointers.values()].some(p=>p.viewport!==quantityViewport())){quantityClickCancelled=true;clearInput();quantitySlot=null;quantityContext='';}
   if(explained){
    if(explained.hidden||explained.getAttribute('aria-disabled')!=='true')hideHelp();

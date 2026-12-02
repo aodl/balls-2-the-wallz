@@ -616,4 +616,5 @@ try{
 }
 if(deployment===null||deployment.network==='pocketic-local')globalThis.__b2zTools=replayTools({session:()=>session,visible:()=>visible,selection:()=>arcade.selectedCannon(),pause:value=>{paused=Boolean(value);lastFrame=null;},delivery:value=>{deliveryPaused=Boolean(value);},start,local:startLocal,live:startLive,catalog:()=>catalog});
 updateHud();requestAnimationFrame(frame);
+arcade.firstVisit();
 await bootstrap();

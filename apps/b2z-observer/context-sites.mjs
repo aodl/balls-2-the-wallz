@@ -78,7 +78,7 @@ export function firstContextDestination(candidates,legal,schedule=fn=>setTimeout
 
 const REASONS={
   NO_FRIENDLY_STRUCTURE_NEARBY:'Choose a tile within three tiles of another friendly structure.',
-  STRUCTURE_TOO_CLOSE:'Choose a tile at least four tiles from every other structure.',
+  STRUCTURE_TOO_CLOSE:'Choose a tile at least four tiles from every other Cannon or Diverter.',
   ENEMY_TERRITORY_TOO_CLOSE:'Too close to enemy territory.',
   NOT_OWN_TERRITORY:'Choose a tile in your territory.',
   NO_ACTIVE_ISLAND:'The tile must belong to an active island.',
