@@ -1,0 +1,1115 @@
+{
+  "outcome": "FUNDED; BLOCKED before staging",
+  "application_integration": "40201cc9b945c6bd8bd096f370fd1096852d5d83",
+  "operation_integration": "1d3030ff14380d873710ca235864eafe3e90825d",
+  "qualified_source": "181794350e57701d58e6f9771418fe6eee851477",
+  "qualified_tree": "a813e9f0d032cffda6ee547d21c1818da02c0f30",
+  "cap_e8s": 28000000,
+  "debit_e8s": 26797135,
+  "remaining_cap_e8s": 1202865,
+  "remaining_wallet_e8s": 1992392,
+  "transfers": [
+    {
+      "label": "frontend",
+      "mint_e8s": 12920493,
+      "fee_e8s": 10000,
+      "height": 40835969,
+      "received_cycles": 188432469912,
+      "started": "2026-12-02T06:36:12Z",
+      "completed": "2026-12-02T06:36:18Z"
+    },
+    {
+      "label": "backend",
+      "mint_e8s": 13844126,
+      "fee_e8s": 10000,
+      "height": 40835990,
+      "received_cycles": 201902733584,
+      "started": "2026-12-02T06:36:33Z",
+      "completed": "2026-12-02T06:36:38Z"
+    },
+    {
+      "label": "frontend-adjustment",
+      "mint_e8s": 2516,
+      "fee_e8s": 10000,
+      "height": 40836069,
+      "received_cycles": 36693344,
+      "started": "2026-12-02T06:38:24Z",
+      "completed": "2026-12-02T06:38:29Z"
+    }
+  ],
+  "initial_quote": {
+    "observed_at": "2026-12-02T06:36:09.178Z",
+    "quote_age_seconds": 3,
+    "rate": 1458400000000,
+    "wallet_e8s": 28789527,
+    "cap_e8s": 28000000,
+    "total_debit_e8s": 26774867,
+    "passed": true,
+    "rows": {
+      "frontend": {
+        "deficit": 188418698038,
+        "delay_cycles": 13770000,
+        "mint_e8s": 12920493,
+        "spot_e8s": 12919549,
+        "fee_e8s": 10000
+      },
+      "backend": {
+        "deficit": 200998741318,
+        "delay_cycles": 761758815,
+        "mint_e8s": 13834374,
+        "spot_e8s": 13782141,
+        "fee_e8s": 10000
+      }
+    }
+  },
+  "after_initial_frontend_quote": {
+    "observed_at": "2026-12-02T06:36:30.248Z",
+    "quote_age_seconds": 3,
+    "rate": 1458400000000,
+    "wallet_e8s": 15859034,
+    "cap_e8s": 28000000,
+    "total_debit_e8s": 13854126,
+    "passed": true,
+    "rows": {
+      "frontend": {
+        "deficit": 0,
+        "delay_cycles": 13770000,
+        "mint_e8s": 0,
+        "spot_e8s": 0,
+        "fee_e8s": 0
+      },
+      "backend": {
+        "deficit": 201140966158,
+        "delay_cycles": 761758815,
+        "mint_e8s": 13844126,
+        "spot_e8s": 13791893,
+        "fee_e8s": 10000
+      }
+    }
+  },
+  "adjustment_quote": {
+    "observed_at": "2026-12-02T06:38:21.806Z",
+    "quote_age_seconds": 3,
+    "rate": 1458400000000,
+    "wallet_e8s": 2004908,
+    "cap_e8s": 28000000,
+    "total_debit_e8s": 12516,
+    "passed": true,
+    "rows": {
+      "frontend": {
+        "deficit": 22922019,
+        "delay_cycles": 13770000,
+        "mint_e8s": 2516,
+        "spot_e8s": 1572,
+        "fee_e8s": 10000
+      },
+      "backend": {
+        "deficit": 0,
+        "delay_cycles": 761758815,
+        "mint_e8s": 0,
+        "spot_e8s": 0,
+        "fee_e8s": 0
+      }
+    }
+  },
+  "final_gate": {
+    "required": 863000000000,
+    "precise": 862441935693,
+    "elapsed": 87663720,
+    "allocation_margin": 2625810,
+    "drift_per_leg": 43592672,
+    "measured_leg_peak": 676578260860,
+    "phase": "pre-upgrade",
+    "observed_at": "2026-12-02T06:41:44.389Z",
+    "frontend_balance": 862979718335,
+    "freezing": 145656642060,
+    "frontend_deficit": 20281665,
+    "backend_liquid": 1262744433290,
+    "backend_required": 1262777889800,
+    "backend_window": 12777889800,
+    "backend_deficit": 33456510,
+    "blockers": [
+      "backend liquid balance below bounded Trickle requirement",
+      "the unchanged Rules20 backend must have healthy capped Trickle and source admission",
+      "frontend balance below calibrated peak"
+    ],
+    "passed": false,
+    "mutation_authorized": false
+  },
+  "settled": {
+    "started_at": "2026-12-02T06:41:40.198Z",
+    "scope": "Read-only certified public and signed operational queries",
+    "observed_at": "2026-12-02T06:41:44.389Z",
+    "backend": {
+      "id": "s5ir5-gqaaa-aaaas-amyna-cai",
+      "module_sha256": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+      "module_certificate_verified": true,
+      "status": {
+        "running": null
+      },
+      "cycles": "1327677160820",
+      "settings": {
+        "freezing_threshold": "2592000"
+      },
+      "idle_cycles_burned_per_day": "2164424251",
+      "reserved_cycles": "0"
+    },
+    "frontend": {
+      "id": "s2jxj-liaaa-aaaas-amynq-cai",
+      "module_sha256": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+      "module_certificate_verified": true,
+      "status": {
+        "running": null
+      },
+      "cycles": "862979718335",
+      "settings": {
+        "freezing_threshold": "2592000"
+      },
+      "idle_cycles_burned_per_day": "4855221402",
+      "reserved_cycles": "0"
+    },
+    "publication": {
+      "root": "560fd8c0ce5d113f00463fea8e648f738e0c0e9476d103c82e4b399469b01fa2",
+      "head": "22876",
+      "logical_time": "22853",
+      "source_cursor": "40647923",
+      "identity": {
+        "config_hash": "cc9a7925c7818976750738aa614d2df6d2972aa5efe57080c4fa021832912f4c",
+        "rules_hash": "4e5ddc6f2108115e567894c5827047d76915d84c74d797f951a518390d62cc21",
+        "schema_hash": "efedaa4a8350dcc126369de4c911c564abc0b61b79d64ddb7a18e43788958778",
+        "source_id": "54d927b945f7f0e99f40544e8e909eb10a3adf93d66d59467f68c5880b3d4125"
+      },
+      "certified_operational_burn": {
+        "quality": "stale",
+        "cyclesPerDay": "215161268706",
+        "sampleCount": 12,
+        "startNs": "1796189883192764442",
+        "endNs": "1796193193839068118",
+        "detail": "55-minute sample window ending 8 minutes before certification. Approximate settled net balance decline. Last valid measurement is stale."
+      },
+      "state_sha256": "ca3b3b0eea30f36ebcb55b67ddb12dc001376163f30021ad512c596d8c060eae",
+      "accounts_with_cannons": 1,
+      "cannons": 2,
+      "balls": 2,
+      "diverters": 1,
+      "reservoirs": 4,
+      "source": {
+        "index": "qhbym-qaaaa-aaaaa-aaafq-cai",
+        "ledger": "ryjl3-tyaaa-aaaaa-aaaba-cai",
+        "subaccount": "0",
+        "network": "ic"
+      }
+    },
+    "signed_status": {
+      "run": {
+        "last_error": [],
+        "world_transition": false,
+        "idle": false,
+        "pace": {
+          "nominal_milli": 0,
+          "supported_milli": 0,
+          "mode": "ReserveProtection",
+          "admission_open": false,
+          "performance_limited": false
+        },
+        "segment_ticks": "1",
+        "publication_ticks": "1",
+        "completed_segments": "22853",
+        "running": true
+      },
+      "source": {
+        "last_error": [],
+        "binding_checked": true,
+        "pending_records": 0,
+        "admitted_to_exclusive": "40647923"
+      }
+    },
+    "health": {
+      "observed_at_ns": "1796193703147626031",
+      "runtime_started_ns": "1795879925393971514",
+      "known_treasury_credit_delta": "0",
+      "version": 1,
+      "reservation_gap_end": "64932727530",
+      "total_cycles": "1327677160820",
+      "reservation_gap_start": "64932727530",
+      "liquid_cycles": "1262744433290"
+    },
+    "settlement": {
+      "settled": true,
+      "management_before": "1327677160820",
+      "management_after": "1327677160820",
+      "management_gap": "0",
+      "health_gap": "64932727530",
+      "estimated_freezing": "64932727530",
+      "unexpected_gap": "0"
+    },
+    "runway": {
+      "backend_freezing_estimate_cycles": "64932727530",
+      "frontend_freezing_estimate_cycles": "145656642060",
+      "frontend_install_recovery_headroom_cycles": "267323076275",
+      "backend_liquid_cycles": "1262744433290",
+      "full_speed_cycle_floor_met": false,
+      "reason": "Two comparable settled samples are required for a fresh projection."
+    }
+  },
+  "authenticated_management": {
+    "s2jxj-liaaa-aaaas-amynq-cai": {
+      "storage": {
+        "cycles": "862_979_718_335",
+        "idle_cycles_burned_per_day": "4_855_221_402",
+        "memory_metrics": {
+          "canister_history_size": "3_840",
+          "custom_sections_size": "0",
+          "global_memory_size": "128",
+          "log_memory_store_size": "12_288",
+          "snapshots_size": "0",
+          "stable_memory_size": "0",
+          "wasm_binary_size": "77_761_319",
+          "wasm_chunk_store_size": "0",
+          "wasm_memory_size": "78_446_592"
+        },
+        "memory_size": "156_224_167",
+        "module_hash": [
+          [
+            181,
+            132,
+            244,
+            62,
+            101,
+            15,
+            77,
+            145,
+            231,
+            154,
+            123,
+            141,
+            254,
+            247,
+            33,
+            90,
+            52,
+            47,
+            150,
+            29,
+            107,
+            72,
+            27,
+            228,
+            57,
+            78,
+            22,
+            12,
+            181,
+            68,
+            176,
+            13
+          ]
+        ],
+        "reserved_cycles": "0"
+      },
+      "snapshots": [],
+      "chunks": [],
+      "status": "Canister status call result for s2jxj-liaaa-aaaas-amynq-cai.\nStatus: Running\nControllers: amzih-bssz4-twanl-zf6nr-bqsnn-d7rlt-eerbc-oe7vv-uggn5-3naqo-3ae zkkkd-i34qc-367ln-e2u7o-ezznu-dkfqh-gtfvz-cviph-6qa4v-evtfs-wqe\nMemory allocation: 0 Bytes\nCompute allocation: 0 %\nFreezing threshold: 2_592_000 Seconds\nIdle cycles burned per day: 4_855_221_402 Cycles\nMemory Size: 156_224_167 Bytes\nBalance: 862_983_618_335 Cycles\nReserved: 0 Cycles\nReserved cycles limit: 5_000_000_000_000 Cycles\nWasm memory limit: 3_221_225_472 Bytes\nWasm memory threshold: 0 Bytes\nModule hash: 0xb584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d\nNumber of queries: 19_539\nInstructions spent in queries: 487_700_076_435\nTotal query request payload size: 8_282_833 Bytes\nTotal query response payload size: 7_715_960_018 Bytes\nLog visibility: public\n"
+    },
+    "s5ir5-gqaaa-aaaas-amyna-cai": {
+      "storage": {
+        "cycles": "1_327_677_160_820",
+        "idle_cycles_burned_per_day": "2_164_424_251",
+        "memory_metrics": {
+          "canister_history_size": "3_162",
+          "custom_sections_size": "0",
+          "global_memory_size": "128",
+          "log_memory_store_size": "12_288",
+          "snapshots_size": "0",
+          "stable_memory_size": "42_008_576",
+          "wasm_binary_size": "4_617_140",
+          "wasm_chunk_store_size": "0",
+          "wasm_memory_size": "4_259_840"
+        },
+        "memory_size": "50_901_134",
+        "module_hash": [
+          [
+            232,
+            18,
+            104,
+            197,
+            59,
+            176,
+            147,
+            126,
+            78,
+            58,
+            220,
+            153,
+            243,
+            107,
+            52,
+            218,
+            16,
+            205,
+            87,
+            98,
+            65,
+            158,
+            46,
+            97,
+            244,
+            143,
+            184,
+            89,
+            83,
+            89,
+            206,
+            29
+          ]
+        ],
+        "reserved_cycles": "0"
+      },
+      "snapshots": [],
+      "chunks": [],
+      "status": "Canister status call result for s5ir5-gqaaa-aaaas-amyna-cai.\nStatus: Running\nControllers: amzih-bssz4-twanl-zf6nr-bqsnn-d7rlt-eerbc-oe7vv-uggn5-3naqo-3ae zkkkd-i34qc-367ln-e2u7o-ezznu-dkfqh-gtfvz-cviph-6qa4v-evtfs-wqe\nMemory allocation: 0 Bytes\nCompute allocation: 0 %\nFreezing threshold: 2_592_000 Seconds\nIdle cycles burned per day: 2_164_424_251 Cycles\nMemory Size: 50_901_134 Bytes\nBalance: 1_327_681_060_820 Cycles\nReserved: 0 Cycles\nReserved cycles limit: 5_000_000_000_000 Cycles\nWasm memory limit: 3_221_225_472 Bytes\nWasm memory threshold: 0 Bytes\nModule hash: 0xe81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d\nNumber of queries: 116_649\nInstructions spent in queries: 1_272_319_885_278\nTotal query request payload size: 1_336_400 Bytes\nTotal query response payload size: 1_238_602_742 Bytes\nLog visibility: public\n"
+    }
+  },
+  "computed_developer_view": {
+    "adaptive_tier": "Trickle",
+    "admission_open": true,
+    "can_start": false,
+    "default_seconds": 120,
+    "effective_milli": [
+      10
+    ],
+    "idle": false,
+    "last_stop": [],
+    "liquid_cycles": "1_262_744_433_290",
+    "mode": "Adaptive",
+    "recovery_reserve": "1_350_000_000_000",
+    "remaining_seconds": 0,
+    "running": true
+  },
+  "actual_lab_status": {
+    "publication_hash": "560fd8c0ce5d113f00463fea8e648f738e0c0e9476d103c82e4b399469b01fa2",
+    "revision": "68596",
+    "run": {
+      "callback_count": "25356",
+      "completed_segments": "22853",
+      "current_segment_work": "0",
+      "generation": "32",
+      "idle": false,
+      "last_error": [],
+      "last_segment_work": "358",
+      "max_segment_work": "1027",
+      "pace": {
+        "admission_open": false,
+        "mode": "ReserveProtection",
+        "nominal_milli": 0,
+        "performance_limited": false,
+        "supported_milli": 0
+      },
+      "pacing_seconds": 1,
+      "publication_ticks": "1",
+      "running": true,
+      "segment_ticks": "1",
+      "total_work": "6065377",
+      "work_budget": 512,
+      "world_transition": false
+    },
+    "source": {
+      "admitted_to_exclusive": "40647923",
+      "binding_checked": true,
+      "event_horizon": [],
+      "index": "qhbym-qaaaa-aaaaa-aaafq-cai",
+      "index_calls": "34957",
+      "last_error": [],
+      "ledger": "ryjl3-tyaaa-aaaaa-aaaba-cai",
+      "network": "ic",
+      "pending_records": 0,
+      "receiving_subaccount": "0",
+      "recipient_account": [
+        197,
+        132,
+        135,
+        134,
+        157,
+        70,
+        239,
+        4,
+        148,
+        199,
+        215,
+        192,
+        49,
+        43,
+        39,
+        96,
+        171,
+        183,
+        22,
+        78,
+        175,
+        210,
+        63,
+        0,
+        9,
+        164,
+        43,
+        149,
+        69,
+        245,
+        59,
+        222
+      ],
+      "reconciliation_requested": false,
+      "scan_in_flight": false
+    },
+    "version": 7
+  },
+  "controller_journal": {
+    "pending_inputs": 0,
+    "phase": [],
+    "ready_manifest": [],
+    "revision": "68596",
+    "source_cursor": "40647923"
+  },
+  "CMC_and_ledger": {
+    "observed_at": "2026-12-02T06:41:48.230Z",
+    "cmc": "rkp4c-7iaaa-aaaaa-aaaca-cai",
+    "verified": true,
+    "market_timestamp": "2026-12-02T06:39:00.000Z",
+    "xdr_permyriad_per_icp": "14595",
+    "cycles_per_icp": "1459500000000",
+    "subnets": [
+      {
+        "canister": "s2jxj-liaaa-aaaas-amynq-cai",
+        "id": "bkfrj-6k62g-dycql-7h53p-atvkj-zg4to-gaogh-netha-ptybj-ntsgw-rqe",
+        "certified_node_keys": 13
+      },
+      {
+        "canister": "s5ir5-gqaaa-aaaas-amyna-cai",
+        "id": "bkfrj-6k62g-dycql-7h53p-atvkj-zg4to-gaogh-netha-ptybj-ntsgw-rqe",
+        "certified_node_keys": 13
+      }
+    ],
+    "ledger": "ryjl3-tyaaa-aaaaa-aaaba-cai",
+    "ledger_fee_e8s": "10000",
+    "certificate": "2dn3omR0cmVlgwGDAYMBggRYIMsWkh4PB/HJqaIt99m/VboAk35SGLmUizdYwIeriK7VgwJIY2FuaXN0ZXKDAYMBgwGCBFggjqXVsZn4Kid5KE9z+nmfhQSP6eHVN3mDj8Tme1qtMDmDAYMBgwJKAAAAAAAAAAQBAYMBgwGDAYMCTmNlcnRpZmllZF9kYXRhggNYIBopyVn3A/ycDnCsxaZnFQ6z/R7c059pPsGiZUmziYucggRYINj2T3r8pqVdTube2bAgC6xmUcr0x6GSAhK1oDyb8d82ggRYIB6YWYsF3S16WE/Zcbhi6OizjRUgI/ujqlCOAv1yH2+7ggRYIBLeaBtLeSMJRiTTpi/Ip5SXoropt06ePcv+Db/VSkGbggRYIBQu1P1X/zxft5DZ5D7ZFZr2zCeNwYfhHIC54DIaNiRtggRYIJboKICVwpleyV18YoYg7c6bPrpcBEVoTFYdTVgKqGvRggRYIGWEUKdmSJ1lQWGExLBaarwXUts51GfcnveZ8giPasS6ggRYIHOvp12VeRz/XjCwGRkD7Rxql2vDcFb3XyiZtNsxKVz6ggRYIDeCU9bNMdj6bVfL0cp0c+XeVzthXYefchTzvQeMHbeFgwGCBFgg+u8+xwIkbVqeN1By9kUimJFFEj2PXo4+0CWKwiRQET2DAYIEWCD6VwPNrxlgxyyzty6mikpKUbL7hC6DCTS0DfipRrW5QoMCRHRpbWWCA0mh2tjRg5XX9hhpc2lnbmF0dXJlWDCYHP2qZw93c1zSsPeogOe7vuGztvgt9qRv/f1LYGlVCZLartk65eIJ53/xibgcI/g=",
+    "hash_tree": "2dn3gwGCBFggeScrNNBdW4gdBXZCAHe2BZhsdww9T7p7Zz8BLY3ACj+DAldJQ1BfWERSX0NPTlZFUlNJT05fUkFURYIDWCVESURMAWwC3/WBoAh41tXaxg94AQADOQAAAAAAAAS9D2sAAAAA"
+  },
+  "retained_replay": {
+    "status": "PASS",
+    "replay": [
+      "22872",
+      "22873",
+      "22874",
+      "22875"
+    ],
+    "operational": [
+      "22876"
+    ],
+    "scope": "Verified retained pre-operation chain"
+  },
+  "protected_runtime_trace": [
+    {
+      "unix_ns": "1796193572834033002",
+      "total_cycles": 1328002913978,
+      "liquid_cycles": 1263070186448
+    },
+    {
+      "unix_ns": "1796193573929897075",
+      "total_cycles": 1328002913978,
+      "liquid_cycles": 1263070186448
+    },
+    {
+      "unix_ns": "1796193575004490595",
+      "total_cycles": 1328002913978,
+      "liquid_cycles": 1263070186448
+    },
+    {
+      "unix_ns": "1796193576126184365",
+      "total_cycles": 1328002438006,
+      "liquid_cycles": 1263069710476
+    },
+    {
+      "unix_ns": "1796193577181882701",
+      "total_cycles": 1328002438006,
+      "liquid_cycles": 1263069710476
+    },
+    {
+      "unix_ns": "1796193578258803938",
+      "total_cycles": 1328002438006,
+      "liquid_cycles": 1263069710476
+    },
+    {
+      "unix_ns": "1796193579374921593",
+      "total_cycles": 1328002438006,
+      "liquid_cycles": 1263069710476
+    },
+    {
+      "unix_ns": "1796193580470923902",
+      "total_cycles": 1328002438006,
+      "liquid_cycles": 1263069710476
+    },
+    {
+      "unix_ns": "1796193581905889900",
+      "total_cycles": 1328002438006,
+      "liquid_cycles": 1263069710476
+    },
+    {
+      "unix_ns": "1796193583834086861",
+      "total_cycles": 1328002438006,
+      "liquid_cycles": 1263069710476
+    },
+    {
+      "unix_ns": "1796193584855746668",
+      "total_cycles": 1328002438006,
+      "liquid_cycles": 1263069710476
+    },
+    {
+      "unix_ns": "1796193586705325727",
+      "total_cycles": 1328002438006,
+      "liquid_cycles": 1263069710476
+    },
+    {
+      "unix_ns": "1796193587719431530",
+      "total_cycles": 1328002438006,
+      "liquid_cycles": 1263069710476
+    },
+    {
+      "unix_ns": "1796193588815829341",
+      "total_cycles": 1328002438006,
+      "liquid_cycles": 1263069710476
+    },
+    {
+      "unix_ns": "1796193589853154732",
+      "total_cycles": 1328002438006,
+      "liquid_cycles": 1263069710476
+    },
+    {
+      "unix_ns": "1796193590898108748",
+      "total_cycles": 1328002438006,
+      "liquid_cycles": 1263069710476
+    },
+    {
+      "unix_ns": "1796193592023393862",
+      "total_cycles": 1328002438006,
+      "liquid_cycles": 1263069710476
+    },
+    {
+      "unix_ns": "1796193593214765493",
+      "total_cycles": 1328002438006,
+      "liquid_cycles": 1263069710476
+    },
+    {
+      "unix_ns": "1796193594395965167",
+      "total_cycles": 1328002438006,
+      "liquid_cycles": 1263069710476
+    },
+    {
+      "unix_ns": "1796193595434876751",
+      "total_cycles": 1328001962034,
+      "liquid_cycles": 1263069234504
+    },
+    {
+      "unix_ns": "1796193596578227078",
+      "total_cycles": 1328001962034,
+      "liquid_cycles": 1263069234504
+    },
+    {
+      "unix_ns": "1796193598190193188",
+      "total_cycles": 1328001962034,
+      "liquid_cycles": 1263069234504
+    },
+    {
+      "unix_ns": "1796193599368334993",
+      "total_cycles": 1328001962034,
+      "liquid_cycles": 1263069234504
+    },
+    {
+      "unix_ns": "1796193600476192004",
+      "total_cycles": 1328001962034,
+      "liquid_cycles": 1263069234504
+    },
+    {
+      "unix_ns": "1796193602150486415",
+      "total_cycles": 1328001962034,
+      "liquid_cycles": 1263069234504
+    },
+    {
+      "unix_ns": "1796193603385488380",
+      "total_cycles": 1328001962034,
+      "liquid_cycles": 1263069234504
+    },
+    {
+      "unix_ns": "1796193604484759981",
+      "total_cycles": 1328001962034,
+      "liquid_cycles": 1263069234504
+    },
+    {
+      "unix_ns": "1796193605564334507",
+      "total_cycles": 1328001962034,
+      "liquid_cycles": 1263069234504
+    },
+    {
+      "unix_ns": "1796193606762608872",
+      "total_cycles": 1328001962034,
+      "liquid_cycles": 1263069234504
+    },
+    {
+      "unix_ns": "1796193607786137430",
+      "total_cycles": 1328001962034,
+      "liquid_cycles": 1263069234504
+    },
+    {
+      "unix_ns": "1796193608960862287",
+      "total_cycles": 1328001962034,
+      "liquid_cycles": 1263069234504
+    },
+    {
+      "unix_ns": "1796193610034066519",
+      "total_cycles": 1328001962034,
+      "liquid_cycles": 1263069234504
+    },
+    {
+      "unix_ns": "1796193611329715444",
+      "total_cycles": 1328001962034,
+      "liquid_cycles": 1263069234504
+    },
+    {
+      "unix_ns": "1796193612432064366",
+      "total_cycles": 1328001962034,
+      "liquid_cycles": 1263069234504
+    },
+    {
+      "unix_ns": "1796193613444427361",
+      "total_cycles": 1328001962034,
+      "liquid_cycles": 1263069234504
+    },
+    {
+      "unix_ns": "1796193614628430777",
+      "total_cycles": 1328001486062,
+      "liquid_cycles": 1263068758532
+    },
+    {
+      "unix_ns": "1796193615670865704",
+      "total_cycles": 1327968332530,
+      "liquid_cycles": 1263035605000
+    },
+    {
+      "unix_ns": "1796193616862091422",
+      "total_cycles": 1243730710770,
+      "liquid_cycles": 1178797983240
+    },
+    {
+      "unix_ns": "1796193617925607099",
+      "total_cycles": 1327898525507,
+      "liquid_cycles": 1262965797977
+    },
+    {
+      "unix_ns": "1796193618977564565",
+      "total_cycles": 1327898525507,
+      "liquid_cycles": 1262965797977
+    },
+    {
+      "unix_ns": "1796193620087708601",
+      "total_cycles": 1327870981343,
+      "liquid_cycles": 1262938253813
+    },
+    {
+      "unix_ns": "1796193621123807069",
+      "total_cycles": 1327865177523,
+      "liquid_cycles": 1262932449993
+    },
+    {
+      "unix_ns": "1796193622174076543",
+      "total_cycles": 1327865177523,
+      "liquid_cycles": 1262932449993
+    },
+    {
+      "unix_ns": "1796193623257737679",
+      "total_cycles": 1327865177523,
+      "liquid_cycles": 1262932449993
+    },
+    {
+      "unix_ns": "1796193624604817224",
+      "total_cycles": 1327865177523,
+      "liquid_cycles": 1262932449993
+    },
+    {
+      "unix_ns": "1796193625741370375",
+      "total_cycles": 1327865177523,
+      "liquid_cycles": 1262932449993
+    },
+    {
+      "unix_ns": "1796193626856544409",
+      "total_cycles": 1327865177523,
+      "liquid_cycles": 1262932449993
+    },
+    {
+      "unix_ns": "1796193627984275523",
+      "total_cycles": 1327865177523,
+      "liquid_cycles": 1262932449993
+    },
+    {
+      "unix_ns": "1796193629216558990",
+      "total_cycles": 1327865177523,
+      "liquid_cycles": 1262932449993
+    },
+    {
+      "unix_ns": "1796193630362316754",
+      "total_cycles": 1327865177523,
+      "liquid_cycles": 1262932449993
+    },
+    {
+      "unix_ns": "1796193631454038655",
+      "total_cycles": 1327865177523,
+      "liquid_cycles": 1262932449993
+    },
+    {
+      "unix_ns": "1796193632557795845",
+      "total_cycles": 1327865177523,
+      "liquid_cycles": 1262932449993
+    },
+    {
+      "unix_ns": "1796193633824357991",
+      "total_cycles": 1327864701551,
+      "liquid_cycles": 1262931974021
+    },
+    {
+      "unix_ns": "1796193634898587791",
+      "total_cycles": 1243636477259,
+      "liquid_cycles": 1178703749729
+    },
+    {
+      "unix_ns": "1796193636095874216",
+      "total_cycles": 1243636477259,
+      "liquid_cycles": 1178703749729
+    },
+    {
+      "unix_ns": "1796193637305372672",
+      "total_cycles": 1243629000147,
+      "liquid_cycles": 1178696272617
+    },
+    {
+      "unix_ns": "1796193638491692049",
+      "total_cycles": 1243629000147,
+      "liquid_cycles": 1178696272617
+    },
+    {
+      "unix_ns": "1796193639596041531",
+      "total_cycles": 1327820436791,
+      "liquid_cycles": 1262887709261
+    },
+    {
+      "unix_ns": "1796193640755439281",
+      "total_cycles": 1327820436791,
+      "liquid_cycles": 1262887709261
+    },
+    {
+      "unix_ns": "1796193641807672582",
+      "total_cycles": 1327820436791,
+      "liquid_cycles": 1262887709261
+    },
+    {
+      "unix_ns": "1796193642868239136",
+      "total_cycles": 1327820436791,
+      "liquid_cycles": 1262887709261
+    },
+    {
+      "unix_ns": "1796193643940573446",
+      "total_cycles": 1327820436791,
+      "liquid_cycles": 1262887709261
+    },
+    {
+      "unix_ns": "1796193645047501095",
+      "total_cycles": 1327820436791,
+      "liquid_cycles": 1262887709261
+    },
+    {
+      "unix_ns": "1796193646160615023",
+      "total_cycles": 1327820436791,
+      "liquid_cycles": 1262887709261
+    },
+    {
+      "unix_ns": "1796193647298616313",
+      "total_cycles": 1327820436791,
+      "liquid_cycles": 1262887709261
+    },
+    {
+      "unix_ns": "1796193648441078574",
+      "total_cycles": 1327820436791,
+      "liquid_cycles": 1262887709261
+    },
+    {
+      "unix_ns": "1796193649707582342",
+      "total_cycles": 1327820436791,
+      "liquid_cycles": 1262887709261
+    },
+    {
+      "unix_ns": "1796193650737093967",
+      "total_cycles": 1327820436791,
+      "liquid_cycles": 1262887709261
+    },
+    {
+      "unix_ns": "1796193651892274220",
+      "total_cycles": 1327820436791,
+      "liquid_cycles": 1262887709261
+    },
+    {
+      "unix_ns": "1796193653028912340",
+      "total_cycles": 1327820436791,
+      "liquid_cycles": 1262887709261
+    },
+    {
+      "unix_ns": "1796193654169925978",
+      "total_cycles": 1327819960819,
+      "liquid_cycles": 1262887233289
+    },
+    {
+      "unix_ns": "1796193655208831086",
+      "total_cycles": 1327819960819,
+      "liquid_cycles": 1262887233289
+    },
+    {
+      "unix_ns": "1796193656325329144",
+      "total_cycles": 1327819960819,
+      "liquid_cycles": 1262887233289
+    },
+    {
+      "unix_ns": "1796193657652291739",
+      "total_cycles": 1327819960819,
+      "liquid_cycles": 1262887233289
+    },
+    {
+      "unix_ns": "1796193658685233981",
+      "total_cycles": 1327819960819,
+      "liquid_cycles": 1262887233289
+    },
+    {
+      "unix_ns": "1796193659693184030",
+      "total_cycles": 1327819960819,
+      "liquid_cycles": 1262887233289
+    },
+    {
+      "unix_ns": "1796193660727500221",
+      "total_cycles": 1327819960819,
+      "liquid_cycles": 1262887233289
+    },
+    {
+      "unix_ns": "1796193661910598202",
+      "total_cycles": 1327819960819,
+      "liquid_cycles": 1262887233289
+    },
+    {
+      "unix_ns": "1796193663027503968",
+      "total_cycles": 1327819960819,
+      "liquid_cycles": 1262887233289
+    },
+    {
+      "unix_ns": "1796193664190175713",
+      "total_cycles": 1327819960819,
+      "liquid_cycles": 1262887233289
+    },
+    {
+      "unix_ns": "1796193665363729041",
+      "total_cycles": 1327819960819,
+      "liquid_cycles": 1262887233289
+    },
+    {
+      "unix_ns": "1796193666808376990",
+      "total_cycles": 1327819960819,
+      "liquid_cycles": 1262887233289
+    },
+    {
+      "unix_ns": "1796193667985843506",
+      "total_cycles": 1327819960819,
+      "liquid_cycles": 1262887233289
+    },
+    {
+      "unix_ns": "1796193669090556635",
+      "total_cycles": 1327819960819,
+      "liquid_cycles": 1262887233289
+    },
+    {
+      "unix_ns": "1796193670091914500",
+      "total_cycles": 1327819960819,
+      "liquid_cycles": 1262887233289
+    },
+    {
+      "unix_ns": "1796193671216737883",
+      "total_cycles": 1327819960819,
+      "liquid_cycles": 1262887233289
+    },
+    {
+      "unix_ns": "1796193672312411001",
+      "total_cycles": 1327819960819,
+      "liquid_cycles": 1262887233289
+    },
+    {
+      "unix_ns": "1796193673334782946",
+      "total_cycles": 1327819484847,
+      "liquid_cycles": 1262886757317
+    },
+    {
+      "unix_ns": "1796193674504032399",
+      "total_cycles": 1327819484847,
+      "liquid_cycles": 1262886757317
+    },
+    {
+      "unix_ns": "1796193675606604548",
+      "total_cycles": 1327819484847,
+      "liquid_cycles": 1262886757317
+    }
+  ],
+  "protected_status_trace": [
+    {
+      "unix_ns": "1796193580470923902",
+      "pace": {
+        "admission_open": false,
+        "mode": "ReserveProtection",
+        "nominal_milli": 0,
+        "performance_limited": false,
+        "supported_milli": 0
+      },
+      "callback_count": "25356",
+      "completed_segments": "22853"
+    },
+    {
+      "unix_ns": "1796193590898108748",
+      "pace": {
+        "admission_open": false,
+        "mode": "ReserveProtection",
+        "nominal_milli": 0,
+        "performance_limited": false,
+        "supported_milli": 0
+      },
+      "callback_count": "25356",
+      "completed_segments": "22853"
+    },
+    {
+      "unix_ns": "1796193600476192004",
+      "pace": {
+        "admission_open": false,
+        "mode": "ReserveProtection",
+        "nominal_milli": 0,
+        "performance_limited": false,
+        "supported_milli": 0
+      },
+      "callback_count": "25356",
+      "completed_segments": "22853"
+    },
+    {
+      "unix_ns": "1796193610034066519",
+      "pace": {
+        "admission_open": false,
+        "mode": "ReserveProtection",
+        "nominal_milli": 0,
+        "performance_limited": false,
+        "supported_milli": 0
+      },
+      "callback_count": "25356",
+      "completed_segments": "22853"
+    },
+    {
+      "unix_ns": "1796193618977564565",
+      "pace": {
+        "admission_open": false,
+        "mode": "ReserveProtection",
+        "nominal_milli": 0,
+        "performance_limited": false,
+        "supported_milli": 0
+      },
+      "callback_count": "25356",
+      "completed_segments": "22853"
+    },
+    {
+      "unix_ns": "1796193627984275523",
+      "pace": {
+        "admission_open": false,
+        "mode": "ReserveProtection",
+        "nominal_milli": 0,
+        "performance_limited": false,
+        "supported_milli": 0
+      },
+      "callback_count": "25356",
+      "completed_segments": "22853"
+    },
+    {
+      "unix_ns": "1796193637305372672",
+      "pace": {
+        "admission_open": false,
+        "mode": "ReserveProtection",
+        "nominal_milli": 0,
+        "performance_limited": false,
+        "supported_milli": 0
+      },
+      "callback_count": "25356",
+      "completed_segments": "22853"
+    },
+    {
+      "unix_ns": "1796193646160615023",
+      "pace": {
+        "admission_open": false,
+        "mode": "ReserveProtection",
+        "nominal_milli": 0,
+        "performance_limited": false,
+        "supported_milli": 0
+      },
+      "callback_count": "25356",
+      "completed_segments": "22853"
+    },
+    {
+      "unix_ns": "1796193655208831086",
+      "pace": {
+        "admission_open": false,
+        "mode": "ReserveProtection",
+        "nominal_milli": 0,
+        "performance_limited": false,
+        "supported_milli": 0
+      },
+      "callback_count": "25356",
+      "completed_segments": "22853"
+    },
+    {
+      "unix_ns": "1796193664190175713",
+      "pace": {
+        "admission_open": false,
+        "mode": "ReserveProtection",
+        "nominal_milli": 0,
+        "performance_limited": false,
+        "supported_milli": 0
+      },
+      "callback_count": "25356",
+      "completed_segments": "22853"
+    },
+    {
+      "unix_ns": "1796193673334782946",
+      "pace": {
+        "admission_open": false,
+        "mode": "ReserveProtection",
+        "nominal_milli": 0,
+        "performance_limited": false,
+        "supported_milli": 0
+      },
+      "callback_count": "25356",
+      "completed_segments": "22853"
+    }
+  ],
+  "disposable_reservation_probe": {
+    "settled": "1273774364008",
+    "timer": "1233774524515",
+    "temporary_difference": "39999839493",
+    "update": "1233779686034",
+    "update_difference": "39994677974",
+    "estimated_freezing": "25980189390"
+  },
+  "indicative_model_only": {
+    "modeled_callback_reentry_settled_cycles": 1290005000000,
+    "frontend_deficit_cycles": 20281665,
+    "backend_deficit_cycles": 27260566710,
+    "extra_wallet_debit_e8s_at_spot_including_fees": 1889192,
+    "scope": "Diagnostic 13-node Wasm32 tariff model. Exact backend callback threshold still requires verification."
+  },
+  "staging": "NOT RUN",
+  "installation": "NOT RUN",
+  "production_candidate_acceptance": "NOT RUN",
+  "historical_integrated_audio_P09": "FAIL"
+}
