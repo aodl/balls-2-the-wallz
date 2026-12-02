@@ -1,0 +1,2048 @@
+{
+  "production": {
+    "timestamp": "2026-12-02T08:43:50.531Z",
+    "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/",
+    "operation": "same-ID ordinary raw frontend upgrade",
+    "frontend": "6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b",
+    "backend": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+    "recovery": "b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d",
+    "controller_settings_and_storage": {
+      "s2jxj-liaaa-aaaas-amynq-cai": {
+        "storage_bytes": 156224039,
+        "stable_bytes": 0,
+        "snapshot_bytes": 0,
+        "snapshots": 0,
+        "chunk_store_bytes": 0,
+        "chunks": 0,
+        "controllers_and_settings_equal": true
+      },
+      "s5ir5-gqaaa-aaaas-amyna-cai": {
+        "storage_bytes": 50901134,
+        "stable_bytes": 42008576,
+        "snapshot_bytes": 0,
+        "snapshots": 0,
+        "chunk_store_bytes": 0,
+        "chunks": 0,
+        "controllers_and_settings_equal": true
+      }
+    },
+    "backend_unchanged_heap_lifetime": true,
+    "backend_runtime_started_ns": "1795879925393971514",
+    "frontend_cycles": "677293721131",
+    "backend_total_cycles": "1391883337496",
+    "backend_liquid_cycles": "1326950609966",
+    "backend_freezing_estimate": "64932727530",
+    "backend_pace": {
+      "nominal_milli": 10,
+      "supported_milli": 10,
+      "mode": "Trickle",
+      "admission_open": true,
+      "performance_limited": false
+    },
+    "source_cursor": "40647923",
+    "pending_records": 0,
+    "treasury": {
+      "phase": {
+        "Idle": null
+      },
+      "paused": false,
+      "halted": false,
+      "nonce": "7032",
+      "total_converted_e8s": "107960000",
+      "total_cycles_reported": "1881495420000"
+    }
+  },
+  "funding": {
+    "ceiling_e8s": 7500000,
+    "total_wallet_debit_e8s": 5973775,
+    "ledger_fee_e8s": 10000,
+    "certified_cycles_per_icp": 1466500000000,
+    "wallet_e8s_before": 101992392,
+    "wallet_e8s_after": 96018617,
+    "frontend": {
+      "block": 40838083,
+      "amount_e8s": 33168,
+      "credited_cycles": 486408720
+    },
+    "backend": {
+      "block": 40838085,
+      "amount_e8s": 5920607,
+      "credited_cycles": 86825701655
+    }
+  },
+  "holds_retained": true,
+  "local_tests_passed": 18,
+  "application": {
+    "source": "181794350e57701d58e6f9771418fe6eee851477",
+    "tree": "a813e9f0d032cffda6ee547d21c1818da02c0f30",
+    "merge": "40201cc9b945c6bd8bd096f370fd1096852d5d83"
+  },
+  "operations": {
+    "source": "bb68ecf7be742737a861cfcccc7301783a79fec6",
+    "merge": "2af7c9dfcde33a6462be419fb0238c2781bf6375",
+    "disposable_unsuccessful_start": 1332000000000,
+    "disposable_successful_start": 1333000000000,
+    "observed_installer_cycles": [
+      692375846900,
+      692375846900,
+      692375846900,
+      392363710900
+    ],
+    "gates": {
+      "pre_staging": {
+        "required": 863000000000,
+        "precise": 862441935693,
+        "elapsed": 87663720,
+        "allocation_margin": 2625810,
+        "drift_per_leg": 43592672,
+        "measured_leg_peak": 676578260860,
+        "phase": "pre-upgrade",
+        "observed_at": "2026-12-02T08:33:46.423Z",
+        "frontend_balance": 863055626628,
+        "freezing": 145656642060,
+        "frontend_deficit": 0,
+        "backend_liquid": 1331723522018,
+        "backend_required": 1262777889800,
+        "backend_window": 12777889800,
+        "backend_deficit": 0,
+        "blockers": [],
+        "passed": true,
+        "mutation_authorized": false
+      },
+      "staged": {
+        "required": 692000000000,
+        "precise": 691837108124,
+        "elapsed": 119968121,
+        "allocation_margin": 2625840,
+        "drift_per_leg": 43592672,
+        "measured_leg_peak": 505941128860,
+        "phase": "staged-upgrade",
+        "observed_at": "2026-12-02T08:34:37.365Z",
+        "frontend_balance": 692375846900,
+        "freezing": 205932032700,
+        "frontend_deficit": 0,
+        "backend_liquid": 1331716174947,
+        "backend_required": 1262368342050,
+        "backend_window": 12368342050,
+        "backend_deficit": 0,
+        "blockers": [],
+        "passed": true,
+        "mutation_authorized": false
+      },
+      "post_cleanup": {
+        "required": 677000000000,
+        "precise": 676707524358,
+        "elapsed": 82887116,
+        "allocation_margin": 2478660,
+        "drift_per_leg": 43592672,
+        "measured_leg_peak": 676578565910,
+        "phase": "pre-recovery",
+        "observed_at": "2026-12-02T08:35:11.876Z",
+        "frontend_balance": 677328561561,
+        "freezing": 145656543960,
+        "frontend_deficit": 0,
+        "blockers": [],
+        "passed": true,
+        "mutation_authorized": false
+      },
+      "closeout": {
+        "required": 677000000000,
+        "precise": 676712300903,
+        "elapsed": 87663661,
+        "allocation_margin": 2478660,
+        "drift_per_leg": 43592672,
+        "measured_leg_peak": 676578565910,
+        "phase": "pre-recovery",
+        "observed_at": "2026-12-02T08:43:50.531Z",
+        "frontend_balance": 677293721131,
+        "freezing": 145656543960,
+        "frontend_deficit": 0,
+        "blockers": [],
+        "passed": true,
+        "mutation_authorized": false
+      }
+    }
+  },
+  "delivery": {
+    "assets": 92,
+    "GET": 99,
+    "head": 92,
+    "routes": 28,
+    "negative": true
+  },
+  "continuity": {
+    "pre_stage_replay": {
+      "status": "PASS",
+      "replay": [
+        "22877",
+        "22878"
+      ],
+      "operational": [],
+      "scope": "Verified retained pre-operation chain"
+    },
+    "matched_anchor": "22878",
+    "replay": {
+      "status": "PASS",
+      "replay": [
+        "22879",
+        "22880",
+        "22881",
+        "22882",
+        "22883",
+        "22884"
+      ],
+      "operational": [],
+      "scope": "Verified retained pre-operation chain"
+    },
+    "published": [
+      {
+        "segment": "22878",
+        "received_e8s": "108100000",
+        "source_to_exclusive": "40647923",
+        "authorization_hash": "ea088f8172bcb9c122e2c5fe148a433d86045aa94f68a0ac80f7e66d8d542b7a",
+        "hashes": {
+          "publication": "4c886306d37bc219f5f3f29ff44e60c5c713886521b76f4e32fe3f7ffc2d964f",
+          "state": "acf2a33ce6d02a7598fe53b4ffc22f289711a31c11414691fb84f1a8ce56fcad",
+          "events": "1614ec06ff53f4c67d8efb2f876a08a2a5a8889873d84bba1a9763c5ee1f0c61",
+          "scores": "ffc0395c4843708ebf9ec3d15eba0278043d515935a1d6d0c0aec0783ac7c8dd"
+        }
+      },
+      {
+        "segment": "22879",
+        "received_e8s": "108100000",
+        "source_to_exclusive": "40647923",
+        "authorization_hash": "ea088f8172bcb9c122e2c5fe148a433d86045aa94f68a0ac80f7e66d8d542b7a",
+        "hashes": {
+          "publication": "356e978414f2c5b1048873d679340cde8b275cdc15aa7120cc292cbe472f7a6a",
+          "state": "940b6065078258c9aacadce649666e7d1d647620c0348885d12521336dbecc7a",
+          "events": "f56fac4d2d4de6972db2ff01e56d02eb95db20d23fcc87fb6fe24e150d884253",
+          "scores": "b82f0ba61bcc5384181087179834ba4b01fe30447f75fb0fcff25f832bdba7c3"
+        }
+      },
+      {
+        "segment": "22880",
+        "received_e8s": "108100000",
+        "source_to_exclusive": "40647923",
+        "authorization_hash": "ea088f8172bcb9c122e2c5fe148a433d86045aa94f68a0ac80f7e66d8d542b7a",
+        "hashes": {
+          "publication": "64d97788ec8d20185bff97905592a90f7a2c501e4683f1c931c495581f5448a6",
+          "state": "6703caf9f2f6d6ad35b335454c991eeff886ce76c8767ba2f44ca92464ad0816",
+          "events": "a012da682dee85984bbdf9fa0180f974f856798df24c9d88634b227b85aa1a33",
+          "scores": "75353fddfb2149d8299ffbac4361fd0fda7a58c0417d859572e0f19e00b08826"
+        }
+      },
+      {
+        "segment": "22881",
+        "received_e8s": "108100000",
+        "source_to_exclusive": "40647923",
+        "authorization_hash": "ea088f8172bcb9c122e2c5fe148a433d86045aa94f68a0ac80f7e66d8d542b7a",
+        "hashes": {
+          "publication": "ddf353ed39d1dbb3ca3f8ce1546dcb6482dca30a5f95d9a2eaeab23a7599835c",
+          "state": "9746d782edd55886bf930939baa4a4fa97ea18a6dcdc8241af558dc987f7f970",
+          "events": "5642464a9d4b59eaf731c990aa0f358cb31723c6a05a4496cc0638c8e536c5e8",
+          "scores": "0a2f1bfa7844ab93478b1f64e9d2ea0587203ac7f9d2232c2faeb42ca99ce26f"
+        }
+      },
+      {
+        "segment": "22882",
+        "received_e8s": "108100000",
+        "source_to_exclusive": "40647923",
+        "authorization_hash": "ea088f8172bcb9c122e2c5fe148a433d86045aa94f68a0ac80f7e66d8d542b7a",
+        "hashes": {
+          "publication": "6bbd92a92b41b473423c061a547b6db53b9790f0373faceb7034eedcd6b3155f",
+          "state": "ab76d889b187b36fe4ae5e0662646ebe5953de11645a3fe5f93cdd0c9e28a54f",
+          "events": "c3f567ae9ffce0b1a2a5f5f957833a51c80ed68af1a0408a2885a0f36a61affc",
+          "scores": "ab22a30b6c819337ad85d0c4f14b35a2f72982b325855249f936c77c3edec6f9"
+        }
+      },
+      {
+        "segment": "22883",
+        "received_e8s": "108100000",
+        "source_to_exclusive": "40647923",
+        "authorization_hash": "ea088f8172bcb9c122e2c5fe148a433d86045aa94f68a0ac80f7e66d8d542b7a",
+        "hashes": {
+          "publication": "d3a23b97ae576df155ee6a942531acd9320ae400906009897706615c52ba5b01",
+          "state": "c7d5f0f067b99841421f4a3316c94b2a125abb3911c02bdfcecd13df6617d639",
+          "events": "bbc798c368cb9135213152aaeb9dec92731512ffb031c1a9de56379537ed067f",
+          "scores": "7d08c2d025b27a18c6033d9851777ac1c1d9a822de0aa22c5e11dac9aa92ca88"
+        }
+      },
+      {
+        "segment": "22884",
+        "received_e8s": "108100000",
+        "source_to_exclusive": "40647923",
+        "authorization_hash": "ea088f8172bcb9c122e2c5fe148a433d86045aa94f68a0ac80f7e66d8d542b7a",
+        "hashes": {
+          "publication": "11f128b819fc25a486e82416b3b138b5472fec3b7be5858bb87c8c6261a85525",
+          "state": "d81915bd4acdd9ebc5edc78ac66186d8b3eb1447adfec669b1cc548ba678dcba",
+          "events": "35cc1f516407f08a9bc3b2c4d1b5801b204032c2acd498338b19b50078c69c6f",
+          "scores": "d94af86b1154751541756b1c9ce9dd8c3487eec36172720bc2214e10d5c0ff99"
+        }
+      }
+    ],
+    "certified_burn": {
+      "quality": "preliminary",
+      "cyclesPerDay": "684756206536",
+      "sampleCount": 3,
+      "startNs": "1796200419417254399",
+      "endNs": "1796201021892236678",
+      "detail": "10-minute sample window ending 0 minutes before certification. Approximate settled net balance decline. Preliminary estimate."
+    }
+  },
+  "browser": {
+    "floating_shout": [
+      {
+        "action": "Move a Cannon",
+        "desktop": {
+          "panel": {
+            "x": 592,
+            "y": 447,
+            "width": 360,
+            "height": 274
+          },
+          "arena": {
+            "resolution": [
+              1160,
+              677
+            ],
+            "camera": [
+              0.07910310643660523,
+              0.07910310643660523,
+              67.2,
+              -4.71238898038469
+            ],
+            "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+            "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "head": "22879",
+            "certifiedBurn": "stale",
+            "world": {
+              "balls": 2,
+              "cannons": 2,
+              "diverters": 1,
+              "reservoirs": 2
+            }
+          }
+        },
+        "resize": [
+          {
+            "rect": {
+              "x": 17,
+              "y": 488,
+              "width": 132,
+              "height": 36,
+              "top": 488,
+              "right": 149,
+              "bottom": 524,
+              "left": 17
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              640
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 99,
+            "visible": true,
+            "value": "Review draft"
+          },
+          {
+            "rect": {
+              "x": 15,
+              "y": 123,
+              "width": 132,
+              "height": 36,
+              "top": 123,
+              "right": 147,
+              "bottom": 159,
+              "left": 15
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              350
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 111,
+            "visible": true,
+            "value": "Review draft"
+          },
+          {
+            "rect": {
+              "x": 17,
+              "y": 488,
+              "width": 132,
+              "height": 36,
+              "top": 488,
+              "right": 149,
+              "bottom": 524,
+              "left": 17
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              640
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 99,
+            "visible": true,
+            "value": "Review draft"
+          }
+        ],
+        "about": {
+          "reader": 223,
+          "choice": 147.96875,
+          "title": 24,
+          "section": 17.92
+        },
+        "status": "PASS"
+      },
+      {
+        "action": "Move a Diverter",
+        "desktop": {
+          "panel": {
+            "x": 592,
+            "y": 502,
+            "width": 360,
+            "height": 274
+          },
+          "arena": {
+            "resolution": [
+              1160,
+              677
+            ],
+            "camera": [
+              0.07910310643660523,
+              996.0791031064366,
+              67.2,
+              -4.71238898038469
+            ],
+            "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+            "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "head": "22879",
+            "certifiedBurn": "stale",
+            "world": {
+              "balls": 2,
+              "cannons": 2,
+              "diverters": 1,
+              "reservoirs": 2
+            }
+          }
+        },
+        "resize": [
+          {
+            "rect": {
+              "x": 17,
+              "y": 488,
+              "width": 132,
+              "height": 36,
+              "top": 488,
+              "right": 149,
+              "bottom": 524,
+              "left": 17
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              640
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 44,
+            "visible": true,
+            "value": "Review draft"
+          },
+          {
+            "rect": {
+              "x": 15,
+              "y": 123,
+              "width": 132,
+              "height": 36,
+              "top": 123,
+              "right": 147,
+              "bottom": 159,
+              "left": 15
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              350
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 96,
+            "visible": true,
+            "value": "Review draft"
+          },
+          {
+            "rect": {
+              "x": 17,
+              "y": 488,
+              "width": 132,
+              "height": 36,
+              "top": 488,
+              "right": 149,
+              "bottom": 524,
+              "left": 17
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              640
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 44,
+            "visible": true,
+            "value": "Review draft"
+          }
+        ],
+        "about": {
+          "reader": 223,
+          "choice": 147.96875,
+          "title": 24,
+          "section": 17.92
+        },
+        "status": "PASS"
+      },
+      {
+        "action": "Reorient a Diverter",
+        "desktop": {
+          "panel": {
+            "x": 840,
+            "y": 366,
+            "width": 360,
+            "height": 274
+          },
+          "arena": {
+            "resolution": [
+              1160,
+              677
+            ],
+            "camera": [
+              0.07910310643660523,
+              996.0791031064366,
+              67.2,
+              -4.71238898038469
+            ],
+            "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+            "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "head": "22880",
+            "certifiedBurn": "stale",
+            "world": {
+              "balls": 2,
+              "cannons": 2,
+              "diverters": 1,
+              "reservoirs": 2
+            }
+          }
+        },
+        "resize": [
+          {
+            "rect": {
+              "x": 15,
+              "y": 438,
+              "width": 132,
+              "height": 36,
+              "top": 438,
+              "right": 147,
+              "bottom": 474,
+              "left": 15
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              640
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 138,
+            "visible": true,
+            "value": "Review draft"
+          },
+          {
+            "rect": {
+              "x": 15,
+              "y": 179,
+              "width": 132,
+              "height": 36,
+              "top": 179,
+              "right": 147,
+              "bottom": 215,
+              "left": 15
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              350
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 96,
+            "visible": true,
+            "value": "Review draft"
+          },
+          {
+            "rect": {
+              "x": 15,
+              "y": 438,
+              "width": 132,
+              "height": 36,
+              "top": 438,
+              "right": 147,
+              "bottom": 474,
+              "left": 15
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              640
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 138,
+            "visible": true,
+            "value": "Review draft"
+          }
+        ],
+        "about": {
+          "reader": 223,
+          "choice": 176.765625,
+          "title": 24,
+          "section": 17.92
+        },
+        "status": "PASS"
+      },
+      {
+        "action": "Join",
+        "desktop": {
+          "panel": {
+            "x": 1160,
+            "y": 127,
+            "width": 360,
+            "height": 427
+          },
+          "arena": {
+            "resolution": [
+              1160,
+              677
+            ],
+            "camera": [
+              0.5,
+              0.5,
+              48,
+              0
+            ],
+            "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+            "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "head": "22880",
+            "certifiedBurn": "stale",
+            "world": {
+              "balls": 2,
+              "cannons": 2,
+              "diverters": 1,
+              "reservoirs": 2
+            }
+          }
+        },
+        "resize": [
+          {
+            "rect": {
+              "x": 17,
+              "y": 488,
+              "width": 132,
+              "height": 36,
+              "top": 488,
+              "right": 149,
+              "bottom": 524,
+              "left": 17
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              640
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 295,
+            "visible": true,
+            "value": "Review draft"
+          },
+          {
+            "rect": {
+              "x": 15,
+              "y": 123,
+              "width": 132,
+              "height": 36,
+              "top": 123,
+              "right": 147,
+              "bottom": 159,
+              "left": 15
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              350
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 117,
+            "visible": true,
+            "value": "Review draft"
+          },
+          {
+            "rect": {
+              "x": 17,
+              "y": 488,
+              "width": 132,
+              "height": 36,
+              "top": 488,
+              "right": 149,
+              "bottom": 524,
+              "left": 17
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              640
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 295,
+            "visible": true,
+            "value": "Review draft"
+          }
+        ],
+        "about": {
+          "reader": 223,
+          "choice": 163.171875,
+          "title": 24,
+          "section": 17.92
+        },
+        "status": "PASS"
+      },
+      {
+        "action": "Fire Balls",
+        "desktop": {
+          "panel": {
+            "x": 840,
+            "y": 366,
+            "width": 360,
+            "height": 268
+          },
+          "arena": {
+            "resolution": [
+              1160,
+              677
+            ],
+            "camera": [
+              0.07910310643660523,
+              0.07910310643660523,
+              67.2,
+              -4.71238898038469
+            ],
+            "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+            "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "head": "22880",
+            "certifiedBurn": "stale",
+            "world": {
+              "balls": 2,
+              "cannons": 2,
+              "diverters": 1,
+              "reservoirs": 2
+            }
+          }
+        },
+        "resize": [
+          {
+            "rect": {
+              "x": 17,
+              "y": 490,
+              "width": 116,
+              "height": 36,
+              "top": 490,
+              "right": 133,
+              "bottom": 526,
+              "left": 17
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              640
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 214,
+            "visible": true,
+            "value": "Review draft"
+          },
+          {
+            "rect": {
+              "x": 151,
+              "y": 123,
+              "width": 132,
+              "height": 36,
+              "top": 123,
+              "right": 283,
+              "bottom": 159,
+              "left": 151
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              350
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 116,
+            "visible": true,
+            "value": "Review draft"
+          },
+          {
+            "rect": {
+              "x": 17,
+              "y": 490,
+              "width": 116,
+              "height": 36,
+              "top": 490,
+              "right": 133,
+              "bottom": 526,
+              "left": 17
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              640
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 214,
+            "visible": true,
+            "value": "Review draft"
+          }
+        ],
+        "about": {
+          "reader": 223,
+          "choice": 147.96875,
+          "title": 24,
+          "section": 17.92
+        },
+        "status": "PASS"
+      },
+      {
+        "action": "Build a Cannon",
+        "desktop": {
+          "panel": {
+            "x": 840,
+            "y": 420,
+            "width": 360,
+            "height": 287
+          },
+          "arena": {
+            "resolution": [
+              1160,
+              677
+            ],
+            "camera": [
+              993.0791031064366,
+              993.0791031064366,
+              67.2,
+              -4.71238898038469
+            ],
+            "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+            "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "head": "22880",
+            "certifiedBurn": "stale",
+            "world": {
+              "balls": 2,
+              "cannons": 2,
+              "diverters": 1,
+              "reservoirs": 2
+            }
+          }
+        },
+        "resize": [
+          {
+            "rect": {
+              "x": 17,
+              "y": 490,
+              "width": 116,
+              "height": 36,
+              "top": 490,
+              "right": 133,
+              "bottom": 526,
+              "left": 17
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              640
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 138,
+            "visible": true,
+            "value": "Review draft"
+          },
+          {
+            "rect": {
+              "x": 151,
+              "y": 123,
+              "width": 132,
+              "height": 36,
+              "top": 123,
+              "right": 283,
+              "bottom": 159,
+              "left": 151
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              350
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 116,
+            "visible": true,
+            "value": "Review draft"
+          },
+          {
+            "rect": {
+              "x": 17,
+              "y": 490,
+              "width": 116,
+              "height": 36,
+              "top": 490,
+              "right": 133,
+              "bottom": 526,
+              "left": 17
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              640
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 138,
+            "visible": true,
+            "value": "Review draft"
+          }
+        ],
+        "about": {
+          "reader": 223,
+          "choice": 147.96875,
+          "title": 24,
+          "section": 17.92
+        },
+        "status": "PASS"
+      },
+      {
+        "action": "Build a Diverter",
+        "desktop": {
+          "panel": {
+            "x": 840,
+            "y": 420,
+            "width": 360,
+            "height": 268
+          },
+          "arena": {
+            "resolution": [
+              1160,
+              677
+            ],
+            "camera": [
+              993.0791031064366,
+              993.0791031064366,
+              67.2,
+              -4.71238898038469
+            ],
+            "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+            "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "head": "22881",
+            "certifiedBurn": "stale",
+            "world": {
+              "balls": 2,
+              "cannons": 2,
+              "diverters": 1,
+              "reservoirs": 2
+            }
+          }
+        },
+        "resize": [
+          {
+            "rect": {
+              "x": 15,
+              "y": 438,
+              "width": 132,
+              "height": 36,
+              "top": 438,
+              "right": 147,
+              "bottom": 474,
+              "left": 15
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              640
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 138,
+            "visible": true,
+            "value": "Review draft"
+          },
+          {
+            "rect": {
+              "x": 15,
+              "y": 179,
+              "width": 132,
+              "height": 36,
+              "top": 179,
+              "right": 147,
+              "bottom": 215,
+              "left": 15
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              350
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 96,
+            "visible": true,
+            "value": "Review draft"
+          },
+          {
+            "rect": {
+              "x": 15,
+              "y": 438,
+              "width": 132,
+              "height": 36,
+              "top": 438,
+              "right": 147,
+              "bottom": 474,
+              "left": 15
+            },
+            "viewport": [
+              0,
+              0,
+              320,
+              640
+            ],
+            "focus": true,
+            "same": true,
+            "selection": [
+              2,
+              8
+            ],
+            "pane": 138,
+            "visible": true,
+            "value": "Review draft"
+          }
+        ],
+        "about": {
+          "reader": 223,
+          "choice": 147.96875,
+          "title": 24,
+          "section": 17.92
+        },
+        "status": "PASS"
+      },
+      {
+        "action": "Build a Reservoir",
+        "status": "PASS"
+      }
+    ],
+    "viewports": [
+      {
+        "viewport": [
+          320,
+          640
+        ],
+        "status": "PASS",
+        "arena": {
+          "resolution": [
+            320,
+            640
+          ],
+          "camera": [
+            0.07910310643660523,
+            0.07910310643660523,
+            67.2,
+            -4.71238898038469
+          ],
+          "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "head": "22879",
+          "certifiedBurn": "stale",
+          "world": {
+            "balls": 2,
+            "cannons": 2,
+            "diverters": 1,
+            "reservoirs": 2
+          }
+        },
+        "fire_pose": {
+          "resolution": [
+            320,
+            640
+          ],
+          "camera": [
+            999.6325345648902,
+            2.2934386009494574,
+            67.2,
+            -4.71238898038469
+          ],
+          "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "head": "22879",
+          "certifiedBurn": "stale",
+          "world": {
+            "balls": 2,
+            "cannons": 2,
+            "diverters": 1,
+            "reservoirs": 2
+          }
+        },
+        "pane": {
+          "height": 214,
+          "natural": 214,
+          "rect": {
+            "x": 8,
+            "y": 118,
+            "width": 304,
+            "height": 214,
+            "top": 118,
+            "right": 312,
+            "bottom": 332,
+            "left": 8
+          },
+          "workspace": {
+            "x": 8,
+            "y": 64,
+            "width": 304,
+            "height": 268,
+            "top": 64,
+            "right": 312,
+            "bottom": 332,
+            "left": 8
+          },
+          "first_row_offset": 8,
+          "info": {
+            "x": 111,
+            "y": 138,
+            "width": 44,
+            "height": 44,
+            "top": 138,
+            "right": 155,
+            "bottom": 182,
+            "left": 111
+          },
+          "same_control_treatment": true,
+          "info_to_copy_top_gap": -0.5
+        },
+        "clipboard": {
+          "external_paste": [
+            "owner",
+            "amount",
+            "text"
+          ],
+          "detail_height": 214,
+          "draft_invalidation": true
+        },
+        "about": {
+          "topic": "Fire Balls",
+          "current_transfer": true,
+          "back": true,
+          "escape_focus_and_same_draft": true
+        },
+        "native_aim_pinch": "PASS",
+        "status_check": {
+          "before": {
+            "x": 8,
+            "y": 64,
+            "width": 304,
+            "height": 268
+          },
+          "after": {
+            "x": 8,
+            "y": 64,
+            "width": 304,
+            "height": 268
+          },
+          "same_payment": true,
+          "before_head": "22879",
+          "after_head": "22880"
+        },
+        "audio": {
+          "status": "PASS",
+          "rectangle": [
+            266,
+            66,
+            44,
+            44
+          ],
+          "observed_frames": 115,
+          "playing_ui_elapsed_ms": 9513,
+          "states": [
+            "muted",
+            "playing",
+            "starting"
+          ],
+          "scope": "Live browser state and control interaction with native Web Audio. Physical listening remains owner acceptance."
+        }
+      },
+      {
+        "viewport": [
+          320,
+          350
+        ],
+        "status": "PASS",
+        "arena": {
+          "resolution": [
+            320,
+            350
+          ],
+          "camera": [
+            0.07910310643660523,
+            0.07910310643660523,
+            67.2,
+            -4.71238898038469
+          ],
+          "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "head": "22880",
+          "certifiedBurn": "stale",
+          "world": {
+            "balls": 2,
+            "cannons": 2,
+            "diverters": 1,
+            "reservoirs": 2
+          }
+        },
+        "fire_pose": {
+          "resolution": [
+            320,
+            350
+          ],
+          "camera": [
+            3.2908022953615728,
+            0.1924893766625928,
+            67.2,
+            -4.71238898038469
+          ],
+          "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "head": "22880",
+          "certifiedBurn": "stale",
+          "world": {
+            "balls": 2,
+            "cannons": 2,
+            "diverters": 1,
+            "reservoirs": 2
+          }
+        },
+        "pane": {
+          "height": 116,
+          "natural": 212,
+          "rect": {
+            "x": 8,
+            "y": 226,
+            "width": 304,
+            "height": 116,
+            "top": 226,
+            "right": 312,
+            "bottom": 342,
+            "left": 8
+          },
+          "workspace": {
+            "x": 8,
+            "y": 172,
+            "width": 304,
+            "height": 170,
+            "top": 172,
+            "right": 312,
+            "bottom": 342,
+            "left": 8
+          },
+          "first_row_offset": 8,
+          "info": {
+            "x": 111,
+            "y": 246,
+            "width": 44,
+            "height": 44,
+            "top": 246,
+            "right": 155,
+            "bottom": 290,
+            "left": 111
+          },
+          "same_control_treatment": true,
+          "info_to_copy_top_gap": -0.5
+        },
+        "clipboard": {
+          "external_paste": [
+            "owner",
+            "amount",
+            "text"
+          ],
+          "detail_height": 116,
+          "draft_invalidation": true
+        },
+        "about": {
+          "topic": "Fire Balls",
+          "current_transfer": true,
+          "back": true,
+          "escape_focus_and_same_draft": true
+        },
+        "audio": {
+          "status": "PASS",
+          "rectangle": [
+            266,
+            66,
+            44,
+            44
+          ],
+          "observed_frames": 99,
+          "playing_ui_elapsed_ms": 4420,
+          "states": [
+            "muted",
+            "playing",
+            "starting"
+          ],
+          "scope": "Live browser state and control interaction with native Web Audio. Physical listening remains owner acceptance."
+        }
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "status": "PASS",
+        "arena": {
+          "resolution": [
+            390,
+            844
+          ],
+          "camera": [
+            0.07910310643660523,
+            0.07910310643660523,
+            67.2,
+            -4.71238898038469
+          ],
+          "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "head": "22881",
+          "certifiedBurn": "preliminary",
+          "world": {
+            "balls": 2,
+            "cannons": 2,
+            "diverters": 1,
+            "reservoirs": 2
+          }
+        },
+        "fire_pose": {
+          "resolution": [
+            390,
+            844
+          ],
+          "camera": [
+            0.07910310643660523,
+            0.07910310643660523,
+            67.2,
+            -4.71238898038469
+          ],
+          "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "head": "22881",
+          "certifiedBurn": "preliminary",
+          "world": {
+            "balls": 2,
+            "cannons": 2,
+            "diverters": 1,
+            "reservoirs": 2
+          }
+        },
+        "pane": {
+          "height": 214,
+          "natural": 214,
+          "rect": {
+            "x": 8,
+            "y": 118,
+            "width": 360,
+            "height": 214,
+            "top": 118,
+            "right": 368,
+            "bottom": 332,
+            "left": 8
+          },
+          "workspace": {
+            "x": 8,
+            "y": 64,
+            "width": 360,
+            "height": 268,
+            "top": 64,
+            "right": 368,
+            "bottom": 332,
+            "left": 8
+          },
+          "first_row_offset": 8,
+          "info": {
+            "x": 135,
+            "y": 138,
+            "width": 44,
+            "height": 44,
+            "top": 138,
+            "right": 179,
+            "bottom": 182,
+            "left": 135
+          },
+          "same_control_treatment": true,
+          "info_to_copy_top_gap": -0.5
+        },
+        "clipboard": {
+          "external_paste": [
+            "owner",
+            "amount",
+            "text"
+          ],
+          "detail_height": 214,
+          "draft_invalidation": true,
+          "manual_fallback": true
+        },
+        "native_selection": [
+          {
+            "start": "review-account",
+            "end": "review-memo",
+            "lines": 7,
+            "exact_external_paste": true
+          },
+          {
+            "start": "review-payer",
+            "end": "review-network",
+            "lines": 11,
+            "exact_external_paste": true
+          },
+          {
+            "start": "review-recipient",
+            "end": "review-memo",
+            "lines": 5,
+            "exact_external_paste": true
+          }
+        ],
+        "about": {
+          "topic": "Fire Balls",
+          "current_transfer": true,
+          "back": true,
+          "escape_focus_and_same_draft": true
+        },
+        "audio": {
+          "status": "PASS",
+          "rectangle": [
+            336,
+            66,
+            44,
+            44
+          ],
+          "observed_frames": 54,
+          "playing_ui_elapsed_ms": 8006,
+          "states": [
+            "muted",
+            "playing",
+            "starting"
+          ],
+          "scope": "Live browser state and control interaction with native Web Audio. Physical listening remains owner acceptance."
+        }
+      },
+      {
+        "viewport": [
+          1528,
+          892
+        ],
+        "status": "PASS",
+        "arena": {
+          "resolution": [
+            1308,
+            764
+          ],
+          "camera": [
+            0.07910310643660523,
+            0.07910310643660523,
+            67.2,
+            -4.71238898038469
+          ],
+          "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "head": "22880",
+          "certifiedBurn": "stale",
+          "world": {
+            "balls": 2,
+            "cannons": 2,
+            "diverters": 1,
+            "reservoirs": 2
+          }
+        },
+        "fire_pose": {
+          "resolution": [
+            1160,
+            677
+          ],
+          "camera": [
+            0.07910310643660523,
+            0.07910310643660523,
+            67.2,
+            -4.71238898038469
+          ],
+          "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "head": "22881",
+          "certifiedBurn": "preliminary",
+          "world": {
+            "balls": 2,
+            "cannons": 2,
+            "diverters": 1,
+            "reservoirs": 2
+          }
+        },
+        "pane": {
+          "height": 214,
+          "natural": 214,
+          "rect": {
+            "x": 840,
+            "y": 420,
+            "width": 360,
+            "height": 214,
+            "top": 420,
+            "right": 1200,
+            "bottom": 634,
+            "left": 840
+          },
+          "workspace": {
+            "x": 840,
+            "y": 366,
+            "width": 360,
+            "height": 268,
+            "top": 366,
+            "right": 1200,
+            "bottom": 634,
+            "left": 840
+          },
+          "first_row_offset": 8,
+          "info": {
+            "x": 967,
+            "y": 440,
+            "width": 44,
+            "height": 44,
+            "top": 440,
+            "right": 1011,
+            "bottom": 484,
+            "left": 967
+          },
+          "same_control_treatment": true,
+          "info_to_copy_top_gap": -0.5
+        },
+        "clipboard": {
+          "external_paste": [
+            "owner",
+            "amount",
+            "text"
+          ],
+          "detail_height": 214,
+          "draft_invalidation": true
+        },
+        "about": {
+          "topic": "Fire Balls",
+          "current_transfer": true,
+          "back": true,
+          "escape_focus_and_same_draft": true
+        },
+        "audio": {
+          "status": "PASS",
+          "rectangle": [
+            16,
+            714,
+            44,
+            44
+          ],
+          "observed_frames": 57,
+          "playing_ui_elapsed_ms": 9888,
+          "states": [
+            "muted",
+            "playing",
+            "starting"
+          ],
+          "scope": "Live browser state and control interaction with native Web Audio. Physical listening remains owner acceptance."
+        }
+      }
+    ],
+    "focus": [
+      {
+        "viewport": [
+          320,
+          640
+        ],
+        "long": false,
+        "first": {
+          "scale": 64,
+          "q": {
+            "x": 4.5,
+            "y": 1000.5,
+            "sx": 227.99999999999602,
+            "sy": 406.9414062500001,
+            "visible": true,
+            "score": 110.3757587549323
+          },
+          "focused": true,
+          "aim": true,
+          "source": "board"
+        },
+        "pan": {
+          "scale": 64,
+          "q": {
+            "x": 4.5,
+            "y": 0.5,
+            "sx": 280.00000000002024,
+            "sy": 406.9414062499852,
+            "visible": true,
+            "score": 148.18504688641775
+          },
+          "focused": false,
+          "aim": true,
+          "source": "board"
+        },
+        "after": {
+          "scale": 64,
+          "q": {
+            "x": 4.5,
+            "y": 1000.5,
+            "sx": 227.99999999999602,
+            "sy": 406.9414062500001,
+            "visible": true,
+            "score": 110.3757587549323
+          },
+          "focused": true,
+          "aim": true,
+          "source": "board"
+        },
+        "orientations": [
+          {
+            "quarter": 0,
+            "pose": {
+              "scale": 64,
+              "q": {
+                "x": 4.5,
+                "y": 1000.5,
+                "sx": 227.99999999999602,
+                "sy": 406.9414062500001,
+                "visible": true,
+                "score": 110.3757587549323
+              },
+              "focused": true,
+              "aim": true,
+              "source": "board"
+            }
+          },
+          {
+            "quarter": 1,
+            "pose": {
+              "scale": 64,
+              "q": {
+                "x": 4.5,
+                "y": 1000.5,
+                "sx": 252.00000000000006,
+                "sy": 392.9999999999975,
+                "visible": true,
+                "score": 117.44360348694876
+              },
+              "focused": true,
+              "aim": true,
+              "source": "board"
+            }
+          },
+          {
+            "quarter": 2,
+            "pose": {
+              "scale": 64,
+              "q": {
+                "x": 4.5,
+                "y": 1000.5,
+                "sx": 160.00000000000523,
+                "sy": 116.99999999999477,
+                "visible": true,
+                "score": 203.00000000000523
+              },
+              "focused": true,
+              "aim": true,
+              "source": "board"
+            }
+          },
+          {
+            "quarter": 3,
+            "pose": {
+              "scale": 64,
+              "q": {
+                "x": 4.5,
+                "y": 0.5,
+                "sx": 203.9999999999971,
+                "sy": 393.00000000000045,
+                "visible": true,
+                "score": 85.23496934943904
+              },
+              "focused": true,
+              "aim": true,
+              "source": "board"
+            }
+          }
+        ]
+      }
+    ],
+    "authority": {
+      "authority": {
+        "status": "PASS",
+        "static_help_accessible": true,
+        "transfer_withheld": true,
+        "dedicated_copy_disabled": true,
+        "restored_after_reverification": true
+      }
+    },
+    "reservoir": {
+      "status": "PASS",
+      "cell": 997004,
+      "reading": {
+        "height": 214,
+        "natural": 214,
+        "rect": {
+          "x": 974,
+          "y": 469,
+          "width": 360,
+          "height": 214,
+          "top": 469,
+          "right": 1334,
+          "bottom": 683,
+          "left": 974
+        }
+      },
+      "pose": {
+        "resolution": [
+          1160,
+          677
+        ],
+        "camera": [
+          1.439497364331828,
+          996.4658332148963,
+          67,
+          0
+        ],
+        "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "head": "22882",
+        "certifiedBurn": "preliminary",
+        "world": {
+          "balls": 2,
+          "cannons": 2,
+          "diverters": 1,
+          "reservoirs": 2
+        }
+      },
+      "stable_pan_px": 2,
+      "repeat": 2
+    },
+    "restricted": [
+      {
+        "action": "#build-action",
+        "reason": "Choose a tile at least four tiles from every other structure.",
+        "keyboard_pointer_touch_compatibility": true
+      },
+      {
+        "action": "#deflect-action",
+        "reason": "Choose a tile at least four tiles from every other structure.",
+        "keyboard_pointer_touch_compatibility": true
+      }
+    ],
+    "heading": {
+      "status": "PASS",
+      "stationary_removed": {
+        "status": "NOT RUN",
+        "reason": "Observed production Balls were moving and remained present."
+      }
+    },
+    "log": [
+      "PASS floating-live",
+      "FAIL verify-mobile",
+      "PASS focus-orientations",
+      "PASS authority-audio",
+      "PASS reservoir-touch",
+      "PASS restricted-live",
+      "PASS heading",
+      "PASS account-live",
+      "PASS account-freshness",
+      "[{\"segment\":\"22878\",\"version\":9,\"manifest\":\"726e7131c70ed42ad391ff083124a8c29d9a1474aced2b0121e7932f0f50690b\",\"received_e8s\":\"108100000\"},{\"segment\":\"22879\",\"version\":9,\"manifest\":\"63d72a6de0f598a507a5113b911027a402fe10b24a6e7481827218242ce644b0\",\"received_e8s\":\"108100000\"},{\"segment\":\"22880\",\"version\":9,\"manifest\":\"dcae6674a52d2c6628e775a9250d5c2df88b746c5f7327190a6e2197ff440b14\",\"received_e8s\":\"108100000\"},{\"segment\":\"22881\",\"version\":9,\"manifest\":\"dcc9fc50bfde6e338a2f873a805a051aeb2fbb21bb58c17202aaa964d576e948\",\"received_e8s\":\"108100000\"},{\"segment\":\"22882\",\"version\":9,\"manifest\":\"60eb57912445e4237f6cbe98ff38aeb609718f175934e1b973aa02177d2e6fc2\",\"received_e8s\":\"108100000\"},{\"segment\":\"22883\",\"version\":9,\"manifest\":\"2dab9798e6952aedd90382b7ebbe2611bd9c8d1eb8822420d48b1d5e67818114\",\"received_e8s\":\"108100000\"},{\"segment\":\"22884\",\"version\":9,\"manifest\":\"5018ac510e1a02eb5c4d5f853d0118f64ff35d15dbfa281a9bd943f010835304\",\"received_e8s\":\"108100000\"}]",
+      "{",
+      "  status: 'PASS',",
+      "  replay: [ '22879', '22880', '22881', '22882', '22883', '22884' ],",
+      "  operational: [],",
+      "  scope: 'Verified retained pre-operation chain'",
+      "}"
+    ],
+    "historical_audio_P09": "FAIL",
+    "historical_headless_shell_delayed_paste": "FAIL",
+    "focus_390": [
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "long": false,
+        "first": {
+          "scale": 64,
+          "q": {
+            "x": 4.5,
+            "y": 0.5,
+            "sx": 195,
+            "sy": 167.99999999999906,
+            "visible": true,
+            "score": 254.00000000000094
+          },
+          "focused": true,
+          "aim": true,
+          "source": "board"
+        },
+        "pan": {
+          "scale": 64,
+          "q": {
+            "x": 4.5,
+            "y": 0.5,
+            "sx": 246.9999999999985,
+            "sy": 167.9999999999991,
+            "visible": true,
+            "score": 259.26820090400656
+          },
+          "focused": false,
+          "aim": true,
+          "source": "board"
+        },
+        "after": {
+          "scale": 64,
+          "q": {
+            "x": 4.5,
+            "y": 0.5,
+            "sx": 195,
+            "sy": 167.99999999999906,
+            "visible": true,
+            "score": 254.00000000000094
+          },
+          "focused": true,
+          "aim": true,
+          "source": "board"
+        },
+        "orientations": [
+          {
+            "quarter": 0,
+            "pose": {
+              "scale": 64,
+              "q": {
+                "x": 4.5,
+                "y": 0.5,
+                "sx": 195,
+                "sy": 167.99999999999906,
+                "visible": true,
+                "score": 254.00000000000094
+              },
+              "focused": true,
+              "aim": true,
+              "source": "board"
+            }
+          },
+          {
+            "quarter": 1,
+            "pose": {
+              "scale": 64,
+              "q": {
+                "x": 1004.5,
+                "y": 0.5,
+                "sx": 195.00000000000006,
+                "sy": 167.9999999999991,
+                "visible": true,
+                "score": 254.0000000000009
+              },
+              "focused": true,
+              "aim": true,
+              "source": "board"
+            }
+          },
+          {
+            "quarter": 2,
+            "pose": {
+              "scale": 64,
+              "q": {
+                "x": 1004.5,
+                "y": 1000.5,
+                "sx": 195.0000000000001,
+                "sy": 167.99999999999906,
+                "visible": true,
+                "score": 254.00000000000094
+              },
+              "focused": true,
+              "aim": true,
+              "source": "board"
+            }
+          },
+          {
+            "quarter": 3,
+            "pose": {
+              "scale": 64,
+              "q": {
+                "x": 4.5,
+                "y": 1000.5,
+                "sx": 195.0000000000001,
+                "sy": 167.99999999999906,
+                "visible": true,
+                "score": 254.00000000000094
+              },
+              "focused": true,
+              "aim": true,
+              "source": "board"
+            }
+          }
+        ]
+      }
+    ],
+    "account": {
+      "head": "22883",
+      "expected": [
+        "24078 / 24078",
+        "2 / 2",
+        "\u2248316,080.76 area-time units",
+        "456753963705137622672/1445054617015625"
+      ],
+      "visible": [
+        "24078 / 24078",
+        "2 / 2",
+        "\u2248316,080.76 area-time units",
+        "456753963705137622672/1445054617015625"
+      ],
+      "frontier": "Latest verified state. Arena playback is behind."
+    },
+    "account_freshness": {
+      "head": "22883",
+      "expected": [
+        "24078 / 24078",
+        "2 / 2",
+        "\u2248316,080.76 area-time units",
+        "456753963705137622672/1445054617015625"
+      ],
+      "visible": [
+        "24078 / 24078",
+        "2 / 2",
+        "\u2248316,080.76 area-time units",
+        "456753963705137622672/1445054617015625"
+      ],
+      "frontier": "Latest verified state. Arena playback is behind.",
+      "withheld_on_certificate_expiry": true,
+      "restored_after_reverification": true
+    }
+  }
+}

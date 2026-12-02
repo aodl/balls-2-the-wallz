@@ -1,25 +1,32 @@
 # European executable retention
 
-The European game serves Compact Actions over the combined Rules20
-capped-Trickle backend. Retain the exact Field Guide follow-up for
+The European game serves Floating Shout over the combined Rules20
+capped-Trickle backend. Retain the exact Compact Actions executable for
 immediate compatible same-ID recovery.
-[Production acceptance](../../evidence/B2Z/development-programme/RULES20_COMPACT_ACTIONS_CLEAN_PRODUCTION_2026-12-01.md) · [Production review package](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-compact-actions-2026-12-01)
+[Production acceptance](../../evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_PRODUCTION_2026-12-02.md) · [Production review package](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-floating-shout-2026-12-02)
 
 | Role | Qualified source | Raw Wasm SHA-256 |
 | --- | --- | --- |
 | Installed Rules20 backend | `42190e82880bde75cb6517f7fa229fccf077aa8c` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
-| Installed Compact Actions | `c49ea162456f2d2d01f45f949e5797a4f268b81a` | `b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d` |
-| Immediate compatible Field Guide follow-up recovery | `3d17229d5384204ba900f662211b27cd84d5ceb4` | `b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee` |
+| Immediate compatible Compact Actions recovery | `c49ea162456f2d2d01f45f949e5797a4f268b81a` | `b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d` |
+| Installed Floating Shout | `181794350e57701d58e6f9771418fe6eee851477` | `6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b` |
 
-[Exact installed frontend and recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-compact-actions-2026-12-01) ·
+[Exact installed frontend and recovery bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-floating-shout-2026-12-01) ·
 [Historical Field Guide installation](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-field-guide-2026-11-30) ·
 [Backend bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-prelaunch-combined-2026-11-28) ·
 [Ball heading and tactical materials](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-ball-heading-materials-2026-11-30) ·
 [Premium follow-up](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-premium-followup-2026-11-30)
 
-## Integrated Floating Shout candidate
+## Floating Shout integration and operation
 
-PR #48 integrated the qualified tree at `40201cc9b945c6bd8bd096f370fd1096852d5d83`. Candidate raw SHA-256 is `6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b`. Compact Actions remains installed and is the immediate recovery for this candidate. Both the original resource gate and the funded 2 December attempt stopped before staging. [Funded hold](../../evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_FUNDED_HOLD_2026-12-02.md). [Observed balances and funding decision](../../evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_DEPLOYMENT_HOLD_2026-12-01.md) · [Frozen release](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-floating-shout-2026-12-01)
+PR #48 integrated the exact qualified application tree at
+`40201cc9b945c6bd8bd096f370fd1096852d5d83`. PR #51 integrated the
+measured Trickle re-entry and funding model at
+`2af7c9dfcde33a6462be419fb0238c2781bf6375`. The 2 December deployment
+used the existing frontend principal and an ordinary upgrade. Both
+affordability gates passed and the frontend retained zero stable bytes.
+[Original hold](../../evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_DEPLOYMENT_HOLD_2026-12-01.md) ·
+[Earlier funded hold](../../evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_FUNDED_HOLD_2026-12-02.md)
 
 ## Integrated compact-actions candidate
 
