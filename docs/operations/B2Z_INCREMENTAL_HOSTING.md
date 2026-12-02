@@ -62,6 +62,13 @@ reclaiming disk. The `seed-layout` disposable profile imports the frozen
 legacy inventory and records the independently calculated stock state hash.
 Neither seed extraction nor the qualification harness accepts a production URL.
 
+At the exact combined application input, use the observer build and
+`python3 tools/prepare_stock_frontend_publication.py LEGACY OBSERVER OUTPUT`.
+The preparation verifies the retained inventory and application pin.
+It shares unchanged files and measures new representations separately.
+For cached clients, test the exact cached entry against the later signed
+same-ID host and verify its dependency bytes with browser Web Crypto.
+
 
 1. Seed a disposable stock canister from the exact frozen Floating Shout
    inventory, including all audio. Verify every byte and encoding from the

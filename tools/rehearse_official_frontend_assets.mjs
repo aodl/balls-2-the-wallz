@@ -250,6 +250,8 @@ try {
     } else if (qualification) {
       const migration = await readFile(migrationFile);
       const sources = new Map([legacy,first].map(release=>[release.manifest.id,release]));
+      result.application_manifest = first.manifest;
+      result.legacy_manifest = legacy.manifest;
       const routes = plan=>new Map(plan.rules.filter(rule=>rule.from.Exact).map(rule=>[rule.from.Exact,plan.files[rule.to]]));
       const begin = 1_800_000_000_000;
       const day = 86_400_000;
@@ -263,11 +265,42 @@ try {
         await save();
         return next;
       };
+      async function cachedClient(label, release) {
+        const python = process.env.B2Z_REHEARSAL_BROWSER;
+        if (!python) return;
+        const prefix = release.manifest.legacy ? '' : release.manifest.prefix;
+        const dependencies = Object.fromEntries(needle.filter(path=>path!=='/').map(path=>
+          [prefix+path,release.manifest.routes[path].variants[0].sha256]));
+        const spec = join(work,'cached-'+label+'-inputs.json');
+        const evidence = join(work,'cached-'+label+'-result.json');
+        await writeFile(spec,serialize({entry:release.assets.get(release.manifest.routes['/index.html'].key).variants[0].body.toString(),
+          dependencies,policy}));
+        gateway ??= await replica.openGateway();
+        const url = 'http://' + id.toText() + '.localhost:' + new URL(gateway).port;
+        await replica.api('auto_progress',{artificial_delay_ms:null});
+        try {
+          await new Promise((resolve,reject)=>{
+            const child = spawn(python,['-B','tools/verify_stock_cached_client.py',url,spec,evidence],{stdio:'inherit'});
+            child.once('error',reject);
+            child.once('exit',code=>code===0?resolve():reject(Error('cached client '+label+' exited '+code)));
+          });
+          result['cached_'+label] = JSON.parse(await readFile(evidence));
+        } finally {
+          await replica.api('stop_progress',{});
+        }
+      }
       const active = await checked('publication',baseline,make({active:legacy.manifest.id},first,begin));
       await boundary('new_application',migration,routes(active));
       result.normal_upgrade = await measuredStage(replica,id,official,'upgrade','rounds');
       await emptyAdministration([controller]);
       await boundary('normal_serving',official,routes(active),true);
+      const large = needle.at(-1);
+      const expectedRange = base[large][0].body.subarray(STOCK_UPLOAD_CHUNK_BYTES);
+      const ranged = await http(first.manifest.prefix+large,'GET','identity',[['range','bytes=1048576-']]);
+      assert.equal(ranged.status,206);
+      assert.equal(sha(ranged.body),sha(expectedRange));
+      assert.equal(ranged.headers['content-range'],`bytes 1048576-${base[large][0].bytes-1}/${base[large][0].bytes}`);
+      result.stock_range = {path:large,status:ranged.status,range:ranged.headers['content-range'],sha256:sha(ranged.body)};
       const variant = value => ({encoding:'identity',body:value,sha256:sha(value),bytes:value.length});
       const small = n => {
         const css = Buffer.concat([compact['/style.css'][0].body,Buffer.from('\n/* Disposable trial '+n+' */\n')]);
@@ -279,6 +312,8 @@ try {
       const durable = async () => JSON.parse((await http(stockRetentionPath)).body);
       const two = await checked('css_publication',active,make(await durable(),second,begin+1));
       const three = await checked('third_publication',two,make(await durable(),third,begin+2));
+      await cachedClient('legacy',legacy);
+      await cachedClient('versioned',first);
       const held = await durable();
       assert.throws(()=>make(held,fourth,begin+3),/Retention capacity exhausted/);
       for (const release of [first,second,third]) {
@@ -298,6 +333,7 @@ try {
       assert.equal(result.exceptional_restore.installed.memory_metrics.stable_memory_size,result.exceptional_start.memory_metrics.stable_memory_size);
       assert.deepEqual(result.exceptional_restore.installed.settings,result.original.installed.settings);
       await boundary('embedded_recovery',original,originalRoutes,true);
+      await browserAcceptance('recovery');
       result.constrained_end = await replica.status(id);
       result.resource_window_seconds = Math.ceil((Date.now()-windowStart)/1000);
       assert.equal(result.constrained_end.memory_metrics.wasm_chunk_store_size,0n);
