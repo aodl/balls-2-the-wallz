@@ -1,8 +1,33 @@
 # B2Z current status
 
-Floating Shout is integrated. On 2 December the authorised top-ups completed, but the backend driver remained in ReserveProtection and the deployment stopped before staging. [Funded hold and diagnosis](evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_FUNDED_HOLD_2026-12-02.md) · [Original hold](evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_DEPLOYMENT_HOLD_2026-12-01.md)
+**2 December 2026.** Floating Shout is installed on the permanent European
+frontend for controlled owner review. The exact PR #48 executable was
+installed by ordinary same-ID upgrade and retains zero stable bytes.
+The backend autonomously returned to capped Trickle at **0.01 ticks/s**
+with admission open. The additional operation used **0.05973775 ICP**
+including Ledger fees.
+[Production record](evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_PRODUCTION_2026-12-02.md) ·
+[Immutable review package](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-floating-shout-2026-12-02)
 
-**1 December 2026.** Compact Actions is installed on the permanent European
+| Role | Canister | Raw Wasm SHA-256 |
+| --- | --- | --- |
+| Installed Floating Shout | `s2jxj-liaaa-aaaas-amynq-cai` | `6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b` |
+| Immediate Compact Actions recovery | `s2jxj-liaaa-aaaas-amynq-cai` | `b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d` |
+| Installed Rules20 backend | `s5ir5-gqaaa-aaaas-amyna-cai` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
+
+The exact pair is retained in the [frozen release](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-floating-shout-2026-12-01).
+The [permanent player and Internet Identity origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/) is unchanged.
+Historical integrated audio P09 remains FAIL. Physical mobile keyboard
+and pinch, device pacing, listening, colour usability, owner authentication,
+remaining lifecycle paths and newcomer observation remain open.
+Incremental certified hosting remains a separate development item.
+
+[Original Floating Shout hold](evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_DEPLOYMENT_HOLD_2026-12-01.md) ·
+[Earlier funded hold](evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_FUNDED_HOLD_2026-12-02.md)
+
+## Historical Compact Actions installation
+
+**1 December 2026.** Compact Actions was installed on the permanent European
 frontend for controlled prelaunch owner review. The clean same-ID reinstall
 used the frozen PR #40 candidate and reclaimed **75,890,688 stable bytes**.
 The original blocked preflight and rejected ordinary upgrade remain
@@ -11,8 +36,8 @@ historical records. [Production evidence](evidence/B2Z/development-programme/RUL
 
 | Role | Canister | Raw Wasm SHA-256 |
 | --- | --- | --- |
-| Installed Compact Actions | `s2jxj-liaaa-aaaas-amynq-cai` | `b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d` |
-| Immediate same-ID recovery | `s2jxj-liaaa-aaaas-amynq-cai` | `b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee` |
+| Compact Actions at that installation | `s2jxj-liaaa-aaaas-amynq-cai` | `b584f43e650f4d91e79a7b8dfef7215a342f961d6b481be4394e160cb544b00d` |
+| Recovery for that installation | `s2jxj-liaaa-aaaas-amynq-cai` | `b1065b7c17f2f4ff4ad9548fcc9432f1f1e6a1506e9122e2fe58f08275ca3aee` |
 | Installed Rules20 backend | `s5ir5-gqaaa-aaaas-amyna-cai` | `e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d` |
 
 The exact Wasms are retained in the [frozen release](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-compact-actions-2026-12-01).
