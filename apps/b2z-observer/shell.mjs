@@ -357,7 +357,8 @@ export function createShell(doc,camera,arcade,onPick){
   const bottom=Math.floor(bounds.top+bounds.height-8);
   const preferred={x:initial.x,y:initial.y};
   const narrow=bounds.width<=700,clamp=x=>Math.max(left,Math.min(right-width,x));
-  const obstacles=[...m.guideObstacles,m.cycles,m.sound,m.buttons,m.mini,...compassRects(m)];
+  const obstacles=[...m.guideObstacles,m.cycles,m.sound];
+  if(!wasShort)obstacles.push(m.buttons,m.mini,...compassRects(m));
   if(quantityReservation==='rail')obstacles.push(quantityRail(m,bounds));
   const strip=quantityStrip(m,bounds);
   if(strip)obstacles.push(strip);
