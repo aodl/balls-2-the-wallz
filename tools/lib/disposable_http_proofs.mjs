@@ -106,6 +106,6 @@ async function checkProof({status,h,body}, method="GET", certifiedHeaders=[]){
   'response absent from the certified witness');
  return path;
 }
-return {module:status.get('module_hash'),agent,canisterId,request,checkProof};
+return {module:status.get('module_hash'),nodes:status.get('subnet').nodeKeys?.size,agent,canisterId,request,checkProof};
 }
 export {hex};

@@ -5,7 +5,7 @@ import {readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {IDL} from '@icp-sdk/core/candid';
-import {stockRelease, stockPublication, stockAssetHeaders, stockStateHash, STOCK_UPLOAD_CHUNK_BYTES} from './frontend_stock_release.mjs';
+import {stockRelease, stockPublication, nextStockPublication, stockRetentionPath, stockAssetHeaders, stockStateHash, STOCK_UPLOAD_CHUNK_BYTES} from './frontend_stock_release.mjs';
 import {disposableProofs} from './lib/disposable_http_proofs.mjs';
 import {disposableReplica} from './frontend_disposable_replica.mjs';
 import {blob, contentType, controller, differs, digest, fixtureClient, headers, loadRelease,
@@ -13,8 +13,10 @@ import {blob, contentType, controller, differs, digest, fixtureClient, headers, 
 
 const [endpoint, bundle, work, output, officialFile, profile, option, migrationFile, migrationHash] = process.argv.slice(2);
 const official = await readFile(officialFile);
-const releaseLayout = ['seed-layout', 'release-layout'].includes(profile);
-assert.equal(sha(official), profile === 'release-layout' ? option :
+const qualification = profile === 'qualify-layout';
+const signed = qualification || profile === 'release-layout';
+const releaseLayout = qualification || ['seed-layout', 'release-layout'].includes(profile);
+assert.equal(sha(official), signed ? option :
   '1b518cfbaec12ff9873151472b8a009182cdd14e4b3517b9fd5048b598fd5ab1');
 const base = await loadRelease(join(work, 'base'));
 const compact = await loadRelease(join(work, 'candidate'));
@@ -29,19 +31,20 @@ const operation = IDL.Variant({
   SetRedirectRules: IDL.Record({rules:IDL.Vec(rule)}),
 });
 const syncType = IDL.Variant({Started:IDL.Record({session_id:u64})});
-const proposed = IDL.Variant({Staged:IDL.Record({prospective_state_hash:text, base_state_hash:text, changed_assets:u64})});
+const proposed = IDL.Variant({None:IDL.Null,Staged:IDL.Record({prospective_state_hash:text, base_state_hash:text, changed_assets:u64})});
 const upload = IDL.Record({session_id:u64, chunks:IDL.Vec(blob)});
 const execute = IDL.Record({session_id:u64, operations:IDL.Vec(operation), is_final:IDL.Bool});
 const chunkSize = STOCK_UPLOAD_CHUNK_BYTES;
 const replica = disposableReplica(endpoint);
-const topology = await replica.open({gateway: profile === 'release-layout'});
+const topology = await replica.open({gateway: signed});
 const result = {topology, pin:sha(official)};
 const save = () => writeFile(output, serialize(result));
 try {
-  if (profile === 'release-layout') {
-    await replica.api('update/set_certified_time',{nanos_since_epoch:Date.now()*1e6});
+  if (signed || profile === 'seed-layout') {
+    const millis = signed ? Date.now() : 1_800_000_000_000;
+    await replica.api('update/set_certified_time',{nanos_since_epoch:millis*1e6});
   }
-  const id = await replica.create(3_000_000_000_000n);
+  const id = await replica.create(qualification ? 800_000_000_000n : 3_000_000_000_000n);
   const {call, http} = fixtureClient(replica, id);
   let gateway;
   async function browserAcceptance(phase) {
@@ -63,13 +66,79 @@ try {
       await replica.api('stop_progress',{});
     }
   }
-  if (profile === 'release-layout' && migrationFile) {
-    const original = await readFile(join(bundle, 'rules20-floating-shout-developer-frontend.wasm'));
+  let original, qualifiedStart, windowStart;
+  const originalRoutes = new Map(Object.entries({...base,'/':base['/index.html']}));
+  const needle = ['/','/app.mjs','/style.css','/configuration-rules20.bin',
+    Object.keys(base).filter(path=>path.endsWith('.flac')).sort((a,b)=>base[b][0].bytes-base[a][0].bytes)[0]];
+  async function boundary(label, artifact, routes, all = false) {
+    const tested = all ? [...routes.keys()] : needle;
+    gateway ??= await replica.openGateway();
+    await replica.api('auto_progress',{artificial_delay_ms:null});
+    try {
+      const {module,nodes,request,checkProof} = await disposableProofs(gateway,id.toText());
+      assert.equal(module,sha(artifact));
+      assert.equal(nodes,13);
+      result.certified_application_nodes = nodes;
+      const headers = ['content-type','content-length','cache-control','content-security-policy','permissions-policy','referrer-policy',
+        'strict-transport-security','x-content-type-options','x-frame-options','x-xss-protection','cross-origin-resource-policy','etag','set-cookie'];
+      const rows = [];
+      result.boundaries ??= {};
+      result.boundaries[label] = {status:'IN_PROGRESS',module,rows};
+      for (const path of [...tested,'/deployment.json','/missing.gif']) {
+        const present = routes.has(path);
+        const variants = routes.get(path) ?? base['/404.html'];
+        const status = present ? 200 : 404;
+        for (const variant of variants) {
+          const reply = await request(path,variant.encoding);
+          assert.equal(reply.status,status,path);
+          assert.equal(sha(reply.body),variant.sha256,path);
+          assert.equal(reply.h['content-encoding']??'identity',variant.encoding,path);
+          for (const [name,value] of policy) assert.equal(reply.h[name],value,path);
+        }
+        const head = await request(path,'identity','HEAD');
+        assert.equal(head.status,status,path);
+        assert.equal(head.body.length,0,path);
+        assert.equal(Number(head.h['content-length']),variants[0].bytes,path);
+        const proof = await checkProof(head,'HEAD',headers);
+        if (present) assert.deepEqual(proof,['http_expr',...path.slice(1).split('/'),'<$>']);
+        else assert.equal(proof.at(-1),'<*>');
+        if (path==='/' || !present) {
+          await assert.rejects(()=>checkProof(head,'GET',headers));
+          await assert.rejects(()=>checkProof({...head,status:410},'HEAD',headers));
+          await assert.rejects(()=>checkProof({...head,body:Buffer.from('invalid')},'HEAD',headers));
+        }
+        rows.push({path,status,gets:variants.length,head:true});
+        if (rows.length % 10 === 0) await save();
+      }
+      result.boundaries[label].status = 'PASS';
+      await save();
+    } finally {
+      await replica.api('stop_progress',{});
+    }
+  }
+  async function emptyAdministration(approver = []) {
+    assert.deepEqual(await call('governance',[],[],IDL.Opt(IDL.Principal),{query:true}),approver);
+    assert.deepEqual(await call('list_authorized',[],[],IDL.Vec(IDL.Principal),{query:true}),[]);
+    assert.deepEqual(await call('proposed_state',[],[],proposed,{query:true}),{None:null});
+  }
+  if (signed && migrationFile) {
+    original = await readFile(join(bundle, 'rules20-floating-shout-developer-frontend.wasm'));
     assert.equal(sha(original),'6b2c000f56e197c6f6b0d885ed639af5f495233b424f838eba915263c59a774b');
     result.original = await measuredStage(replica,id,original,'install','rounds');
     assert.equal(result.original.installed.memory_metrics.stable_memory_size,0n);
     assert.equal(sha((await http('/')).body),base['/index.html'][0].sha256);
     await save();
+    if (qualification) {
+      await boundary('embedded',original,originalRoutes,true);
+      qualifiedStart = BigInt(process.env.B2Z_MIGRATION_TEST_BALANCE ?? '1050000000000');
+      const currentBalance = await replica.balance(id);
+      assert(qualifiedStart >= currentBalance);
+      await replica.add(id,qualifiedStart-currentBalance);
+      windowStart = Date.now();
+      result.constrained_start = await replica.balance(id);
+      assert.equal(result.constrained_start,qualifiedStart);
+      await save();
+    }
     await browserAcceptance('baseline');
     const migration = await readFile(migrationFile);
     assert.equal(sha(migration),migrationHash);
@@ -78,6 +147,19 @@ try {
     assert.deepEqual(result.migration.installed.settings,result.original.installed.settings);
     assert(result.migration.installed.memory_metrics.stable_memory_size>0n);
     assert.equal(sha((await http('/')).body),base['/index.html'][0].sha256);
+    if (qualification) {
+      await emptyAdministration();
+      await boundary('bootstrap_legacy',migration,originalRoutes,true);
+      const rejected = [
+        await http('/app.mjs','POST'),
+        await http('/app.mjs','PUT'),
+        await http('/app.mjs','head'),
+        await http('/app.mjs','HEAD','identity',[],Buffer.from('unexpected')),
+      ];
+      assert.deepEqual(rejected.map(row=>row.status),[405,405,405,400]);
+      assert(rejected.every(row=>row.body.length===0&&!row.headers['ic-certificate']));
+      result.invalid_http = rejected.map(row=>row.status);
+    }
     await save();
   } else if (profile === 'same-id') {
     const original = await readFile(join(bundle, 'recovery-frontend.wasm'));
@@ -165,6 +247,83 @@ try {
       await writeFile(option,seed);
       result.seed = {bytes:seed.length,sha256:sha(seed),anonymous_governance_removed:true};
       await save();
+    } else if (qualification) {
+      const migration = await readFile(migrationFile);
+      const sources = new Map([legacy,first].map(release=>[release.manifest.id,release]));
+      const routes = plan=>new Map(plan.rules.filter(rule=>rule.from.Exact).map(rule=>[rule.from.Exact,plan.files[rule.to]]));
+      const begin = 1_800_000_000_000;
+      const day = 86_400_000;
+      const make = (current, release, now) => phase(nextStockPublication({current, active:release.manifest.id,releases:sources,now}));
+      const checked = async (label, before, next) => {
+        const row = await apply(before,next);
+        assert.equal(sha((await http(stockRetentionPath)).body),next.files[next.rules.find(r=>r.from.Exact===stockRetentionPath).to][0].sha256);
+        assert.deepEqual(JSON.parse((await http(stockRetentionPath)).body),next.retention);
+        assert(!row.changed.some(path=>path.endsWith('.flac')));
+        result[label] = {...row,retention:next.retention};
+        await save();
+        return next;
+      };
+      const active = await checked('publication',baseline,make({active:legacy.manifest.id},first,begin));
+      await boundary('new_application',migration,routes(active));
+      result.normal_upgrade = await measuredStage(replica,id,official,'upgrade','rounds');
+      await emptyAdministration([controller]);
+      await boundary('normal_serving',official,routes(active),true);
+      const variant = value => ({encoding:'identity',body:value,sha256:sha(value),bytes:value.length});
+      const small = n => {
+        const css = Buffer.concat([compact['/style.css'][0].body,Buffer.from('\n/* Disposable trial '+n+' */\n')]);
+        const release = stockRelease({...compact,'/style.css':[variant(css),{...variant(gzipSync(css,{level:9})),encoding:'gzip'}]});
+        sources.set(release.manifest.id,release);
+        return release;
+      };
+      const second = small(2), third = small(3), fourth = small(4);
+      const durable = async () => JSON.parse((await http(stockRetentionPath)).body);
+      const two = await checked('css_publication',active,make(await durable(),second,begin+1));
+      const three = await checked('third_publication',two,make(await durable(),third,begin+2));
+      const held = await durable();
+      assert.throws(()=>make(held,fourth,begin+3),/Retention capacity exhausted/);
+      for (const release of [first,second,third]) {
+        const audio = needle.at(-1);
+        assert.equal(sha((await http(release.manifest.prefix+audio)).body),base[audio][0].sha256);
+        assert.equal(sha((await http(release.manifest.prefix+'/app.mjs')).body),compact['/app.mjs'][0].sha256);
+      }
+      const rolled = await checked('compatible_rollback',three,make(await durable(),second,begin+4));
+      await boundary('compatible_rollback',official,routes(rolled));
+      const expired = await checked('safe_expiry',rolled,make(await durable(),fourth,begin+day+5));
+      assert.equal((await http(first.manifest.prefix+'/style.css')).status,404);
+      assert(expired.assets.has(second.manifest.routes[needle.at(-1)].key));
+      await browserAcceptance('candidate');
+      await save();
+      result.exceptional_start = await replica.status(id);
+      result.exceptional_restore = await measuredStage(replica,id,original,'upgrade','rounds');
+      assert.equal(result.exceptional_restore.installed.memory_metrics.stable_memory_size,result.exceptional_start.memory_metrics.stable_memory_size);
+      assert.deepEqual(result.exceptional_restore.installed.settings,result.original.installed.settings);
+      await boundary('embedded_recovery',original,originalRoutes,true);
+      result.constrained_end = await replica.status(id);
+      result.resource_window_seconds = Math.ceil((Date.now()-windowStart)/1000);
+      assert.equal(result.constrained_end.memory_metrics.wasm_chunk_store_size,0n);
+      assert.equal(result.constrained_end.memory_metrics.snapshots_size,0n);
+      assert(result.constrained_end.balance > result.constrained_end.estimated_freezing);
+      await save();
+
+      // An isolated failure probe from an intact embedded frontend whose
+      // nonempty stable allocation must make the bootstrap trap. Funding
+      // for this disposable probe is outside the completed constrained chain.
+      await replica.add(id,1_000_000_000_000n);
+      const beforeTrap = await replica.status(id);
+      const stage = await replica.stage(id,migration);
+      result.trapping_bootstrap = await replica.install(id,migration,stage,'upgrade','rounds');
+      assert.match(result.trapping_bootstrap.error?.reject_message??'',/requires empty stable memory/);
+      await replica.clear(id);
+      const unchanged = await replica.status(id);
+      assert.equal(unchanged.module_sha256,beforeTrap.module_sha256);
+      assert.deepEqual(unchanged.memory_metrics,beforeTrap.memory_metrics);
+      await boundary('trapping_bootstrap_preserved_root',original,originalRoutes);
+      result.final = unchanged;
+      await save();
+      if (process.env.B2Z_REHEARSAL_BROWSER) {
+        assert.equal(result.browser_baseline,'PASS');
+        assert.equal(result.browser_candidate,'PASS');
+      }
     } else {
       const stale = (await call('start_sync',[],[],syncType)).Started.session_id;
       await call('upload_chunks',[upload],[{session_id:stale,chunks:[Buffer.from('interrupted')]}],IDL.Vec(u64));

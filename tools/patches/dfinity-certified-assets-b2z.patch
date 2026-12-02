@@ -148,17 +148,38 @@ diff --git a/crates/canister-core/src/state/serving.rs b/crates/canister-core/sr
 index 55fb4e7..18b5ab9 100644
 --- a/crates/canister-core/src/state/serving.rs
 +++ b/crates/canister-core/src/state/serving.rs
-@@ -118,6 +118,9 @@ impl State {
+@@ -84,6 +84,20 @@ impl State {
+     pub fn http_request(&self, req: HttpRequest, certificate: &[u8], now: u64) -> HttpResponse {
++        let rejected = match req.method.as_str() {
++            "GET" => None,
++            "HEAD" if req.body.is_empty() => None,
++            "HEAD" => Some(400),
++            _ => Some(405),
++        };
++        if let Some(status_code) = rejected {
++            return HttpResponse {
++                status_code,
++                headers: Vec::new(),
++                body: ByteBuf::new(),
++                upgrade: None,
++            };
++        }
+         let mut encodings: Vec<Encoding> = vec![];
+         let mut etags: Vec<Hash> = vec![];
+         let mut range_start: Option<usize> = None;
+         for (name, value) in req.headers.iter() {
+             if name.eq_ignore_ascii_case("Accept-Encoding") {
+@@ -118,6 +132,9 @@ impl State {
                          return self.serve_unauthenticated(&path, &login_page, certificate);
                      }
                  }
-+                if req.method == "HEAD" && req.body.is_empty() {
++                if req.method == "HEAD" {
 +                    return self.serve_head(&path, certificate);
 +                }
                  self.build_http_response(certificate, &path, encodings, etags, range_start)
              }
              // Malformed percent-encoding (invalid UTF-8 once decoded). This 400
-@@ -136,6 +139,48 @@ impl State {
+@@ -136,6 +153,48 @@ impl State {
          }
      }
  

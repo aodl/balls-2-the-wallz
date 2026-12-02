@@ -73,11 +73,11 @@ export function stockRelease(release, {legacy = false} = {}) {
   return {manifest, manifestPath, manifestKey: manifestAsset.key, assets};
 }
 
-export function stockPublication({active, previous, legacy}) {
+export function stockPublication({active, previous, legacy, retained = [], retention}) {
   assert(!legacy || legacy.manifest.legacy);
   const assets = new Map();
   const aliases = new Map();
-  for (const release of [legacy, previous, active].filter(Boolean)) {
+  for (const release of [legacy, ...retained, previous, active].filter(Boolean)) {
     for (const [key, asset] of release.assets) assets.set(key, asset);
     const {prefix, routes} = release.manifest;
     for (const [path, asset] of sorted(routes)) {
@@ -91,9 +91,75 @@ export function stockPublication({active, previous, legacy}) {
   aliases.set(legacyEntry, alias(legacyEntry, entry));
   aliases.set(root + '/active.json', alias(root + '/active.json', active.manifestKey));
   if (previous) aliases.set(root + '/previous.json', alias(root + '/previous.json', previous.manifestKey));
+  if (retention) {
+    const path = stockRetentionPath;
+    const asset = canonicalAsset(path, [identity(Buffer.from(JSON.stringify(retention) + '\n'))]);
+    assets.set(asset.key, asset);
+    aliases.set(path, alias(path, asset.key));
+  }
   const missing = active.manifest.routes[brandedMissing].key;
   const rules = [...aliases.values(), {from: {Subtree: '/'}, to: missing, status: 404, headers: []}];
-  return {assets, rules, active: active.manifest.id, previous: previous?.manifest.id ?? null};
+  return {assets, rules, active: active.manifest.id, previous: previous?.manifest.id ?? null, retention};
+}
+
+const day = 24 * 60 * 60 * 1000;
+const retiredCapacity = 2;
+export const stockRetentionPath = root + '/retention.json';
+
+/**
+ * Plan the next stock batch from the certified retention document and the
+ * exact releases it references. A fresh legacy seed has only an active
+ * manifest. Never reconstruct an existing retention document from local time.
+ */
+export function nextStockPublication({current, active, releases, now}) {
+  assert(Number.isSafeInteger(now) && now >= 0 && now <= Number.MAX_SAFE_INTEGER - 7 * day);
+  const find = id => {
+    const release = releases.get(id);
+    assert.equal(release?.manifest.id, id, 'Missing exact retained release: ' + id);
+    assert(release);
+    return release;
+  };
+  const installed = find(current.active);
+  const wanted = find(active);
+  const seeded = current.format === undefined;
+  // The caller obtains active, previous and retention from one certified
+  // state and verifies the complete starting digest before any commit.
+  assert(seeded ? installed.manifest.legacy && current.previous == null : current.format === 1);
+  if (!seeded) {
+    assert(Number.isSafeInteger(current.observedAt) && current.observedAt <= now, 'Retention clock moved backwards');
+    assert(Array.isArray(current.retained) && current.retained.length <= retiredCapacity);
+  }
+  let legacy = seeded ? {id:installed.manifest.id, until:now + 7 * day} : current.legacy;
+  if (legacy) {
+    assert(find(legacy.id).manifest.legacy && Number.isSafeInteger(legacy.until));
+    if (legacy.until <= now) {
+      assert.notEqual(active, legacy.id, 'Legacy rollback window expired');
+      legacy = null;
+    }
+  }
+  if (wanted.manifest.legacy) assert.equal(legacy?.id, active, 'Legacy rollback window expired');
+
+  const protectedVersions = new Map();
+  for (const {id, until} of current.retained ?? []) {
+    assert(!protectedVersions.has(id) && id !== current.active && !find(id).manifest.legacy);
+    assert(Number.isSafeInteger(until));
+    if (until > now && id !== active) protectedVersions.set(id, until);
+  }
+  let previous = active === current.active ? current.previous ?? null : current.active;
+  if (previous && find(previous).manifest.legacy && !legacy) previous = null;
+  if (previous && !find(previous).manifest.legacy && !protectedVersions.has(previous)) {
+    protectedVersions.set(previous, active === current.active ? now : now + day);
+  }
+  assert(protectedVersions.size <= retiredCapacity, 'Retention capacity exhausted; wait for the oldest version to expire');
+  const retained = [...protectedVersions].map(([id, until]) => ({id, until}));
+  const retention = {format:1, active, previous, observedAt:now, legacy, retained};
+  return stockPublication({
+    active:wanted,
+    previous:previous ? find(previous) : null,
+    legacy:legacy ? find(legacy.id) : null,
+    retained:retained.map(({id})=>find(id)),
+    retention,
+  });
 }
 
 const compare = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));

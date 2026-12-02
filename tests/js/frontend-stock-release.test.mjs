@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {sha} from '../../tools/frontend_incremental_fixture.mjs';
-import {stockRelease, stockPublication} from '../../tools/frontend_stock_release.mjs';
+import {stockRelease, stockPublication, nextStockPublication, stockRetentionPath} from '../../tools/frontend_stock_release.mjs';
 
 const variant = value => {
   const body = Buffer.from(value);
@@ -42,4 +42,39 @@ test('rollback switches aliases and retains both immutable versions without new 
   assert.deepEqual([...active.assets.keys()].sort(),[...rollback.assets.keys()].sort());
   assert.notEqual(route(active,'/'),route(rollback,'/'));
   assert.equal(route(active,b.manifest.prefix+'/style.css'),route(rollback,b.manifest.prefix+'/style.css'));
+});
+
+test('durable retention shares media across three rapid versions and blocks premature eviction', () => {
+  const legacy = stockRelease(source,{legacy:true});
+  const [first, second, third, fourth] = ['blue','red','cyan','gold'].map(color =>
+    stockRelease({...source,'/style.css':variant('a{color:'+color+'}')}));
+  const releases = new Map([legacy,first,second,third,fourth].map(release => [release.manifest.id, release]));
+  const publish = (current, release, now) => nextStockPublication({current:JSON.parse(JSON.stringify(current)),
+    active:release.manifest.id,releases,now});
+  const start = 1_800_000_000_000;
+  const day = 86_400_000;
+  const one = publish({active:legacy.manifest.id}, first, start);
+  const two = publish(one.retention, second, start + 1);
+  const three = publish(two.retention, third, start + 2);
+  const audio = '/audio/b2z-v1/tutorial.flac';
+  const media = route(three,audio);
+  for (const release of [first,second,third]) {
+    assert.equal(route(three,release.manifest.prefix+audio),media);
+    assert(three.assets.has(release.manifest.routes['/style.css'].key));
+  }
+  assert.deepEqual(JSON.parse(three.assets.get(route(three,stockRetentionPath)).variants[0].body),three.retention);
+  assert.throws(()=>publish(three.retention,fourth,start+3),/Retention capacity exhausted/);
+  const rolled = publish(three.retention,second,start+4);
+  assert.equal(rolled.active,second.manifest.id);
+  assert.equal(rolled.previous,third.manifest.id);
+  const expired = publish(rolled.retention,fourth,start+day+10);
+  assert(!expired.assets.has(first.manifest.routes['/style.css'].key));
+  assert(!route(expired,first.manifest.prefix+audio));
+  assert(expired.assets.has(media));
+  assert(route(expired,third.manifest.prefix+audio) === undefined);
+  assert(route(expired,second.manifest.prefix+audio));
+  const withoutLegacy = publish(expired.retention,fourth,start+7*day);
+  assert(!route(withoutLegacy,audio));
+  assert(withoutLegacy.assets.has(media));
+  assert.throws(()=>publish(withoutLegacy.retention,legacy,start+7*day+1),/Legacy rollback window expired/);
 });
