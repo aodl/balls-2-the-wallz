@@ -4,6 +4,7 @@ No injected world/event, private camera change, gameplay submission or mainnet.
 """
 import argparse,json,socket,subprocess,time
 from pathlib import Path
+from human_input import explore_arena
 from playwright.sync_api import sync_playwright
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--configuration',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();c=json.loads(a.configuration.read_text());out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);report={'status':'RUNNING','scope':__doc__,'observers':[]};errors=[];forbidden=[]
 def save():(out/'results.json').write_text(json.dumps(report,indent=2)+'\n')
@@ -25,6 +26,7 @@ try:
     ctx.route('**/*',guard)
     ctx.add_init_script('''globalThis.structureProbe={samples:[]};let signature='';function probe(){const e=globalThis.__b2zExperience;if(e?.session?.ready&&e.visible?.version===7){const ds=[...e.visible.deflectors.values()].sort((a,b)=>a.id-b.id),s=JSON.stringify(ds);if(s!==signature){signature=s;structureProbe.samples.push({at:Date.now(),time:e.visibleTime,structures:ds,publication:String(e.session.sequence.last.publication.head.segment_id),identity:e.session.sequence.last.publication.identity});}}requestAnimationFrame(probe)}requestAnimationFrame(probe);''')
     page=ctx.new_page();pages.append(page);page.on('pageerror',lambda e:errors.append(str(e)));page.goto(f'http://127.0.0.1:{port}/',wait_until='domcontentloaded');page.wait_for_function('()=>__b2zExperience?.session?.ready',timeout=60000);assert page.evaluate('__b2zExperience.session.config.rules_version')==12
+    explore_arena(page)
     page.locator('#join-action').click();page.locator('#sending-account').fill(c['listening_account']);page.locator('#identity-save').click();page.wait_for_function('()=>document.getElementById("workspace").hidden');page.wait_for_function('()=>__b2zExperience.visible.deflectors.size===2&&structureProbe.samples.at(-1)?.structures.length===2',timeout=45000)
     page.locator('#centre-cannon').click();page.locator('#own-cannons button').filter(has_text='Cannon #2 ·').click();page.wait_for_timeout(500);page.screenshot(path=str(out/f'observer-{i}-before.png'));report['observers'].append({'before':page.evaluate('structureProbe.samples.at(-1)')});save()
    Path(c['observer_ready_marker']).write_text('Both native observers authenticated the two paid structures.\n')

@@ -5,6 +5,7 @@ import json
 import socket
 import subprocess
 from pathlib import Path
+from human_input import explore_arena
 
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 
@@ -79,6 +80,7 @@ with (out / "server.log").open("w") as log:
                 assert observed["rules"] == 14
                 assert sorted(a["text"] for a in observed["annotations"]) == expected, observed
                 assert len({a["position"] for a in observed["annotations"]}) == len(expected)
+                explore_arena(page)
                 page.locator("#join-action").click()
                 page.locator("#sending-account").fill(config["listening_account"])
                 page.locator("#identity-save").click()

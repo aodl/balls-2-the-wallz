@@ -1024,8 +1024,8 @@ def main():
             page.keyboard.press('Escape');open_players(page)
             assert len(navigation_count)==1,navigation_count
             record('paid-join-ball-fallback-and-legal-move-visible-once-without-refresh',receipts)
-            # Canonical quote below supplies the exact current price (UX-10).
-            assert not page.locator('dialog[open]').count()
+            assert page.locator('#account-layer:modal').is_visible()
+            assert page.locator('#account-layer').evaluate('(n)=>n.contains(document.activeElement)')
             page.screenshot(path=str(out/'arcade-paid-cannon.png'),full_page=True)
             close_players(page);choose_action(page,'ball')
             # A new ball changes the automatic quote from the same verified revision.

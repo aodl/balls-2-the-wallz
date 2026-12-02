@@ -2,6 +2,7 @@
 """Two real browsers of a pinned disposable IC. Native wall-time speech, no injected event/world."""
 import argparse,json,socket,subprocess,time,threading
 from pathlib import Path
+from human_input import explore_arena
 from playwright.sync_api import sync_playwright
 p=argparse.ArgumentParser();p.add_argument('--configuration',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();c=json.loads(a.configuration.read_text());out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);report={'status':'RUNNING','scope':__doc__}
 def save():(out/'results.json').write_text(json.dumps(report,indent=2)+'\n')
@@ -39,6 +40,7 @@ with sync_playwright()as pw:
     ctx.add_init_script('''globalThis.deflectorPresentationProbe={frames:0,states:[],structures:[]};let signature='';function inspectDeflectorFrame(){const e=globalThis.__b2zExperience,p=globalThis.deflectorPresentationProbe;if(e?.session?.ready&&e.visible?.version===7){p.frames++;const structures=[...e.visible.deflectors.values()].map(d=>({...d}));if(structures.length)p.structures=structures;const b=e.visible.balls.get(1);if(b){const s=[b.vx,b.vy,String(b.x0),String(b.y0),String(b.den)].join('/');if(s!==signature&&p.states.length<512){signature=s;p.states.push({time:e.visibleTime,vx:b.vx,vy:b.vy,x0:String(b.x0),y0:String(b.y0),den:String(b.den),source:String(e.session.sequence.last.publication.head.segment_id),displayed_interval:e.session.queue[0]?[e.session.queue[0].segment.start,e.session.queue[0].segment.end]:null});}}}requestAnimationFrame(inspectDeflectorFrame)}requestAnimationFrame(inspectDeflectorFrame);''')
    page.goto(url,wait_until='domcontentloaded');page.wait_for_function('()=>globalThis.__b2zExperience?.session?.ready',timeout=60000);assert not page.evaluate('String(__b2zExperience.session.error??"")');assert page.evaluate('__b2zExperience.session.config.rules_version')==c.get('expected_rules',10)
    report.setdefault('entry_attempts',[]).append(page.evaluate('({at:Date.now(),now:performance.now(),visibility:document.visibilityState,status:__b2zExperience.status,certificateTimeNs:__b2zExperience.session.certificateTimeNs,certificateAgeMs:__b2zExperience.session.certificateAgeMs,certifiedAt:__b2zExperience.session.certifiedAt,operationalAt:__b2zExperience.session.operationalAt,delivery:__b2zExperience.session.deliveryDiagnostics,root:__b2zExperience.session.root,referenceCannons:__b2zExperience.session.referenceWorld?.cannons.length})'));save()
+   explore_arena(page)
    page.locator('#join-action').click();page.locator('#sending-account').fill(c['listening_account']);page.locator('#identity-save').click();page.wait_for_function('()=>document.getElementById("workspace").hidden')
    if c.get('expected_rules')==12:
     page.wait_for_function('(id)=>__b2zExperience.visible?.cannons.has(id)',arg=c['expected_cannon'],timeout=45000)
