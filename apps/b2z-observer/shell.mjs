@@ -389,7 +389,10 @@ export function createShell(doc,camera,arcade,onPick){
    }
   }
   if(narrow)lanes.unshift({x:initial.x,y:initial.y});
-  const key=[arcade.anchor?.()?.cell,movement?.destination,bounds.left,bounds.top,bounds.width,bounds.height].join('/');
+  // A Move with no visible destination needs an edge dock so the player
+  // can pick a new tile. Its old world-relative lane can cover the board.
+  const moveLane=movement&&!at?.visible?'move-dock':'';
+  const key=[arcade.anchor?.()?.cell,movement?.destination,moveLane,bounds.left,bounds.top,bounds.width,bounds.height].join('/');
   const previous=actionPlacement?.key===key?actionPlacement:null;
   const candidate=actionPanelPlacement({
    bounds:{left,right,top:Math.ceil(top),bottom},width,header:m.headerHeight,

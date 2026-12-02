@@ -405,6 +405,21 @@ def compass_and_turret(page, screen):
 
 def natural_move_pan(browser, url, declare):
     """Exercise actual workspace and scrollport geometry without scroll-to-view."""
+    context = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = context.new_page()
+    try:
+        page.goto(url)
+        page.wait_for_function("()=>Boolean(globalThis.fixture)")
+        declare(page)
+        source = page.evaluate("fixture.world().cannons[0].cell")
+        scene(page, source, 42, 360, 350)
+        page.evaluate("fixture.select(1);fixture.action('move')")
+        assert page.evaluate("fixture.proposal().cell") is None
+        scene(page, 0, 22, 720, 454.6)
+        board_point(page, 0)
+    finally:
+        context.close()
+
     rows = []
     for width, height in ((1024, 700), (820, 540), (390, 844), (320, 640), (320, 350)):
         context = browser.new_context(viewport={"width": width, "height": max(640, height)})
