@@ -85,6 +85,8 @@ with sync_playwright()as pw:
  requests=[];page.on('request',lambda r:requests.append(r.url));page.on('pageerror',lambda e:report['errors'].append(str(e)))
  try:
   page.goto(url+"/?recording=audio-wall");page.wait_for_function('()=>__b2zExperience?.session?.ready',timeout=60000);page.wait_for_timeout(300)
+  page.locator('#welcome-explore').click()
+  assert not page.evaluate('Boolean(__b2zAudio().music?.active)')
   assert page.evaluate('__b2zAudio().settings.enabled');assert page.locator('#audio-popover,input[type=range],#audio-resume,#audio-clear').count()==0
   report['checks'].append({'id':'L01','status':'PASS','observation':'Enabled intent by default; browser permission remains independent'})
   if not a.native_only:
