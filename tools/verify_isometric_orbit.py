@@ -488,6 +488,10 @@ def tactical(browser):
             page.locator('#own-cannons button').first.click()
         page.locator('#move-action').click()
         expect(page.locator('#action-prompt')).to_have_text('Pay to Move')
+        assert page.evaluate('fixture.proposal().cell') is None
+        expect(page.locator('[data-copy=text]')).to_be_disabled()
+        site=page.evaluate('fixture.destinations().cell')
+        pick(site,touch=width<700)
         old=page.locator('#text-memo').text_content()
         assert old.startswith('MOVE ')
         pick(500500,19,touch=width<700)

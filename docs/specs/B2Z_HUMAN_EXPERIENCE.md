@@ -85,14 +85,13 @@ onboarding modal, live pause/restart/download controls or payment-report workflo
 Inspection and actions use one compact nonmodal contextual card anchored to the
 selected visible cannon copy. A chosen Build site owns only the ghost and guide. The toolbar keeps its real
 source cannon anchor, also during Move; hovered/proposed tiles never own controls. A first Join has no promised site and uses the compact global surface.
-Account, Help, saved instructions and technical details use that same DOM surface
-in global mode. No duplicated desktop/mobile composer or opaque docked slab.
+Account and its saved instructions use the existing workspace inside a native modal. Its header stays reachable and one form body scrolls within the visual viewport. The Field Guide, Welcome and Menu share the native reader. Technical Status uses the global workspace. No duplicated desktop/mobile composer or opaque docked slab.
 The card flips/clamps around its anchor, excludes the aimer, camera controls,
 cycles readout and minimap, and scrolls naturally once. If its anchor leaves view,
 a small Locate cannon affordance replaces the detached card. Locate animates through the shared camera controller; the card becomes reachable
 when its anchor returns, while clock/queue identity remains unchanged. Explicit Locate or
 one precision-mode entry can focus/zoom; publications never repeatedly recenter.
-The background remains interactive: no modal semantics, scrim or focus trap.
+Gameplay panels keep the board interactive. Account and the reading dialog isolate board, compass and camera input while open.
 Close/Escape returns focus and removes a local preview, never saved instructions.
 
 | Context | Control/result |
@@ -507,7 +506,7 @@ required for pointer aiming.
 Build requires an explicit eligible site; first Join placement stays automatic.
 A proposal invalidated by a verified revision remains at that canonical cell and
 unavailable, never silently switches to another or to automatic placement.
-Connected Balls counts friendly Balls on the Cannon’s connected territory.
+Connected Balls counts friendly Balls on the Cannon’s connected territory. My cannon/My cannons is an icon with a 44px target and keyboard and touch explanations. Explicit roster and Account choices frame their Cannon, including after Ball follow. A fresh visit offers free exploration or the Field Guide before asking for a sending account. Remember the visit independently of the declaration. Menu can reopen Welcome.
 
 Real, selected, Move and Build cannon bodies share base/turret/barrel/accent/muzzle
 geometry and transforms. Selection overlays the full verified body in restrained

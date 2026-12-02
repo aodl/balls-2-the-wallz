@@ -12,20 +12,25 @@ from playwright.sync_api import sync_playwright
 parser = argparse.ArgumentParser()
 parser.add_argument("output", type=Path)
 parser.add_argument("--baseline", action="store_true")
+parser.add_argument("--fixture", type=Path, help="Use the retained bundle from the specified source")
 args = parser.parse_args()
 out = args.output.resolve()
 out.mkdir(parents=True, exist_ok=True)
 app = Path("apps/b2z-observer")
-subprocess.run(["node", "tools/fixtures/prepare-playability-actions.mjs", str(out/"fixture.json")], check=True)
-subprocess.run(["node_modules/.bin/esbuild", "tools/fixtures/playability-action-browser.mjs", "--bundle", "--platform=browser", "--format=esm", "--outfile="+str(out/"fixture.mjs")], check=True)
-(out/"index.html").write_text((app/"index.html").read_text().replace('src="./app.mjs"', 'src="./fixture.mjs"'))
-for asset in ["style.css", "balls-to-the-wallz-b2z-wordmark.svg", "icon.svg"]:
-    shutil.copyfile(app/asset, out/asset)
-server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(SimpleHTTPRequestHandler, directory=out))
+if not args.fixture:
+    subprocess.run(["node", "tools/fixtures/prepare-playability-actions.mjs", str(out/"fixture.json")], check=True)
+    subprocess.run(["node_modules/.bin/esbuild", "tools/fixtures/playability-action-browser.mjs", "--bundle", "--platform=browser", "--format=esm", "--outfile="+str(out/"fixture.mjs")], check=True)
+    (out/"index.html").write_text((app/"index.html").read_text().replace('src="./app.mjs"', 'src="./fixture.mjs"'))
+    for asset in ["style.css", "balls-to-the-wallz-b2z-wordmark.svg", "icon.svg"]:
+        shutil.copyfile(app/asset, out/asset)
+    shutil.copytree(app/"cursors",out/"cursors",dirs_exist_ok=True)
+    for asset in ["favicon.ico","balls-to-the-wallz-b2-icon-matched.svg"]:
+        shutil.copyfile(app/asset,out/asset)
+server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(SimpleHTTPRequestHandler, directory=args.fixture or out))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True, chromium_sandbox=True)
-    ctx = browser.new_context(viewport={"width":320,"height":640}, record_video_dir=out, record_video_size={"width":320,"height":640})
+    ctx = browser.new_context(viewport={"width":320,"height":640})
     page = ctx.new_page()
     page.on("pageerror", lambda e: print(e, flush=True))
     page.goto(f"http://localhost:{server.server_port}/?case=fieldGuide&rules20&arrival")
@@ -60,4 +65,5 @@ with sync_playwright() as pw:
     browser.close()
     if not args.baseline:
         assert all(all(r["hit"]) and r["focus"] and r["range"]==[5,6] and r["text"]=="review" for r in rows)
-        assert not nav["locateVisible"]
+        assert not nav["locateVisible"] and 0 < nav["subject"]["x"] < 320 and 0 < nav["subject"]["y"] < 640
+        assert all(0 <= r["button"]["y"] and r["button"]["bottom"] <= r["height"] for r in rows)
