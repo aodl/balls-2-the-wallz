@@ -119,7 +119,7 @@ try {
   }
   async function emptyAdministration(approver = []) {
     assert.deepEqual(await call('governance',[],[],IDL.Opt(IDL.Principal),{query:true}),approver);
-    assert.deepEqual(await call('list_authorized',[],[],IDL.Vec(IDL.Principal),{query:true}),[]);
+    assert.deepEqual(await call('list_authorized',[],[],IDL.Vec(IDL.Principal),{query:profile==='seed-layout'}),[]);
     assert.deepEqual(await call('proposed_state',[],[],proposed,{query:true}),{None:null});
   }
   if (signed && migrationFile) {
@@ -145,6 +145,7 @@ try {
     assert.equal(sha(migration),migrationHash);
     assert.notEqual(migrationHash,sha(official),'migration is a one-use seed build');
     result.migration = await measuredStage(replica,id,migration,'upgrade','rounds');
+    await save();
     assert.deepEqual(result.migration.installed.settings,result.original.installed.settings);
     assert(result.migration.installed.memory_metrics.stable_memory_size>0n);
     assert.equal(sha((await http('/')).body),base['/index.html'][0].sha256);
