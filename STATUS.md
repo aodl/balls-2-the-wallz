@@ -1,6 +1,6 @@
 # B2Z current status
 
-Floating Shout integrated at `40201cc9`. Production staging is blocked by both balances and closed admission under ReserveProtection. The exact-pair ordinary upgrade retained zero stable bytes in disposable qualification. [Dated resource decision](evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_DEPLOYMENT_HOLD_2026-12-01.md)
+Floating Shout is integrated. On 2 December the authorised top-ups completed, but the backend driver remained in ReserveProtection and the deployment stopped before staging. [Funded hold and diagnosis](evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_FUNDED_HOLD_2026-12-02.md) · [Original hold](evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_DEPLOYMENT_HOLD_2026-12-01.md)
 
 **1 December 2026.** Compact Actions is installed on the permanent European
 frontend for controlled prelaunch owner review. The clean same-ID reinstall
