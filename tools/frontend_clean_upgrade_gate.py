@@ -137,9 +137,10 @@ def evaluate(phase, evidence, audit, bundle, seconds, rate):
         except ValueError as error:
             blockers.append(str(error))
         speed = read('dev_simulation_speed.json')['Ok']
-        if not (speed['mode'] == 'Adaptive' and speed['adaptive_tier'] == 'Trickle' and speed['remaining_seconds'] == 0
-                and speed['admission_open'] and speed['effective_milli'] == [10]):
-            blockers.append('Adaptive capped Trickle and open admission required')
+        # The developer query computes an eligible tier against its own
+        # balance. The signed lab_status above reflects the driver's state.
+        if speed['mode'] != 'Adaptive' or speed['remaining_seconds'] != 0:
+            blockers.append('Adaptive configuration required without a Full Speed window')
         source = live['signed_status']['source']
         work, treasury = read('controller_work.json')['Ok'], read('controller_funding.json')['Ok']
         if (source['pending_records'] or work['pending_inputs'] or work['phase'] or work['ready_manifest'] or

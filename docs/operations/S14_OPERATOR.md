@@ -103,6 +103,28 @@ python3.11 -B tools/frontend_clean_upgrade_gate.py pre-upgrade \
 
 An exit of 1 or a validation error stops the operation. Repeat with `staged-upgrade` on fresh status and exact chunk hashes before calling install. On an ambiguous result, reconcile both certified module and authenticated storage first. An intact baseline calls for delivery verification and disposition of only the known abandoned chunks. Only the confirmed clean Floating Shout module can use the separately authorized `pre-recovery` and `staged-recovery` phases to restore Compact Actions. The recovery route preserves backend protection and checks its compatible identity. The dated funding record and execution counts are in the [deployment hold](../../evidence/B2Z/development-programme/RULES20_FLOATING_SHOUT_DEPLOYMENT_HOLD_2026-12-01.md).
 
+### Funding from ReserveProtection
+
+Use `tools/quote_floating_shout_funding.py` with the fresh authenticated audit,
+`wallet.txt` from the scoped Ledger balance query, and the frozen frontend and
+[exact backend re-entry rehearsals](../../evidence/B2Z/development-programme/rules20-trickle-reentry-2026-12-02.json).
+Pass the measured accepted-operation window, observed settled rates for
+frontend preflight, protected backend and active backend, and the bounded
+delays for frontend funding, backend funding and readiness checks. The
+calculator uses the larger of tested callback-time re-entry affordability and
+the operating floor plus consumption through acceptance. It adds pre-credit
+consumption and rounds each nonzero transfer upward to a whole e8 before
+adding Ledger fees. Refresh the signed balances and certified rate before
+using any owner-authorized amount.
+
+After a CMC notification, confirm sustained open admission in signed
+`lab_status` with 10 supported milliticks per second and independently
+verify advancing authoritative gameplay publications. The developer-status
+query supplies the Adaptive configuration and current override window.
+Its projected tier uses a query-time balance and cannot establish the
+driver's actual state during a timer callback. Reconcile any unsettled
+balance or stalled return before further writes.
+
 ### Qualified clean frontend reinstall fallback
 
 The same-ID clean reinstall rehearsal used the exact Compact Actions

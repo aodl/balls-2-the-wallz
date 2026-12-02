@@ -1,0 +1,3154 @@
+{
+  "scope": "Disposable 13-node Application with valueless official Ledger and Index",
+  "world_sha256": "25c2bb87e0ebeabd2f93bd4295e3296fb2e7ffba26b6a2c5cd3dc420f1bf3f10",
+  "runs": [
+    {
+      "automatic_trickle": true,
+      "backend_sha256": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+      "freezing_cycles": "67794143880",
+      "last_segment": {
+        "$integer": "7"
+      },
+      "observations": [
+        {
+          "ending_query_liquid_cycles": "1262745917079",
+          "ending_source_in_flight": false,
+          "index_calls": 3,
+          "net_balance_movement_cycles": "254082921",
+          "open_second": null,
+          "peak_balance_drop_cycles": "42248608882",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1263000000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 8,
+              "index_in_flight": false,
+              "liquid_cycles": "1262949997425",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1330744141305"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 8,
+              "index_in_flight": false,
+              "liquid_cycles": "1262949997425",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1330744141305"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 8,
+              "index_in_flight": false,
+              "liquid_cycles": "1262949997425",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1330744141305"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 8,
+              "index_in_flight": false,
+              "liquid_cycles": "1262949997425",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1330744141305"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 8,
+              "index_in_flight": false,
+              "liquid_cycles": "1262949997425",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1330744141305"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 8,
+              "index_in_flight": false,
+              "liquid_cycles": "1220802614215",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1288596758095"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 9,
+              "index_in_flight": false,
+              "liquid_cycles": "1262841028040",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1330635171920"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 9,
+              "index_in_flight": false,
+              "liquid_cycles": "1262841028040",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1330635171920"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 9,
+              "index_in_flight": false,
+              "liquid_cycles": "1262841028040",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1330635171920"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 9,
+              "index_in_flight": false,
+              "liquid_cycles": "1262841028040",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1330635171920"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 9,
+              "index_in_flight": false,
+              "liquid_cycles": "1262839720283",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1330633864163"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 9,
+              "index_in_flight": false,
+              "liquid_cycles": "1262796207781",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1330590351661"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 10,
+              "index_in_flight": false,
+              "liquid_cycles": "1262745917079",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1330540060959"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 10,
+              "index_in_flight": false,
+              "liquid_cycles": "1262745917079",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1330540060959"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1289807608287",
+          "ending_source_in_flight": false,
+          "index_calls": 2,
+          "net_balance_movement_cycles": "192391713",
+          "open_second": null,
+          "peak_balance_drop_cycles": "192391713",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1290000000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 10,
+              "index_in_flight": false,
+              "liquid_cycles": "1289998718398",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1357792862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 10,
+              "index_in_flight": false,
+              "liquid_cycles": "1289998718398",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1357792862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 10,
+              "index_in_flight": false,
+              "liquid_cycles": "1289998718398",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1357792862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 11,
+              "index_in_flight": false,
+              "liquid_cycles": "1289904669820",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1357698813700"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 11,
+              "index_in_flight": false,
+              "liquid_cycles": "1289904669820",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1357698813700"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 11,
+              "index_in_flight": false,
+              "liquid_cycles": "1289903362063",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1357697505943"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 11,
+              "index_in_flight": false,
+              "liquid_cycles": "1289903362063",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1357697505943"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 11,
+              "index_in_flight": false,
+              "liquid_cycles": "1289903362063",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1357697505943"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 11,
+              "index_in_flight": false,
+              "liquid_cycles": "1289903362063",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1357697505943"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 12,
+              "index_in_flight": false,
+              "liquid_cycles": "1289808916044",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1357603059924"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 12,
+              "index_in_flight": false,
+              "liquid_cycles": "1289807608287",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1357601752167"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 12,
+              "index_in_flight": false,
+              "liquid_cycles": "1289807608287",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1357601752167"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 12,
+              "index_in_flight": false,
+              "liquid_cycles": "1289807608287",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1357601752167"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 12,
+              "index_in_flight": false,
+              "liquid_cycles": "1289807608287",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1357601752167"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1299688663778",
+          "ending_source_in_flight": false,
+          "index_calls": 3,
+          "net_balance_movement_cycles": "311336222",
+          "open_second": null,
+          "peak_balance_drop_cycles": "42305681945",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1300000000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 12,
+              "index_in_flight": false,
+              "liquid_cycles": "1299943527408",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1367737671288"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 13,
+              "index_in_flight": false,
+              "liquid_cycles": "1299892034753",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1367686178633"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 13,
+              "index_in_flight": false,
+              "liquid_cycles": "1299892034753",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1367686178633"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 13,
+              "index_in_flight": false,
+              "liquid_cycles": "1299892034753",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1367686178633"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 13,
+              "index_in_flight": false,
+              "liquid_cycles": "1299892034753",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1367686178633"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 13,
+              "index_in_flight": false,
+              "liquid_cycles": "1299892034753",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1367686178633"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 13,
+              "index_in_flight": false,
+              "liquid_cycles": "1257744588950",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1325538732830"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 14,
+              "index_in_flight": false,
+              "liquid_cycles": "1299784181897",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1367578325777"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 14,
+              "index_in_flight": false,
+              "liquid_cycles": "1299784181897",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1367578325777"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 14,
+              "index_in_flight": false,
+              "liquid_cycles": "1299784181897",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1367578325777"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 14,
+              "index_in_flight": false,
+              "liquid_cycles": "1299784181897",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1367578325777"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 14,
+              "index_in_flight": false,
+              "liquid_cycles": "1299782874140",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1367577018020"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 14,
+              "index_in_flight": false,
+              "liquid_cycles": "1299739289880",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1367533433760"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 15,
+              "index_in_flight": false,
+              "liquid_cycles": "1299688663778",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1367482807658"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1327808395837",
+          "ending_source_in_flight": false,
+          "index_calls": 2,
+          "net_balance_movement_cycles": "191604163",
+          "open_second": null,
+          "peak_balance_drop_cycles": "191604163",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1328000000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 15,
+              "index_in_flight": false,
+              "liquid_cycles": "1328000000000",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1395794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 15,
+              "index_in_flight": false,
+              "liquid_cycles": "1327998718398",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1395792862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 15,
+              "index_in_flight": false,
+              "liquid_cycles": "1327998718398",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1395792862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 15,
+              "index_in_flight": false,
+              "liquid_cycles": "1327998718398",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1395792862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 16,
+              "index_in_flight": false,
+              "liquid_cycles": "1327904881183",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1395699025063"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 16,
+              "index_in_flight": false,
+              "liquid_cycles": "1327904881183",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1395699025063"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 16,
+              "index_in_flight": false,
+              "liquid_cycles": "1327903573426",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1395697717306"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 16,
+              "index_in_flight": false,
+              "liquid_cycles": "1327903573426",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1395697717306"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 16,
+              "index_in_flight": false,
+              "liquid_cycles": "1327903573426",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1395697717306"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 16,
+              "index_in_flight": false,
+              "liquid_cycles": "1327903573426",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1395697717306"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 17,
+              "index_in_flight": false,
+              "liquid_cycles": "1327809703594",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1395603847474"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 17,
+              "index_in_flight": false,
+              "liquid_cycles": "1327808395837",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1395602539717"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 17,
+              "index_in_flight": false,
+              "liquid_cycles": "1327808395837",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1395602539717"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 17,
+              "index_in_flight": false,
+              "liquid_cycles": "1327808395837",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1395602539717"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1329689883292",
+          "ending_source_in_flight": false,
+          "index_calls": 3,
+          "net_balance_movement_cycles": "310116708",
+          "open_second": null,
+          "peak_balance_drop_cycles": "42304989647",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1330000000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 17,
+              "index_in_flight": false,
+              "liquid_cycles": "1330000000000",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1397794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 17,
+              "index_in_flight": false,
+              "liquid_cycles": "1329943711910",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1397737855790"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 18,
+              "index_in_flight": false,
+              "liquid_cycles": "1329892133447",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1397686277327"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 18,
+              "index_in_flight": false,
+              "liquid_cycles": "1329892133447",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1397686277327"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 18,
+              "index_in_flight": false,
+              "liquid_cycles": "1329892133447",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1397686277327"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 18,
+              "index_in_flight": false,
+              "liquid_cycles": "1329892133447",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1397686277327"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 18,
+              "index_in_flight": false,
+              "liquid_cycles": "1329892133447",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1397686277327"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 18,
+              "index_in_flight": false,
+              "liquid_cycles": "1287744925381",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1355539069261"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 19,
+              "index_in_flight": false,
+              "liquid_cycles": "1329785047761",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1397579191641"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 19,
+              "index_in_flight": false,
+              "liquid_cycles": "1329785047761",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1397579191641"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 19,
+              "index_in_flight": false,
+              "liquid_cycles": "1329785047761",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1397579191641"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 19,
+              "index_in_flight": false,
+              "liquid_cycles": "1329785047761",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1397579191641"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 19,
+              "index_in_flight": false,
+              "liquid_cycles": "1329783740004",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1397577883884"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 19,
+              "index_in_flight": false,
+              "liquid_cycles": "1329740175289",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1397534319169"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1330058131007",
+          "ending_source_in_flight": false,
+          "index_calls": 2,
+          "net_balance_movement_cycles": "191868993",
+          "open_second": null,
+          "peak_balance_drop_cycles": "191868993",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1330250000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 20,
+              "index_in_flight": false,
+              "liquid_cycles": "1330250000000",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1398044143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 20,
+              "index_in_flight": false,
+              "liquid_cycles": "1330250000000",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1398044143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 20,
+              "index_in_flight": false,
+              "liquid_cycles": "1330248718398",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1398042862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 20,
+              "index_in_flight": false,
+              "liquid_cycles": "1330248718398",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1398042862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 20,
+              "index_in_flight": false,
+              "liquid_cycles": "1330248718398",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1398042862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 21,
+              "index_in_flight": false,
+              "liquid_cycles": "1330154796291",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1397948940171"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 21,
+              "index_in_flight": false,
+              "liquid_cycles": "1330154796291",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1397948940171"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 21,
+              "index_in_flight": false,
+              "liquid_cycles": "1330153488534",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1397947632414"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 21,
+              "index_in_flight": false,
+              "liquid_cycles": "1330153488534",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1397947632414"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 21,
+              "index_in_flight": false,
+              "liquid_cycles": "1330153488534",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1397947632414"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 21,
+              "index_in_flight": false,
+              "liquid_cycles": "1330153488534",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1397947632414"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 22,
+              "index_in_flight": false,
+              "liquid_cycles": "1330059438764",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1397853582644"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 22,
+              "index_in_flight": false,
+              "liquid_cycles": "1330058131007",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1397852274887"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 22,
+              "index_in_flight": false,
+              "liquid_cycles": "1330058131007",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1397852274887"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1330283718670",
+          "ending_source_in_flight": false,
+          "index_calls": 2,
+          "net_balance_movement_cycles": "216281330",
+          "open_second": null,
+          "peak_balance_drop_cycles": "42304828705",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1330500000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 22,
+              "index_in_flight": false,
+              "liquid_cycles": "1330500000000",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1398294143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 22,
+              "index_in_flight": false,
+              "liquid_cycles": "1330500000000",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1398294143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 22,
+              "index_in_flight": false,
+              "liquid_cycles": "1330443072519",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1398237216399"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 23,
+              "index_in_flight": false,
+              "liquid_cycles": "1330392777292",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1398186921172"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 23,
+              "index_in_flight": false,
+              "liquid_cycles": "1330392777292",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1398186921172"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 23,
+              "index_in_flight": false,
+              "liquid_cycles": "1330392777292",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1398186921172"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 23,
+              "index_in_flight": false,
+              "liquid_cycles": "1330392777292",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1398186921172"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 23,
+              "index_in_flight": false,
+              "liquid_cycles": "1330391469535",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1398185613415"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 23,
+              "index_in_flight": false,
+              "liquid_cycles": "1288245470301",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1356039614181"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 24,
+              "index_in_flight": false,
+              "liquid_cycles": "1330285026427",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1398079170307"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 24,
+              "index_in_flight": false,
+              "liquid_cycles": "1330285026427",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1398079170307"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 24,
+              "index_in_flight": false,
+              "liquid_cycles": "1330285026427",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1398079170307"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 24,
+              "index_in_flight": false,
+              "liquid_cycles": "1330283718670",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1398077862550"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 24,
+              "index_in_flight": false,
+              "liquid_cycles": "1330283718670",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1398077862550"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1330464144994",
+          "ending_source_in_flight": false,
+          "index_calls": 3,
+          "net_balance_movement_cycles": "285855006",
+          "open_second": null,
+          "peak_balance_drop_cycles": "285855006",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1330750000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 25,
+              "index_in_flight": false,
+              "liquid_cycles": "1330656059818",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1398450203698"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 25,
+              "index_in_flight": false,
+              "liquid_cycles": "1330656059818",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1398450203698"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 25,
+              "index_in_flight": false,
+              "liquid_cycles": "1330656059818",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1398450203698"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 25,
+              "index_in_flight": false,
+              "liquid_cycles": "1330654778216",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1398448922096"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 25,
+              "index_in_flight": false,
+              "liquid_cycles": "1330654778216",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1398448922096"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 25,
+              "index_in_flight": false,
+              "liquid_cycles": "1330654778216",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1398448922096"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 26,
+              "index_in_flight": false,
+              "liquid_cycles": "1330560913631",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1398355057511"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 26,
+              "index_in_flight": false,
+              "liquid_cycles": "1330560913631",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1398355057511"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 26,
+              "index_in_flight": false,
+              "liquid_cycles": "1330559605874",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1398353749754"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 26,
+              "index_in_flight": false,
+              "liquid_cycles": "1330559605874",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1398353749754"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 26,
+              "index_in_flight": false,
+              "liquid_cycles": "1330559605874",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1398353749754"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 26,
+              "index_in_flight": false,
+              "liquid_cycles": "1330559605874",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1398353749754"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 27,
+              "index_in_flight": false,
+              "liquid_cycles": "1330465452751",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1398259596631"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 27,
+              "index_in_flight": false,
+              "liquid_cycles": "1330464144994",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1398258288874"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1330783782395",
+          "ending_source_in_flight": false,
+          "index_calls": 2,
+          "net_balance_movement_cycles": "216217605",
+          "open_second": null,
+          "peak_balance_drop_cycles": "42304763890",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1331000000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 27,
+              "index_in_flight": false,
+              "liquid_cycles": "1331000000000",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1398794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 27,
+              "index_in_flight": false,
+              "liquid_cycles": "1331000000000",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1398794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 27,
+              "index_in_flight": false,
+              "liquid_cycles": "1331000000000",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1398794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 27,
+              "index_in_flight": false,
+              "liquid_cycles": "1330943312596",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1398737456476"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 28,
+              "index_in_flight": false,
+              "liquid_cycles": "1330892829653",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1398686973533"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 28,
+              "index_in_flight": false,
+              "liquid_cycles": "1330892829653",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1398686973533"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 28,
+              "index_in_flight": false,
+              "liquid_cycles": "1330892829653",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1398686973533"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 28,
+              "index_in_flight": false,
+              "liquid_cycles": "1330892829653",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1398686973533"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 28,
+              "index_in_flight": false,
+              "liquid_cycles": "1330891521896",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1398685665776"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 28,
+              "index_in_flight": false,
+              "liquid_cycles": "1288745524865",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1356539668745"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 29,
+              "index_in_flight": false,
+              "liquid_cycles": "1330785090152",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1398579234032"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 29,
+              "index_in_flight": false,
+              "liquid_cycles": "1330785090152",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1398579234032"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 29,
+              "index_in_flight": false,
+              "liquid_cycles": "1330785090152",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1398579234032"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 29,
+              "index_in_flight": false,
+              "liquid_cycles": "1330783782395",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1398577926275"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1331714482936",
+          "ending_source_in_flight": false,
+          "index_calls": 3,
+          "net_balance_movement_cycles": "285517064",
+          "open_second": null,
+          "peak_balance_drop_cycles": "285517064",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1332000000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 29,
+              "index_in_flight": false,
+              "liquid_cycles": "1332000000000",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1399794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 30,
+              "index_in_flight": false,
+              "liquid_cycles": "1331906029468",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1399700173348"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 30,
+              "index_in_flight": false,
+              "liquid_cycles": "1331906029468",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1399700173348"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 30,
+              "index_in_flight": false,
+              "liquid_cycles": "1331906029468",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1399700173348"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 30,
+              "index_in_flight": false,
+              "liquid_cycles": "1331904747866",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1399698891746"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 30,
+              "index_in_flight": false,
+              "liquid_cycles": "1331904747866",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1399698891746"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 30,
+              "index_in_flight": false,
+              "liquid_cycles": "1331904747866",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1399698891746"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 31,
+              "index_in_flight": false,
+              "liquid_cycles": "1331810870774",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1399605014654"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 31,
+              "index_in_flight": false,
+              "liquid_cycles": "1331810870774",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1399605014654"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 31,
+              "index_in_flight": false,
+              "liquid_cycles": "1331809563017",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1399603706897"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 31,
+              "index_in_flight": false,
+              "liquid_cycles": "1331809563017",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1399603706897"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 31,
+              "index_in_flight": false,
+              "liquid_cycles": "1331809563017",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1399603706897"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 31,
+              "index_in_flight": false,
+              "liquid_cycles": "1331809563017",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1399603706897"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 32,
+              "index_in_flight": false,
+              "liquid_cycles": "1331715790693",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1399509934573"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1332738090963",
+          "ending_source_in_flight": false,
+          "index_calls": 2,
+          "net_balance_movement_cycles": "261909037",
+          "open_second": 51,
+          "peak_balance_drop_cycles": "42350442457",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1333000000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 32,
+              "index_in_flight": false,
+              "liquid_cycles": "1333000000000",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1400794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 32,
+              "index_in_flight": false,
+              "liquid_cycles": "1333000000000",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1400794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 32,
+              "index_in_flight": false,
+              "liquid_cycles": "1333000000000",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1400794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 32,
+              "index_in_flight": false,
+              "liquid_cycles": "1333000000000",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1400794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 32,
+              "index_in_flight": false,
+              "liquid_cycles": "1332943381135",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1400737525015"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 33,
+              "index_in_flight": false,
+              "liquid_cycles": "1332893075503",
+              "open": true,
+              "second": 51,
+              "total_cycles": "1400687219383"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 33,
+              "index_in_flight": false,
+              "liquid_cycles": "1332893075503",
+              "open": true,
+              "second": 60,
+              "total_cycles": "1400687219383"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 33,
+              "index_in_flight": false,
+              "liquid_cycles": "1332893075503",
+              "open": true,
+              "second": 70,
+              "total_cycles": "1400687219383"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 33,
+              "index_in_flight": false,
+              "liquid_cycles": "1332893075503",
+              "open": true,
+              "second": 80,
+              "total_cycles": "1400687219383"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 33,
+              "index_in_flight": false,
+              "liquid_cycles": "1332893075503",
+              "open": true,
+              "second": 90,
+              "total_cycles": "1400687219383"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 33,
+              "index_in_flight": false,
+              "liquid_cycles": "1332891767746",
+              "open": true,
+              "second": 100,
+              "total_cycles": "1400685911626"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 33,
+              "index_in_flight": false,
+              "liquid_cycles": "1290699807213",
+              "open": true,
+              "second": 110,
+              "total_cycles": "1358493951093"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 34,
+              "index_in_flight": false,
+              "liquid_cycles": "1332739398720",
+              "open": true,
+              "second": 120,
+              "total_cycles": "1400533542600"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 34,
+              "index_in_flight": false,
+              "liquid_cycles": "1332739398720",
+              "open": true,
+              "second": 130,
+              "total_cycles": "1400533542600"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 34,
+              "index_in_flight": false,
+              "liquid_cycles": "1332739398720",
+              "open": true,
+              "second": 140,
+              "total_cycles": "1400533542600"
+            }
+          ]
+        }
+      ],
+      "publication_state_hash": "13d75708b84f988a1abeb7dd8de732d6381502aad1c3e1117a927c516f4dd858",
+      "published_segments": 2,
+      "retained_segment": {
+        "$integer": "6"
+      },
+      "settled_liquid_after_publications": "1331286757646",
+      "source_binding_checked": true,
+      "source_calls": 30,
+      "phase_ms": 0,
+      "independent_replay": "PASS",
+      "publication_certification": "PASS",
+      "publication_sha256": [
+        "2b4cd38de74bee6bc285501222ff468da02d3f65437e156f17ef2c991be3c039",
+        "13d2b7254757e2ca0d18e8d214163fc13b13f77023c86ac657b9200cb5a0fd62"
+      ]
+    },
+    {
+      "automatic_trickle": true,
+      "backend_sha256": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+      "freezing_cycles": "67794143880",
+      "last_segment": {
+        "$integer": "7"
+      },
+      "observations": [
+        {
+          "ending_query_liquid_cycles": "1262745290068",
+          "ending_source_in_flight": false,
+          "index_calls": 3,
+          "net_balance_movement_cycles": "254709932",
+          "open_second": null,
+          "peak_balance_drop_cycles": "42247928848",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1263000000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 8,
+              "index_in_flight": false,
+              "liquid_cycles": "1262949369702",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1330743513582"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 8,
+              "index_in_flight": false,
+              "liquid_cycles": "1262949369702",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1330743513582"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 8,
+              "index_in_flight": false,
+              "liquid_cycles": "1262949369702",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1330743513582"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 9,
+              "index_in_flight": false,
+              "liquid_cycles": "1262841708786",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1330635852666"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 9,
+              "index_in_flight": false,
+              "liquid_cycles": "1262841708786",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1330635852666"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 9,
+              "index_in_flight": false,
+              "liquid_cycles": "1262840401029",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1330634544909"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 9,
+              "index_in_flight": false,
+              "liquid_cycles": "1262840401029",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1330634544909"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 9,
+              "index_in_flight": false,
+              "liquid_cycles": "1262840401029",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1330634544909"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 9,
+              "index_in_flight": false,
+              "liquid_cycles": "1262840401029",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1330634544909"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 10,
+              "index_in_flight": false,
+              "liquid_cycles": "1262746597825",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1330540741705"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 10,
+              "index_in_flight": false,
+              "liquid_cycles": "1262745290068",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1330539433948"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 10,
+              "index_in_flight": false,
+              "liquid_cycles": "1262745290068",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1330539433948"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 10,
+              "index_in_flight": false,
+              "liquid_cycles": "1262745290068",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1330539433948"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 10,
+              "index_in_flight": false,
+              "liquid_cycles": "1262745290068",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1330539433948"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1289700924642",
+          "ending_source_in_flight": false,
+          "index_calls": 3,
+          "net_balance_movement_cycles": "299075358",
+          "open_second": null,
+          "peak_balance_drop_cycles": "299075358",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1290000000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 11,
+              "index_in_flight": false,
+              "liquid_cycles": "1289904669820",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1357698813700"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 11,
+              "index_in_flight": false,
+              "liquid_cycles": "1289904669820",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1357698813700"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 11,
+              "index_in_flight": false,
+              "liquid_cycles": "1289904669820",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1357698813700"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 11,
+              "index_in_flight": false,
+              "liquid_cycles": "1289904669820",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1357698813700"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 11,
+              "index_in_flight": false,
+              "liquid_cycles": "1289904669820",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1357698813700"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 11,
+              "index_in_flight": false,
+              "liquid_cycles": "1289903362063",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1357697505943"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 12,
+              "index_in_flight": false,
+              "liquid_cycles": "1289808916044",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1357603059924"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 12,
+              "index_in_flight": false,
+              "liquid_cycles": "1289808916044",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1357603059924"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 12,
+              "index_in_flight": false,
+              "liquid_cycles": "1289808916044",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1357603059924"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 12,
+              "index_in_flight": false,
+              "liquid_cycles": "1289808916044",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1357603059924"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 12,
+              "index_in_flight": false,
+              "liquid_cycles": "1289807608287",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1357601752167"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 12,
+              "index_in_flight": false,
+              "liquid_cycles": "1289807608287",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1357601752167"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 13,
+              "index_in_flight": false,
+              "liquid_cycles": "1289700924642",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1357495068522"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 13,
+              "index_in_flight": false,
+              "liquid_cycles": "1289700924642",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1357495068522"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1299795347423",
+          "ending_source_in_flight": false,
+          "index_calls": 2,
+          "net_balance_movement_cycles": "204652577",
+          "open_second": null,
+          "peak_balance_drop_cycles": "42197690543",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1300000000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 13,
+              "index_in_flight": false,
+              "liquid_cycles": "1299998718398",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1367792862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 13,
+              "index_in_flight": false,
+              "liquid_cycles": "1299998718398",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1367792862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 13,
+              "index_in_flight": false,
+              "liquid_cycles": "1299998718398",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1367792862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 13,
+              "index_in_flight": false,
+              "liquid_cycles": "1299998718398",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1367792862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 14,
+              "index_in_flight": false,
+              "liquid_cycles": "1299892173299",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1367686317179"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 14,
+              "index_in_flight": false,
+              "liquid_cycles": "1299890865542",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1367685009422"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 14,
+              "index_in_flight": false,
+              "liquid_cycles": "1299890865542",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1367685009422"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 14,
+              "index_in_flight": false,
+              "liquid_cycles": "1299890865542",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1367685009422"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 14,
+              "index_in_flight": false,
+              "liquid_cycles": "1299890865542",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1367685009422"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 14,
+              "index_in_flight": false,
+              "liquid_cycles": "1299890865542",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1367685009422"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 15,
+              "index_in_flight": false,
+              "liquid_cycles": "1299795347423",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1367589491303"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 15,
+              "index_in_flight": false,
+              "liquid_cycles": "1299795347423",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1367589491303"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 15,
+              "index_in_flight": false,
+              "liquid_cycles": "1299795347423",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1367589491303"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 15,
+              "index_in_flight": false,
+              "liquid_cycles": "1299795347423",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1367589491303"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1327701810886",
+          "ending_source_in_flight": false,
+          "index_calls": 3,
+          "net_balance_movement_cycles": "298189114",
+          "open_second": null,
+          "peak_balance_drop_cycles": "298189114",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1328000000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 15,
+              "index_in_flight": false,
+              "liquid_cycles": "1328000000000",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1395794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 16,
+              "index_in_flight": false,
+              "liquid_cycles": "1327904881183",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1395699025063"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 16,
+              "index_in_flight": false,
+              "liquid_cycles": "1327904881183",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1395699025063"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 16,
+              "index_in_flight": false,
+              "liquid_cycles": "1327904881183",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1395699025063"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 16,
+              "index_in_flight": false,
+              "liquid_cycles": "1327904881183",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1395699025063"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 16,
+              "index_in_flight": false,
+              "liquid_cycles": "1327904881183",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1395699025063"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 16,
+              "index_in_flight": false,
+              "liquid_cycles": "1327903573426",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1395697717306"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 17,
+              "index_in_flight": false,
+              "liquid_cycles": "1327809703594",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1395603847474"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 17,
+              "index_in_flight": false,
+              "liquid_cycles": "1327809703594",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1395603847474"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 17,
+              "index_in_flight": false,
+              "liquid_cycles": "1327809703594",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1395603847474"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 17,
+              "index_in_flight": false,
+              "liquid_cycles": "1327809703594",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1395603847474"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 17,
+              "index_in_flight": false,
+              "liquid_cycles": "1327808395837",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1395602539717"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 17,
+              "index_in_flight": false,
+              "liquid_cycles": "1327808395837",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1395602539717"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 18,
+              "index_in_flight": false,
+              "liquid_cycles": "1327701810886",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1395495954766"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1329796469288",
+          "ending_source_in_flight": false,
+          "index_calls": 2,
+          "net_balance_movement_cycles": "203530712",
+          "open_second": null,
+          "peak_balance_drop_cycles": "42197096939",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1330000000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 18,
+              "index_in_flight": false,
+              "liquid_cycles": "1330000000000",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1397794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 18,
+              "index_in_flight": false,
+              "liquid_cycles": "1329998718398",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1397792862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 18,
+              "index_in_flight": false,
+              "liquid_cycles": "1329998718398",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1397792862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 18,
+              "index_in_flight": false,
+              "liquid_cycles": "1329998718398",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1397792862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 18,
+              "index_in_flight": false,
+              "liquid_cycles": "1329998718398",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1397792862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 19,
+              "index_in_flight": false,
+              "liquid_cycles": "1329892941514",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1397687085394"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 19,
+              "index_in_flight": false,
+              "liquid_cycles": "1329891633757",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1397685777637"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 19,
+              "index_in_flight": false,
+              "liquid_cycles": "1329891633757",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1397685777637"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 19,
+              "index_in_flight": false,
+              "liquid_cycles": "1329891633757",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1397685777637"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 19,
+              "index_in_flight": false,
+              "liquid_cycles": "1329891633757",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1397685777637"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 19,
+              "index_in_flight": false,
+              "liquid_cycles": "1329891633757",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1397685777637"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 20,
+              "index_in_flight": false,
+              "liquid_cycles": "1329796469288",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1397590613168"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 20,
+              "index_in_flight": false,
+              "liquid_cycles": "1329796469288",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1397590613168"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 20,
+              "index_in_flight": false,
+              "liquid_cycles": "1329796469288",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1397590613168"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1330058131007",
+          "ending_source_in_flight": false,
+          "index_calls": 2,
+          "net_balance_movement_cycles": "191868993",
+          "open_second": null,
+          "peak_balance_drop_cycles": "191868993",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1330250000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 20,
+              "index_in_flight": false,
+              "liquid_cycles": "1330250000000",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1398044143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 20,
+              "index_in_flight": false,
+              "liquid_cycles": "1330250000000",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1398044143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 21,
+              "index_in_flight": false,
+              "liquid_cycles": "1330154796291",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1397948940171"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 21,
+              "index_in_flight": false,
+              "liquid_cycles": "1330154796291",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1397948940171"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 21,
+              "index_in_flight": false,
+              "liquid_cycles": "1330154796291",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1397948940171"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 21,
+              "index_in_flight": false,
+              "liquid_cycles": "1330154796291",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1397948940171"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 21,
+              "index_in_flight": false,
+              "liquid_cycles": "1330154796291",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1397948940171"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 21,
+              "index_in_flight": false,
+              "liquid_cycles": "1330153488534",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1397947632414"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 22,
+              "index_in_flight": false,
+              "liquid_cycles": "1330059438764",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1397853582644"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 22,
+              "index_in_flight": false,
+              "liquid_cycles": "1330059438764",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1397853582644"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 22,
+              "index_in_flight": false,
+              "liquid_cycles": "1330059438764",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1397853582644"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 22,
+              "index_in_flight": false,
+              "liquid_cycles": "1330059438764",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1397853582644"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 22,
+              "index_in_flight": false,
+              "liquid_cycles": "1330058131007",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1397852274887"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 22,
+              "index_in_flight": false,
+              "liquid_cycles": "1330058131007",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1397852274887"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1330189778488",
+          "ending_source_in_flight": false,
+          "index_calls": 3,
+          "net_balance_movement_cycles": "310221512",
+          "open_second": null,
+          "peak_balance_drop_cycles": "42303520948",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1330500000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 23,
+              "index_in_flight": false,
+              "liquid_cycles": "1330394058894",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1398188202774"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 23,
+              "index_in_flight": false,
+              "liquid_cycles": "1330394058894",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1398188202774"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 23,
+              "index_in_flight": false,
+              "liquid_cycles": "1330392777292",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1398186921172"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 23,
+              "index_in_flight": false,
+              "liquid_cycles": "1330392777292",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1398186921172"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 23,
+              "index_in_flight": false,
+              "liquid_cycles": "1330392777292",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1398186921172"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 23,
+              "index_in_flight": false,
+              "liquid_cycles": "1330392777292",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1398186921172"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 24,
+              "index_in_flight": false,
+              "liquid_cycles": "1330286334184",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1398080478064"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 24,
+              "index_in_flight": false,
+              "liquid_cycles": "1330285026427",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1398079170307"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 24,
+              "index_in_flight": false,
+              "liquid_cycles": "1330285026427",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1398079170307"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 24,
+              "index_in_flight": false,
+              "liquid_cycles": "1330285026427",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1398079170307"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 24,
+              "index_in_flight": false,
+              "liquid_cycles": "1330285026427",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1398079170307"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 24,
+              "index_in_flight": false,
+              "liquid_cycles": "1330285026427",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1398079170307"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 25,
+              "index_in_flight": false,
+              "liquid_cycles": "1330189778488",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1397983922368"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 25,
+              "index_in_flight": false,
+              "liquid_cycles": "1330189778488",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1397983922368"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1330558085176",
+          "ending_source_in_flight": false,
+          "index_calls": 2,
+          "net_balance_movement_cycles": "191914824",
+          "open_second": null,
+          "peak_balance_drop_cycles": "191914824",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1330750000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 25,
+              "index_in_flight": false,
+              "liquid_cycles": "1330750000000",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1398544143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 25,
+              "index_in_flight": false,
+              "liquid_cycles": "1330750000000",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1398544143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 25,
+              "index_in_flight": false,
+              "liquid_cycles": "1330748718398",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1398542862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 26,
+              "index_in_flight": false,
+              "liquid_cycles": "1330654853813",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1398448997693"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 26,
+              "index_in_flight": false,
+              "liquid_cycles": "1330654853813",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1398448997693"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 26,
+              "index_in_flight": false,
+              "liquid_cycles": "1330654853813",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1398448997693"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 26,
+              "index_in_flight": false,
+              "liquid_cycles": "1330654853813",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1398448997693"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 26,
+              "index_in_flight": false,
+              "liquid_cycles": "1330653546056",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1398447689936"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 26,
+              "index_in_flight": false,
+              "liquid_cycles": "1330653546056",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1398447689936"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 27,
+              "index_in_flight": false,
+              "liquid_cycles": "1330559392933",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1398353536813"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 27,
+              "index_in_flight": false,
+              "liquid_cycles": "1330559392933",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1398353536813"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 27,
+              "index_in_flight": false,
+              "liquid_cycles": "1330559392933",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1398353536813"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 27,
+              "index_in_flight": false,
+              "liquid_cycles": "1330558085176",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1398352229056"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 27,
+              "index_in_flight": false,
+              "liquid_cycles": "1330558085176",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1398352229056"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1330689811863",
+          "ending_source_in_flight": false,
+          "index_calls": 3,
+          "net_balance_movement_cycles": "310188137",
+          "open_second": null,
+          "peak_balance_drop_cycles": "42303456133",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1331000000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 27,
+              "index_in_flight": false,
+              "liquid_cycles": "1331000000000",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1398794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 28,
+              "index_in_flight": false,
+              "liquid_cycles": "1330894111255",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1398688255135"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 28,
+              "index_in_flight": false,
+              "liquid_cycles": "1330894111255",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1398688255135"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 28,
+              "index_in_flight": false,
+              "liquid_cycles": "1330892829653",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1398686973533"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 28,
+              "index_in_flight": false,
+              "liquid_cycles": "1330892829653",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1398686973533"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 28,
+              "index_in_flight": false,
+              "liquid_cycles": "1330892829653",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1398686973533"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 28,
+              "index_in_flight": false,
+              "liquid_cycles": "1330892829653",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1398686973533"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 29,
+              "index_in_flight": false,
+              "liquid_cycles": "1330786397909",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1398580541789"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 29,
+              "index_in_flight": false,
+              "liquid_cycles": "1330785090152",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1398579234032"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 29,
+              "index_in_flight": false,
+              "liquid_cycles": "1330785090152",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1398579234032"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 29,
+              "index_in_flight": false,
+              "liquid_cycles": "1330785090152",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1398579234032"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 29,
+              "index_in_flight": false,
+              "liquid_cycles": "1330785090152",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1398579234032"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 29,
+              "index_in_flight": false,
+              "liquid_cycles": "1330785090152",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1398579234032"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 30,
+              "index_in_flight": false,
+              "liquid_cycles": "1330689811863",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1398483955743"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1331808453468",
+          "ending_source_in_flight": false,
+          "index_calls": 2,
+          "net_balance_movement_cycles": "191546532",
+          "open_second": null,
+          "peak_balance_drop_cycles": "191546532",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1332000000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 30,
+              "index_in_flight": false,
+              "liquid_cycles": "1332000000000",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1399794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 30,
+              "index_in_flight": false,
+              "liquid_cycles": "1332000000000",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1399794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 30,
+              "index_in_flight": false,
+              "liquid_cycles": "1332000000000",
+              "open": false,
+              "second": 30,
+              "total_cycles": "1399794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 30,
+              "index_in_flight": false,
+              "liquid_cycles": "1331998718398",
+              "open": false,
+              "second": 40,
+              "total_cycles": "1399792862278"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 31,
+              "index_in_flight": false,
+              "liquid_cycles": "1331904841306",
+              "open": false,
+              "second": 50,
+              "total_cycles": "1399698985186"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 31,
+              "index_in_flight": false,
+              "liquid_cycles": "1331904841306",
+              "open": false,
+              "second": 60,
+              "total_cycles": "1399698985186"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 31,
+              "index_in_flight": false,
+              "liquid_cycles": "1331904841306",
+              "open": false,
+              "second": 70,
+              "total_cycles": "1399698985186"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 31,
+              "index_in_flight": false,
+              "liquid_cycles": "1331904841306",
+              "open": false,
+              "second": 80,
+              "total_cycles": "1399698985186"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 31,
+              "index_in_flight": false,
+              "liquid_cycles": "1331903533549",
+              "open": false,
+              "second": 90,
+              "total_cycles": "1399697677429"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 31,
+              "index_in_flight": false,
+              "liquid_cycles": "1331903533549",
+              "open": false,
+              "second": 100,
+              "total_cycles": "1399697677429"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 32,
+              "index_in_flight": false,
+              "liquid_cycles": "1331809761225",
+              "open": false,
+              "second": 110,
+              "total_cycles": "1399603905105"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 32,
+              "index_in_flight": false,
+              "liquid_cycles": "1331809761225",
+              "open": false,
+              "second": 120,
+              "total_cycles": "1399603905105"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 32,
+              "index_in_flight": false,
+              "liquid_cycles": "1331809761225",
+              "open": false,
+              "second": 130,
+              "total_cycles": "1399603905105"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 32,
+              "index_in_flight": false,
+              "liquid_cycles": "1331808453468",
+              "open": false,
+              "second": 140,
+              "total_cycles": "1399602597348"
+            }
+          ]
+        },
+        {
+          "ending_query_liquid_cycles": "1332661408734",
+          "ending_source_in_flight": false,
+          "index_calls": 3,
+          "net_balance_movement_cycles": "338591266",
+          "open_second": 23,
+          "peak_balance_drop_cycles": "42349134700",
+          "publication_delta": 0,
+          "seconds": 145,
+          "source_cursor": 0,
+          "starting_settled_liquid_cycles": "1333000000000",
+          "trace": [
+            {
+              "completed_segments": 3,
+              "index_calls": 32,
+              "index_in_flight": false,
+              "liquid_cycles": "1333000000000",
+              "open": false,
+              "second": 10,
+              "total_cycles": "1400794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 32,
+              "index_in_flight": false,
+              "liquid_cycles": "1333000000000",
+              "open": false,
+              "second": 20,
+              "total_cycles": "1400794143880"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 33,
+              "index_in_flight": false,
+              "liquid_cycles": "1332894357105",
+              "open": true,
+              "second": 23,
+              "total_cycles": "1400688500985"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 33,
+              "index_in_flight": false,
+              "liquid_cycles": "1332894357105",
+              "open": true,
+              "second": 30,
+              "total_cycles": "1400688500985"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 33,
+              "index_in_flight": false,
+              "liquid_cycles": "1332894357105",
+              "open": true,
+              "second": 40,
+              "total_cycles": "1400688500985"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 33,
+              "index_in_flight": false,
+              "liquid_cycles": "1332893075503",
+              "open": true,
+              "second": 50,
+              "total_cycles": "1400687219383"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 33,
+              "index_in_flight": false,
+              "liquid_cycles": "1332893075503",
+              "open": true,
+              "second": 60,
+              "total_cycles": "1400687219383"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 33,
+              "index_in_flight": false,
+              "liquid_cycles": "1332893075503",
+              "open": true,
+              "second": 70,
+              "total_cycles": "1400687219383"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 33,
+              "index_in_flight": false,
+              "liquid_cycles": "1332893075503",
+              "open": true,
+              "second": 80,
+              "total_cycles": "1400687219383"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 34,
+              "index_in_flight": false,
+              "liquid_cycles": "1332740706477",
+              "open": true,
+              "second": 90,
+              "total_cycles": "1400534850357"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 34,
+              "index_in_flight": false,
+              "liquid_cycles": "1332739398720",
+              "open": true,
+              "second": 100,
+              "total_cycles": "1400533542600"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 34,
+              "index_in_flight": false,
+              "liquid_cycles": "1332739398720",
+              "open": true,
+              "second": 110,
+              "total_cycles": "1400533542600"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 34,
+              "index_in_flight": false,
+              "liquid_cycles": "1332739398720",
+              "open": true,
+              "second": 120,
+              "total_cycles": "1400533542600"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 34,
+              "index_in_flight": false,
+              "liquid_cycles": "1332739398720",
+              "open": true,
+              "second": 130,
+              "total_cycles": "1400533542600"
+            },
+            {
+              "completed_segments": 3,
+              "index_calls": 34,
+              "index_in_flight": false,
+              "liquid_cycles": "1332739398720",
+              "open": true,
+              "second": 140,
+              "total_cycles": "1400533542600"
+            }
+          ]
+        }
+      ],
+      "publication_state_hash": "e500e61b19bb47812de9a83b6af7e9ad12e2801de2037da525e59e5f7e25a634",
+      "published_segments": 2,
+      "retained_segment": {
+        "$integer": "6"
+      },
+      "settled_liquid_after_publications": "1331287331394",
+      "source_binding_checked": true,
+      "source_calls": 30,
+      "phase_ms": 28000,
+      "independent_replay": "PASS",
+      "publication_certification": "PASS",
+      "publication_sha256": [
+        "5344b6eb8cc9b970048a46fab4608cee59933915558eac2eccd3379e5faf0048",
+        "94d886d881c26d0f81505053890880641a5b3e8c7ec489709d52d11bce2e1bc3"
+      ]
+    }
+  ]
+}
