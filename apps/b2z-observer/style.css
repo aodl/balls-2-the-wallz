@@ -546,7 +546,7 @@ canvas[data-cursor=tile],canvas[data-cursor=deflector]{cursor:pointer}
 #transfer-unavailable{position:absolute;inset-inline:8px 2px;color:var(--quiet);line-height:1.2;overflow-wrap:anywhere}
 #action-about-subject:empty{display:none}
 
-#account-layer{padding:0;border:0;background:transparent;color:var(--ink);width:min(28rem,calc(100% - 16px));max-height:var(--account-height,calc(100dvh - 16px));overflow:hidden}
+#account-layer{position:fixed;inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;padding:0;border:0;background:transparent;color:var(--ink);width:min(28rem,var(--account-width,calc(100% - 16px)));max-height:var(--account-height,calc(100dvh - 16px));overflow:hidden}
 #account-layer::backdrop{background:#071016b8}
 #account-layer .panel{position:static;width:100%!important;margin:0;max-height:inherit;display:flex;flex-direction:column;transform:none}
 #account-layer .panel-header{flex:none}

@@ -414,7 +414,9 @@ export function createShell(doc,camera,arcade,onPick){
   if(accountLayer.open){
    const viewport=visibleBounds();
    accountLayer.style.setProperty('--account-height',Math.max(1,viewport.height-16)+'px');
-   accountLayer.style.top=viewport.top+'px';
+   accountLayer.style.setProperty('--account-width',Math.max(1,viewport.width-16)+'px');
+   accountLayer.style.left=(viewport.left+viewport.width/2)+'px';
+   accountLayer.style.top=(viewport.top+viewport.height/2)+'px';
    $('locate-context').hidden=true;card.inert=false;card.classList.remove('offscreen');
    $('focus-cannon').hidden=true;handle.hidden=ring.hidden=quantityWidget.hidden=true;
    return;

@@ -32,14 +32,20 @@ function illustrate(canvas){
    ctx.fillStyle='#e5f0ee';ctx.beginPath();ctx.arc(84+at.x*100,62+at.y*100,24,0,Math.PI*2);ctx.fill();
   }
   ctx.restore();
+  const launcher=canvas.ownerDocument.createElement('canvas');
+  launcher.width=168;launcher.height=112;launcher.dataset.kind='cannon';illustrate(launcher);
+  const centre=basis.project(0,0,0);
+  ctx.drawImage(launcher,70+(84+100*centre.x)*.15-12,47+(62+100*centre.y)*.15-9,24,16);
  }else if(kind==='basins'||kind==='aim-handle'){
   for(const [i,item] of (kind==='basins'?['dry','reservoir']:['cannon']).entries()){
    const model=canvas.ownerDocument.createElement('canvas');model.width=168;model.height=112;model.dataset.kind=item;illustrate(model);
    ctx.drawImage(model,kind==='basins'?i*82:0,kind==='basins'?20:0,kind==='basins'?94:135,kind==='basins'?70:94);
   }
   if(kind==='aim-handle'){
-   ctx.strokeStyle='#a2d8c5';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(73,47);ctx.lineTo(113,30);ctx.stroke();
-   ctx.beginPath();ctx.arc(118,27,7,0,Math.PI*2);ctx.stroke();
+   const projected=x=>{const p=basis.project(x,0,.282);return [(84+p.x*100)*135/168,(62+p.y*100)*94/112];};
+   const muzzle=projected(.421),handle=projected(1.18);
+   ctx.strokeStyle='#a2d8c5';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(...muzzle);ctx.lineTo(...handle);ctx.stroke();
+   ctx.beginPath();ctx.arc(...handle,7,0,Math.PI*2);ctx.stroke();
   }
  }else if(kind==='ball'){
   ctx.fillStyle='#d9e9e7';ctx.beginPath();ctx.arc(76,61,10,0,2*Math.PI);ctx.fill();
@@ -137,7 +143,7 @@ export function fieldGuide(doc,{refresh,account,lookup,inspect,showTransfer}){
  function close(){
   if(!dialog.open)return;
   dialog.close();history=[];showTransfer(null);refresh();
-  if(opener===$('account-help')&&opener.isConnected&&!$('account-layer').open)$('account-layer').showModal();
+  if(opener===$('account-help')&&opener.closest('#account-layer')&&!$('account-layer').open)$('account-layer').showModal();
   const back=opener?.isConnected&&opener.getClientRects().length&&!opener.closest('[hidden],[inert]')&&!opener.disabled?opener:$('identify-button');
   back.focus({preventScroll:true});
  }
