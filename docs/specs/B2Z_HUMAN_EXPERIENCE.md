@@ -1524,3 +1524,18 @@ per full arena per logical tick. The primary score rounds using integer
 arithmetic to at most two decimals and marks approximation. Exact area-time
 reveals the original numerator and denominator. Saved instructions and recent
 outcomes remain available under their respective Account disclosures.
+
+### Action workspace placement
+
+UX-03/UXR-03/21 use the measured natural height at the workspace's current
+width. Keep a valid full-height position. If a subject or control approaches,
+try translating in the same lane, then another nearby lane, then a dock.
+A full-height placement takes priority over a constrained one. Where the
+viewport or required interaction clearances rule out a full-height panel,
+keep a single scrollport and restore natural height when space returns.
+This placement alone does not move the camera. Explicit Focus, Locate and
+the established mobile aiming composition still own camera changes.
+
+A pointer press on workspace controls keeps their geometry until release.
+A viewport change can cancel that press. The external Shout input keeps its
+node, focus and draft while its placement adapts to the visible viewport.

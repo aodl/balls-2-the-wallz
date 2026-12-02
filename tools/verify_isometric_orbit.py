@@ -12,7 +12,7 @@ import subprocess
 from threading import Thread
 
 from playwright.sync_api import TimeoutError as PlaywrightTimeout, expect, sync_playwright
-from interaction_polish_browser import point, board_point, compass_and_turret, movement, rotate_to, scene, tile_cases
+from interaction_polish_browser import point, board_point, compass_and_turret, movement, natural_move_pan, rotate_to, scene, tile_cases
 from floating_aim_browser import fire_gestures, scout_hover
 from fluid_playability_browser import settled_panel
 
@@ -821,6 +821,7 @@ try:
                         interaction["animation"]=compass_and_turret(page,screen)
                     assert not errors,errors
                     ctx.close()
+            interaction["natural_move_pan"] = natural_move_pan(browser, candidate, declare)
             report["interaction_polish"] = interaction
         if args.floating_aim:
             gestures=[]

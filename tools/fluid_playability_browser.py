@@ -42,7 +42,10 @@ def settled_panel(page):
    const moving=shell?.controller.active||document.getAnimations().some(a=>(a.effect?.target===body||a.effect?.target===scroll)&&!['finished','idle'].includes(a.playState));
    const target=parseFloat(card.style.getPropertyValue('--body-height')),space=parseFloat(card.style.getPropertyValue('--body-space'));
    const collapsed=card.dataset.surface==='context'&&card.dataset.expanded==='false';
-   const expected=collapsed?0:Math.min(space,content.scrollHeight+20);
+   const padding=getComputedStyle(scroll);
+   const natural=Math.ceil(Math.max(content.scrollHeight,content.getBoundingClientRect().height)
+     +parseFloat(padding.paddingTop)+parseFloat(padding.paddingBottom));
+   const expected=collapsed?0:Math.min(space,natural);
    const geometry=JSON.stringify([card.getBoundingClientRect().toJSON(),body.getBoundingClientRect().toJSON(),content.scrollHeight,target,space]);
    const ready=!pending&&!moving&&(!visible||Number.isFinite(target)&&Math.abs(target-expected)<=1);
    samples.push({elapsed:performance.now()-started,ready,pending,moving,stable,changed:geometry!==previous,geometry});if(samples.length>24)samples.shift();

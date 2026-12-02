@@ -1,5 +1,6 @@
 """Focused Rules15 widget journeys in the actual Chromium/Three.js fixture."""
 from playwright.sync_api import expect
+from fluid_playability_browser import settled_panel
 
 
 def scene(page, cell, scale, x=None, y=None):
@@ -401,3 +402,48 @@ def compass_and_turret(page, screen):
     return {"compass_transitions":timings,"retarget":retarget,"turret":{
         "idle":idle["rotation"],"enter_mid":mid["rotation"],"draft":end["rotation"],
         "exit_mid":returning["rotation"],"memo":end["memo"]}}
+
+
+def natural_move_pan(browser, url, declare):
+    """Exercise actual workspace and scrollport geometry without scroll-to-view."""
+    rows = []
+    for width, height in ((1024, 700), (820, 540), (390, 844), (320, 640), (320, 350)):
+        context = browser.new_context(viewport={"width": width, "height": max(640, height)})
+        page = context.new_page()
+        try:
+            page.goto(url)
+            page.wait_for_function("()=>Boolean(globalThis.fixture)")
+            declare(page)
+            source = page.evaluate("fixture.world().cannons[0]")
+            scene(page, source["cell"], 42, width / 2, 124 if width < 700 else 350)
+            page.evaluate("fixture.select(1)")
+            page.locator("#move-action").click()
+            destination = page.evaluate("fixture.proposal().cell")
+            memo = page.locator("#text-memo").text_content()
+            if height < 640:
+                page.set_viewport_size({"width": width, "height": height})
+            poses = ((.35,.48),(.46,.54),(.54,.61),(.64,.66),(.71,.73),(.53,.59),(.35,.48))
+            for quarter in ([0, 1, 2, 3] if width == 1024 else [0]):
+                rotate_to(page, quarter)
+                for x, y in poses:
+                    scene(page, destination, 60, width*x, height*y)
+                    settled_panel(page)
+                    measured = page.evaluate("""()=>{
+                      const panel=document.getElementById('workspace');
+                      const scroll=panel.querySelector('.panel-scroll');
+                      const rect=n=>n.getBoundingClientRect().toJSON();
+                      return {x:panel.offsetLeft,y:panel.offsetTop,panel:rect(panel),
+                        natural:scroll.scrollHeight,visible:scroll.clientHeight,
+                        minimap:rect(document.getElementById('minimap')),
+                        camera:fixture.summary().camera};
+                    }""")
+                    assert page.locator("#text-memo").text_content() == memo
+                    assert measured["visible"] > 0, measured
+                    assert measured["panel"]["top"] >= 0 and measured["panel"]["bottom"] <= height+1, measured
+                    if width == 1024:
+                        assert measured["visible"] == measured["natural"], measured
+                    rows.append({"viewport":[width,height], "quarter":quarter,
+                                 "destination_screen":[width*x,height*y], **measured})
+        finally:
+            context.close()
+    return rows
