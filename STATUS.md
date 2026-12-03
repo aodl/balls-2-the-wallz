@@ -1,14 +1,15 @@
 # B2Z current status
 
-The arena clarity review branch adds a first-visit welcome, contracted Account form, direct Cannon navigation, deliberate Move and Reorient choices, and owner-coloured terrain seams. The next application uses the routine stock publication path. Natural-height Panels is the compatible manifest rollback. [Review PR](https://github.com/aodl/balls-2-the-wallz/pull/57)
-
-**2 December 2026.** Natural-height panels are installed on the permanent
-European frontend, served by the qualified stock certified host. Same-ID
-bootstrap, exact application publication and the normal serving-module
-transition completed with the unchanged Rules20 backend in open capped
-Trickle. Live continuous pans kept the natural Move panel body and
-offscreen docking for both structure types.
-[Production record](evidence/B2Z/development-programme/RULES20_STOCK_HOST_PRODUCTION_2026-12-02.md) · [Immutable evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-stock-host-natural-panels-2026-12-02)
+**3 December 2026.** Arena clarity is active on the permanent European
+stock-certified frontend for controlled prelaunch owner review. The exact
+qualified tree from PR #57 integrated at `7ffcc854d6d31817dfb7f85226440f0e87b7a31e`.
+The active application manifest is `65e27589476cbbc94b5841c06688aa6e72f9cb7174c920fbf7b835fb345c9909`.
+Natural-height Panels is the compatible atomic manifest rollback.
+The live Account, Cannon navigation, deliberate actions, browser continuity
+and certified delivery journeys passed. Review the materials and pacing on
+owner hardware. R08 remains FAIL on SwiftShader.
+[Production record](evidence/B2Z/development-programme/RULES20_ARENA_CLARITY_PRODUCTION_2026-12-03.md) · [Immutable production evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-arena-clarity-2026-12-03) ·
+[Owner hardware review](docs/operations/B2Z_ARENA_CLARITY_DEVICE_REVIEW.md) · [R08 evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/evidence/europe-rules20-arena-clarity-r08-2026-12-03)
 
 | Role | Canister | Raw Wasm SHA-256 |
 | --- | --- | --- |
