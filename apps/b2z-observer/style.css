@@ -568,7 +568,8 @@ canvas[data-cursor=tile],canvas[data-cursor=deflector]{cursor:pointer}
 .guide-example canvas{width:min(34%,168px);height:auto;flex:none}
 .guide-example figcaption{font-size:.94rem;line-height:1.45}
 
-.payment-grid:has(#prepared-card[hidden]) .payment-title{
+.payment-grid .payment-title{align-self:start}
+#workspace[data-unprepared] .payment-title{
  grid-column:1/-1;border-right:0;padding-right:0
 }
 #reading-layer:has(#welcome-view:not([hidden])){max-width:27rem}

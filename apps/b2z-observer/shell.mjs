@@ -460,9 +460,12 @@ export function createShell(doc,camera,arcade,onPick){
   doc.documentElement.classList.toggle('cannon-context',Boolean(c&&!card.hidden&&!off));
   const bounds=visibleBounds(),W=bounds.width,H=bounds.height,narrow=W<=700;
   // A choice-only workspace needs the tool strip and subject, without wallet columns.
-  const choiceOnly=!narrow&&context==='action'&&$('prepared-card').hidden;
-  const cw=Math.max(1,Math.min(choiceOnly?264:360,Math.floor(W-16)));
-  if(card.style.width!==cw+'px'){card.style.width=cw+'px';layoutDirty=true;}
+  const viewportKey=quantityViewport();
+  const heldLayout=(panelPointers.size||quantityPointers.size)&&cardBounds?.viewport===viewportKey&&cardBounds.context===context;
+  if(!heldLayout)card.toggleAttribute('data-unprepared',context==='action'&&$('prepared-card').hidden);
+  const compact=!narrow&&card.hasAttribute('data-unprepared');
+  const cw=Math.max(1,Math.min(compact?264:360,Math.floor(W-16)));
+  if(!heldLayout&&card.style.width!==cw+'px'){card.style.width=cw+'px';layoutDirty=true;}
   const m=measure(),expanded=context==='action',lowerObstacles=lowerChrome(m);
   $('focus-cannon').disabled=Boolean(c&&focusedOn(camera,c.cell,focusOptions(m,lowerObstacles)));$('focus-cannon').title=$('focus-cannon').disabled?'Already focused':$('focus-cannon').getAttribute('aria-label');
   if(card.hidden||off){positionQuantity();if(card.hidden)narrowPositionKey='';committedLayoutRevision=layoutRevision;return;}
@@ -539,8 +542,7 @@ export function createShell(doc,camera,arcade,onPick){
    const useful=Math.max(0,m.desired-m.headerHeight);
    y=Math.max(top,Math.min(y,bottom-m.headerHeight-useful));
   }
-  const viewportKey=quantityViewport();
-  if((panelPointers.size||quantityPointers.size)&&cardBounds?.viewport===viewportKey&&cardBounds.context===context){
+  if(heldLayout){
    positionQuantity();committedLayoutRevision=layoutRevision;return;
   }
   // Keep the Fire composition lane on narrow screens. Try the ordinary bounded

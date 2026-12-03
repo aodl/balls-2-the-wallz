@@ -55,8 +55,22 @@ with sync_playwright() as pw:
     summary("unchosen_after_two")
     assert page.evaluate("fixture.choose(996004)")
     summary("chosen_move")
+    page.evaluate("fixture.pose(996004,48)")
+    about = page.locator("#about-action")
+    about.scroll_into_view_if_needed()
+    rect = about.bounding_box()
+    page.mouse.move(rect["x"] + rect["width"]/2, rect["y"] + rect["height"]/2)
+    page.mouse.down()
     page.evaluate("fixture.publish('fieldGuide','occupied',true);fixture.draw()")
     summary("occupied")
+    if not args.observe:
+        assert about.bounding_box() == rect
+    page.mouse.up()
+    if not args.observe:
+        assert page.locator("#reading-layer").evaluate("layer=>layer.open")
+        assert page.locator("#transfer-review").is_hidden()
+    if page.locator("#reading-layer").evaluate("layer=>layer.open"):
+        page.keyboard.press("Escape")
     page.evaluate("fixture.publish('fieldGuide','initial',true);fixture.draw()")
     summary("restored_move")
     page.evaluate("fixture.paymentTestArcade.selectTile(997004)")
