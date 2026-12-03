@@ -45,6 +45,12 @@ with sync_playwright() as pw:
     page.locator("#fire-action").click()
     page.locator("#quantity-plus").click()
     summary("two_balls")
+    shout = page.locator("#war-cry")
+    shout.dispatch_event("compositionstart")
+    page.evaluate("fixture.publish('fieldGuide','initial')")
+    summary("unprepared_fire")
+    shout.dispatch_event("compositionend")
+    summary("restored_fire")
     page.locator("#move-action").click()
     summary("unchosen_after_two")
     assert page.evaluate("fixture.choose(996004)")
@@ -60,6 +66,15 @@ with sync_playwright() as pw:
     summary("unchosen_reorient")
     page.locator("#identify-button").click()
     page.locator("#menu-account").click()
+    # Abandon an invalid declaration edit. Forget must clear the retained DOM state.
+    page.locator("#change-account").click()
+    page.locator("#identity-form summary").click()
+    page.locator("#identity-subaccount").fill("bad")
+    page.locator("#identity-save").click()
+    assert page.locator("#identity-note").text_content()
+    page.keyboard.press("Escape")
+    page.locator("#identify-button").click()
+    page.locator("#menu-account").click()
     page.set_viewport_size({"width": 320, "height": 350})
     page.locator("#identity-forget").click()
     results["forgotten"] = page.evaluate("""() => ({
@@ -68,6 +83,11 @@ with sync_playwright() as pw:
       focus: document.activeElement.id,
       remember: document.querySelector('#remember-account').checked
     })""")
+    if not args.observe:
+        assert page.locator("#sending-account").evaluate("""field=>{
+            const r=field.getBoundingClientRect();
+            return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===field
+        }""")
     page.reload()
     page.wait_for_function("()=>!!window.fixture")
     page.locator("#join-action").click()
@@ -81,7 +101,8 @@ args.output.write_text(json.dumps(results, indent=2) + "\n")
 if not args.observe:
     assert results["fire"]["summary"] == "1 ball" and results["two_balls"]["summary"] == "2 balls"
     assert results["reservoir"]["summary"] == "1 reservoir"
-    for name in ("unchosen_move", "unchosen_after_two", "occupied", "unchosen_reorient"):
+    for name in ("unchosen_move", "unchosen_after_two", "unprepared_fire", "occupied", "unchosen_reorient"):
         assert results[name] == dict(summary="", hidden=True, memo="", ready=False, copy=False), name
+    assert results["restored_fire"] == results["two_balls"]
     assert results["chosen_move"] == results["restored_move"] and results["chosen_move"]["ready"]
     assert results["forgotten"] == dict(blank=True, feedback="", focus="sending-account", remember=True)
