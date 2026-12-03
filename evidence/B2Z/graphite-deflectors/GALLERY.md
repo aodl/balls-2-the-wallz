@@ -7,7 +7,7 @@
 - [Visual language](reference/01_APPROVED_VISUAL_LANGUAGE.png)
 - [Armoured cannon](reference/02_APPROVED_CANNON.png)
 - [Square-mounted wedge](reference/03_APPROVED_DEFLECTOR.png)
-- [Exact panel structure](reference/04_APPROVED_PANEL_STRUCTURE.png)
+- [Exact panel structure](../approved-action-panel-war-cry/reference/APPROVED_ACTION_PANEL.png)
 - [Owner-supplied prior UI](reference/05_CURRENT_UI_BASELINE.png)
 - [Owner-supplied prior cannon](reference/06_CURRENT_CANNON_BASELINE.png)
 

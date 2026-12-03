@@ -68,6 +68,27 @@ class HygieneTests(unittest.TestCase):
         policy['approved'][new.path] = {'reason': 'normative reference', 'max_bytes': 2}
         self.assertEqual(hygiene.policy_problems(current, existing, policy), [])
 
+    def test_rejects_small_and_disguised_zips_except_exact_essential_input(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(['git', 'init', '-q', directory], check=True)
+            fixture = root / 'protocol.zip'
+            with zipfile.ZipFile(fixture, 'w') as z:
+                z.writestr('vector', 'example')
+            for name in ('review.zip', 'renamed.bin'):
+                (root / name).write_bytes(fixture.read_bytes())
+            subprocess.run(['git', '-C', directory, 'add', '-f', '.'], check=True)
+            index = subprocess.check_output(['git', '-C', directory, 'write-tree']).decode().strip()
+            oid = subprocess.check_output(['git', '-C', directory, 'rev-parse', index + ':protocol.zip']).decode().strip()
+            entries = {p.name: Entry(p.name, '100644', oid, p.stat().st_size)
+                       for p in root.iterdir() if p.is_file()}
+            approved = {'protocol.zip': {'reason': 'required test vector',
+                                         'sha256': hashlib.sha256(fixture.read_bytes()).hexdigest()}}
+            rejected = hygiene.zip_problems(entries, approved, root)
+            self.assertEqual({s.split(':')[0] for s in rejected}, {'review.zip', 'renamed.bin'})
+            approved['protocol.zip']['sha256'] = '0' * 64
+            self.assertEqual(len(hygiene.zip_problems(entries, approved, root)), 3)
+
     def test_requires_archive_entry_for_baseline_evidence_deletion(self):
         path = 'evidence/capture.png'
         entry = Entry(path, '100644', 'object', 25)

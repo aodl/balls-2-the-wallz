@@ -3,7 +3,7 @@
 ## Precedence
 
 1. Owner requirements and `CODEX_PROMPT.md` determine gameplay, layout, financial safety and tile alignment.
-2. `04_APPROVED_PANEL_STRUCTURE.png` determines the panel's information architecture and axes.
+2. [Approved action panel](../../approved-action-panel-war-cry/reference/APPROVED_ACTION_PANEL.png) determines the panel's information architecture and axes.
 3. `01_APPROVED_VISUAL_LANGUAGE.png` determines the shared material/accent language.
 4. `02_APPROVED_CANNON.png` and `03_APPROVED_DEFLECTOR.png` determine the selected model families.
 5. `05_CURRENT_UI_BASELINE.png` and `06_CURRENT_CANNON_BASELINE.png` are actual prior-game evidence only.
