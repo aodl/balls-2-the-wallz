@@ -75,7 +75,11 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  function updateSeams(v,selection,key){
   if(key===seamKey)return;
   seamKey=key;
-  const width=v.version>=12?v.width:1,height=v.version>=12?v.height:1;
+  const moving=selection?.deflector?{kind:'deflector',id:selection.deflector.id}:selection?.id!=null?{kind:'cannon',id:selection.id}:null;
+  const next=v.version>=12?seamCells(v,moving):new Map();
+  groundMaterial.uniforms.hasVicinity.value=next.size!==0;
+  if(!seamTexture&&!next.size)return;
+  const width=v.width,height=v.height;
   const fresh=!seamTexture||seamTexture.image.width!==width||seamTexture.image.height!==height;
   if(fresh){
    seamTexture?.dispose();
@@ -83,8 +87,7 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
    groundMaterial.uniforms.vicinity.value=seamTexture;
    litCells=new Map();
   }
-  const moving=selection?.deflector?{kind:'deflector',id:selection.deflector.id}:selection?.id!=null?{kind:'cannon',id:selection.id}:null;
-  const next=v.version>=12?seamCells(v,moving):new Map(),rows=new Set(),bytes=seamTexture.image.data;
+  const rows=new Set(),bytes=seamTexture.image.data;
   for(const cell of litCells.keys())if(!next.has(cell)){
    bytes.fill(0,cell*4,cell*4+4);rows.add(Math.floor(cell/width));
   }
@@ -103,8 +106,8 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
   }
   litCells=next;
  }
- const groundMaterial=new T.ShaderMaterial({toneMapped:false,uniforms:{vicinity:{value:null},ownership:{value:null},proposalTile:{value:new T.Vector3()},worldSize:{value:new T.Vector2(1,1)},reservoirMask:{value:null},reservoirBounds:{value:new T.Vector4()},reservoirAtlasWidth:{value:1},reservoirWrap:{value:0}},vertexShader:`varying vec2 ground;varying float topFace;void main(){vec4 p=instanceMatrix*vec4(position,1.);ground=p.xz;topFace=normal.y;gl_Position=projectionMatrix*modelViewMatrix*p;}`,fragmentShader:`
- uniform sampler2D ownership,vicinity;uniform vec2 worldSize;uniform vec3 proposalTile;varying vec2 ground;varying float topFace;
+ const groundMaterial=new T.ShaderMaterial({toneMapped:false,uniforms:{hasVicinity:{value:false},vicinity:{value:null},ownership:{value:null},proposalTile:{value:new T.Vector3()},worldSize:{value:new T.Vector2(1,1)},reservoirMask:{value:null},reservoirBounds:{value:new T.Vector4()},reservoirAtlasWidth:{value:1},reservoirWrap:{value:0}},vertexShader:`varying vec2 ground;varying float topFace;void main(){vec4 p=instanceMatrix*vec4(position,1.);ground=p.xz;topFace=normal.y;gl_Position=projectionMatrix*modelViewMatrix*p;}`,fragmentShader:`
+ uniform sampler2D ownership,vicinity;uniform bool hasVicinity;uniform vec2 worldSize;uniform vec3 proposalTile;varying vec2 ground;varying float topFace;
  #ifdef USE_RESERVOIRS
  ${reservoirMaskShader}
  uniform vec4 reservoirBounds;
@@ -130,17 +133,24 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  float tileVariance=fract(dot(floor(cell),vec2(.618,.414)))-.5;
  float satin=clamp(.64+dot(f-.5,vec2(-.56,.40)),0.,1.);
  vec3 ink=face+(vec3(.012,.016,.019)*(satin*satin-.31)+tileVariance*.004)*finish;
- float seam=1.-smoothstep(.04,.72,min(min(distancePx.x,distancePx.y),min(distancePx.z,distancePx.w)));
+ float rimPx=min(min(distancePx.x,distancePx.y),min(distancePx.z,distancePx.w));
+ float seam=1.-smoothstep(.04,.72,rimPx);
  vec4 shoulders=(1.-smoothstep(vec4(.012),vec4(.028)+aa.xxyy,vec4(f.x,1.-f.x,f.y,1.-f.y)))*(1.-seam);
  float bevel=max(shoulders.x,shoulders.z);
  float bevelShade=max(shoulders.y,shoulders.w);
  ink=ink*(1.-.095*seam*detail-.046*bevelShade*finish)+vec3(.015,.020,.024)*bevel*finish;
- vec4 field=texture2D(vicinity,(floor(cell)+.5)/worldSize);
- float packedOffset=floor(field.a*255.+.5)-1.;
- vec2 delta=vec2(mod(packedOffset,8.),floor(packedOffset/8.))-3.+f-.5;
- float weight=1.-smoothstep(.4,4.,max(abs(delta.x),abs(delta.y)));
- float channel=1.-smoothstep(.18,1.24,min(min(distancePx.x,distancePx.y),min(distancePx.z,distancePx.w)));
- ink+=field.rgb*(.18*weight*channel*smoothstep(3.,13.,pixels));
+ // Skip the field altogether for an empty scene, a subpixel footprint or tile interiors.
+ if(hasVicinity && pixels>3. && rimPx<1.24){
+  vec4 field=texture2D(vicinity,(floor(cell)+.5)/worldSize);
+  if(field.a>0.){
+   float offset=floor(field.a*255.+.5)-1.;
+   vec2 delta=vec2(mod(offset,8.),floor(offset/8.))-3.+f-.5;
+   // The outer edge of the seven-cell mask is 3.5 cells from its centre.
+   float weight=1.-smoothstep(.4,3.5,max(abs(delta.x),abs(delta.y)));
+   float channel=1.-smoothstep(.18,1.24,rimPx);
+   ink+=field.rgb*(.18*weight*channel*smoothstep(3.,13.,pixels));
+  }
+ }
  vec3 edgeInk=mix(vec3(.31,.39,.46),vec3(.15)+t.rgb*.40,owned);
  ink=mix(ink,edgeInk,boundary*.72);
  if(topFace<.5)ink*=.65;
