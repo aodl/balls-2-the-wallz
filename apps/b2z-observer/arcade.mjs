@@ -141,6 +141,11 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   }catch(error){const reasons={ENEMY_TERRITORY_TOO_CLOSE:'Too close to enemy territory.',DIFFERENT_TILE:'Choose a different tile.',BALL_CAPACITY:'Ball capacity reached.',ILLEGAL_MOVE:'Choose a legal highlighted destination.',DEFLECTOR_TOO_CLOSE:'Leave one clear tile between Diverters.',ILLEGAL_DEFLECTOR_SITE:'Choose a legal owned tile for the Diverter.',UNSUPPORTED_DEFLECTOR:'Diverters are unavailable under the active verified rules.',NOT_OWNER:'Choose one of your cannons.',NO_ADJACENT_SITE:'No adjacent site is currently available.',NO_ELIGIBLE_SPAWN:'No first site is currently available.',PLAYER_CANNON_CAPACITY:'Your cannon capacity is reached.',CANNON_CAPACITY:'Cannon capacity is reached.',QUANTITY_BOUNDS:'Choose between 1 and 64 balls.',CELL_BOUNDS:'Choose a destination cell.',ILLEGAL_ADJACENT_SITE:'That site is no longer eligible. Choose another.',ACCOUNTING_CAPACITY:'Player capacity reached.',HEADING_BOUNDS:'Heading must be between 0 and 359.99°.'};return {reason:(successor?(error.message==='SITE_OCCUPIED'?occupancyIssue(cell):contextReason(error.message)):undefined)??reasons[error.message]??(mode==='move'?'Choose a legal destination.':'Enter a heading from 0 to 359.99° and a valid quantity.')};}
  }
  function renderPacket(q){
+  if(!q||q.reason){
+   for(const field of ['amount-detail','transfer-amount','payment-owner','full-recipient','text-memo','paying-account','full-payer','payment-risk'])text(field,'');
+   $('amount-detail').hidden=true;
+   return;
+  }
   text('transfer-amount',formatIcp(BigInt(q.amount)));text('payment-owner',shortRecipient(q.owner));text('full-recipient',q.owner);text('text-memo',q.memo);text('paying-account',shortRecipient(q.payer??q.account));text('full-payer',q.payer??q.account);
   text('payment-risk',paymentWarning(q));
   const balls=`${q.requested} ${q.requested===1?'ball':'balls'}`;
@@ -209,8 +214,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
    $('war-cry').title=$('war-cry').disabled?(cryBudget===0?'No space remains in this memo':'Shout requires grapheme support in this browser'):'Public on-chain text';
    if(!composing&&!cryProblem&&$('war-cry').value!==cry)$('war-cry').value=cry;
    $('prepared-card').hidden=!quote||Boolean(quote.reason);
-   if(!$('prepared-card').hidden)renderPacket(quote);
-   else for(const field of ['transfer-amount','payment-owner','full-recipient','text-memo','paying-account','full-payer'])text(field,'');
+   renderPacket(quote);
    paymentReadiness();
    text('preparation-note',quote?.reason??'');
    text('placement-note',planningBehind?'Preview uses the latest verified position.':'');
@@ -450,7 +454,13 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  }
  $('identity-form').addEventListener('submit',event=>{event.preventDefault();try{const returning=Boolean(entryPending),next=parseSendingAccount($('sending-account').value,$('identity-subaccount').value);if(next.account!==declaration?.account){cancelEntryNavigation();intentVersion++;clearHandoff();id=null;tileSelection=deflectorId=null;mode='inspect';}if(next.account!==declaration?.account){cry='';cryProblem='';composing=false;}declaration=next;persist();if(!$('remember-account').checked)store?.forget();identityLabel();updateRoster();activity();text('identity-note','');if(returning){entryPending={generation:entryGeneration,account:next.account};show('account','Checking territory');resolveEntry();}else if(pending){const p=pending;pending=null;action(p);}else{show('account','Account');refresh();}}catch(error){text('identity-note',error.message);}});
  $('change-account').onclick=$('payer-change').onclick=()=>{show('account','Sending account');$('identity-form').hidden=false;$('account-summary').hidden=true;$('sending-account').value=declaration?.display??declaration?.principal??declaration?.account??'';$('identity-subaccount').value='';$('sending-account').focus();};
- $('identity-forget').onclick=()=>{cancelEntryNavigation();store?.forget();declaration=null;id=null;tileSelection=deflectorId=null;clearHandoff();pending=null;mode='inspect';identityLabel();activity();refresh();};
+ $('identity-forget').onclick=()=>{
+  cancelEntryNavigation();store?.forget();declaration=null;id=null;tileSelection=deflectorId=null;clearHandoff();pending=null;mode='inspect';
+  // Restore declaration-entry defaults, including the form's Remember preference.
+  const form=$('identity-form');form.reset();form.querySelector('details').open=false;
+  text('identity-note','');text('storage-note','');text('entry-note','');$('entry-note').hidden=true;
+  identityLabel();activity();refresh();$('sending-account').focus();
+ };
  $('cycles-display').onclick=()=>api.openStatus();
  $('join-action').onclick=enter;$('fire-action').onclick=()=>action('ball');$('move-action').onclick=()=>action(pickedDeflector()?'deflector_move':'move');$('reorient-action').onclick=()=>action('deflector_reorient');$('build-action').onclick=()=>action('start');$('deflect-action').onclick=()=>action('deflect');$('reservoir-action').onclick=()=>action('reservoir');
  for(const b of doc.querySelectorAll('[data-deflector-orientation]'))b.onclick=()=>api.setDeflectorOrientation(b.dataset.deflectorOrientation);
