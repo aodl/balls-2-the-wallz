@@ -45,6 +45,8 @@ with sync_playwright() as pw:
         requests = []
         page.on("requestfinished", lambda request: requests.append(urlsplit(request.url).path))
         assert page.goto(args.url, wait_until="load").status == 200
+        if page.locator("#welcome-explore").is_visible():
+            page.locator("#welcome-explore").click()
         layout = header(page)
         assert page.locator('link[rel="icon"]').evaluate_all("ns=>ns.map(n=>n.getAttribute('href'))") == ["/favicon.ico", icon]
         assert page.request.get(args.url + "/favicon.ico").headers["content-type"] == "image/x-icon"

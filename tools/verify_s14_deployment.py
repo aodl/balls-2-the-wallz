@@ -837,6 +837,8 @@ def main():
             if page.locator('body').get_attribute('data-phase')=='ERROR':
                 message=page.locator('#observation-error').inner_text();page.screenshot(path=str(out/'startup-failure.png'))
                 raise RuntimeError('deployed observer startup: '+message)
+            if page.locator('#welcome-explore').is_visible():
+                page.locator('#welcome-explore').click()
             if scene_only:
                 if not (a.compact_reservoir_scene_only or a.prelaunch_trickle_scene_only or a.human_corrections_scene_only or a.paid_v8_scene_only or (a.playability_scene_only or a.entry_scene_only)):identify_account(page)
                 if a.human_corrections_scene_only:
@@ -1022,8 +1024,8 @@ def main():
             page.keyboard.press('Escape');open_players(page)
             assert len(navigation_count)==1,navigation_count
             record('paid-join-ball-fallback-and-legal-move-visible-once-without-refresh',receipts)
-            # Canonical quote below supplies the exact current price (UX-10).
-            assert not page.locator('dialog[open]').count()
+            assert page.locator('#account-layer:modal').is_visible()
+            assert page.locator('#account-layer').evaluate('(n)=>n.contains(document.activeElement)')
             page.screenshot(path=str(out/'arcade-paid-cannon.png'),full_page=True)
             close_players(page);choose_action(page,'ball')
             # A new ball changes the automatic quote from the same verified revision.

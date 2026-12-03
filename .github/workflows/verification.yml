@@ -273,6 +273,12 @@ jobs:
         run: python -B tools/verify_observer_http.py --audio-cache-cancel-race --output .work/ci-audio-cache-cancel
       - name: Minimal human interface contract journeys (UX-01 through UX-13)
         run: python -B tools/verify_playability_actions.py --output .work/ci-human-experience
+      - name: Arena clarity, fresh arrival, deliberate proposals and external clipboard
+        run: |
+          python -B tools/verify_arena_clarity.py .work/ci-arena-clarity
+          python -B tools/arena_clarity_journeys.py .work/ci-arena-clarity .work/ci-clarity-journeys
+          python -B tools/arena_clarity_access.py .work/ci-arena-clarity .work/ci-clarity-access
+          python -B tools/arena_clarity_transitions.py .work/ci-arena-clarity .work/ci-clarity-transitions
       - name: Tactical projection, interaction and GPU seam regressions
         run: |
           python -B tools/verify_tactical_grid.py --fixture-dir .work/ci-human-experience --output .work/ci-tactical-grid

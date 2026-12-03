@@ -13,6 +13,10 @@ def verify_renderer_unavailable(chromium, url, output, configure=lambda context:
         page.wait_for_function("()=>__b2zExperience?.session?.ready&&__b2zExperience.status.kind==='render-error'", timeout=65000)
         expect(page.locator('#render-error')).to_contain_text('WebGL 2')
         expect(page.locator('#motion-wait')).to_be_hidden()
+        welcome = page.locator('#welcome-explore')
+        if welcome.is_visible():
+            welcome.press('Enter')
+            expect(page.locator('#reading-layer')).to_be_hidden()
         page.locator('#status-button').press('Enter')
         expect(page.locator('#status-view')).to_be_visible()
         rows = []

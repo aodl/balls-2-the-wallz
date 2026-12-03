@@ -6,6 +6,7 @@ import re
 import socket
 import subprocess
 from pathlib import Path
+from human_input import explore_arena
 from playwright.sync_api import sync_playwright
 
 parser=argparse.ArgumentParser(description=__doc__)
@@ -63,9 +64,6 @@ with (out/"server.log").open("w") as log:
                         "ns=>ns.map(n=>[n.id,n.getBoundingClientRect().width,n.getBoundingClientRect().height])")
                     assert [row[0] for row in boxes]==expected,boxes
                     assert all(min(row[1:])>=44 for row in boxes),boxes
-                def focus():
-                    activate("#locate-context" if page.locator("#locate-context").is_visible() else "#focus-cannon")
-                    settle()
                 def pick(cell,expected_title):
                     target=page.evaluate("(cell)=>__b2zCamera.cellPoint(cell)",cell)
                     if not target["visible"] or not page.evaluate("p=>document.elementFromPoint(p.sx,p.sy)?.id==='board'",target):
@@ -98,6 +96,7 @@ with (out/"server.log").open("w") as log:
                                            arg=expected_title,timeout=10000)
                     settle()
                     assert camera()==prior,"selection moved camera"
+                explore_arena(page)
                 activate("#join-action")
                 page.locator("#sending-account").fill(config["listening_account"])
                 activate("#identity-save")
@@ -105,12 +104,11 @@ with (out/"server.log").open("w") as log:
                 settle()
                 assert not page.locator("#prepared-card").is_visible()
                 activate("#centre-cannon")
-                prior=camera()
                 page.locator("#own-cannons button").filter(has_text=re.compile(r"Cannon #1\b")).click()
                 settle()
-                assert camera()==prior
+                page.wait_for_function("()=>__b2zTools.selection()===1 && __b2zCamera.cellPoint(__b2zExperience.session.referenceWorld.cannons.find(c=>c.id===1).cell).visible")
                 assert page.evaluate("__b2zExperience.composer.mode")=="ball"
-                focus()
+                assert not page.locator("#locate-context").is_visible()
                 toolbar(["focus-cannon","fire-action","move-action","close-panel"])
                 assert page.locator("#quantity-controls").is_visible()
                 assert page.locator("#war-cry").is_visible()
@@ -139,7 +137,7 @@ with (out/"server.log").open("w") as log:
                 assert page.locator("#panel-title").text_content()==f"Diverter #{config['structure']}"
                 assert page.evaluate("__b2zExperience.composer.mode")=="deflector_reorient"
                 assert page.locator("#deflector-directions").is_visible()
-                assert not page.locator("#text-memo").text_content().endswith(" NE")
+                assert page.locator("[data-copy=text]").is_disabled()
                 direction.nth(0).click()
                 expected=f"DROT {config['structure']} N"
                 assert page.locator("#text-memo").text_content()==expected
@@ -160,7 +158,15 @@ with (out/"server.log").open("w") as log:
                 capture("deflector-reorient-payment")
                 activate("#move-action")
                 page.wait_for_function("()=>__b2zExperience.composer.mode==='deflector_move'")
-                assert page.locator("#text-memo").text_content().startswith(f"DMOVE {config['structure']} ")
+                assert page.locator("[data-copy=text]").is_disabled()
+                # The vacated, verified site lies one cell east in this North-facing fixture.
+                assert config["old_deflector_cell"] == config["new_deflector_cell"] + 1
+                canvas.focus()
+                page.keyboard.press("Alt+ArrowRight")
+                page.keyboard.press("Enter")
+                expected_move = f"DMOVE {config['structure']} {config['old_deflector_cell']}"
+                page.wait_for_function("s=>document.querySelector('#text-memo').textContent===s",arg=expected_move)
+                assert page.locator("[data-copy=text]").is_enabled()
                 assert page.locator("#transfer-amount").text_content()=="0.0001 ICP"
                 capture("deflector-move-payment")
                 final=page.evaluate("()=>[...__b2zExperience.visible.deflectors.values()].map(d=>[d.id,d.cell,d.orientation]).sort((a,b)=>a[0]-b[0])")
@@ -168,7 +174,7 @@ with (out/"server.log").open("w") as log:
                 assert all(d[1]!=config["old_deflector_cell"] for d in final)
                 assert not errors and not writes,(errors,writes)
                 results.append({"viewport":[width,height],"structures":final,"exact_clipboard":expected,
-                                "starting_and_destination_focus":"explicit only","query_only":True})
+                                "roster_focus":"direct", "board_selection":"camera retained","query_only":True})
                 ctx.close()
             assert len({json.dumps(row["structures"]) for row in results})==1
             (out/"results.json").write_text(json.dumps({"status":"PASS","profiles":results},indent=2)+"\n")

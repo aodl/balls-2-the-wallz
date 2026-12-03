@@ -7,7 +7,6 @@ import {fitShout} from '../../packages/protocol/shout.mjs';
 import {contextSupported,shoutSupported,spacingSupported,reservoirSupported,economySupported} from './context-policy.mjs';
 import {contextReason,contextSites,firstContextDestination,siteOccupant} from './context-sites.mjs';
 import {SCREEN_ORIENTATIONS,screenDirection} from '../../packages/protocol/context-structures.mjs';
-import {clockwiseReorientation} from './headings.mjs';
 import{deflectorSupported,snappedDeflectorDegrees,orientationFromDegrees,deflectorDegrees}from'./deflector-policy.mjs';
 import{deflectorSites}from'./deflector-sites.mjs';
 import {paneAccent} from './theme.mjs';
@@ -59,12 +58,24 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  let accountReturn=null;
  let overlayKey='';const drafts=new Map();const draftKey=value=>`${context}/${config?.rules_version}/${declaration?.account}/${id}/${deflectorId}/${tileSelection}/${value}`;
  const emit=()=>{const key=[view,mode,id,deflectorId,tileSelection,cell,$('workspace').hidden,Boolean(manual)].join('/');if(key!==overlayKey){overlayKey=key;doc.dispatchEvent(new CustomEvent('b2z-overlay'));}};
- function rememberDraft(){if(view==='action')drafts.set(draftKey(mode),{cell,degrees,worldAngle,quantity,cry});}
+ function rememberDraft(){if(view==='action')drafts.set(draftKey(mode),{cell,degrees,worldAngle,quantity,cry,explicitSite:cell!==null,explicitFacing:worldAngle!==null});}
+ const accountLayer=$('account-layer'),workspace=$('workspace'),workspaceParent=workspace.parentElement;
+ function leaveAccount(){
+  if(workspace.parentElement!==accountLayer)return;
+  accountLayer.close();
+  workspaceParent.append(workspace);
+ }
  function show(name,title){
+  if(name!=='account')leaveAccount();
   if(name!=='account')accountReturn=null;
   if(name!=='action'){rememberDraft();clearHandoff();}if(!$('workspace').contains(doc.activeElement))opener=doc.activeElement;if(view!==name)doc.querySelector('.panel-scroll').scrollTop=0;view=name;$('workspace').hidden=false;
   for(const n of doc.querySelectorAll('.panel-view'))n.hidden=n.id!==name+'-view';
-  text('panel-title',title);refresh();
+  text('panel-title',name==='account'&&!declaration?'Your game account':title);
+  if(name==='account'&&!accountLayer.open){
+   accountLayer.append(workspace);
+   accountLayer.showModal();
+  }
+  refresh();
  }
  function persist(){if(!declaration||!$('remember-account').checked)return;if(id!==null)declaration={...declaration,cannon:id};const saved=store?.write({...declaration,cannon:id??declaration.cannon,camera:cameraState});text('storage-note',saved?'':'Using this visit only; device storage is unavailable.');}
  function identityLabel(){paneAccent(doc,declaration?.account,declaration?accountColor(declaration.account):null);$('identity-color').style.background=declaration?accountColor(declaration.account):'transparent';text('account-name',declaration?.display??declaration?.principal??declaration?.account??'');$('identity-form').hidden=Boolean(declaration);$('account-summary').hidden=!declaration;}
@@ -109,6 +120,8 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   if(mode==='inspect')return null;
   const c=selected(),successor=structureContexts(),rotating=mode==='deflector_reorient',movingDeflector=mode==='deflector_move';
   if((rotating||movingDeflector)&&!deflectorOwn())return {reason:'This Diverter is no longer available to your account.'};
+  if(successor&&['move','deflector_move'].includes(mode)&&cell===null)return {reason:'Choose a destination.'};
+  if(rotating&&proposedDirection()===null)return {reason:`Choose a facing. Current facing: ${screenDirection(currentDirection())}.`};
   if(rotating&&(!proposedDirection()||!validDirection(proposedDirection())))return {reason:'Choose a different direction.'};
   if(!rotating&&!movingDeflector&&!(successor&&['deflect','reservoir'].includes(mode)&&tileOwn())&&mode!=='start'&&c?.account!==declaration.account)return {reason:'This cannon is no longer available to your account.'};
   try{
@@ -231,7 +244,8 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   const tile=successor&&tileOwn(),reservoir=tile&&reservoirSupported(config),d=pickedDeflector(),ownDeflector=successor&&deflectorOwn();
   const contextual=['inspect','action'].includes(view)&&(c||d||tile);
   $('entry-note').hidden=!entryPending||!declaration;
-  $('join-action').hidden=Boolean(world&&declaration&&mine().length);$('centre-cannon').hidden=!mine().length;text('centre-cannon',mine().length===1?'My cannon':'My cannons');
+  $('join-action').hidden=Boolean(world&&declaration&&mine().length);$('centre-cannon').hidden=!mine().length;const home=$('centre-cannon'),homeName=mine().length===1?'My cannon':'My cannons';
+  if(home.title!==homeName){home.title=homeName;home.setAttribute('aria-label',homeName);home.dataset.hint=homeName;}
   const mayBuild=successor?tile:own&&world?.version>=6;
   const buildIssue=successor&&tile?tileBuildIssue('new'):mayBuild&&!buildSites().length?buildReason():'';
   const deflectorIssue=successor&&tile?tileBuildIssue('deflect'):'';
@@ -262,7 +276,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   $('reorient-action').hidden=!ownDeflector;$('move-action').setAttribute('aria-label',ownDeflector?'Move Diverter':'Move');
   $('focus-cannon').setAttribute('aria-label',successor?(d?'Focus Diverter':tile?'Focus tile':'Focus cannon'):'Focus cannon');
   $('focus-cannon').title=$('focus-cannon').getAttribute('aria-label');
-  text('cannon-life',c?`${own?'Your cannon':'Opponent cannon'} #${c.id} · ${c.dormant?'Dormant':`Island balls ${c.balls} · ${c.owned_count} tiles`}`:d?`Diverter #${d.id} · ${screenDirection(d.orientation)}`:'Owned territory');
+  text('cannon-life',c?`${own?'Your cannon':declaration?'Opponent cannon':'Player cannon'} #${c.id} · ${c.dormant?'Dormant':`Connected Balls ${c.balls} · ${c.owned_count} tiles`}`:d?`Diverter #${d.id} · ${screenDirection(d.orientation)}`:'Owned territory');
   const reservoirIssue=reservoir?tileBuildIssue('reservoir'):'';
   const hint=tile?[...new Set([buildIssue,deflectorIssue,reservoirIssue].filter(Boolean))].join(' '):own&&c.next_ball_e8s===null?'Ball capacity reached.':own&&c?.dormant?'Revive before moving or its on-chain expiry.':'';
   text('inspect-note',hint);$('inspect-note').hidden=!contextual||!hint||view==='action'&&tile;
@@ -284,9 +298,13 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   refreshAction();
   emit();
  }
+ function navigateCannon(n){
+  if(!mine().some(c=>c.id===n)){show('roster','My cannons');text('roster-note','This Cannon is no longer available.');return;}
+  api.selectCannon(n);doc.dispatchEvent(new Event('b2z-locate'));
+ }
  function updateRoster(){
   const key=JSON.stringify([declaration?.account,mine().map(c=>[c.id,c.dormant,c.balls])]);if(key===rosterKey)return;rosterKey=key;
-  const nodes=mine().map(c=>{const b=doc.createElement('button');b.textContent=`Cannon #${c.id} · ${c.dormant?'Dormant':`Island balls ${c.balls}`}`;b.onclick=()=>{api.selectCannon(c.id);if(!structureContexts())doc.dispatchEvent(new CustomEvent('b2z-locate'));};return b;});
+  const nodes=mine().map(c=>{const b=doc.createElement('button');b.textContent=`Cannon #${c.id} · ${c.dormant?'Dormant':`Connected Balls ${c.balls}`}`;b.onclick=()=>navigateCannon(c.id);return b;});
   $('own-cannons').replaceChildren(...nodes);$('account-cannons').replaceChildren(...nodes.map(b=>{const n=b.cloneNode(true);n.onclick=b.onclick;return n;}));
  }
  function activity(){
@@ -424,11 +442,10 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   rememberDraft();clearDraft();mode=value;siteKey='';
   const saved=drafts.get(draftKey(value));
   quantity=saved?.quantity??1;cry=saved?.cry??'';cryProblem='';composing=false;
-  cell=tile?tileSelection:value==='deflector_reorient'?d.cell:moving?(saved?.cell!==null&&moveLegality?.test(saved?.cell)?saved.cell:defaultMove):null;
-  const defaultDirection=d&&value==='deflector_reorient'?clockwiseReorientation(d.orientation):d?.orientation;
-  const useSaved=saved&&(value!=='deflector_reorient'||saved.worldAngle!==null&&validDirection(orientationFromDegrees(saved.worldAngle)));
-  worldAngle=useSaved?saved.worldAngle:d?deflectorDegrees(defaultDirection):value==='deflect'?deflectorDegrees('NW'):storedHeadingForMemo(c?.heading??40960);
-  degrees=useSaved?saved.degrees:displayHeading(worldAngle);
+  cell=tile?tileSelection:value==='deflector_reorient'?d.cell:moving&&saved?.explicitSite?saved.cell:null;
+  const rotating=value==='deflector_reorient';
+  worldAngle=rotating?(saved?.explicitFacing?saved.worldAngle:null):saved?saved.worldAngle:d?deflectorDegrees(d.orientation):value==='deflect'?deflectorDegrees('NW'):storedHeadingForMemo(c?.heading??40960);
+  degrees=worldAngle===null?(rotating?displayHeading(deflectorDegrees(d.orientation)):saved?.degrees??'0'):displayHeading(worldAngle);
   show('action',title());
  }
  $('identity-form').addEventListener('submit',event=>{event.preventDefault();try{const returning=Boolean(entryPending),next=parseSendingAccount($('sending-account').value,$('identity-subaccount').value);if(next.account!==declaration?.account){cancelEntryNavigation();intentVersion++;clearHandoff();id=null;tileSelection=deflectorId=null;mode='inspect';}if(next.account!==declaration?.account){cry='';cryProblem='';composing=false;}declaration=next;persist();if(!$('remember-account').checked)store?.forget();identityLabel();updateRoster();activity();text('identity-note','');if(returning){entryPending={generation:entryGeneration,account:next.account};show('account','Checking territory');resolveEntry();}else if(pending){const p=pending;pending=null;action(p);}else{show('account','Account');refresh();}}catch(error){text('identity-note',error.message);}});
@@ -511,12 +528,17 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  });
  $('manual-handoff').onclick=()=>{if(!manual||instructionKey(manual.q)!==instructionKey(quote)||!mayHandoff())return;const h=manual.h;saveInstructions(manual.q,h);clearHandoff();text('copy-feedback',savedNote(h));refresh();};
  $('close-panel').onclick=()=>api.cancel();
+ accountLayer.addEventListener('cancel',e=>{e.preventDefault();api.cancel();});
+ accountLayer.addEventListener('keydown',e=>{
+  e.stopPropagation();
+  if(e.key==='Escape'){e.preventDefault();api.cancel();}
+ });
  const api={
   constructionPayments:sites=>construction.signed(sites),
   manufacturing:view=>[19,20].includes(config?.rules_version)?construction.sites(view,declaration?.account,source.owner):[],
   render(w,c,s,root=''){
    const nextContext=`${s.network}:${s.owner}`;
-   if(context!==nextContext){const firstContext=context===null;context=nextContext;if(!firstContext){cancelEntryNavigation();view=null;$('workspace').hidden=true;}store=identityStore(s.network,s.owner,storage);declaration=(firstContext&&declaration)||store.read();history=createHandoffs(storage,`B2Z-activity-v1:${context}`);construction.manual(history.records());construction.signed([]);clearHandoff();id=null;tileSelection=deflectorId=null;mode='inspect';try{const raw=storage?.getItem(`B2Z-view-v1:${context}`);preferences=raw&&raw.length<4096?JSON.parse(raw):{};}catch{preferences={};}cameraState=declaration?.camera?.projection==='isometric-1'?declaration.camera:null;// Remembered navigation preference is not an explicit session selection.
+   if(context!==nextContext){const firstContext=context===null;context=nextContext;if(!firstContext){cancelEntryNavigation();leaveAccount();view=null;$('workspace').hidden=true;}store=identityStore(s.network,s.owner,storage);declaration=(firstContext&&declaration)||store.read();history=createHandoffs(storage,`B2Z-activity-v1:${context}`);construction.manual(history.records());construction.signed([]);clearHandoff();id=null;tileSelection=deflectorId=null;mode='inspect';try{const raw=storage?.getItem(`B2Z-view-v1:${context}`);preferences=raw&&raw.length<4096?JSON.parse(raw):{};}catch{preferences={};}cameraState=declaration?.camera?.projection==='isometric-1'?declaration.camera:null;// Remembered navigation preference is not an explicit session selection.
  id=null;identityLabel();}
    const spacingChanged=world&&spacingSupported(config)!==spacingSupported(c);
    const reservoirChanged=world&&reservoirSupported(config)!==reservoirSupported(c);
@@ -564,7 +586,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
    }
    if(!destination)status={...status,canPrepare:false};
    $('motion-wait').hidden=!status.centralWaiting;
-   text('arena-note',status.label);
+   text('arena-note',status.kind==='slow'&&status.label==='Trickle'?'Slow prelaunch':status.label);
    const indicator=$('status-button');
    if(indicator.dataset.kind!==status.kind)indicator.dataset.kind=status.kind;
    const statusName='Game status: '+status.label;
@@ -605,6 +627,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   },
   selectedTile:()=>tileSelection,selectedDeflector:()=>deflectorId,
   cancel({entry=true}={}){
+   leaveAccount();
    if(view==='account'&&accountReturn){
     const prior=accountReturn;accountReturn=null;
     if(prior.intent===api.intentContext()&&focusTarget()?.cell===prior.cell){
@@ -638,7 +661,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   },
   setDeflectorOrientation(value){if(!orientationMode()||!deflectorSupported(config)||!['NE','SE','SW','NW'].includes(value)||!validDirection(value))return false;worldAngle=deflectorDegrees(value);degrees=displayHeading(worldAngle);clearDraft();refresh();return true;},
   setHeading(value){if(!Number.isFinite(value))return;if(orientationMode()){api.setDeflectorOrientation(orientationFromDegrees(snappedDeflectorDegrees(encodedHeading(String((value%360+360)%360)))));return;}degrees=String((value%360+360)%360);worldAngle=null;clearDraft();refresh();},
-  destinationState:()=>({ready:moveReady,cell:defaultMove,key:moveKey,stats:moveSearch?.stats,cacheBytes:moveLegality?.bytes,cacheInspections:moveLegality?.inspected()}),
+  destinationState:()=>({ready:moveReady,cell:defaultMove,key:moveKey,stats:moveSearch?.stats,cacheBytes:moveLegality?.bytes,cacheInspections:moveLegality?.inspected?.()}),
   proposedAction:()=>Object.freeze({mode,cell,degrees,worldAngle,quantity,...(warCrySupported(config)?{cry}:{} )}),
   launchEditor(){
    const first=mode==='start'&&!mine().length,kind=orientationMode()?'orientation':!['ball','start'].includes(mode)?'action':'launch';
@@ -682,14 +705,14 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   },
   selectBall(){cancelEntryNavigation();intentVersion++;rememberDraft();id=null;tileSelection=deflectorId=null;view=null;mode='inspect';cell=null;pending=null;$('workspace').hidden=true;clearHandoff();paymentReadiness();emit();},
   openAccount(){identityLabel();activity();updateRoster();show('account','Account');if(!declaration)$('sending-account').focus();},
-  openRoster(){if(mine().length===1){api.selectCannon(mine()[0].id);if(!structureContexts())doc.dispatchEvent(new CustomEvent('b2z-locate'));}else{updateRoster();show('roster','My cannons');}},
+  openRoster(){if(mine().length===1){navigateCannon(mine()[0].id);}else{updateRoster();show('roster','My cannons');}},
   openActivity(){api.openAccount();$('saved-list').scrollIntoView({block:'nearest'});},
   openStatus(){show('status','Game status');},openHelp(){reader.open();},openOwnership(){show('ownership','Inspect ownership');},
   receipts(value){receipts=value;history?.rememberReceipts(value,revision);if(view==='account')activity();},
   preferences(value){if(value){preferences={...preferences,...value};delete preferences.paused;try{storage?.setItem(`B2Z-view-v1:${context}`,JSON.stringify(preferences));}catch{}}return preferences;},
   camera(value){if(value){cameraState=value;persist();}return cameraState;},locate:()=>null
  };
- const reader=fieldGuide(doc,{refresh,showTransfer:topic=>{
+ const reader=fieldGuide(doc,{refresh,lookup:()=>{api.openAccount();if(!declaration)text('panel-title','Find my Cannons');},showTransfer:topic=>{
   if(topic&&!aboutIntent)aboutIntent=api.intentContext();
   aboutTopic=topic;
   if(!$('reading-layer').open){aboutIntent=null;$('transfer-review').open=false;}
@@ -698,5 +721,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   if(['inspect','action'].includes(view))accountReturn={view,intent:api.intentContext(),cell:focusTarget()?.cell};
   api.openAccount();
  },inspect:()=>doc.dispatchEvent(new Event('b2z-inspect-ownership'))});
+ $('account-help').onclick=()=>reader.accountHelp();
+ api.firstVisit=()=>reader.firstVisit(storage);
  return api;
 }

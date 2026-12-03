@@ -113,5 +113,37 @@ for(const [i,b] of guideWorld.balls.entries()){
 }
 validateWorld(guideWorld);
 cases.fieldGuide={initial:hex(encodeWorld(guideWorld))};
+// Synthetic presentation worlds, encoded through the normal Rules20 validator.
+const emptyArena=structuredClone(guideWorld);
+for(const key of ['cannons','balls','deflectors','pending','reservoir_ranges'])emptyArena[key]=[];
+emptyArena.playability.lifecycle=[];
+emptyArena.playability.territories=[];
+emptyArena.ownership.base.fill(0);
+emptyArena.ownership.overrides=[];
+emptyArena.ownership.counts=[];
+cases.clarityEmpty={initial:hex(encodeWorld(emptyArena))};
+const denseArena=structuredClone(guideWorld);
+denseArena.ownership.base.fill(1);
+denseArena.ownership.overrides=[];
+denseArena.ownership.counts=[{owner:1,cells:1000000}];
+for(let y=8;y<40;y+=4)for(let x=8;x<40;x+=4){
+ const id=denseArena.next_cannon_id++;
+ denseArena.cannons.push({...guideWorld.cannons[0],id,cell:y*1000+x});
+ denseArena.playability.lifecycle.push({...guideWorld.playability.lifecycle[0],cannon:id});
+}
+cases.clarityDense={initial:hex(encodeWorld(denseArena))};
+for(const original of ['NE','SE','SW','NW']){
+ const w=structuredClone(guideWorld);w.deflectors[0].orientation=original;cases.fieldGuide[original]=hex(encodeWorld(w));
+}
+const occupied=structuredClone(guideWorld);
+placeReservoir(occupied,996004);
+cases.fieldGuide.occupied=hex(encodeWorld(occupied));
+const moved=structuredClone(guideWorld);moved.cannons[1].cell=8;
+cases.fieldGuide.moved=hex(encodeWorld(moved));
+const removedCannon=structuredClone(guideWorld);removedCannon.cannons.pop();removedCannon.playability.lifecycle.pop();
+cases.fieldGuide.retired=hex(encodeWorld(removedCannon));
+const flipped=structuredClone(guideWorld);flipped.cannons.forEach(c=>c.account='03'.repeat(32));flipped.playability.players.find(p=>p.id===1).account='03'.repeat(32);
+cases.fieldGuide.recoloured=hex(encodeWorld(flipped));
+
 const rules20_config=hex(fs.readFileSync(new URL('../../apps/b2z-observer/configuration-rules20.bin',import.meta.url)));
 fs.writeFileSync(process.argv[2],JSON.stringify({rules20_config,economy_config:hex(encodeCanonical(ECONOMY_CONFIG)),reservoir_config:hex(encodeCanonical(RESERVOIR_CONFIG)),spacing_config:hex(encodeCanonical(SPACING_CONFIG)),shout_config:hex(encodeCanonical(SHOUT_CONFIG)),qualification:'Synthetic widget/presentation data; not IC authentication or installed upgrade evidence',config:hex(encodeCanonical({...V6_POLICY,...PRICING})),entry_config:hex(encodeCanonical(ENTRY_CONFIG)),war_cry_config:hex(encodeCanonical(WAR_CRY_CONFIG)),combined_config:hex(encodeCanonical(COMBINED_CONFIG)),deflector_config:hex(encodeCanonical(DEFLECTOR_CONFIG)),cases,sequences,capacity_events}));

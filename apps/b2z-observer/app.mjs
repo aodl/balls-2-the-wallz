@@ -27,7 +27,7 @@ import {idleArena} from './play-reference.mjs';
 import {observationFailure,liveDeliveryDiagnostics,liveDeliveryFailure,liveDeliverySuccess,rememberLiveAcceptance,deliveryRetryMs,unchangedObservationMs,sustainedDelivery} from './live-delivery.mjs';
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const $=id=>document.getElementById(id),canvas=$('board');
-let audio;try{audio=createAudioUI(document);}catch{audio={fail(){},effectsReady:()=>false,begin:()=>null,flush(){},fence(){},lifecycle(){},dispose(){},inspect:()=>({unavailable:true})};}globalThis.__b2zAudio=()=>audio.inspect();
+let audio;
 const speech=createSpeechLayer(document);let speechContinuous=false,visibleSpeechScope=null;
 function displayDescriptor(ticket,recording){return{...publicationAudioDescriptor(ticket,recording),epoch:String(ticket.publication.head.seal?.epoch_hash??ticket.publication.epoch?.transition_hash??'genesis')};}
 let audioCollector=null;
@@ -616,4 +616,6 @@ try{
 }
 if(deployment===null||deployment.network==='pocketic-local')globalThis.__b2zTools=replayTools({session:()=>session,visible:()=>visible,selection:()=>arcade.selectedCannon(),pause:value=>{paused=Boolean(value);lastFrame=null;},delivery:value=>{deliveryPaused=Boolean(value);},start,local:startLocal,live:startLive,catalog:()=>catalog});
 updateHud();requestAnimationFrame(frame);
+arcade.firstVisit();
+try{audio=createAudioUI(document);}catch{audio={fail(){},effectsReady:()=>false,begin:()=>null,flush(){},fence(){},lifecycle(){},dispose(){},inspect:()=>({unavailable:true})};}globalThis.__b2zAudio=()=>audio.inspect();
 await bootstrap();

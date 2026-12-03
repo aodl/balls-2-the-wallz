@@ -60,8 +60,16 @@ def set_quantity(page,value):
   page.locator('#quantity-plus'if current<value else'#quantity-minus').click()
 
 
+def explore_arena(page):
+ """Enter the board through Welcome if this profile is visiting for the first time."""
+ if page.locator('#welcome-explore').is_visible():
+  page.locator('#welcome-explore').click()
+
 def open_account(page):
  """Use the visible Account route in both frozen and current shells."""
+ explore_arena(page)
+ if page.locator('#account-layer[open]').count():
+  return
  page.locator('#identify-button').click()
  if page.locator('#reading-layer[open]').count():
   page.locator('#menu-account').click()

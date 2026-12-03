@@ -85,14 +85,13 @@ onboarding modal, live pause/restart/download controls or payment-report workflo
 Inspection and actions use one compact nonmodal contextual card anchored to the
 selected visible cannon copy. A chosen Build site owns only the ghost and guide. The toolbar keeps its real
 source cannon anchor, also during Move; hovered/proposed tiles never own controls. A first Join has no promised site and uses the compact global surface.
-Account, Help, saved instructions and technical details use that same DOM surface
-in global mode. No duplicated desktop/mobile composer or opaque docked slab.
+Account and its saved instructions use the existing workspace inside a native modal. Its header stays reachable and one form body scrolls within the visual viewport. The Field Guide, Welcome and Menu share the native reader. Technical Status uses the global workspace. No duplicated desktop/mobile composer or opaque docked slab.
 The card flips/clamps around its anchor, excludes the aimer, camera controls,
 cycles readout and minimap, and scrolls naturally once. If its anchor leaves view,
 a small Locate cannon affordance replaces the detached card. Locate animates through the shared camera controller; the card becomes reachable
 when its anchor returns, while clock/queue identity remains unchanged. Explicit Locate or
 one precision-mode entry can focus/zoom; publications never repeatedly recenter.
-The background remains interactive: no modal semantics, scrim or focus trap.
+Gameplay panels keep the board interactive. Account and the reading dialog isolate board, compass and camera input while open.
 Close/Escape returns focus and removes a local preview, never saved instructions.
 
 | Context | Control/result |
@@ -507,7 +506,7 @@ required for pointer aiming.
 Build requires an explicit eligible site; first Join placement stays automatic.
 A proposal invalidated by a verified revision remains at that canonical cell and
 unavailable, never silently switches to another or to automatic placement.
-Island ball pools remain “Island balls”.
+Connected Balls counts friendly Balls on the Cannon’s connected territory. My cannon/My cannons is an icon with a 44px target and keyboard and touch explanations. Explicit roster and Account choices frame their Cannon, including after Ball follow. A fresh visit offers free exploration or the Field Guide before asking for a sending account. Remember the visit independently of the declaration. Menu can reopen Welcome.
 
 Real, selected, Move and Build cannon bodies share base/turret/barrel/accent/muzzle
 geometry and transforms. Selection overlays the full verified body in restrained
@@ -1274,8 +1273,7 @@ An owned cannon opens Fire/Aim (or Revive) with Focus and Close still available.
 Selection leaves the camera where it is. An owned empty tile opens Focus,
 Build Cannon, Build Deflector and Close, and preserves the selected canonical
 cell when opening a construction editor. An owned Diverter opens Reorient by default, with Focus, Move and Close
-available. The current direction is disabled. The initial valid proposal is
-one canonical clockwise turn, independent of the camera. An authenticated
+available. The current direction is disabled. Fresh Reorient requires a deliberate new facing. Both Move actions require a deliberate destination before a current payment packet is available. An authenticated
 heading change that makes a proposal a no-op clears it and requires a new
 choice. Enemy inspection offers no owned commands.
 Rules12 retains the existing construction route from the cannon toolbar.
@@ -1539,3 +1537,7 @@ the established mobile aiming composition still own camera changes.
 A pointer press on workspace controls keeps their geometry until release.
 A viewport change can cancel that press. The external Shout input keeps its
 node, focus and draft while its placement adapts to the visible viewport.
+
+### First visit and explicit navigation
+
+A dismissible Welcome introduces free exploration and real-ICP Join. Menu can reopen it. Device dismissal survives forgetting a sending account. Account declaration owns a native form layer with one scroll area. Explicit roster, shortcut and Account navigation frame the chosen owned Cannon. Board selection preserves the camera. Static About remains available during an unchosen Move or Reorient. The exact verified packet becomes available only after a deliberate legal choice.

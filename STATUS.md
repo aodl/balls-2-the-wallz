@@ -1,5 +1,7 @@
 # B2Z current status
 
+The arena clarity review branch adds a first-visit welcome, contracted Account form, direct Cannon navigation, deliberate Move and Reorient choices, and owner-coloured terrain seams. The next application uses the routine stock publication path. Natural-height Panels is the compatible manifest rollback. [Review PR](https://github.com/aodl/balls-2-the-wallz/pull/57)
+
 **2 December 2026.** Natural-height panels are installed on the permanent
 European frontend, served by the qualified stock certified host. Same-ID
 bootstrap, exact application publication and the normal serving-module

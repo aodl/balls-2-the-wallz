@@ -83,7 +83,10 @@ def field_guide_routes(browser, url, output):
         page.locator("#about-action").click()
         expect(page.locator("#guide-chapter")).to_have_value("about")
         choose_chapter(page, 1)
-        expect(page.locator(".guide-model[data-drawn=true]")).to_have_count(3)
+        figures = page.locator('[data-guide-chapter="1"] canvas')
+        assert set(figures.evaluate_all("nodes=>nodes.map(n=>n.dataset.kind)")) == {"cannon", "diverter", "connected", "basins"}
+        assert figures.evaluate_all("""nodes=>nodes.every(n=>n.dataset.drawn==='true' &&
+            n.getContext('2d').getImageData(0,0,n.width,n.height).data.some((v,i)=>i%4===3 && v>0))""")
         page.locator("#reader-back").click()
         expect(page.locator("#action-about-title")).to_have_text("Fire Balls")
         for scale in (1, 2):
