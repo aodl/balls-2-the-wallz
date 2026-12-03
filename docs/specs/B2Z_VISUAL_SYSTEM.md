@@ -193,3 +193,9 @@ keep their existing contracts. Compare the result at normal tactical zoom
 with shared world state, camera, backing size and Reservoir phase.
 
 The ceramic ground filters broad plane variation and narrow seam detail separately against actual backing-pixel derivatives. In the Rules20 arena a thin local seam takes the canonical colour of the closest Cannon or Diverter, with a stable typed-ID tie break. The wrapped Chebyshev field fades by four tiles. Relocation omits its own typed source. Reservoirs do not emit a field. The verified preview owns site eligibility. Blending and sampling leave the ownership boundary and selected Ball heading legible.
+
+At tactical distance the ground uses a broad ceramic plane gradient and
+per-tile value variation under the canonical ownership tint. Fine edge detail
+filters separately in backing pixels. A narrow core and dim shoulder share the
+existing seam field. The field fades to zero at its outer cell edges. Base
+plates and the inner Reservoir lip use neutral material contrast.

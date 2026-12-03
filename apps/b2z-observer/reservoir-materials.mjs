@@ -46,14 +46,14 @@ export function reservoirMaterials(occupancy, atlas, terrain) {
         float level = clamp(-wallPoint.y / depth, 0., 1.);
         float gradient = smoothstep(.01, .57, level);
         float underRim = smoothstep(.015, .070, level) * (1. - smoothstep(.070, .21, level));
-        vec3 ink = mix(soil, vec3(.026, .044, .070), gradient * .92);
-        ink *= 1. - .20 * underRim;
+        vec3 ink = mix(soil, vec3(.026, .044, .070), gradient * .96);
+        ink *= 1. - .31 * underRim;
         // Sample the same material at the inside edge. The static response
         // connects waterline and rim without a reflection or lighting pass.
         vec3 liquidTint = sqrt(texture2D(marbling,(wallPoint.xz-outward*.02)*repeats/worldSize).rgb);
         float rim = 1.-smoothstep(0., max(.038,fwidth(level)),level);
-        ink += liquidTint * (.20*gradient+.15*rim);
-        ink = mix(ink, vec3(.45,.61,.70),rim*.24);
+        ink += liquidTint * (.15*gradient+.08*rim);
+        ink = mix(ink, vec3(.40,.49,.53),rim*.22);
         ink *= 1. - .047 * abs(outward.y) * gradient;
         gl_FragColor = vec4(ink, 1.);
       }`
