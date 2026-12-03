@@ -1,0 +1,218 @@
+{
+  "source": "335d549aa62454f974c1e3c08299e759a470d2eb",
+  "tree": "ef105e9c4f27d41363d097f042ddb512ff952c2b",
+  "integration": "7ffcc854d6d31817dfb7f85226440f0e87b7a31e",
+  "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/",
+  "publishedUtc": "2026-12-03T12:50:27.722Z",
+  "manifest": "65e27589476cbbc94b5841c06688aa6e72f9cb7174c920fbf7b835fb345c9909",
+  "rollbackManifest": "4bb188e79f3554dc505a87c94987571f20c15005c10187dad13557ef966b76e3",
+  "legacyCompatibility": {
+    "id": "7cb6382a115e46fc0fa988681480238843a091368013c4be503687ae3f87d6e5",
+    "until": 1796837132664
+  },
+  "protectedRetired": [
+    {
+      "id": "4bb188e79f3554dc505a87c94987571f20c15005c10187dad13557ef966b76e3",
+      "until": 1796388822211
+    }
+  ],
+  "stockBaseDigest": "9c618791ebca3f21fa8ec64a84d7bacf0f86e82c8af8ce3f41133c449fa97cd1",
+  "stockInstalledDigest": "168ba619b5cd7f41c6aaf4c24e21a7f3a2bf9ef8cae584cb9ee26e4d7860a0a7",
+  "stockStagingEmpty": true,
+  "chunks": 9,
+  "uploadedBytes": 1889297,
+  "audioUploads": 0,
+  "observedPublicationWindowCycles": 6855237083,
+  "resources": {
+    "before": {
+      "observed": "2026-12-03T12:49:24.207Z",
+      "actualDriver": {
+        "nominal_milli": 10,
+        "supported_milli": 10,
+        "mode": "Trickle",
+        "admission_open": true,
+        "performance_limited": false
+      },
+      "sourceCursor": "40647923",
+      "backendRuntimeStartedNs": "1795879925393971514",
+      "frontend": {
+        "total": 825442613012,
+        "billedBytes": 97084877,
+        "stableBytes": 93388800,
+        "idleCyclesPerDay": 3344328405,
+        "freezingEstimate": 100329852150,
+        "snapshotCount": 0,
+        "snapshotBytes": 0,
+        "wasmStaging": 0,
+        "wasmStagingBytes": 0,
+        "module": "d394ab3baaa9d6c89189c90802a77574f4147fb8f5bec0291cea3d60bf617f3b"
+      },
+      "backend": {
+        "total": 3557324065946,
+        "billedBytes": 50901134,
+        "stableBytes": 42008576,
+        "idleCyclesPerDay": 2164424251,
+        "freezingEstimate": 64932727530,
+        "snapshotCount": 0,
+        "snapshotBytes": 0,
+        "wasmStaging": 0,
+        "wasmStagingBytes": 0,
+        "module": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+        "settledLiquid": 3492391338416
+      }
+    },
+    "staged": {
+      "observed": "2026-12-03T12:50:15.602Z",
+      "actualDriver": {
+        "nominal_milli": 10,
+        "supported_milli": 10,
+        "mode": "Trickle",
+        "admission_open": true,
+        "performance_limited": false
+      },
+      "sourceCursor": "40647923",
+      "backendRuntimeStartedNs": "1795879925393971514",
+      "frontend": {
+        "total": 821304189540,
+        "billedBytes": 101869005,
+        "stableBytes": 95485952,
+        "idleCyclesPerDay": 3466553502,
+        "freezingEstimate": 103996605060,
+        "snapshotCount": 0,
+        "snapshotBytes": 0,
+        "wasmStaging": 0,
+        "wasmStagingBytes": 0,
+        "module": "d394ab3baaa9d6c89189c90802a77574f4147fb8f5bec0291cea3d60bf617f3b"
+      },
+      "backend": {
+        "total": 3556605779892,
+        "billedBytes": 50901134,
+        "stableBytes": 42008576,
+        "idleCyclesPerDay": 2164424251,
+        "freezingEstimate": 64932727530,
+        "snapshotCount": 0,
+        "snapshotBytes": 0,
+        "wasmStaging": 0,
+        "wasmStagingBytes": 0,
+        "module": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+        "settledLiquid": 3491673052362
+      }
+    },
+    "immediate": {
+      "observed": "2026-12-03T12:50:53.845Z",
+      "actualDriver": {
+        "nominal_milli": 10,
+        "supported_milli": 10,
+        "mode": "Trickle",
+        "admission_open": true,
+        "performance_limited": false
+      },
+      "sourceCursor": "40647923",
+      "backendRuntimeStartedNs": "1795879925393971514",
+      "frontend": {
+        "total": 818587375929,
+        "billedBytes": 101869005,
+        "stableBytes": 95485952,
+        "idleCyclesPerDay": 3466553502,
+        "freezingEstimate": 103996605060,
+        "snapshotCount": 0,
+        "snapshotBytes": 0,
+        "wasmStaging": 0,
+        "wasmStagingBytes": 0,
+        "module": "d394ab3baaa9d6c89189c90802a77574f4147fb8f5bec0291cea3d60bf617f3b"
+      },
+      "backend": {
+        "total": 3556491424945,
+        "billedBytes": 50901134,
+        "stableBytes": 42008576,
+        "idleCyclesPerDay": 2164424251,
+        "freezingEstimate": 64932727530,
+        "snapshotCount": 0,
+        "snapshotBytes": 0,
+        "wasmStaging": 0,
+        "wasmStagingBytes": 0,
+        "module": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+        "settledLiquid": 3491558697415
+      }
+    },
+    "closeout": {
+      "observed": "2026-12-03T12:55:30.314Z",
+      "actualDriver": {
+        "nominal_milli": 10,
+        "supported_milli": 10,
+        "mode": "Trickle",
+        "admission_open": true,
+        "performance_limited": false
+      },
+      "sourceCursor": "40647923",
+      "backendRuntimeStartedNs": "1795879925393971514",
+      "frontend": {
+        "total": 818535917631,
+        "billedBytes": 101869005,
+        "stableBytes": 95485952,
+        "idleCyclesPerDay": 3466553502,
+        "freezingEstimate": 103996605060,
+        "snapshotCount": 0,
+        "snapshotBytes": 0,
+        "wasmStaging": 0,
+        "wasmStagingBytes": 0,
+        "module": "d394ab3baaa9d6c89189c90802a77574f4147fb8f5bec0291cea3d60bf617f3b"
+      },
+      "backend": {
+        "total": 3554177718059,
+        "billedBytes": 50901134,
+        "stableBytes": 42008576,
+        "idleCyclesPerDay": 2164424251,
+        "freezingEstimate": 64932727530,
+        "snapshotCount": 0,
+        "snapshotBytes": 0,
+        "wasmStaging": 0,
+        "wasmStagingBytes": 0,
+        "module": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+        "settledLiquid": 3489244990529
+      }
+    }
+  },
+  "budgetAtCloseout": {
+    "status": "PASS",
+    "asOf": "2026-12-03T12:55:30.314Z",
+    "windowSeconds": 1183,
+    "frontend": {
+      "total": 818535917631,
+      "need": 477253725279,
+      "stagedStorageProjection": 167179913727,
+      "measuredPairNet": 10025347052,
+      "temporaryExecutionEnvelope": 300001000000,
+      "windowBurn": 47464500
+    },
+    "backend": {
+      "total": 3554177718059,
+      "settledLiquid": 3489244990529,
+      "need": 1259689899765,
+      "entryThreshold": 1250000000000,
+      "windowBurn": 9689899765,
+      "actualDriver": "Trickle 0.01 ticks/s, admission open"
+    }
+  },
+  "certifiedDelivery": {
+    "status": "PASS",
+    "gets": 309,
+    "heads": 285,
+    "module": "d394ab3baaa9d6c89189c90802a77574f4147fb8f5bec0291cea3d60bf617f3b",
+    "range": "all large content directly verified in certified 206 chunks"
+  },
+  "paidContinuity": {
+    "anchor": "23810",
+    "replayed": [
+      "23811",
+      "23812",
+      "23813",
+      "23814"
+    ],
+    "treasuryFinancialStateEqual": true,
+    "treasuryObservationLeaseRenewed": true,
+    "sameBackendHeapLifetime": true,
+    "settingsAndControllersEqual": true
+  },
+  "fundingIcpE8s": 0
+}
