@@ -1,6 +1,6 @@
 # Historical captures and diagnostics
 
-The 2,086 removed working-tree copies are preserved in the Git tree
+The 2,095 removed working-tree copies are preserved in the Git tree
 at `315fe2ff1ff873c16e8f693025cc625b0ae59cab`. This commit remains on the protected `master` history.
 The [archive inventory](archived-files.tsv) records original paths, Git
 blob IDs, byte counts and SHA-256. The [retrieval record](archive-verification.json)
@@ -29,7 +29,7 @@ for independently retained executable bytes.
 | evidence/B2Z/audio-integration | [Open](https://github.com/aodl/balls-2-the-wallz/tree/315fe2ff1ff873c16e8f693025cc625b0ae59cab/evidence/B2Z/audio-integration) | 8 | 2,756,669 |
 | evidence/B2Z/audio-mainnet-playtest | [Open](https://github.com/aodl/balls-2-the-wallz/tree/315fe2ff1ff873c16e8f693025cc625b0ae59cab/evidence/B2Z/audio-mainnet-playtest) | 9 | 1,511,819 |
 | evidence/B2Z/audio-onboarding-compact-controls | [Open](https://github.com/aodl/balls-2-the-wallz/tree/315fe2ff1ff873c16e8f693025cc625b0ae59cab/evidence/B2Z/audio-onboarding-compact-controls) | 160 | 45,489,906 |
-| evidence/B2Z/combined-clearance-war-cry | [Open](https://github.com/aodl/balls-2-the-wallz/tree/315fe2ff1ff873c16e8f693025cc625b0ae59cab/evidence/B2Z/combined-clearance-war-cry) | 159 | 85,625,616 |
+| evidence/B2Z/combined-clearance-war-cry | [Open](https://github.com/aodl/balls-2-the-wallz/tree/315fe2ff1ff873c16e8f693025cc625b0ae59cab/evidence/B2Z/combined-clearance-war-cry) | 165 | 89,974,713 |
 | evidence/B2Z/entry-rules-7-mainnet-release | [Open](https://github.com/aodl/balls-2-the-wallz/tree/315fe2ff1ff873c16e8f693025cc625b0ae59cab/evidence/B2Z/entry-rules-7-mainnet-release) | 3 | 103,125 |
 | evidence/B2Z/europe-live | [Open](https://github.com/aodl/balls-2-the-wallz/tree/315fe2ff1ff873c16e8f693025cc625b0ae59cab/evidence/B2Z/europe-live) | 9 | 557,481 |
 | evidence/B2Z/europe-release | [Open](https://github.com/aodl/balls-2-the-wallz/tree/315fe2ff1ff873c16e8f693025cc625b0ae59cab/evidence/B2Z/europe-release) | 6 | 466,216 |
@@ -38,7 +38,7 @@ for independently retained executable bytes.
 | evidence/B2Z/fiduciary-cycle-optimisation | [Open](https://github.com/aodl/balls-2-the-wallz/tree/315fe2ff1ff873c16e8f693025cc625b0ae59cab/evidence/B2Z/fiduciary-cycle-optimisation) | 2 | 46,962 |
 | evidence/B2Z/fluid-player-experience | [Open](https://github.com/aodl/balls-2-the-wallz/tree/315fe2ff1ff873c16e8f693025cc625b0ae59cab/evidence/B2Z/fluid-player-experience) | 28 | 26,060,402 |
 | evidence/B2Z/frontend-diagnostic-deployment-2026-11-02 | [Open](https://github.com/aodl/balls-2-the-wallz/tree/315fe2ff1ff873c16e8f693025cc625b0ae59cab/evidence/B2Z/frontend-diagnostic-deployment-2026-11-02) | 2 | 292,273 |
-| evidence/B2Z/graphite-deflectors | [Open](https://github.com/aodl/balls-2-the-wallz/tree/315fe2ff1ff873c16e8f693025cc625b0ae59cab/evidence/B2Z/graphite-deflectors) | 556 | 148,082,628 |
+| evidence/B2Z/graphite-deflectors | [Open](https://github.com/aodl/balls-2-the-wallz/tree/315fe2ff1ff873c16e8f693025cc625b0ae59cab/evidence/B2Z/graphite-deflectors) | 559 | 152,632,293 |
 | evidence/B2Z/human-interface | [Open](https://github.com/aodl/balls-2-the-wallz/tree/315fe2ff1ff873c16e8f693025cc625b0ae59cab/evidence/B2Z/human-interface) | 9 | 509,115 |
 | evidence/B2Z/human-interface-final | [Open](https://github.com/aodl/balls-2-the-wallz/tree/315fe2ff1ff873c16e8f693025cc625b0ae59cab/evidence/B2Z/human-interface-final) | 11 | 703,666 |
 | evidence/B2Z/human-playtest-corrections | [Open](https://github.com/aodl/balls-2-the-wallz/tree/315fe2ff1ff873c16e8f693025cc625b0ae59cab/evidence/B2Z/human-playtest-corrections) | 221 | 65,679,427 |
