@@ -18,19 +18,27 @@ function illustrate(canvas){
   ctx.closePath();ctx.fillStyle=ink;ctx.fill();
  }
  // Orthographic diagrams share the camera basis and the model's excavation depth.
- if(kind==='spacing'||kind==='connected'){
+ if(kind==='spacing'){
+  // Plan view keeps the seven blocked rows and the measured separation legible.
+  const step=21,left=75,top=8;
+  for(let y=-3;y<=3;y++)for(let x=-3;x<=4;x++){
+   const px=left+(x+3)*step,py=top+(y+3)*step;
+   ctx.fillStyle=x===4?'#29373b':'#456b68';
+   if(y===0&&x===4)ctx.fillStyle='#eac88e';
+   ctx.fillRect(px,py,step-2,step-2);
+   if(y===0&&x>=0){
+    ctx.fillStyle=x===4?'#182020':'#fff';ctx.textAlign='center';
+    ctx.font='bold 15px sans-serif';ctx.fillText(String(x),px+9,py+15);
+   }
+  }
+ }else if(kind==='connected'){
   const tile=(x,y,colour)=>{
    face([[x-.45,0,y-.45],[x+.45,0,y-.45],[x+.45,0,y+.45],[x-.45,0,y+.45]],colour);
   };
   ctx.save();ctx.translate(70,47);ctx.scale(.15,.15);
-  if(kind==='spacing'){
-   for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++)tile(x,y,x||y?'#547b77':'#daeae8');
-   tile(4,0,'#d1ad75');
-  }else{
-   for(const x of [-3,-2,-1,0,2,3])tile(x,0,x<1?'#7ca79a':'#526863');
-   const at=basis.project(-2,0,0);
-   ctx.fillStyle='#e5f0ee';ctx.beginPath();ctx.arc(84+at.x*100,62+at.y*100,24,0,Math.PI*2);ctx.fill();
-  }
+  for(const x of [-3,-2,-1,0,2,3])for(const y of [0,1])tile(x,y,x<1?'#7ca79a':'#455756');
+  const at=basis.project(-2,0,0);
+  ctx.fillStyle='#e5f0ee';ctx.beginPath();ctx.arc(84+at.x*100,62+at.y*100,24,0,Math.PI*2);ctx.fill();
   ctx.restore();
   const launcher=canvas.ownerDocument.createElement('canvas');
   launcher.width=168;launcher.height=112;launcher.dataset.kind='cannon';illustrate(launcher);

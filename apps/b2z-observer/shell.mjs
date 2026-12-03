@@ -458,7 +458,10 @@ export function createShell(doc,camera,arcade,onPick){
   if(p?.visible){const a=aim.angle*Math.PI/180,end=camera.screen(p.x+Math.cos(a),p.y+Math.sin(a)),dx=end.x-p.sx,dy=end.y-p.sy,d=Math.hypot(dx,dy);for(const [node,k,value]of [[handle,'left',p.sx+dx/d*38-22],[handle,'top',p.sy+dy/d*38-22],[ring,'left',p.sx-38],[ring,'top',p.sy-38]]){const px=`${value}px`;if(node.style[k]!==px)node.style[k]=px;}}
   const context=arcade.context?.(),c=['inspect','action'].includes(context)?arcade.anchor?.():null,at=movement?movement.destination==null?null:camera.cellPoint(movement.destination):c?camera.cellPoint(c.cell):null,off=Boolean(!movement&&at&&!at.visible);$('locate-context').hidden=card.hidden||!off;card.classList.toggle('offscreen',off);card.inert=off;$('focus-cannon').hidden=!c;
   doc.documentElement.classList.toggle('cannon-context',Boolean(c&&!card.hidden&&!off));
-  const bounds=visibleBounds(),W=bounds.width,H=bounds.height,narrow=W<=700,cw=Math.max(1,Math.min(360,Math.floor(W-16)));
+  const bounds=visibleBounds(),W=bounds.width,H=bounds.height,narrow=W<=700;
+  // A choice-only workspace needs the tool strip and subject, without wallet columns.
+  const choiceOnly=!narrow&&context==='action'&&$('prepared-card').hidden;
+  const cw=Math.max(1,Math.min(choiceOnly?264:360,Math.floor(W-16)));
   if(card.style.width!==cw+'px'){card.style.width=cw+'px';layoutDirty=true;}
   const m=measure(),expanded=context==='action',lowerObstacles=lowerChrome(m);
   $('focus-cannon').disabled=Boolean(c&&focusedOn(camera,c.cell,focusOptions(m,lowerObstacles)));$('focus-cannon').title=$('focus-cannon').disabled?'Already focused':$('focus-cannon').getAttribute('aria-label');
