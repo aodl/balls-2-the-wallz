@@ -586,7 +586,7 @@ canvas[data-cursor=tile],canvas[data-cursor=deflector]{cursor:pointer}
 #centre-cannon:is(:focus-visible,:hover,[data-explained]) #cannon-hint{visibility:visible}
 body:has(#workspace:not([hidden]) #roster-view:not([hidden])) #cannon-hint{visibility:hidden}
 #ball-mode{display:flex;align-items:center;gap:.5em;background:var(--graphite-rail);border-radius:4px;padding-left:.5em;font-size:.85rem}
-#ball-exit{pointer-events:auto}
+#ball-exit,#locate-destination{pointer-events:auto}
 .payment-grid .payment-price{flex-direction:column;justify-content:center;align-items:start;gap:1px}
 .wallet-label{font-size:.74rem;color:var(--quiet)}
 .payment-price:has(#transfer-unavailable:not([hidden])) .wallet-label{visibility:hidden}
