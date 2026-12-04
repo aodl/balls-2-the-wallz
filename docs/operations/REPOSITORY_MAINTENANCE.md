@@ -25,6 +25,28 @@ or owner-controlled durable storage for exact executables, unique local evidence
 and material held only in expiring CI. Confirm a download before declaring
 preservation complete. [Historical archive](../../evidence/B2Z/repository-consolidation/ARCHIVE.md) · [Production release retention](PRODUCTION_RELEASES.md)
 
+## Branch lifecycle
+
+Protected `master` is the authoritative mainline. Start new work from current
+`master` in a short-lived, task-specific branch. Normally keep at most two
+development branches active at once. Use protected PR integration and retain
+the applicable hosted qualification requirements.
+
+Freeze qualified releases in immutable releases with exact commit, tree and
+artifact identities. Preserve meaningful historical evidence, including
+rejected experiments and failed qualification runs. Prefer pinned commits and
+immutable release links in current documentation. Archive and explicitly
+close rejected experiments.
+
+Complete branch retirement as a PR closeout step. Confirm integration or a
+documented supersession, review any unique commits and evidence, verify archive
+retrieval, and check active PRs, workflow dependencies and worktrees. Then
+delete each obsolete ref against its reviewed tip. Use master ancestry where
+it already preserves the complete history. Leave checked-out local branches,
+outstanding work and unresolved evidence in place. Prune stale tracking refs.
+GitHub automatic head deletion stays off so the release closeout and required
+archive checks can run first.
+
 ## Repository hygiene gate
 
 ```sh

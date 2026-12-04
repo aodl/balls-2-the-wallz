@@ -65,6 +65,15 @@ For release qualification use the exact source and applicable hosted
 PASS, FAIL, BLOCKED and NOT RUN independently. Tie reused evidence to exact
 input identities.
 
+## Branch lifecycle
+
+Start from current protected `master` and normally keep at most two active
+development branches. Use short-lived task branches and preserve qualified
+releases through immutable releases, exact source and tree identities, and
+verified artifacts. Archive and close rejected experiments. Retire completed
+refs after integration, evidence retrieval and worktree checks. See
+[repository maintenance](docs/operations/REPOSITORY_MAINTENANCE.md).
+
 ## Operations and retention
 
 - Read-only production inspection uses approved tools. An installation,
