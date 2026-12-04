@@ -59,11 +59,22 @@ export function createShell(doc,camera,arcade,onPick){
   if(panelPointers.delete(e.pointerId)&&event==='pointercancel')panelClickCancelled=true;
  },true);
  listen(card,'click',e=>{if(panelClickCancelled&&e.detail){panelClickCancelled=false;e.preventDefault();e.stopImmediatePropagation();}},true);
- const home=$('centre-cannon');
+ const home=$('centre-cannon'),homeHint=$('cannon-hint');
+ function placeHomeHint(){
+  const r=home.getBoundingClientRect(),v=visibleBounds();
+  homeHint.textContent=home.getAttribute('aria-label');
+  const h=homeHint.getBoundingClientRect();
+  homeHint.style.left=Math.max(v.left+4,Math.min(r.left,v.left+v.width-h.width-4))+'px';
+  const below=r.bottom+4;
+  homeHint.style.top=Math.max(v.top+4,below+h.height<=v.top+v.height-4?below:r.top-h.height-4)+'px';
+ }
+ for(const event of ['focus','pointerenter'])listen(home,event,placeHomeHint);
+ listen(globalThis,'resize',placeHomeHint);
+
  let homeTimer=null,homeHeld=false;
  listen(home,'pointerdown',e=>{
   homeHeld=false;
-  if(e.pointerType==='touch')homeTimer=setTimeout(()=>{homeHeld=true;home.dataset.explained='';},550);
+  if(e.pointerType==='touch')homeTimer=setTimeout(()=>{homeHeld=true;home.dataset.explained='';placeHomeHint();},550);
  });
  for(const event of ['pointerup','pointercancel','pointerleave'])listen(home,event,()=>{clearTimeout(homeTimer);delete home.dataset.explained;});
  listen(home,'click',e=>{if(homeHeld&&e.detail){e.preventDefault();e.stopImmediatePropagation();homeHeld=false;}},true);
@@ -143,6 +154,14 @@ export function createShell(doc,camera,arcade,onPick){
  listen($('minimap'),'pointerdown',()=>arcade.cancelEntryNavigation?.(),true);listen($('minimap'),'keydown',()=>arcade.cancelEntryNavigation?.(),true);
  function locate(){arcade.cancelEntryNavigation?.();locateGeneration++;const c=arcade.anchor?.()??onPick.selected();if(!c||pointers.size)return;stopFollowing();cancelTap();motion.focus(c.cell,focusOptions(measure()));}
  listen(doc,'b2z-locate',locate);listen(doc,'b2z-precision',()=>{});
+ $('locate-destination').onclick=()=>{
+  const destination=arcade.movementPanel?.()?.destination;
+  if(destination!=null&&!pointers.size){stopFollowing();cancelTap();motion.focus(destination,focusOptions(measure()));}
+ };
+ $('ball-exit').onclick=()=>{
+  if(motion.following)stopFollowing();else clearBalls();
+  $('board').focus({preventScroll:true});
+ };
  $('locate-context').onclick=$('focus-cannon').onclick=locate;
  $('status-button').onclick=()=>arcade.openStatus();$('centre-cannon').onclick=()=>arcade.openRoster();
  $('fit').onclick=()=>{arcade.cancelEntryNavigation?.();stopFollowing();cancelTap();if(lastView)anchor=anchorCache.resolve(lastView,lastSurface,arcade.account(),arcade.selectedCannon(),{x:camera.x,y:camera.y},{recenter:true,identity:lastIdentity});motion.overview(anchor??{x:camera.x,y:camera.y});zoomButtons();};
@@ -334,7 +353,7 @@ export function createShell(doc,camera,arcade,onPick){
    if(source.visible)obstacles.push({left:source.sx-radius,right:source.sx+radius,top:source.sy-radius,bottom:source.sy+radius});
   }
   const context=[arcade.mode(),cell,viewport.left,viewport.top,viewport.width,viewport.height,quantitySize.width,quantitySize.height].join('/');
-  if(context!==quantityContext){quantityContext=context;quantitySlot=null;quantityDocked=viewport.height<520||viewport.width<2*(Math.max(24,camera.scale*.62+2)+quantitySize.width+8);}
+  if(context!==quantityContext){quantityContext=context;quantitySlot=null;quantityDocked=wasShort||viewport.width<2*(Math.max(24,camera.scale*.62+2)+quantitySize.width+8);}
   const strip=quantityStrip(m,viewport);
   const rail=quantityReservation==='rail'?quantityRail(m,viewport):null;
   const dockLeft=rail?rail.left:strip?strip.left:quantityReservation==='inline'?Math.max(viewport.left+8,cardBounds.left+6):Math.max(viewport.left+8,Math.min(viewport.left+viewport.width-quantitySize.width-8,cardBounds.left+(cardBounds.right-cardBounds.left-quantitySize.width)/2)),dockTop=rail?rail.top:strip?strip.top:cardBounds.top+m.headerHeight-quantitySize.height-4,dock={left:dockLeft,top:dockTop,right:dockLeft+quantitySize.width,bottom:dockTop+quantitySize.height,...quantitySize};
@@ -405,10 +424,22 @@ export function createShell(doc,camera,arcade,onPick){
   const moveLane=movement&&!at?.visible?'move-dock':'';
   const key=[arcade.anchor?.()?.cell,movement?.destination,moveLane,bounds.left,bounds.top,bounds.width,bounds.height].join('/');
   const previous=actionPlacement?.key===key?actionPlacement:null;
-  const candidate=actionPanelPlacement({
+  const options={
    bounds:{left,right,top:Math.ceil(top),bottom},width,header:m.headerHeight,
    height:context==='inspect'?m.headerHeight:m.desired,preferred,previous,lanes,obstacles
-  });
+  };
+  let candidate=actionPanelPlacement(options);
+  // Try to clear nearby machinery without sacrificing natural height or the aim lane.
+  if(!narrow&&candidate&&at?.visible&&arcade.rules20Layout?.()){
+   const site=movement?.destination??arcade.anchor()?.cell;
+   const radius=Math.max(12,camera.scale*.62);
+   const neighbours=arcade.neighbouringMachines(site).map(cell=>camera.cellPoint(cell))
+    .filter(p=>p.visible).map(p=>({left:p.sx-radius,right:p.sx+radius,top:p.sy-radius,bottom:p.sy+radius/2}));
+   if(neighbours.some(r=>candidate.x+width>r.left&&candidate.x<r.right&&candidate.y+candidate.visible>r.top&&candidate.y<r.bottom)){
+    const clear=actionPanelPlacement({...options,obstacles:[...obstacles,...neighbours]});
+    if(clear&&clear.visible>=candidate.visible)candidate=clear;
+   }
+  }
   if(candidate)actionPlacement={key,x:candidate.x,y:candidate.y};
   return candidate;
  }
@@ -433,16 +464,22 @@ export function createShell(doc,camera,arcade,onPick){
   if(doc.documentElement.classList.contains('rules20-layout')!==rules20){
    doc.documentElement.classList.toggle('rules20-layout',rules20);layoutDirty=true;
   }
-  const reserve=Boolean(arcade.launchEditor?.().active),reservation=reserve?(Math.min(camera.viewport.height,globalThis.visualViewport?.height??Infinity)<280?'inline':Math.min(camera.viewport.height,globalThis.visualViewport?.height??Infinity)<520?'strip':'rail'):'none';if(reservation!==quantityReservation){quantityReserved=reserve;quantityReservation=reservation;card.dataset.quantityReserved=reservation;doc.documentElement.classList.toggle('quantity-constrained',reservation==='inline');doc.documentElement.classList.toggle('quantity-rail',reservation==='rail');audioMask=null;layoutDirty=true;}
+  const height=Math.min(camera.viewport.height,globalThis.visualViewport?.height??Infinity);
+  const editing=doc.activeElement?.matches('input:not([type=checkbox]),textarea') &&
+   (quantityWidget.contains(doc.activeElement)||card.contains(doc.activeElement));
+  const landscapePlay=camera.viewport.width>700&&height<520&&!editing;
+  const short=height<520&&!landscapePlay&&(editing||arcade.context()==='action');
+  const reserve=Boolean(arcade.launchEditor?.().active);
+  const reservation=reserve?(height<280?'inline':short?'strip':'rail'):'none';
+  if(reservation!==quantityReservation){quantityReserved=reserve;quantityReservation=reservation;card.dataset.quantityReserved=reservation;doc.documentElement.classList.toggle('quantity-constrained',reservation==='inline');doc.documentElement.classList.toggle('quantity-rail',reservation==='rail');audioMask=null;layoutDirty=true;}
   const movement=arcade.movementPanel?.();
-  const editing=Boolean(doc.activeElement?.closest?.('#action-inputs')),height=Math.min(camera.viewport.height,globalThis.visualViewport?.height??Infinity),short=(editing||arcade.context()==='action')&&height<520;
   const changedShort=short!==wasShort,viewport=[camera.viewport.width,height].join('/');
   if(contractedCamera&&(contractedCamera.context!==arcade.intentContext()||cameraPose().some((n,i)=>n!==contractedCamera.applied[i])))contractedCamera=null;
   if(!movement&&changedShort&&short&&lastViewport&&arcade.anchor?.()&&!pointers.size){
    const pose=cameraPose();contractedCamera={context:arcade.intentContext(),pose,applied:pose};
   }
   doc.documentElement.classList.toggle('short-edit',short);if(changedShort){wasShort=short;layoutDirty=true;}
-  if(viewport!==lastViewport){
+  if(viewport!==lastViewport||changedShort){
    lastViewport=viewport;layoutDirty=true;
    const c=arcade.anchor?.();
    if(!short&&contractedCamera&&!pointers.size){
@@ -452,14 +489,18 @@ export function createShell(doc,camera,arcade,onPick){
     motion.cancel();camera.scale=scale;camera.centre(x,y);
    }else if(!movement&&(editing||arcade.context()==='action')&&c&&!pointers.size){
     const p=camera.cellPoint(c.cell);
-    if(short||!p.visible){motion.cancel();camera.pan(short?camera.viewport.width-42-p.sx:0,measure().top+(short?24:80)-p.sy);}
+    if(landscapePlay&&fireContext()){motion.focus(c.cell,focusOptions(measure()));}
+    else if(short||!p.visible){motion.cancel();camera.pan(short?camera.viewport.width-42-p.sx:0,measure().top+(short?24:80)-p.sy);}
    }
   }
   if(!short)contractedCamera=null;
   else if(contractedCamera)contractedCamera.applied=cameraPose();
   const aim=arcade.aim(),p=aim?camera.cellPoint(aim.cannon.cell):null;const aimLabel=aim?.kind==='deflect'?`Diverter direction ${aim.direction??aim.orientation}. Use arrow keys to cycle four directions.`:'Aim cannon',hideAim=short||!p?.visible;if(handle.getAttribute('aria-label')!==aimLabel)handle.setAttribute('aria-label',aimLabel);if(handle.hidden!==hideAim)handle.hidden=ring.hidden=hideAim;
   if(p?.visible){const a=aim.angle*Math.PI/180,end=camera.screen(p.x+Math.cos(a),p.y+Math.sin(a)),dx=end.x-p.sx,dy=end.y-p.sy,d=Math.hypot(dx,dy);for(const [node,k,value]of [[handle,'left',p.sx+dx/d*38-22],[handle,'top',p.sy+dy/d*38-22],[ring,'left',p.sx-38],[ring,'top',p.sy-38]]){const px=`${value}px`;if(node.style[k]!==px)node.style[k]=px;}}
-  const context=arcade.context?.(),c=['inspect','action'].includes(context)?arcade.anchor?.():null,at=movement?movement.destination==null?null:camera.cellPoint(movement.destination):c?camera.cellPoint(c.cell):null,off=Boolean(!movement&&at&&!at.visible);$('locate-context').hidden=card.hidden||!off;card.classList.toggle('offscreen',off);card.inert=off;$('focus-cannon').hidden=!c;
+  const destination=movement?.destination;
+  const destinationOff=destination!=null&&!camera.cellPoint(destination).visible;
+  if($('locate-destination').hidden===destinationOff)$('locate-destination').hidden=!destinationOff;
+  const context=arcade.context?.(),c=['inspect','action'].includes(context)?arcade.anchor?.():null,at=movement?camera.cellPoint(movement.destination??movement.source):c?camera.cellPoint(c.cell):null,off=Boolean(!movement&&at&&!at.visible);$('locate-context').hidden=card.hidden||!off;card.classList.toggle('offscreen',off);card.inert=off;$('focus-cannon').hidden=!c;
   doc.documentElement.classList.toggle('cannon-context',Boolean(c&&!card.hidden&&!off));
   const bounds=visibleBounds(),W=bounds.width,H=bounds.height,narrow=W<=700;
   // A choice-only workspace needs the tool strip and subject, without wallet columns.
@@ -474,6 +515,7 @@ export function createShell(doc,camera,arcade,onPick){
   if(card.hidden||off){positionQuantity();if(card.hidden)narrowPositionKey='';committedLayoutRevision=layoutRevision;return;}
   if(!motion.rotation)narrowQuarter=camera.quarter;
   let top=quantityReservation==='inline'?bounds.top+8:Math.max(m.top,bounds.top+8);
+  if(landscapePlay&&c)top=bounds.top+8;
   if(narrow&&narrowQuarter&&!short&&at&&arcade.structureContexts?.()){
    // The hidden roster still contributes to the chrome's bounding box. The
    // four-button toolbar fits beside audio, and the body starts below it.
@@ -482,6 +524,11 @@ export function createShell(doc,camera,arcade,onPick){
   if(short&&!quantityReserved)top=Math.max(top,m.cycles.bottom+6);
   let x=bounds.left+W-cw-8,y=top,bottom=bounds.top+H-(short?8:72);
   if(short&&m.cycles.top>bounds.top+H/2)bottom=Math.min(bottom,m.cycles.top-4);
+  if(context==='roster'){
+   const launcher=home.getBoundingClientRect();
+   x=Math.max(bounds.left+8,Math.min(launcher.left,bounds.left+W-cw-8));
+   y=Math.max(bounds.top+8,launcher.bottom+6);
+  }
   if(movement&&short){const strip=quantityStrip(m,bounds);if(strip)top=Math.max(top,strip.bottom+8);}
   if(!movement&&at){
    if(narrow){x=bounds.left+8;y=short?Math.max(top,Math.min(154,H-158)):Math.min(top+96,Math.max(top,H-360));
@@ -651,7 +698,12 @@ export function createShell(doc,camera,arcade,onPick){
 
    if(followRebase&&motion.following){const id=motion.following.id,p=points.find(b=>b.id===id);if(p)motion.follow(id,identity,p);followRebase=false;}
    motion.update(now,{point:points.find(b=>b.id===motion.following?.id),time,identity});syncCompass();zoomButtons();
-   const announcement=ballSlots.size?`${motion.following?'Following':'Selected'} ball${ballSlots.size===1?'':'s'} ${[...ballSlots.keys()].join(', ')}. Press Escape to clear.`:'';if($('follow-announcement').textContent!==announcement)$('follow-announcement').textContent=announcement;
+   const announcement=ballSlots.size?`${motion.following?'Following':'Selected'} ball${ballSlots.size===1?'':'s'} ${[...ballSlots.keys()].join(', ')}. Press Escape to clear.`:'';if($('follow-announcement').textContent!==announcement){
+    $('follow-announcement').textContent=announcement;
+    $('ball-mode').hidden=!ballSlots.size;
+    $('ball-mode-label').textContent=ballSlots.size?`${motion.following?'Following':'Selected'} ${ballSlots.size===1?'Ball':'Balls'} #${[...ballSlots.keys()].join(', #')} · Current heading`:'';
+    $('ball-exit').textContent=motion.following?'Stop following':'Clear selection';
+   }
   },
   update(v,surface){zoomButtons();if(v)lastView=v;if(surface)lastSurface=surface;if(lastView){anchor=anchorCache.resolve(lastView,lastSurface,arcade.account(),arcade.selectedCannon(),{x:camera.x,y:camera.y},{identity:lastIdentity});updateHover();position();map.draw(lastView,lastSurface,arcade.selectedCannon(),arcade.account(),lastPoints.find(b=>b.id===(motion.following?.id??lastSelectedBall())),arcade.moveSelection(),arcade.selectedDeflector?.());drawTrajectory();}},
   dispose(){audioObserver.disconnect();audioMutation.disconnect();quantityObserver.disconnect();quantityPointers.clear();disposed=true;motion.cancel({follow:true});map.dispose();observer.disconnect();contentObserver.disconnect();cancelAnimationFrame(layoutFrame);clearTimeout(saveTimer);clearHelp();clearTimeout(helpHide);doc.documentElement.classList.remove('cannon-context','quantity-constrained','quantity-rail','rules20-layout');for(const fn of cleanups)fn();pointers.clear();},open:()=>arcade.openAccount()

@@ -128,21 +128,21 @@ export function createArenaRenderer(canvas,{onError=()=>{},onRestore=()=>{}}={})
  // Directional ceramic finish is tied to the tile. Filter the opposing
  // bevels at the actual pixel footprint to keep ordinary seams quiet.
  float tileVariance=fract(dot(floor(cell),vec2(.618,.414)))-.5;
- float satin=clamp(.64+dot(f-.5,vec2(-.56,.40)),0.,1.);
- vec3 ink=face+(vec3(.032,.039,.044)*(satin*satin-.31)+tileVariance*.023)*finish;
+ float satin=clamp(.64+dot(f-.5,vec2(-.33,.24)),0.,1.);
+ vec3 ink=face+(vec3(.032,.039,.044)*(satin*satin-.31)+tileVariance*.010)*finish;
  float edgePixels=min(min(distancePx.x,distancePx.y),min(distancePx.z,distancePx.w));
  float seam=1.-smoothstep(.04,.72,edgePixels);
  vec4 shoulders=(1.-smoothstep(vec4(.012),vec4(.028)+aa.xxyy,vec4(f.x,1.-f.x,f.y,1.-f.y)))*(1.-seam);
  float bevel=max(shoulders.x,shoulders.z);
  float bevelShade=max(shoulders.y,shoulders.w);
- ink=ink*(1.-.17*seam*detail-.058*bevelShade*finish)+vec3(.015,.020,.024)*bevel*finish;
+ ink=ink*(1.-.095*seam*detail-.031*bevelShade*finish)+vec3(.008,.011,.013)*bevel*finish;
  vec4 field=texture2D(vicinity,(floor(cell)+.5)/worldSize);
  float packedOffset=floor(field.a*255.+.5)-1.;
  vec2 delta=vec2(mod(packedOffset,8.),floor(packedOffset/8.))-3.+f-.5;
  float weight=1.-smoothstep(.35,3.5,max(abs(delta.x),abs(delta.y)));
  // Reuse the filtered joint as the core, with a dim shoulder on the ceramic.
  float shoulder=1.-smoothstep(.35,1.65,edgePixels);
- ink+=field.rgb*((.24*seam+.045*shoulder)*weight*smoothstep(3.,13.,pixels));
+ ink+=field.rgb*((.18*seam+.028*shoulder)*weight*smoothstep(3.,13.,pixels));
  vec3 edgeInk=mix(vec3(.31,.39,.46),vec3(.15)+t.rgb*.40,owned);
  ink=mix(ink,edgeInk,boundary*.72);
  if(topFace<.5)ink*=.65;

@@ -39,6 +39,8 @@ export function cycleReadout(value){
 }
 export function renderCycleReadout(doc,value){
  const v=cycleReadout(value),unavailable=v.balance==='Unavailable'&&!v.burn;
+ const summary=doc.getElementById('operation-cycles');
+ if(summary){const text='Game operating cycles: '+v.balance;if(summary.textContent!==text)summary.textContent=text;}
  doc.getElementById('cycle-unavailable').hidden=!unavailable;
  doc.getElementById('cycle-values').hidden=unavailable;
  doc.getElementById('cycles-burn').hidden=!v.burn;

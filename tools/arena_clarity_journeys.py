@@ -89,11 +89,10 @@ with sync_playwright() as pw:
             record("reorientation_packet", rotation)
         page.locator("#move-action").click()
         if not args.baseline:
-            assert packet(page) is None
-            for button in page.locator("[data-copy]").all():
-                assert not button.is_visible() or not button.is_enabled()
+            assert packet(page)
+            assert page.evaluate("fixture.proposal().cell===fixture.destinations().cell && !!fixture.moveGuide()")
             page.locator("#about-action").click()
-            expect(page.locator("#transfer-review")).to_be_hidden()
+            expect(page.locator("#transfer-review")).to_be_visible()
             page.keyboard.press("Escape")
         cell = page.evaluate("""()=>{const m=fixture.paymentTestArcade.moveSelection();
             for(let y=-4;y<=4;y++)for(let x=-2;x<=8;x++){

@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     page.evaluate("fixture.select(1)")
     summary("fire")
     page.locator("#move-action").click()
-    summary("unchosen_move")
+    summary("proposed_move")
     page.locator("#fire-action").click()
     page.locator("#quantity-plus").click()
     summary("two_balls")
@@ -52,7 +52,7 @@ with sync_playwright() as pw:
     shout.dispatch_event("compositionend")
     summary("restored_fire")
     page.locator("#move-action").click()
-    summary("unchosen_after_two")
+    summary("proposed_after_two")
     assert page.evaluate("fixture.choose(996004)")
     summary("chosen_move")
     page.evaluate("fixture.pose(996004,48)")
@@ -115,8 +115,12 @@ args.output.write_text(json.dumps(results, indent=2) + "\n")
 if not args.observe:
     assert results["fire"]["summary"] == "1 ball" and results["two_balls"]["summary"] == "2 balls"
     assert results["reservoir"]["summary"] == "1 reservoir"
-    for name in ("unchosen_move", "unchosen_after_two", "unprepared_fire", "occupied", "unchosen_reorient"):
+    for name in ("unprepared_fire", "occupied", "unchosen_reorient"):
         assert results[name] == dict(summary="", hidden=True, memo="", ready=False, copy=False), name
     assert results["restored_fire"] == results["two_balls"]
     assert results["chosen_move"] == results["restored_move"] and results["chosen_move"]["ready"]
     assert results["forgotten"] == dict(blank=True, feedback="", focus="sending-account", remember=True)
+
+    for name in ("proposed_move", "proposed_after_two"):
+        assert results[name]["ready"] and results[name]["memo"].startswith("MOVE ")
+        assert "ball" not in results[name]["summary"]
