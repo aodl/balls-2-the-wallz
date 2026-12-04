@@ -1,4 +1,0 @@
-// Event Horizon subscriber guide; payload-bearing S14 application contract.
-type PokeTarget = variant { subaccount : nat64; neuron_nonce : nat64 };
-type PokeMatch = record { target : PokeTarget; max_amount : nat };
-service : { poke : (vec PokeMatch) -> (); };

@@ -1,0 +1,8 @@
+Resolved tag evidence/europe-rules20-arena-clarity-r08-2026-12-03 to sha1:335d549aa62454f974c1e3c08299e759a470d2eb
+Loaded attestation from GitHub API
+✓ Release evidence/europe-rules20-arena-clarity-r08-2026-12-03 verified!
+
+Assets
+b2z-arena-clarity-r08-checksums.txt	sha256:ad488915a561ec588e3299afb4ab2097a5113a7000b13a5c60a5f018899519fc
+b2z-arena-clarity-r08-review.zip	sha256:9be790645db4532899de2a827df286cc43f526a49f9aed1b3226436ff2c7ff1d
+
