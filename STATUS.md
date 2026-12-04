@@ -1,7 +1,7 @@
 # B2Z current status
 
-**4 December 2026.** The Edge-review follow-up is live for controlled European owner review. Integration `65bc46b5984b79174527a5d9f9ba5027fb2c4957` has the exact qualified tree. The active application manifest is `522838cb7e8301a91bdd8858db5c2f1cc2e9d0dad469d9d4cd1d90a63215cf13`. Arena clarity is the compatible atomic rollback. The stale action summaries, forgotten account fields and verified-refresh About journey passed on the permanent frontend. The initial 390 × 844 Cannon #1 aim occlusion reproduced on both releases. The emulated pinch passed after viewport contraction and return. R08 remains FAIL.
-[Production record](evidence/B2Z/development-programme/RULES20_EDGE_REVIEW_PRODUCTION_2026-12-04.md) · [Immutable production evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-edge-review-followup-2026-12-04) · [Previous Arena clarity acceptance](evidence/B2Z/development-programme/RULES20_ARENA_CLARITY_PRODUCTION_2026-12-03.md) · [Owner hardware review](docs/operations/B2Z_ARENA_CLARITY_DEVICE_REVIEW.md)
+**4 December 2026.** The initial mobile Cannon aiming correction is live for controlled European owner review. Merge `1ebb2afc21de77deac763ef6f3d32e5de3f97d58` has exact qualified tree `5b52345d31e776d72acffc3b7d4ed0b1606ccec4`. The active application is `eb02e8a7495f34040bd4e8a95f552a22e7781535c25bdd9677d036b42f089f2f`. Edge-review follow-up `522838cb7e8301a91bdd8858db5c2f1cc2e9d0dad469d9d4cd1d90a63215cf13` is the immediate atomic rollback. The first 390 × 844 North roster journey passed with a reachable aim handle and native aim-to-pinch in Chromium touch emulation. R08 remains FAIL.
+[Production record](evidence/B2Z/development-programme/RULES20_INITIAL_CANNON_AIM_PRODUCTION_2026-12-04.md) · [Immutable production evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-initial-cannon-aim-2026-12-04) · [Edge-review predecessor record](evidence/B2Z/development-programme/RULES20_EDGE_REVIEW_PRODUCTION_2026-12-04.md) · [Owner hardware review](docs/operations/B2Z_ARENA_CLARITY_DEVICE_REVIEW.md)
 
 | Role | Canister | Raw Wasm SHA-256 |
 | --- | --- | --- |
@@ -149,7 +149,7 @@ The source-specific evidence update is published as `e928e973` on the
 telemetry branch. The estimate measures approximate settled net decline
 and is affected by unknown external credits.
 [Concise telemetry manifest](evidence/B2Z/development-programme/CERTIFIED_BURN_QUALIFICATION_2026-11-28.json) ·
-[full telemetry evidence](https://github.com/aodl/balls-2-the-wallz/blob/codex/certified-burn-integration/evidence/B2Z/development-programme/CERTIFIED_BURN_SELF_STATUS.md).
+[full telemetry evidence](https://github.com/aodl/balls-2-the-wallz/blob/e928e973ac18f6a58f1778d4b79982ec4fbf1ca2/evidence/B2Z/development-programme/CERTIFIED_BURN_SELF_STATUS.md).
 
 Owner physical-device review, actual owner sign-in, sustained Full Speed
 throughput and wider-launch capacity remain separate. Automatic player

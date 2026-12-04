@@ -1,0 +1,116 @@
+{
+  "schema": "b2z-production-initial-cannon-aim-1",
+  "publicationUTC": "2026-12-04T12:55:05.027Z",
+  "source": "0f506a7fc0746bb466d617bc10dc48ad3b864092",
+  "tree": "5b52345d31e776d72acffc3b7d4ed0b1606ccec4",
+  "merge": "1ebb2afc21de77deac763ef6f3d32e5de3f97d58",
+  "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/",
+  "frontendCanister": "s2jxj-liaaa-aaaas-amynq-cai",
+  "backendCanister": "s5ir5-gqaaa-aaaas-amyna-cai",
+  "frontendWasm": "d394ab3baaa9d6c89189c90802a77574f4147fb8f5bec0291cea3d60bf617f3b",
+  "backendWasm": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+  "retention": {
+    "format": 1,
+    "active": "eb02e8a7495f34040bd4e8a95f552a22e7781535c25bdd9677d036b42f089f2f",
+    "previous": "522838cb7e8301a91bdd8858db5c2f1cc2e9d0dad469d9d4cd1d90a63215cf13",
+    "observedAt": 1796388859143,
+    "legacy": {
+      "id": "7cb6382a115e46fc0fa988681480238843a091368013c4be503687ae3f87d6e5",
+      "until": 1796837132664
+    },
+    "retained": [
+      {
+        "id": "65e27589476cbbc94b5841c06688aa6e72f9cb7174c920fbf7b835fb345c9909",
+        "until": 1796461175496
+      },
+      {
+        "id": "522838cb7e8301a91bdd8858db5c2f1cc2e9d0dad469d9d4cd1d90a63215cf13",
+        "until": 1796475499143
+      }
+    ]
+  },
+  "baseStockDigest": "96270424faebc138e831749c115fd9d1f0e48a88d6ca801240d61373ab2165c0",
+  "committedStockDigest": "8c12e5d3d82df60680ecd6e7ce42078af7448b1f05b327819d1982daf229d239",
+  "payloadBytes": 1828971,
+  "audioUploads": 0,
+  "staging": "empty",
+  "moduleChunksAndSnapshots": "empty",
+  "preflight": {
+    "status": "PASS",
+    "asOf": "2026-12-04T12:53:57.288Z",
+    "windowSeconds": 1546,
+    "frontend": {
+      "total": 807051111492,
+      "need": 476948122814,
+      "stagedStorageProjection": 167029227072,
+      "measuredPairNet": 9854698485,
+      "temporaryExecutionEnvelope": 300001000000,
+      "windowBurn": 63197257
+    },
+    "backend": {
+      "total": 2850849069417,
+      "settledLiquid": 2785514505957,
+      "need": 1262663216430,
+      "entryThreshold": 1250000000000,
+      "windowBurn": 12663216430,
+      "actualDriver": "Trickle 0.01 ticks/s, admission open"
+    }
+  },
+  "closeout": {
+    "status": "PASS",
+    "asOf": "2026-12-04T13:01:16.331Z",
+    "windowSeconds": 1107,
+    "frontend": {
+      "total": 798805016766,
+      "need": 476931228566,
+      "stagedStorageProjection": 167029227072,
+      "measuredPairNet": 9854698485,
+      "temporaryExecutionEnvelope": 300001000000,
+      "windowBurn": 46303009
+    },
+    "backend": {
+      "total": 2846842860673,
+      "settledLiquid": 2781508297213,
+      "need": 1259067387185,
+      "entryThreshold": 1250000000000,
+      "windowBurn": 9067387185,
+      "actualDriver": "Trickle 0.01 ticks/s, admission open"
+    }
+  },
+  "settledBalanceDifferenceCycles": 8246094726,
+  "before": {
+    "environment": "permanent-origin installed Edge follow-up",
+    "centre": [
+      203.4375,
+      205.046875
+    ],
+    "size": [
+      390,
+      844
+    ]
+  },
+  "after": {
+    "environment": "permanent-origin installed initial Cannon aiming correction",
+    "centre": [
+      271.4375,
+      540.375
+    ],
+    "size": [
+      390,
+      844
+    ]
+  },
+  "retained": {
+    "environment": "permanent-origin retained Edge follow-up namespace",
+    "centre": [
+      203.4375,
+      205.046875
+    ]
+  },
+  "signedDelivery": {
+    "gets": 409,
+    "heads": 378,
+    "range": "all large content directly verified in certified 206 chunks"
+  },
+  "verifiedReplays": 7
+}

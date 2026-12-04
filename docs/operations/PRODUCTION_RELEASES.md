@@ -1,12 +1,12 @@
 # European executable retention
 
 The permanent European frontend `s2jxj-liaaa-aaaas-amynq-cai` serves
-the Edge-review follow-up through the normal stock certified-assets module.
+the initial mobile Cannon aiming correction through the normal stock certified-assets module.
 The backend `s5ir5-gqaaa-aaaas-amyna-cai` runs the combined Rules20
 capped-Trickle executable.
 [Permanent origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/) ·
-[Production acceptance](../../evidence/B2Z/development-programme/RULES20_EDGE_REVIEW_PRODUCTION_2026-12-04.md) ·
-[Public, immutable and attested production evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-edge-review-followup-2026-12-04)
+[Production acceptance](../../evidence/B2Z/development-programme/RULES20_INITIAL_CANNON_AIM_PRODUCTION_2026-12-04.md) ·
+[Immutable and attested production evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-initial-cannon-aim-2026-12-04)
 
 | Role | Qualified source | Raw Wasm SHA-256 |
 | --- | --- | --- |
@@ -22,23 +22,16 @@ is retained in the migration record.
 [Exact executable bundle](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-stock-host-natural-panels-2026-12-02) ·
 [Machine-readable production inventory](../../evidence/B2Z/development-programme/incremental-hosting-production-2026-12-02.json)
 
-The active application was published at `2026-12-04T08:56:19.850Z` from
-`ce4fc7f3a16be41564e7ffe414902a86f1693c56`, integrated master
-`65bc46b5984b79174527a5d9f9ba5027fb2c4957`, and qualified tree
-`5d259947b48b6f16af43721656fd690502722b6a`.
-[Frozen application](https://github.com/aodl/balls-2-the-wallz/releases/tag/candidate/europe-rules20-edge-review-followup-2026-12-03) · [Machine-readable publication inventory](../../evidence/B2Z/development-programme/edge-review-production-2026-12-04.json) · [Previous Arena clarity release](../../evidence/B2Z/development-programme/RULES20_ARENA_CLARITY_PRODUCTION_2026-12-03.md)
+At `2026-12-04T12:55:05.027Z` the atomic publication activated `eb02e8a7495f34040bd4e8a95f552a22e7781535c25bdd9677d036b42f089f2f`
+from `0f506a7fc0746bb466d617bc10dc48ad3b864092`, integrated at `1ebb2afc21de77deac763ef6f3d32e5de3f97d58`, tree `5b52345d31e776d72acffc3b7d4ed0b1606ccec4`.
+Edge-review follow-up `522838cb7e8301a91bdd8858db5c2f1cc2e9d0dad469d9d4cd1d90a63215cf13` is the immediate compatible rollback.
+Arena clarity `65e27589476cbbc94b5841c06688aa6e72f9cb7174c920fbf7b835fb345c9909` and
+the legacy Floating Shout dependencies are retained under the certified lease policy.
+Natural-height Panels remains in the historical archive.
+[Current publication inventory](../../evidence/B2Z/development-programme/initial-cannon-aim-production-2026-12-04.json) ·
+[Historical Edge-review record](../../evidence/B2Z/development-programme/RULES20_EDGE_REVIEW_PRODUCTION_2026-12-04.md)
 
-| Manifest recorded at production closeout | Release ID |
-| --- | --- |
-| Active Edge-review follow-up | `522838cb7e8301a91bdd8858db5c2f1cc2e9d0dad469d9d4cd1d90a63215cf13` |
-| Compatible previous Arena clarity | `65e27589476cbbc94b5841c06688aa6e72f9cb7174c920fbf7b835fb345c9909` |
-| Protected Natural-height Panels client | `4bb188e79f3554dc505a87c94987571f20c15005c10187dad13557ef966b76e3` |
-| Retained legacy Floating Shout dependencies | `7cb6382a115e46fc0fa988681480238843a091368013c4be503687ae3f87d6e5` |
-
-Ordinary recovery switches aliases atomically to Arena clarity through stock governance.
-Arena clarity is protected through 08:59:35.496 UTC on 5 December 2026.
-The Natural-height Panels lease runs through 12:53:42.211 UTC on 4 December 2026.
-The legacy URL retention lease ends at 17:25:32.664 UTC on 9 December 2026.
+Ordinary recovery switches aliases atomically to the compatible previous manifest.
 Verify the certified active, previous and retention documents before planning a
 rollback. Exceptional
 serving or storage recovery can use the exact embedded Floating Shout
