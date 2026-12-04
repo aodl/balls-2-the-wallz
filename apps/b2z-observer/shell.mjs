@@ -409,7 +409,9 @@ export function createShell(doc,camera,arcade,onPick){
     const source=movement.source==null?null:camera.cellPoint(movement.source);
     if(source?.visible)obstacles.push({left:source.sx-margin,right:source.sx+margin,top:source.sy-margin,bottom:source.sy+margin/2});
    }
-   obstacles.push(target);
+   // Side lanes reserve 24px beyond the projected subject. Let small pans
+   // use four of those pixels before relocating an otherwise clear pane.
+   obstacles.push(!narrow&&!movement?{...target,left:target.left+4,right:target.right-4}:target);
    const middle=clamp(at.sx-width/2);
    lanes.unshift({x:middle,y:target.bottom+6},{x:middle,y:target.top-6-m.desired});
    if(!narrow){

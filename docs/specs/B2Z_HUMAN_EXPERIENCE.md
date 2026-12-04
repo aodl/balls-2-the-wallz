@@ -1412,9 +1412,8 @@ Ball and its clipped guide are out of view. Stationary Balls have no
 heading decoration. The existing accessible announcement follows selection.
 
 UX-08 keeps the amount, recipient and memo from one verified proposal.
-Cannon construction shows `Pay to Build & Fire` with the requested Cannon
-and Ball count. Diverter and Reservoir construction show `Pay to Build` and
-the item count. These labels have no role in memo encoding or pricing. Activating the
+Rules20 construction names the active type: Build Cannon, Build Diverter or
+Build Reservoir. It retains the quantity and initial Ball request where applicable. These labels have no role in memo encoding or pricing. Activating the
 currently selected legal construction mode retains its action and exact
 cell. The existing Close/Escape action dismisses it. A Reservoir-only tile
 opens its eligible payment directly, with the other actions' restrictions

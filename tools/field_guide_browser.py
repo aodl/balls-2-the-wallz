@@ -49,7 +49,12 @@ def field_guide_routes(browser, url, output):
             expect(page.locator("#reservoir-action")).to_have_attribute("aria-pressed", "true")
             settled_panel(page)
             details=reading(0)
-            assert details["height"]==details["natural"] and details["height"]<=230,details
+            # The concrete build title may wrap at the normal split; only its
+            # measured extra line may increase the common payment-body budget.
+            title=page.locator("#action-prompt")
+            expect(title).to_have_text("Build Reservoir")
+            extra_line=title.evaluate("n=>Math.max(0,n.offsetHeight-parseFloat(getComputedStyle(n).lineHeight))")
+            assert details["height"]==details["natural"] and details["height"]<=230+extra_line,details
             rows.append({"reservoir": details})
             page.locator("#about-action").click()
             expect(page.locator("#guide-chapter")).to_have_value("about")
