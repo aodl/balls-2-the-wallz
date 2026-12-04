@@ -28,15 +28,18 @@ export function movementArrow(camera,source,destination){
  const dx=delta(source%camera.width,destination%camera.width,camera.width);
  const dy=delta(Math.floor(source/camera.width),Math.floor(destination/camera.width),camera.height);
  const length=Math.hypot(dx,dy),a=Math.atan2(dy,dx),ux=dx/length,uy=dy/length;
- const projected=camera.basis.project(ux,uy),span=Math.min(length-.44,160/(camera.scale*Math.hypot(projected.x,projected.y)));
- if(span<=.34||!p.visible&&!q.visible)return null;
+ const projected=camera.basis.project(ux,uy),pixels=camera.scale*Math.hypot(projected.x,projected.y);
+ // Adjacent proposals need a legible arrow even on the foreshortened diagonal.
+ const inset=Math.min(1,Math.max(0,(length-16/pixels)/.78));
+ const startGap=.34*inset,endGap=.44*inset,span=Math.min(length-endGap,160/pixels);
+ if(span<=startGap||!p.visible&&!q.visible)return null;
  // When the source has left the view, retain the incoming direction beside the destination.
  const nearSource=p.visible;
  const height=.38;
- const x=nearSource?p.x+ux*span:q.x-ux*.44,y=nearSource?p.y+uy*span:q.y-uy*.44;
- const from=nearSource?[p.x+ux*.34,p.y+uy*.34]:[q.x-ux*span,q.y-uy*span];
+ const x=nearSource?p.x+ux*span:q.x-ux*endGap,y=nearSource?p.y+uy*span:q.y-uy*endGap;
+ const from=nearSource?[p.x+ux*startGap,p.y+uy*startGap]:[q.x-ux*span,q.y-uy*span];
  const start=camera.screen(...from,height),end=camera.screen(x,y,height);
- if(Math.hypot(end.x-start.x,end.y-start.y)<8)return null;
+
  const tip=Math.min(.24,Math.hypot(x-from[0],y-from[1])*.2);
  const world=[from,[x,y],[x+Math.cos(a+2.6)*tip,y+Math.sin(a+2.6)*tip],[x,y],[x+Math.cos(a-2.6)*tip,y+Math.sin(a-2.6)*tip]];
  return {height,world,screen:world.map(([x,y])=>camera.screen(x,y,height))};

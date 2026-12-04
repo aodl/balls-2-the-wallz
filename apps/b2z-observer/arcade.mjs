@@ -206,7 +206,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
    const name=actionTopics[topic].name;
    if(info.getAttribute('aria-label')!==name){info.setAttribute('aria-label',name);info.title=name;}
    text('panel-title',first?'':tileSelection!==null?'Tile '+tileSelection:title());
-   text('action-prompt',mode==='reservoir'?(strictPlacement()?'Pay to Build':'Pay to Build Reservoir'):mode==='deflector_reorient'?'Pay to Reorient':mode==='deflect'?(strictPlacement()?'Pay to Build':'Pay to Build & Divert'):['move','deflector_move'].includes(mode)?'Pay to Move':mode==='start'?(mine().length?'Pay to Build & Fire':'Pay to Join'):'Pay to Fire');
+   text('action-prompt',mode==='reservoir'?'Build Reservoir':mode==='deflector_reorient'?'Pay to Reorient':mode==='deflect'?(strictPlacement()?'Build Diverter':'Pay to Build & Divert'):['move','deflector_move'].includes(mode)?'Pay to Move':mode==='start'?(mine().length?(strictPlacement()?'Build Cannon':'Pay to Build & Fire'):'Pay to Join'):'Pay to Fire');
    const next=candidate();
    if(instructionKey(next)!==instructionKey(quote))clearHandoff();
    quote=next;
@@ -282,8 +282,11 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   $('focus-cannon').title=$('focus-cannon').getAttribute('aria-label');
   text('cannon-life',c?`${own?'Your cannon':declaration?'Opponent cannon':'Player cannon'} #${c.id} · ${c.dormant?'Dormant':`Connected Balls ${c.balls} · ${c.owned_count} tiles`}`:d?`Diverter #${d.id} · ${screenDirection(d.orientation)}`:'Owned territory');
   const reservoirIssue=reservoir?tileBuildIssue('reservoir'):'';
-  const hint=tile?[...new Set([buildIssue,deflectorIssue,reservoirIssue].filter(Boolean))].join(' '):own&&c.next_ball_e8s===null?'Ball capacity reached.':own&&c?.dormant?'Revive before moving or its on-chain expiry.':'';
-  text('inspect-note',hint);$('inspect-note').hidden=!contextual||!hint||view==='action'&&tile;
+  const hint=tile?[...new Set([buildIssue,deflectorIssue,reservoirIssue].filter(Boolean))].join(' '):(own||ownDeflector)&&(!moveReady||move===null)?$('move-action').title:own&&c.next_ball_e8s===null?'Ball capacity reached.':own&&c?.dormant?'Revive before moving or its on-chain expiry.':'';
+  // A selected Move has its own current legality feedback. The background
+  // search for the next Move must not insert a row above its pressed controls.
+  const selectedMove=view==='action'&&['move','deflector_move'].includes(mode)&&cell!==null;
+  text('inspect-note',hint);$('inspect-note').hidden=!contextual||!hint||view==='action'&&tile||selectedMove;
   $('workspace').dataset.surface=contextual?'context':'global';$('workspace').dataset.expanded=view==='action'?'true':'false';
   $('workspace').style.setProperty('--tool-count',successor&&contextual&&(own||tile||ownDeflector)?(reservoir?5:4):own?(world?.version>=6?(deflectorSupported(config)?6:5):4):2);
   $('context-actions').hidden=!contextual||!(own||tile||ownDeflector);
@@ -308,7 +311,15 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  }
  function updateRoster(){
   const key=JSON.stringify([declaration?.account,mine().map(c=>[c.id,c.dormant,c.balls])]);if(key===rosterKey)return;rosterKey=key;
-  const nodes=mine().map(c=>{const b=doc.createElement('button');b.textContent=`Cannon #${c.id} · ${c.dormant?'Dormant':`Connected Balls ${c.balls}`}`;b.onclick=()=>navigateCannon(c.id);return b;});
+  const nodes=mine().map(c=>{
+   const b=doc.createElement('button'),key=doc.createElement('strong'),count=doc.createElement('span');
+   const icon=$('centre-cannon').querySelector('svg').cloneNode(true);
+   const state=c.dormant?'Dormant':`Connected Balls ${c.balls}`;
+   key.textContent='#'+c.id;count.textContent=state;
+   b.setAttribute('aria-label',`Cannon #${c.id} · ${state}`);
+   b.className='cannon-row';b.append(icon,key,count);b.onclick=()=>navigateCannon(c.id);
+   return b;
+  });
   $('own-cannons').replaceChildren(...nodes);$('account-cannons').replaceChildren(...nodes.map(b=>{const n=b.cloneNode(true);n.onclick=b.onclick;return n;}));
  }
  function activity(){
@@ -446,7 +457,9 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   rememberDraft();clearDraft();mode=value;siteKey='';
   const saved=drafts.get(draftKey(value));
   quantity=saved?.quantity??1;cry=saved?.cry??'';cryProblem='';composing=false;
-  cell=tile?tileSelection:value==='deflector_reorient'?d.cell:moving&&saved?.explicitSite?saved.cell:null;
+  cell=tile?tileSelection:value==='deflector_reorient'?d.cell:null;
+  // The search proposes on entry only. Later publications revalidate this cell.
+  if(moving)cell=saved?.explicitSite&&moveLegality.test(saved.cell)?saved.cell:defaultMove;
   const rotating=value==='deflector_reorient';
   worldAngle=rotating?(saved?.explicitFacing?saved.worldAngle:null):saved?saved.worldAngle:d?deflectorDegrees(d.orientation):value==='deflect'?deflectorDegrees('NW'):storedHeadingForMemo(c?.heading??40960);
   degrees=worldAngle===null?(rotating?displayHeading(deflectorDegrees(d.orientation)):saved?.degrees??'0'):displayHeading(worldAngle);
@@ -543,7 +556,20 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   e.stopPropagation();
   if(e.key==='Escape'){e.preventDefault();api.cancel();}
  });
+ let neighbourWorld=null,neighbourSite=null,neighbourCells=[];
+ function neighbouringMachines(site){
+  if(world===neighbourWorld&&site===neighbourSite)return neighbourCells;
+  neighbourWorld=world;neighbourSite=site;
+  const distance=(a,b,size)=>{const d=Math.abs(a-b);return Math.min(d,size-d);};
+  const x=site%world.width,y=Math.floor(site/world.width);
+  neighbourCells=[...world.cannons,...(world.deflectors??[])].filter(v=>v.cell!==site)
+   .map(v=>({cell:v.cell,d:Math.max(distance(x,v.cell%world.width,world.width),
+    distance(y,Math.floor(v.cell/world.width),world.height))}))
+   .sort((a,b)=>a.d-b.d||a.cell-b.cell).slice(0,4).map(v=>v.cell);
+  return neighbourCells;
+ }
  const api={
+  neighbouringMachines,
   constructionPayments:sites=>construction.signed(sites),
   manufacturing:view=>[19,20].includes(config?.rules_version)?construction.sites(view,declaration?.account,source.owner):[],
   render(w,c,s,root=''){

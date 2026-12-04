@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import threading
 
+from fluid_playability_browser import settled_panel
 from playwright.sync_api import sync_playwright
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -41,7 +42,7 @@ with sync_playwright() as pw:
     page.evaluate("fixture.select(1)")
     summary("fire")
     page.locator("#move-action").click()
-    summary("unchosen_move")
+    summary("proposed_move")
     page.locator("#fire-action").click()
     page.locator("#quantity-plus").click()
     summary("two_balls")
@@ -52,19 +53,35 @@ with sync_playwright() as pw:
     shout.dispatch_event("compositionend")
     summary("restored_fire")
     page.locator("#move-action").click()
-    summary("unchosen_after_two")
+    summary("proposed_after_two")
     assert page.evaluate("fixture.choose(996004)")
     summary("chosen_move")
     page.evaluate("fixture.pose(996004,48)")
     about = page.locator("#about-action")
-    about.scroll_into_view_if_needed()
+    settled_panel(page)
+    # The fixture camera has just moved. Check the actual control under the
+    # pointer before introducing the publication that invalidates this draft.
+    assert about.evaluate("""n=>{const r=n.getBoundingClientRect();
+        return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}""")
     rect = about.bounding_box()
     page.mouse.move(rect["x"] + rect["width"]/2, rect["y"] + rect["height"]/2)
+    about.evaluate("""n=>{n.addEventListener('pointerdown',()=>{
+        window.pressedAbout=n.getBoundingClientRect().toJSON()},{once:true})}""")
     page.mouse.down()
-    page.evaluate("fixture.publish('fieldGuide','occupied',true);fixture.draw()")
+    held = page.evaluate('window.pressedAbout')
+    assert held and all(held[k]==v for k,v in rect.items()),(rect,held)
+    # Observe the live publication synchronously as well as after layout. A
+    # transient hint row used to move the held button for a single frame.
+    during = page.evaluate("""()=>{
+        const button=document.querySelector('#about-action');
+        const box=()=>{const {x,y,width,height}=button.getBoundingClientRect();return {x,y,width,height}};
+        fixture.publish('fieldGuide','occupied',true);
+        const published=box();fixture.draw();return [published,box()];
+    }""")
     summary("occupied")
     if not args.observe:
-        assert about.bounding_box() == rect
+        measured = [*during, about.bounding_box()]
+        assert all(sample == rect for sample in measured),(rect,measured)
     page.mouse.up()
     if not args.observe:
         assert page.locator("#reading-layer").evaluate("layer=>layer.open")
@@ -115,8 +132,12 @@ args.output.write_text(json.dumps(results, indent=2) + "\n")
 if not args.observe:
     assert results["fire"]["summary"] == "1 ball" and results["two_balls"]["summary"] == "2 balls"
     assert results["reservoir"]["summary"] == "1 reservoir"
-    for name in ("unchosen_move", "unchosen_after_two", "unprepared_fire", "occupied", "unchosen_reorient"):
+    for name in ("unprepared_fire", "occupied", "unchosen_reorient"):
         assert results[name] == dict(summary="", hidden=True, memo="", ready=False, copy=False), name
     assert results["restored_fire"] == results["two_balls"]
     assert results["chosen_move"] == results["restored_move"] and results["chosen_move"]["ready"]
     assert results["forgotten"] == dict(blank=True, feedback="", focus="sending-account", remember=True)
+
+    for name in ("proposed_move", "proposed_after_two"):
+        assert results[name]["ready"] and results[name]["memo"].startswith("MOVE ")
+        assert "ball" not in results[name]["summary"]

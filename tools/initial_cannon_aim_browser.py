@@ -70,6 +70,10 @@ def journey(browser, url, width, height, quarter, route, number):
         page.locator('#sending-account').fill(page.evaluate('fixture.world().cannons[0].account'))
         page.locator('#identity-save').click()
         page.wait_for_function("()=>document.querySelector('#workspace').hidden")
+        # Declaring the fixture account queues its returning-territory camera.
+        # Finish that navigation before establishing the recorded start pose.
+        page.evaluate('fixture.draw()')
+        page.wait_for_function('()=>!fixture.shell.controller.active')
         # Start relative to the fixture Cannon using the owner's recorded North
         # camera offset from its cell centre. No camera assistance after selection.
         page.evaluate("""([q,n,board])=>{
@@ -80,6 +84,7 @@ def journey(browser, url, width, height, quarter, route, number):
         }""", [quarter,number,route=='board'])
         if route == 'board':
             point = page.evaluate('id=>fixture.point(id)', number)
+            assert page.evaluate('p=>document.elementFromPoint(p.x,p.y)===document.querySelector("#board")',point), (case_label,point)
             page.mouse.click(point['x'],point['y'])
         elif route == 'account':
             page.locator('#identify-button').click()

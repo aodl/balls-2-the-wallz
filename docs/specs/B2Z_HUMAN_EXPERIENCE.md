@@ -162,8 +162,7 @@ all coordinates/line widths and inverse picking stay in CSS/canonical units.
 `ball-presentation.mjs` supplies displayed positions to renderer, picking and
 following; stationary coverage reuses the cached point array. Following requires
 no account and opens no payment/cannon dialog. Selection highlights a ball and
-announces following through screen-reader status, with no persistent visible
-follow/stop dialogue. Escape stops; keyboard B cycles current balls, and Enter
+shows the selected Ball and current-heading mode. Stop following keeps selection; Clear selection and Escape release it; keyboard B cycles current balls, and Enter
 selects the centre object. Any arena click away from that ball stops follow
 immediately while preserving the current camera pose and delivering the click
 to its intended action. A repeated click on the same ball preserves follow. Initial acquisition pans smoothly without
@@ -228,8 +227,8 @@ fixed through action expansion. A handled touch cannot activate newly revealed
 controls through its later compatibility click. Narrow
 layouts use a stable safe-area position and a useful source-cannon composition;
 keyboard contraction may reduce space but must retain reachable financial fields
-and focus. In an action below 520px available height,
-secondary camera/map/cycles chrome is temporarily suppressed to give that one
+and focus. In a contracted narrow action or constrained text editor,
+secondary camera/map chrome temporarily yields to give that one
 scroll priority; it returns on blur/viewport recovery and remains available in
 ordinary play. Observation is unaffected. No nested sliver, font/hit-target reduction or hidden financial warning
 is acceptable. Amount/recipient/memo/payer use aligned rows and named copy icons;
@@ -1273,7 +1272,7 @@ An owned cannon opens Fire/Aim (or Revive) with Focus and Close still available.
 Selection leaves the camera where it is. An owned empty tile opens Focus,
 Build Cannon, Build Deflector and Close, and preserves the selected canonical
 cell when opening a construction editor. An owned Diverter opens Reorient by default, with Focus, Move and Close
-available. The current direction is disabled. Fresh Reorient requires a deliberate new facing. Both Move actions require a deliberate destination before a current payment packet is available. An authenticated
+available. The current direction is disabled. Fresh Reorient requires a deliberate new facing. For current Move proposals, follow the account/source/action draft and nearest-legal destination policy under First visit and explicit navigation. An authenticated
 heading change that makes a proposal a no-op clears it and requires a new
 choice. Enemy inspection offers no owned commands.
 Rules12 retains the existing construction route from the cannon toolbar.
@@ -1413,9 +1412,8 @@ Ball and its clipped guide are out of view. Stationary Balls have no
 heading decoration. The existing accessible announcement follows selection.
 
 UX-08 keeps the amount, recipient and memo from one verified proposal.
-Cannon construction shows `Pay to Build & Fire` with the requested Cannon
-and Ball count. Diverter and Reservoir construction show `Pay to Build` and
-the item count. These labels have no role in memo encoding or pricing. Activating the
+Rules20 construction names the active type: Build Cannon, Build Diverter or
+Build Reservoir. It retains the quantity and initial Ball request where applicable. These labels have no role in memo encoding or pricing. Activating the
 currently selected legal construction mode retains its action and exact
 cell. The existing Close/Escape action dismisses it. A Reservoir-only tile
 opens its eligible payment directly, with the other actions' restrictions
@@ -1544,7 +1542,7 @@ node, focus and draft while its placement adapts to the visible viewport.
 
 ### First visit and explicit navigation
 
-A dismissible Welcome introduces free exploration and real-ICP Join. Menu can reopen it. Device dismissal survives forgetting a sending account. Account declaration owns a native form layer with one scroll area. Explicit roster, shortcut and Account navigation frame the chosen owned Cannon. Board selection preserves the camera. Static About remains available during an unchosen Move or Reorient. The exact verified packet becomes available only after a deliberate legal choice.
+A dismissible Welcome introduces free exploration and real-ICP Join. Menu can reopen it. Device dismissal survives forgetting a sending account. Account declaration owns a native form layer with one scroll area. Explicit roster, shortcut and Account navigation frame the chosen owned Cannon. Board selection preserves the camera. Move restores a valid account/source/action draft on entry or proposes the canonical nearest legal destination (wrapped Chebyshev distance, then cell ID). Pan, rotation and verified updates keep the site. Invalidated proposals retain the destination and close the handoff; an illegal tap preserves the draft. Focus frames the source and Locate destination frames an offscreen proposal. A fresh Reorient still requires a facing. Static About remains reachable. Preparing either action never pays or reserves a tile.
 
 An unchosen action keeps its subject, About and choice cue. Quantity and
 structure counts belong to the current valid packet and clear on invalidation.
@@ -1552,3 +1550,13 @@ Forget account immediately restores blank entry fields, the normal Remember
 default and input focus. Saved instructions and outcomes keep their normal
 account-specific history. Welcome gives Explore primary emphasis. In Play,
 the numbered spacing diagram measures cell centres from one emitter.
+
+### Gameplay controls and hierarchy
+
+Normal wide landscape retains direct aiming and camera navigation. A narrow contracted viewport
+or short active text editor keeps the single payment scrollport and floating draft. Keep the
+aim orbit clear and prefer panes that clear nearby machines when natural height allows.
+Cannon navigation and both rosters share the projected model symbol, accessible Cannon ID
+and separately aligned Connected Balls or Dormant state. The chooser opens at its launcher.
+Wallet instructions and the optional signed Pay keep separate identities. Detailed Rules20
+operating cycles and burn observations remain available in Game status → Verification and operation.
