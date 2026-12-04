@@ -130,7 +130,8 @@ def journey(browser, url, width, height, quarter, route, number):
             assert memo.text_content()==after
         if route == 'shortcut':
             page.evaluate("document.documentElement.style.fontSize='24px'")
-            assert first_pose(page)['clear']
+            enlarged = first_pose(page)
+            assert enlarged['clear'], enlarged
             assert page.locator('.panel-scroll').first.evaluate(
                 'n=>n.scrollHeight>240 && n.scrollHeight===n.clientHeight')
         if route == 'roster' and quarter == 1:
