@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import threading
 
+from fluid_playability_browser import settled_panel
 from playwright.sync_api import sync_playwright
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -57,14 +58,22 @@ with sync_playwright() as pw:
     summary("chosen_move")
     page.evaluate("fixture.pose(996004,48)")
     about = page.locator("#about-action")
-    about.scroll_into_view_if_needed()
+    settled_panel(page)
+    # The fixture camera has just moved. Check the actual control under the
+    # pointer before introducing the publication that invalidates this draft.
+    assert about.evaluate("""n=>{const r=n.getBoundingClientRect();
+        return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}""")
     rect = about.bounding_box()
     page.mouse.move(rect["x"] + rect["width"]/2, rect["y"] + rect["height"]/2)
+    about.evaluate("""n=>{n.addEventListener('pointerdown',()=>{
+        window.pressedAbout=n.getBoundingClientRect().toJSON()},{once:true})}""")
     page.mouse.down()
+    held = page.evaluate('window.pressedAbout')
+    assert held and all(held[k]==v for k,v in rect.items()),(rect,held)
     page.evaluate("fixture.publish('fieldGuide','occupied',true);fixture.draw()")
     summary("occupied")
     if not args.observe:
-        assert about.bounding_box() == rect
+        assert about.bounding_box() == rect,(rect,about.bounding_box())
     page.mouse.up()
     if not args.observe:
         assert page.locator("#reading-layer").evaluate("layer=>layer.open")
