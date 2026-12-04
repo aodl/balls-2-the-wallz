@@ -529,24 +529,28 @@ export function createShell(doc,camera,arcade,onPick){
     // body must start below it. The roster yields while an action is open.
     const toolbarWidth=card.querySelector('.panel-header').offsetWidth;
     const clearTop=x+toolbarWidth+4<=m.sound.left?Math.max(bounds.top+8,m.headerBottom+8,m.sound.bottom+4-m.headerHeight):top;
-    const paneBottom=clearTop+m.headerHeight+useful;
-    const rail=quantityRail(m,bounds);
-    const right=bounds.left+W-8,frameTop=paneBottom+1;
+    const naturalBottom=clearTop+m.desired,readingBottom=clearTop+m.headerHeight+useful;
+    const rail=quantityRail(m,bounds),right=bounds.left+W-8;
     const obstacles=[m.mini,...compassRects(m),m.cycles,m.buttons,m.sound,rail];
-    if(paneBottom<=unobstructedBottom){
-     // Prefer the lane beside the editor. A horizontal editor can leave
-     // insufficient width there while the full orbit fits above it.
+    // Try the complete pane first. Only use the bounded reading height when
+    // the natural body would leave no usable orbit. A horizontal editor can
+    // leave more aiming space above it than beside it.
+    for(const paneBottom of new Set([naturalBottom,readingBottom])){
+     if(paneBottom>unobstructedBottom)continue;
+     const frameTop=paneBottom+1;
      for(const left of [rail.right+4,bounds.left+8]){
       const frameBottom=Math.min(bounds.top+H-8,...obstacles
        .filter(r=>r.width&&r.right>left&&r.left<right&&r.bottom>frameTop)
        .map(r=>r.top));
       if(right-left>=120&&frameBottom-frameTop>=120){
        fireFrame={left,right,top:frameTop,bottom:frameBottom};
-       break;
+       y=clearTop;bottom=paneBottom;break;
       }
      }
-     // A full payment pane can still cover the pending Focus target.
-     if(fireFrame||bottom-y-m.headerHeight<useful){y=clearTop;bottom=paneBottom;}
+     if(fireFrame)break;
+    }
+    if(!fireFrame&&readingBottom<=unobstructedBottom&&bottom-y-m.headerHeight<useful){
+     y=clearTop;bottom=readingBottom;
     }
    }
   }else if(!movement&&quantityReserved&&!short&&narrow){

@@ -128,6 +128,11 @@ def journey(browser, url, width, height, quarter, route, number):
             page.locator('#locate-context').click()
             assert first_pose(page)['hits']==['aim-handle']*5
             assert memo.text_content()==after
+        if route == 'shortcut':
+            page.evaluate("document.documentElement.style.fontSize='24px'")
+            assert first_pose(page)['clear']
+            assert page.locator('.panel-scroll').first.evaluate(
+                'n=>n.scrollHeight>240 && n.scrollHeight===n.clientHeight')
         if route == 'roster' and quarter == 1:
             aim_to_pinch(page, first_pose(page))
         if width == 320:
