@@ -279,6 +279,7 @@ jobs:
           python -B tools/arena_clarity_journeys.py .work/ci-arena-clarity .work/ci-clarity-journeys
           python -B tools/arena_clarity_access.py .work/ci-arena-clarity .work/ci-clarity-access
           python -B tools/arena_clarity_transitions.py .work/ci-arena-clarity .work/ci-clarity-transitions
+          python -B tools/initial_cannon_aim_browser.py .work/ci-arena-clarity .work/ci-arena-clarity/initial-aim.json
           python -B tools/edge_review_browser.py .work/ci-arena-clarity .work/ci-arena-clarity/edge-transitions.json
       - name: Tactical projection, interaction and GPU seam regressions
         run: |

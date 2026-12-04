@@ -372,6 +372,9 @@ export function createShell(doc,camera,arcade,onPick){
   if(strip)obstacles.push(strip);
   if(quantitySlot&&(quantityPointers.size||quantityWidget.contains(doc.activeElement)))obstacles.push(quantitySlot.rect);
   if(!handle.hidden)obstacles.push(handle.getBoundingClientRect());
+  if(narrow&&at?.visible&&fireContext()&&!wasShort){
+   obstacles.push({left:at.sx-60,right:at.sx+60,top:at.sy-60,bottom:at.sy+60});
+  }
 
   const lanes=[{x:left,y:top,dock:true},{x:right-width,y:top,dock:true}];
   if(at?.visible){
@@ -518,8 +521,7 @@ export function createShell(doc,camera,arcade,onPick){
    const clear=Math.min(Math.max(narrowAimClearance,narrowAimTop),bottom-m.headerHeight-96);
    y=Math.max(top,clear,Math.min(y,Math.min(panelBottom,narrowAimBottom)-m.headerHeight-240));
    const useful=Math.min(240,Math.max(0,m.desired-m.headerHeight));
-   if(rules20&&quantityReservation==='rail'&&aim&&arcade.mode()==='ball'
-      && bottom-y-m.headerHeight<useful){
+   if(rules20&&quantityReservation==='rail'&&aim&&arcade.mode()==='ball'){
     // Reserve the normal payment pane before framing the Cannon. The old
     // orbit can otherwise consume the pane's scrollport; the HUD and quantity
     // rail retain their measured footprints below the pane.
@@ -529,13 +531,22 @@ export function createShell(doc,camera,arcade,onPick){
     const clearTop=x+toolbarWidth+4<=m.sound.left?Math.max(bounds.top+8,m.headerBottom+8,m.sound.bottom+4-m.headerHeight):top;
     const paneBottom=clearTop+m.headerHeight+useful;
     const rail=quantityRail(m,bounds);
-    const left=rail.right+4,right=bounds.left+W-8,frameTop=paneBottom+1;
-    const frameBottom=Math.min(bounds.top+H-8,...[m.mini,...compassRects(m),m.cycles,m.buttons,m.sound,rail]
-      .filter(r=>r.width&&r.right>left&&r.left<right&&r.bottom>frameTop)
-      .map(r=>r.top));
+    const right=bounds.left+W-8,frameTop=paneBottom+1;
+    const obstacles=[m.mini,...compassRects(m),m.cycles,m.buttons,m.sound,rail];
     if(paneBottom<=unobstructedBottom){
-     y=clearTop;bottom=paneBottom;
-     if(right-left>=120&&frameBottom-frameTop>=120)fireFrame={left,right,top:frameTop,bottom:frameBottom};
+     // Prefer the lane beside the editor. A horizontal editor can leave
+     // insufficient width there while the full orbit fits above it.
+     for(const left of [rail.right+4,bounds.left+8]){
+      const frameBottom=Math.min(bounds.top+H-8,...obstacles
+       .filter(r=>r.width&&r.right>left&&r.left<right&&r.bottom>frameTop)
+       .map(r=>r.top));
+      if(right-left>=120&&frameBottom-frameTop>=120){
+       fireFrame={left,right,top:frameTop,bottom:frameBottom};
+       break;
+      }
+     }
+     // A full payment pane can still cover the pending Focus target.
+     if(fireFrame||bottom-y-m.headerHeight<useful){y=clearTop;bottom=paneBottom;}
     }
    }
   }else if(!movement&&quantityReserved&&!short&&narrow){
@@ -547,7 +558,11 @@ export function createShell(doc,camera,arcade,onPick){
   }
   // Keep the Fire composition lane on narrow screens. Try the ordinary bounded
   // lanes first elsewhere, including both Move variants.
-  const alternative=expanded&&narrow&&!movement&&!fireFrame&&bottom-y<m.desired;
+  // After a deliberate pan, move the panel if it covers the orbit.
+  // Keep the nominal focus lane: moving a panel must not start a camera command.
+  const orbitBlocked=narrow&&!short&&rules20&&fireContext()&&at?.visible&&!motion.active&&
+   at.sx+60>x&&at.sx-60<x+cw&&at.sy+60>y&&at.sy-60<Math.min(bottom,y+m.desired);
+  const alternative=expanded&&narrow&&!movement&&(orbitBlocked||(!fireFrame&&bottom-y<m.desired));
   const placement=movement||(!narrow&&['inspect','action'].includes(context))||alternative
    ?placeAction(at,movement,bounds,cw,m,top,context,{x,y}):null;
   const usePlacement=placement&&(!alternative||placement.visible===m.desired);
