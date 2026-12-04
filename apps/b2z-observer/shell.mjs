@@ -424,7 +424,11 @@ export function createShell(doc,camera,arcade,onPick){
   // A Move with no visible destination needs an edge dock so the player
   // can pick a new tile. Its old world-relative lane can cover the board.
   const moveLane=movement&&!at?.visible?'move-dock':'';
-  const key=[arcade.anchor?.()?.cell,movement?.destination,moveLane,bounds.left,bounds.top,bounds.width,bounds.height].join('/');
+  // Explicit Focus changes the intended composition. A lane chosen mid-flight
+  // can fit a collapsed toolbar above the source but not the opened pane.
+  // Choose again at the final pose; ordinary pans retain their existing lane.
+  const focusPhase=narrow?'':locateGeneration+'/'+(motion.animation?.owner==='focus');
+  const key=[arcade.anchor?.()?.cell,movement?.destination,moveLane,focusPhase,bounds.left,bounds.top,bounds.width,bounds.height].join('/');
   const previous=actionPlacement?.key===key?actionPlacement:null;
   const options={
    bounds:{left,right,top:Math.ceil(top),bottom},width,header:m.headerHeight,
