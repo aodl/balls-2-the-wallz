@@ -1,0 +1,122 @@
+"""Observe action and declaration transitions on the populated disposable Rules20 fixture."""
+import argparse
+import functools
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import threading
+
+from playwright.sync_api import sync_playwright
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("fixture", type=Path)
+parser.add_argument("output", type=Path)
+parser.add_argument("--observe", action="store_true", help="Record the uncorrected baseline")
+args = parser.parse_args()
+server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(SimpleHTTPRequestHandler, directory=args.fixture))
+threading.Thread(target=server.serve_forever, daemon=True).start()
+results = {}
+
+
+def summary(name):
+    results[name] = page.evaluate("""() => ({
+        summary: document.querySelector('#amount-detail').innerText,
+        hidden: document.querySelector('#amount-detail').hidden,
+        memo: document.querySelector('#text-memo').textContent,
+        ready: !!fixture.paymentTestArcade.paymentInstructions(),
+        copy: !document.querySelector('[data-copy=text]').disabled
+    })""")
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(chromium_sandbox=True)
+    page = browser.new_page(viewport={"width": 1100, "height": 750}, reduced_motion="reduce")
+    page.goto(f"http://localhost:{server.server_port}/?case=fieldGuide&rules20")
+    page.wait_for_function("()=>!!window.fixture")
+    page.locator("#join-action").click()
+    account = page.evaluate("fixture.world().cannons[0].account")
+    page.locator("#sending-account").fill(account)
+    page.locator("#identity-save").click()
+    page.wait_for_function("()=>document.querySelector('#workspace').hidden")
+    page.evaluate("fixture.select(1)")
+    summary("fire")
+    page.locator("#move-action").click()
+    summary("unchosen_move")
+    page.locator("#fire-action").click()
+    page.locator("#quantity-plus").click()
+    summary("two_balls")
+    shout = page.locator("#war-cry")
+    shout.dispatch_event("compositionstart")
+    page.evaluate("fixture.publish('fieldGuide','initial')")
+    summary("unprepared_fire")
+    shout.dispatch_event("compositionend")
+    summary("restored_fire")
+    page.locator("#move-action").click()
+    summary("unchosen_after_two")
+    assert page.evaluate("fixture.choose(996004)")
+    summary("chosen_move")
+    page.evaluate("fixture.pose(996004,48)")
+    about = page.locator("#about-action")
+    about.scroll_into_view_if_needed()
+    rect = about.bounding_box()
+    page.mouse.move(rect["x"] + rect["width"]/2, rect["y"] + rect["height"]/2)
+    page.mouse.down()
+    page.evaluate("fixture.publish('fieldGuide','occupied',true);fixture.draw()")
+    summary("occupied")
+    if not args.observe:
+        assert about.bounding_box() == rect
+    page.mouse.up()
+    if not args.observe:
+        assert page.locator("#reading-layer").evaluate("layer=>layer.open")
+        assert page.locator("#transfer-review").is_hidden()
+    if page.locator("#reading-layer").evaluate("layer=>layer.open"):
+        page.keyboard.press("Escape")
+    page.evaluate("fixture.publish('fieldGuide','initial',true);fixture.draw()")
+    summary("restored_move")
+    page.evaluate("fixture.paymentTestArcade.selectTile(997004)")
+    summary("reservoir")
+    page.keyboard.press("Escape")
+    page.evaluate("fixture.paymentTestArcade.selectDeflector(1)")
+    summary("unchosen_reorient")
+    page.locator("#identify-button").click()
+    page.locator("#menu-account").click()
+    # Abandon an invalid declaration edit. Forget must clear the retained DOM state.
+    page.locator("#change-account").click()
+    page.locator("#identity-form summary").click()
+    page.locator("#identity-subaccount").fill("bad")
+    page.locator("#identity-save").click()
+    assert page.locator("#identity-note").text_content()
+    page.keyboard.press("Escape")
+    page.locator("#identify-button").click()
+    page.locator("#menu-account").click()
+    page.set_viewport_size({"width": 320, "height": 350})
+    page.locator("#identity-forget").click()
+    results["forgotten"] = page.evaluate("""() => ({
+      blank: !document.querySelector('#sending-account').value && !document.querySelector('#identity-subaccount').value,
+      feedback: document.querySelector('#identity-note').textContent,
+      focus: document.activeElement.id,
+      remember: document.querySelector('#remember-account').checked
+    })""")
+    if not args.observe:
+        assert page.locator("#sending-account").evaluate("""field=>{
+            const r=field.getBoundingClientRect();
+            return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===field
+        }""")
+    page.reload()
+    page.wait_for_function("()=>!!window.fixture")
+    page.locator("#join-action").click()
+    assert page.locator("#sending-account").input_value() == ""
+    page.locator("#sending-account").fill(account)
+    page.locator("#identity-save").click()
+    assert page.locator("#centre-cannon").is_visible()
+    browser.close()
+
+args.output.write_text(json.dumps(results, indent=2) + "\n")
+if not args.observe:
+    assert results["fire"]["summary"] == "1 ball" and results["two_balls"]["summary"] == "2 balls"
+    assert results["reservoir"]["summary"] == "1 reservoir"
+    for name in ("unchosen_move", "unchosen_after_two", "unprepared_fire", "occupied", "unchosen_reorient"):
+        assert results[name] == dict(summary="", hidden=True, memo="", ready=False, copy=False), name
+    assert results["restored_fire"] == results["two_balls"]
+    assert results["chosen_move"] == results["restored_move"] and results["chosen_move"]["ready"]
+    assert results["forgotten"] == dict(blank=True, feedback="", focus="sending-account", remember=True)

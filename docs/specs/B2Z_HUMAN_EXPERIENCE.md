@@ -1541,3 +1541,10 @@ node, focus and draft while its placement adapts to the visible viewport.
 ### First visit and explicit navigation
 
 A dismissible Welcome introduces free exploration and real-ICP Join. Menu can reopen it. Device dismissal survives forgetting a sending account. Account declaration owns a native form layer with one scroll area. Explicit roster, shortcut and Account navigation frame the chosen owned Cannon. Board selection preserves the camera. Static About remains available during an unchosen Move or Reorient. The exact verified packet becomes available only after a deliberate legal choice.
+
+An unchosen action keeps its subject, About and choice cue. Quantity and
+structure counts belong to the current valid packet and clear on invalidation.
+Forget account immediately restores blank entry fields, the normal Remember
+default and input focus. Saved instructions and outcomes keep their normal
+account-specific history. Welcome gives Explore primary emphasis. In Play,
+the numbered spacing diagram measures cell centres from one emitter.

@@ -62,3 +62,17 @@ locks. `tools/package_checkpoint.py` retains the comprehensive checkpoint
 workflow and its included-file verification. Its checkpoint metadata remains
 historical. Exporting a review ZIP does not replace that workflow or qualify
 an executable.
+
+Generated ZIPs of all sizes belong outside Git. The gate inspects committed
+blobs, including renamed ZIPs. An essential zipped dependency or test input
+requires an exact repository path, SHA-256 and reason in
+`essential_zip_inputs`. The pinned DTR tarball, runtime FLAC and upgrade
+fixtures retain their existing paths.
+
+The December Edge review retired six redundant served-response samples and
+three duplicate reference images. All nine were retrieved from the existing
+immutable archive anchor and compared byte-for-byte before removal. The
+archive TSV records their original paths, byte counts, SHA-256 and canonical
+reference replacements. Retrieve with `git show <source_commit>:<path>`.
+The original reports and their relative galleries remain accessible in that
+commit. This reduces current exports while preserving Git history.

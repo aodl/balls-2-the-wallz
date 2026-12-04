@@ -567,3 +567,14 @@ canvas[data-cursor=tile],canvas[data-cursor=deflector]{cursor:pointer}
 .guide-example{display:flex;align-items:center;gap:12px;margin:12px 0}
 .guide-example canvas{width:min(34%,168px);height:auto;flex:none}
 .guide-example figcaption{font-size:.94rem;line-height:1.45}
+
+.payment-grid .payment-title{align-self:start}
+#workspace[data-unprepared] .payment-title{
+ grid-column:1/-1;border-right:0;padding-right:0
+}
+#reading-layer:has(#welcome-view:not([hidden])){max-width:27rem}
+#welcome-explore{background:#b8e1dc;color:#142627;border-color:#b8e1dc;font-weight:700;box-shadow:none}
+#welcome-account{background:transparent;border-color:transparent;color:#cad9dc;box-shadow:none;text-decoration:underline;text-underline-offset:.2em}
+#welcome-account:hover{color:var(--ink)}
+.guide-example:has([data-kind="spacing"]){display:grid;max-width:38rem}
+.guide-example canvas[data-kind="spacing"]{width:min(100%,336px);justify-self:center}

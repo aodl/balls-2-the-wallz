@@ -10,6 +10,7 @@ import json
 from pathlib import PurePosixPath
 import re
 import subprocess
+import zipfile
 
 from repository_inventory import ROOT, git, path_issue, tree
 
@@ -45,6 +46,31 @@ def policy_problems(entries, baseline, policy):
             problems.append(f'{path}: {reason} ({entry.size} bytes); archive it or record a reviewed exception')
     if evidence_size > policy['max_evidence_bytes']:
         problems.append(f'evidence/: {evidence_size} bytes exceed the reviewed {policy["max_evidence_bytes"]} byte budget')
+    return problems
+
+
+def zip_problems(entries, exceptions, root=ROOT):
+    """Inspect committed bytes so an ignored or renamed review bundle cannot slip in."""
+    problems = []
+    with subprocess.Popen(['git', '-C', str(root), 'cat-file', '--batch'],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE) as blobs:
+        for path, entry in entries.items():
+            blobs.stdin.write((entry.oid + '\n').encode())
+            blobs.stdin.flush()
+            header = blobs.stdout.readline().split()
+            if len(header) != 3 or header[1] != b'blob':
+                raise ValueError(f'unavailable Git blob for {path}')
+            data = blobs.stdout.read(int(header[2]))
+            if blobs.stdout.read(1) != b'\n':
+                raise ValueError(f'incomplete Git blob for {path}')
+            if not path.lower().endswith('.zip') and not zipfile.is_zipfile(io.BytesIO(data)):
+                continue
+            approved = exceptions.get(path, {})
+            if not (approved.get('reason') and approved.get('sha256') == hashlib.sha256(data).hexdigest()):
+                problems.append(f'{path}: archive ZIP requires an exact essential-input exception')
+        blobs.stdin.close()
+        if blobs.wait():
+            raise ValueError('failed to read committed blobs')
     return problems
 
 
@@ -104,6 +130,8 @@ def main():
         for name in ('archived-files.tsv', 'archive-verification.json', 'executables.json'):
             if RETENTION + name not in entries:
                 problems.append(f'{RETENTION}{name}: retention record missing')
+        if not problems:
+            problems.extend(zip_problems(entries, policy.get('essential_zip_inputs', {})))
         if not problems:
             manifest = git('show', f'{commit}:{RETENTION}archived-files.tsv')
             rows = list(csv.DictReader(io.StringIO(manifest.decode()), delimiter='\t'))

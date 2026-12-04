@@ -29,8 +29,8 @@ function faceFinish(geometry,ink,includes,finish=0){
  return geometry;
 }
 function cannonBase(){
- const deck=faceFinish(colour(plate(.84,.012,.145),'#242b30'),'#414b50',(up)=>up>.99);
- faceFinish(deck,'#425158',(up,y)=>up>.25&&up<.99&&y>.126,.32);
+ const deck=faceFinish(colour(plate(.84,.012,.145),'#242b30'),'#38444a',(up)=>up>.99);
+ faceFinish(deck,'#4e5b5f',(up,y)=>up>.25&&up<.99&&y>.126,.32);
  // A stamped hexagonal bolt head sits flush just above the deck. It never
  // rotates with the turret and needs only six triangles in the base batch.
  const fasteners=[];
@@ -81,11 +81,11 @@ vColor.rgb=mix(vColor.rgb,instanceColor.rgb,accentChannel);
       float wide=rim*rim;wide*=wide;float satin=wide*wide;
       // Authored finish survives dark alloys and never brightens the bore.
       float alloy=vMaterialFinish;
-      metal+=vec3(.68,.80,.94)*(wide*.034+alloy*(wide*.12+satin*.24))*step(.006,max(vColor.r,max(vColor.g,vColor.b)));
+      metal+=vec3(.68,.80,.94)*(wide*.018+alloy*(wide*.13+satin*.20))*step(.006,max(vColor.r,max(vColor.g,vColor.b)));
     #endif
     outgoingLight=mix(metal,strip,vAccentChannel);
     #include <opaque_fragment>`);
  };
- m.customProgramCacheKey=()=> 'b2z-graphite-satin-6';
+ m.customProgramCacheKey=()=> 'b2z-graphite-satin-7';
  return m;
 }
