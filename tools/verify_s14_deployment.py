@@ -350,7 +350,7 @@ def verify_million_scene(page,context,out,record,report,save,stop_capture,sustai
         save_boundary_trace(page,out,'browser-boundary-events-after-reconnect.json')
         assert report['million_sustained_analysis']['status']=='PASS',report['million_sustained_analysis']
 
-def copy_epoch_move(page, expected, report, save, errors):
+def copy_verified_memo(page, expected, report, save, errors, *, evidence_key='epoch_move_copy'):
     button=page.locator('[data-copy="text"]')
     byte_values=list(expected.encode('utf-8'))
     button.scroll_into_view_if_needed()
@@ -401,7 +401,7 @@ def copy_epoch_move(page, expected, report, save, errors):
             if gesture['attempted']:break
             assert any(not e['canPrepare'] or e['pendingHead'] for e in [*gesture['events'],gesture['after']]),gesture
             fenced.append(gesture)
-            assert time.monotonic()<deadline,'No authenticated window to test native Move Copy'
+            assert time.monotonic()<deadline,'No authenticated window to test native memo Copy'
         wait_until(page,lambda:page.evaluate("epochMoveCopy.attempts.some(a=>a.result==='written')"),5000)
         observed=page.evaluate('epochMoveCopy.attempts.map(({bytes,result})=>({bytes,result}))')
         assert observed==[{'bytes':byte_values,'result':'written'}],observed
@@ -413,7 +413,7 @@ def copy_epoch_move(page, expected, report, save, errors):
         snapshot=page.evaluate("""()=>{const p=window.epochMoveCopy;
          const value={before:p.before,events:p.events,attempts:p.attempts,after:p.snapshot()};p.stop();return value;
         }""")
-        report.setdefault('epoch_move_copy',[]).append({**snapshot,'fenced_gestures':fenced,'page_errors':list(errors)})
+        report.setdefault(evidence_key,[]).append({**snapshot,'fenced_gestures':fenced,'page_errors':list(errors)})
         save()
 
 
@@ -510,7 +510,7 @@ def verify_epoch_transition(page,context,out,record,report,save,errors):
     old_cell=different_owned_cell(page);choose_action(page,'move');choose_cell(page,str(old_cell));wait_until(page,lambda:page.locator('[data-copy="text"]').is_enabled(),15000)
     assert page.locator('#text-memo').inner_text()==f'MOVE {old_cell}'
     assert source_value(page,'recipient')==report['receiving_account'];assert page.locator('#full-recipient').text_content()==source_value(page,'owner');assert not page.locator('#payment-address,#hex-memo').count()
-    copy_epoch_move(page,f'MOVE {old_cell}',report,save,errors)
+    copy_verified_memo(page,f'MOVE {old_cell}',report,save,errors)
     # Keep this packet active across the epoch. Escape now explicitly cancels
     # a local action; historical instructions remain separately in Activity.
     reconnect=context.new_page()
@@ -547,7 +547,7 @@ def verify_epoch_transition(page,context,out,record,report,save,errors):
     choose_cell(page,str(mapped));review_instructions(page);wait_until(page,lambda:not page.locator('[data-copy=text]').is_disabled(),30000);wait_until(page,lambda:page.locator('[data-copy="text"]').is_enabled(),15000)
     progress('new-epoch-packet-verified');assert page.locator('#text-memo').inner_text()==f'MOVE {mapped}'
     assert page.locator('#transfer-amount').inner_text()=='0.0001 ICP'
-    copy_epoch_move(page,f'MOVE {mapped}',report,save,errors)
+    copy_verified_memo(page,f'MOVE {mapped}',report,save,errors)
     assert page.locator('[data-copy="hex"],[data-copy="recipient"]').count()==0
     page.keyboard.press('Escape');page.screenshot(path=str(out/'transition-desktop.png'))
     for w,h in[(768,1024),(390,844)]:

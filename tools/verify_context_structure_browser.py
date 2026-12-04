@@ -6,7 +6,8 @@ import re
 import socket
 import subprocess
 from pathlib import Path
-from human_input import explore_arena
+from human_input import choose_cell, explore_arena
+from verify_s14_deployment import copy_verified_memo
 from playwright.sync_api import sync_playwright
 
 parser=argparse.ArgumentParser(description=__doc__)
@@ -143,27 +144,31 @@ with (out/"server.log").open("w") as log:
                 assert page.locator("#text-memo").text_content()==expected
                 assert page.locator("#transfer-amount").text_content()=="0.0001 ICP"
                 page.bring_to_front()
-                page.locator("[data-copy=text]").click(timeout=30000)
-                try:
-                    page.wait_for_function("s=>copied.at(-1)===s",arg=expected,timeout=12000)
-                    assert page.evaluate("navigator.clipboard.readText()")==expected
-                except Exception:
-                    capture("clipboard-diagnostic")
-                    print(page.evaluate("""()=>({recentClipboard:copied.at(-1), focused:document.hasFocus(),
-                        copyFeedback:document.querySelector('#copy-feedback').textContent,
-                        paymentReady:document.querySelector('#transfer-controls').dataset.paymentReady,
-                        manual:!document.querySelector('#manual-copy').hidden,
-                        status:__b2zExperience.status?.label})"""),flush=True)
-                    raise
+                # The installed fixture can spend a full 100 s Trickle interval
+                # waiting for a new certified head. Copy only once this exact
+                # packet becomes actionable at the current head.
+                page.wait_for_function("""memo=>__b2zExperience.status.canPrepare &&
+                    document.querySelector('#text-memo').textContent===memo &&
+                    !document.querySelector('[data-copy=text]').disabled""",arg=expected,timeout=130000)
+                evidence = {}
+                def save_copy_evidence():
+                    (out/f"{width}-reorient-copy.json").write_text(json.dumps(evidence,indent=2)+"\n")
+                copy_verified_memo(page, expected, evidence, save_copy_evidence, errors,
+                                   evidence_key="reorient_copy")
+                assert page.evaluate("copied.at(-1)") == expected
+                assert page.evaluate("navigator.clipboard.readText()") == expected
                 capture("deflector-reorient-payment")
                 activate("#move-action")
                 page.wait_for_function("()=>__b2zExperience.composer.mode==='deflector_move'")
-                assert page.locator("[data-copy=text]").is_disabled()
-                # The vacated, verified site lies one cell east in this North-facing fixture.
+                # Fresh Move presents a legal default. Exercise a subsequent definite
+                # destination from that proposal, including when the pane covers it.
+                page.wait_for_function("""id=>{
+                    const proposal=__b2zExperience.composer.cell;
+                    return Number.isInteger(proposal) && !document.querySelector('[data-copy=text]').disabled &&
+                        document.querySelector('#text-memo').textContent==='DMOVE '+id+' '+proposal;
+                }""",arg=config["structure"])
                 assert config["old_deflector_cell"] == config["new_deflector_cell"] + 1
-                canvas.focus()
-                page.keyboard.press("Alt+ArrowRight")
-                page.keyboard.press("Enter")
+                choose_cell(page,str(config["old_deflector_cell"]))
                 expected_move = f"DMOVE {config['structure']} {config['old_deflector_cell']}"
                 page.wait_for_function("s=>document.querySelector('#text-memo').textContent===s",arg=expected_move)
                 assert page.locator("[data-copy=text]").is_enabled()
