@@ -8,10 +8,13 @@ import threading
 
 from playwright.sync_api import sync_playwright
 
+from fluid_playability_browser import settled_panel
+
 
 def first_pose(page):
     page.wait_for_function("""() => fixture.summary().selected !== null &&
       !fixture.shell.controller.active && !document.querySelector('#aim-handle').hidden""")
+    settled_panel(page)
     return page.evaluate("""() => {
       const handle = document.querySelector('#aim-handle'), rect = handle.getBoundingClientRect();
       const x = rect.x + rect.width/2, y = rect.y + rect.height/2;
@@ -56,6 +59,7 @@ def aim_to_pinch(page, pose):
 
 
 def journey(browser, url, width, height, quarter, route, number):
+    case_label = (width,height,route,number,quarter)
     scene = 'rules20Mobile' if route == 'shortcut' else 'fieldGuide'
     ctx = browser.new_context(viewport={'width':width, 'height':height}, has_touch=True)
     try:
@@ -104,7 +108,8 @@ def journey(browser, url, width, height, quarter, route, number):
         quantity = page.locator('#quantity-count').inner_text()
         page.evaluate("scene=>{fixture.publish(scene,'initial',true);fixture.draw()}", scene)
         assert memo.text_content()==after and page.locator('#quantity-count').inner_text()==quantity
-        assert first_pose(page)['pose']==pose['pose'], 'refresh moved the settled camera'
+        refreshed = first_pose(page)
+        assert refreshed['pose']==pose['pose'], (case_label, pose, refreshed)
         if route == 'roster' and quarter == 0:
             board = page.locator('#board')
             board.focus()

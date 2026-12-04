@@ -372,7 +372,7 @@ export function createShell(doc,camera,arcade,onPick){
   if(strip)obstacles.push(strip);
   if(quantitySlot&&(quantityPointers.size||quantityWidget.contains(doc.activeElement)))obstacles.push(quantitySlot.rect);
   if(!handle.hidden)obstacles.push(handle.getBoundingClientRect());
-  if(narrow&&at?.visible&&fireContext()&&!wasShort){
+  if(at?.visible&&arcade.rules20Layout?.()&&fireContext()&&!wasShort){
    obstacles.push({left:at.sx-60,right:at.sx+60,top:at.sy-60,bottom:at.sy+60});
   }
 
