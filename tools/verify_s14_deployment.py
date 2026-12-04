@@ -33,7 +33,7 @@ def select_cannon(page,cannon=None):
     page.locator('#centre-cannon').click()
     if page.locator('#roster-view').is_visible():
         if cannon is None:page.locator('#own-cannons button').first.click()
-        else:page.locator('#own-cannons button').filter(has_text=f'Cannon #{cannon} ·').click()
+        else:page.locator('#own-cannons').get_by_role('button',name=f'Cannon #{cannon} ·').click()
     elif cannon is not None:
         # My cannon performs explicit animated navigation. Selection is immediate;
         # the contextual panel remains hidden until that source enters the viewport.

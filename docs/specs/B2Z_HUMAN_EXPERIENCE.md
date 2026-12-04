@@ -1272,7 +1272,7 @@ An owned cannon opens Fire/Aim (or Revive) with Focus and Close still available.
 Selection leaves the camera where it is. An owned empty tile opens Focus,
 Build Cannon, Build Deflector and Close, and preserves the selected canonical
 cell when opening a construction editor. An owned Diverter opens Reorient by default, with Focus, Move and Close
-available. The current direction is disabled. Fresh Reorient requires a deliberate new facing. Both Move actions require a deliberate destination before a current payment packet is available. An authenticated
+available. The current direction is disabled. Fresh Reorient requires a deliberate new facing. For current Move proposals, follow the account/source/action draft and nearest-legal destination policy under First visit and explicit navigation. An authenticated
 heading change that makes a proposal a no-op clears it and requires a new
 choice. Enemy inspection offers no owned commands.
 Rules12 retains the existing construction route from the cannon toolbar.

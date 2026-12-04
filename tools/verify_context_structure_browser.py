@@ -104,7 +104,7 @@ with (out/"server.log").open("w") as log:
                 settle()
                 assert not page.locator("#prepared-card").is_visible()
                 activate("#centre-cannon")
-                page.locator("#own-cannons button").filter(has_text=re.compile(r"Cannon #1\b")).click()
+                page.locator("#own-cannons").get_by_role("button", name=re.compile(r"^Cannon #1\b")).click()
                 settle()
                 page.wait_for_function("()=>__b2zTools.selection()===1 && __b2zCamera.cellPoint(__b2zExperience.session.referenceWorld.cannons.find(c=>c.id===1).cell).visible")
                 assert page.evaluate("__b2zExperience.composer.mode")=="ball"
