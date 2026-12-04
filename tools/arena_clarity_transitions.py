@@ -32,6 +32,15 @@ with sync_playwright() as pw:
  p.locator('#move-action').click()
  assert p.evaluate('fixture.proposal().cell')==996004 and ready()
  save('invalidated_destination_and_draft',True)
+ p.evaluate("fixture.publish('fieldGuide','landlocked',true);fixture.select(1)")
+ assert p.locator('#move-action').is_disabled()
+ p.wait_for_function('()=>fixture.destinations().ready',timeout=60000)
+ assert p.evaluate('fixture.destinations().cell') is None
+ expect(p.locator('#inspect-note')).to_have_text('No owned destination clears other structures and enemy territory.')
+ expect(p.locator('#inspect-note')).to_be_visible()
+ p.evaluate("fixture.select(2);fixture.publish('fieldGuide','initial',true);fixture.select(1)")
+ p.wait_for_function('()=>fixture.destinations().ready && fixture.destinations().cell===999')
+ save('exhausted_search_and_source_switch',True)
  p.keyboard.press('Escape')
  for direction in ['NE','SE','SW','NW']:
   p.reload();p.wait_for_function('()=>!!window.fixture')

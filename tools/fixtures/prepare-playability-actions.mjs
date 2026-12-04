@@ -113,6 +113,13 @@ for(const [i,b] of guideWorld.balls.entries()){
 }
 validateWorld(guideWorld);
 cases.fieldGuide={initial:hex(encodeWorld(guideWorld))};
+const landlocked=structuredClone(guideWorld);
+landlocked.ownership.base.fill(0);
+landlocked.ownership.overrides=[];
+landlocked.ownership.counts=[];
+for(const ball of landlocked.balls){ball.cell=0;ball.x0=512n;ball.y0=512n;}
+for(const c of [...landlocked.cannons,...landlocked.deflectors])setOwner(landlocked,c.cell,1);
+cases.fieldGuide.landlocked=hex(encodeWorld(landlocked));
 // Synthetic presentation worlds, encoded through the normal Rules20 validator.
 const emptyArena=structuredClone(guideWorld);
 for(const key of ['cannons','balls','deflectors','pending','reservoir_ranges'])emptyArena[key]=[];

@@ -9,6 +9,14 @@ from playwright.sync_api import sync_playwright, expect
 from initial_cannon_aim_browser import first_pose, aim_to_pinch
 
 
+def check_row(row):
+    gaps=row.evaluate("""n=>{const boxes=Array.from(n.children,e=>e.getBoundingClientRect());
+        const [icon,id,count]=boxes;const text=document.createRange();text.selectNodeContents(n.lastElementChild);
+        return [id.left-icon.right,text.getBoundingClientRect().left-id.right,
+            n.getBoundingClientRect().right-text.getBoundingClientRect().right]}""")
+    assert gaps[0]>=4 and gaps[1]>=4 and 0<gaps[2]<24,gaps
+
+
 def exercise(browser, url, width, height):
     context = browser.new_context(viewport={"width": width, "height": height}, has_touch=True)
     page = context.new_page()
@@ -33,6 +41,8 @@ def exercise(browser, url, width, height):
         expect(rows.first).to_have_accessible_name("Cannon #1 · Connected Balls 2")
         expect(rows.first.locator("use")).to_have_attribute("href", "#cannon-symbol")
         assert "Cannon" not in rows.first.inner_text()
+        check_row(rows.first)
+        expect(hint).to_be_hidden()
         bounds = page.locator("#workspace").bounding_box()
         assert abs(bounds["x"] - launcher.bounding_box()["x"]) < 20
         rows.first.click()
@@ -82,6 +92,7 @@ def exercise(browser, url, width, height):
         account_row = page.locator("#account-cannons button").first
         expect(account_row).to_have_accessible_name("Cannon #1 · Connected Balls 2")
         expect(account_row.locator("use")).to_have_attribute("href", "#cannon-symbol")
+        check_row(account_row)
         return {"start": [width,height], "roster": bounds, "first": first, "landscape": pose,
                 "move_cell": cell, "draft_return": True, "ball_exit": True}
     finally:
