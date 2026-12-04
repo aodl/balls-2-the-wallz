@@ -70,10 +70,18 @@ with sync_playwright() as pw:
     page.mouse.down()
     held = page.evaluate('window.pressedAbout')
     assert held and all(held[k]==v for k,v in rect.items()),(rect,held)
-    page.evaluate("fixture.publish('fieldGuide','occupied',true);fixture.draw()")
+    # Observe the live publication synchronously as well as after layout. A
+    # transient hint row used to move the held button for a single frame.
+    during = page.evaluate("""()=>{
+        const button=document.querySelector('#about-action');
+        const box=()=>{const {x,y,width,height}=button.getBoundingClientRect();return {x,y,width,height}};
+        fixture.publish('fieldGuide','occupied',true);
+        const published=box();fixture.draw();return [published,box()];
+    }""")
     summary("occupied")
     if not args.observe:
-        assert about.bounding_box() == rect,(rect,about.bounding_box())
+        measured = [*during, about.bounding_box()]
+        assert all(sample == rect for sample in measured),(rect,measured)
     page.mouse.up()
     if not args.observe:
         assert page.locator("#reading-layer").evaluate("layer=>layer.open")

@@ -283,7 +283,10 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   text('cannon-life',c?`${own?'Your cannon':declaration?'Opponent cannon':'Player cannon'} #${c.id} · ${c.dormant?'Dormant':`Connected Balls ${c.balls} · ${c.owned_count} tiles`}`:d?`Diverter #${d.id} · ${screenDirection(d.orientation)}`:'Owned territory');
   const reservoirIssue=reservoir?tileBuildIssue('reservoir'):'';
   const hint=tile?[...new Set([buildIssue,deflectorIssue,reservoirIssue].filter(Boolean))].join(' '):(own||ownDeflector)&&(!moveReady||move===null)?$('move-action').title:own&&c.next_ball_e8s===null?'Ball capacity reached.':own&&c?.dormant?'Revive before moving or its on-chain expiry.':'';
-  text('inspect-note',hint);$('inspect-note').hidden=!contextual||!hint||view==='action'&&tile;
+  // A selected Move has its own current legality feedback. The background
+  // search for the next Move must not insert a row above its pressed controls.
+  const selectedMove=view==='action'&&['move','deflector_move'].includes(mode)&&cell!==null;
+  text('inspect-note',hint);$('inspect-note').hidden=!contextual||!hint||view==='action'&&tile||selectedMove;
   $('workspace').dataset.surface=contextual?'context':'global';$('workspace').dataset.expanded=view==='action'?'true':'false';
   $('workspace').style.setProperty('--tool-count',successor&&contextual&&(own||tile||ownDeflector)?(reservoir?5:4):own?(world?.version>=6?(deflectorSupported(config)?6:5):4):2);
   $('context-actions').hidden=!contextual||!(own||tile||ownDeflector);
