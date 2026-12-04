@@ -1,15 +1,7 @@
 # B2Z current status
 
-**3 December 2026.** Arena clarity is active on the permanent European
-stock-certified frontend for controlled prelaunch owner review. The exact
-qualified tree from PR #57 integrated at `7ffcc854d6d31817dfb7f85226440f0e87b7a31e`.
-The active application manifest is `65e27589476cbbc94b5841c06688aa6e72f9cb7174c920fbf7b835fb345c9909`.
-Natural-height Panels is the compatible atomic manifest rollback.
-The live Account, Cannon navigation, deliberate actions, browser continuity
-and certified delivery journeys passed. Review the materials and pacing on
-owner hardware. R08 remains FAIL on SwiftShader.
-[Production record](evidence/B2Z/development-programme/RULES20_ARENA_CLARITY_PRODUCTION_2026-12-03.md) · [Immutable production evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-arena-clarity-2026-12-03) ·
-[Owner hardware review](docs/operations/B2Z_ARENA_CLARITY_DEVICE_REVIEW.md) · [R08 evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/evidence/europe-rules20-arena-clarity-r08-2026-12-03)
+**4 December 2026.** The Edge-review follow-up is live for controlled European owner review. Integration `65bc46b5984b79174527a5d9f9ba5027fb2c4957` has the exact qualified tree. The active application manifest is `522838cb7e8301a91bdd8858db5c2f1cc2e9d0dad469d9d4cd1d90a63215cf13`. Arena clarity is the compatible atomic rollback. The stale action summaries, forgotten account fields and verified-refresh About journey passed on the permanent frontend. The initial 390 × 844 Cannon #1 aim occlusion reproduced on both releases. The emulated pinch passed after viewport contraction and return. R08 remains FAIL.
+[Production record](evidence/B2Z/development-programme/RULES20_EDGE_REVIEW_PRODUCTION_2026-12-04.md) · [Immutable production evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-edge-review-followup-2026-12-04) · [Previous Arena clarity acceptance](evidence/B2Z/development-programme/RULES20_ARENA_CLARITY_PRODUCTION_2026-12-03.md) · [Owner hardware review](docs/operations/B2Z_ARENA_CLARITY_DEVICE_REVIEW.md)
 
 | Role | Canister | Raw Wasm SHA-256 |
 | --- | --- | --- |
