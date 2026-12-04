@@ -46,6 +46,7 @@ it already preserves the complete history. Leave checked-out local branches,
 outstanding work and unresolved evidence in place. Prune stale tracking refs.
 GitHub automatic head deletion stays off so the release closeout and required
 archive checks can run first.
+[December branch dispositions](../../evidence/B2Z/repository-consolidation/BRANCHES_2026-12-04.md)
 
 ## Repository hygiene gate
 
