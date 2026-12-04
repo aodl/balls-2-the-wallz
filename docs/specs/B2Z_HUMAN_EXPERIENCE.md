@@ -1501,7 +1501,11 @@ route with the populated Rules20 browser fixture.
 
 Explicit Focus uses one readable real-source pose. Where a narrow Fire task
 reserves the lower aiming lane, the Focus target and Already focused check
-both use that lane. Pan and pinch immediately take ownership.
+both use that lane. On first Cannon selection the complete 44px handle and its
+aiming orbit must clear the payment pane, even when the pane already fits at
+natural height. Use the space beside or above the floating editor. Check the
+settled roster, Account and board routes before any resize or manual Focus,
+including North. Pan and pinch immediately take ownership.
 
 Each wallet Copy control confirms the field locally and keeps keyboard focus.
 About discloses the separate Ledger fee and a collapsed Current transfer with

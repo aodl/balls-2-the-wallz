@@ -111,7 +111,7 @@ export function createShell(doc,camera,arcade,onPick){
   const padding=getComputedStyle(scroll),safe=getComputedStyle(doc.documentElement);
   const headerHeight=Math.ceil(header.getBoundingClientRect().height);
   const bodyHeight=Math.ceil(Math.max(body.scrollHeight,body.getBoundingClientRect().height)+parseFloat(padding.paddingTop)+parseFloat(padding.paddingBottom));
-  layout={safe:Object.fromEntries(['left','right','top','bottom'].map(k=>[k,parseFloat(safe.getPropertyValue('--quantity-safe-'+k))||0])),
+  layout={fontSize:safe.fontSize,safe:Object.fromEntries(['left','right','top','bottom'].map(k=>[k,parseFloat(safe.getPropertyValue('--quantity-safe-'+k))||0])),
    guideObstacles:[$('status-button'),$('identify-button'),doc.querySelector('.brand')].map(n=>n.getBoundingClientRect().toJSON()),
    top:Math.ceil(doc.querySelector('.arena-chrome').getBoundingClientRect().bottom)+10,headerBottom:Math.ceil(doc.querySelector('.arena-header').getBoundingClientRect().bottom),
    mini:$('minimap').getBoundingClientRect(),cycles:$('cycles-display').getBoundingClientRect(),buttons:doc.querySelector('.camera-controls').getBoundingClientRect(),sound:doc.querySelector('.audio-controls').getBoundingClientRect(),
@@ -372,6 +372,9 @@ export function createShell(doc,camera,arcade,onPick){
   if(strip)obstacles.push(strip);
   if(quantitySlot&&(quantityPointers.size||quantityWidget.contains(doc.activeElement)))obstacles.push(quantitySlot.rect);
   if(!handle.hidden)obstacles.push(handle.getBoundingClientRect());
+  if(at?.visible&&arcade.rules20Layout?.()&&fireContext()&&!wasShort){
+   obstacles.push({left:at.sx-60,right:at.sx+60,top:at.sy-60,bottom:at.sy+60});
+  }
 
   const lanes=[{x:left,y:top,dock:true},{x:right-width,y:top,dock:true}];
   if(at?.visible){
@@ -518,8 +521,7 @@ export function createShell(doc,camera,arcade,onPick){
    const clear=Math.min(Math.max(narrowAimClearance,narrowAimTop),bottom-m.headerHeight-96);
    y=Math.max(top,clear,Math.min(y,Math.min(panelBottom,narrowAimBottom)-m.headerHeight-240));
    const useful=Math.min(240,Math.max(0,m.desired-m.headerHeight));
-   if(rules20&&quantityReservation==='rail'&&aim&&arcade.mode()==='ball'
-      && bottom-y-m.headerHeight<useful){
+   if(rules20&&quantityReservation==='rail'&&aim&&arcade.mode()==='ball'){
     // Reserve the normal payment pane before framing the Cannon. The old
     // orbit can otherwise consume the pane's scrollport; the HUD and quantity
     // rail retain their measured footprints below the pane.
@@ -527,15 +529,28 @@ export function createShell(doc,camera,arcade,onPick){
     // body must start below it. The roster yields while an action is open.
     const toolbarWidth=card.querySelector('.panel-header').offsetWidth;
     const clearTop=x+toolbarWidth+4<=m.sound.left?Math.max(bounds.top+8,m.headerBottom+8,m.sound.bottom+4-m.headerHeight):top;
-    const paneBottom=clearTop+m.headerHeight+useful;
-    const rail=quantityRail(m,bounds);
-    const left=rail.right+4,right=bounds.left+W-8,frameTop=paneBottom+1;
-    const frameBottom=Math.min(bounds.top+H-8,...[m.mini,...compassRects(m),m.cycles,m.buttons,m.sound,rail]
-      .filter(r=>r.width&&r.right>left&&r.left<right&&r.bottom>frameTop)
-      .map(r=>r.top));
-    if(paneBottom<=unobstructedBottom){
-     y=clearTop;bottom=paneBottom;
-     if(right-left>=120&&frameBottom-frameTop>=120)fireFrame={left,right,top:frameTop,bottom:frameBottom};
+    const naturalBottom=clearTop+m.desired,readingBottom=clearTop+m.headerHeight+useful;
+    const rail=quantityRail(m,bounds),right=bounds.left+W-8;
+    const obstacles=[m.mini,...compassRects(m),m.cycles,m.buttons,m.sound,rail];
+    // Try the complete pane first. Only use the bounded reading height when
+    // the natural body would leave no usable orbit. A horizontal editor can
+    // leave more aiming space above it than beside it.
+    for(const paneBottom of new Set([naturalBottom,readingBottom])){
+     if(paneBottom>unobstructedBottom)continue;
+     const frameTop=paneBottom+1;
+     for(const left of [rail.right+4,bounds.left+8]){
+      const frameBottom=Math.min(bounds.top+H-8,...obstacles
+       .filter(r=>r.width&&r.right>left&&r.left<right&&r.bottom>frameTop)
+       .map(r=>r.top));
+      if(right-left>=120&&frameBottom-frameTop>=120){
+       fireFrame={left,right,top:frameTop,bottom:frameBottom};
+       y=clearTop;bottom=paneBottom;break;
+      }
+     }
+     if(fireFrame)break;
+    }
+    if(!fireFrame&&readingBottom<=unobstructedBottom&&bottom-y-m.headerHeight<useful){
+     y=clearTop;bottom=readingBottom;
     }
    }
   }else if(!movement&&quantityReserved&&!short&&narrow){
@@ -547,7 +562,11 @@ export function createShell(doc,camera,arcade,onPick){
   }
   // Keep the Fire composition lane on narrow screens. Try the ordinary bounded
   // lanes first elsewhere, including both Move variants.
-  const alternative=expanded&&narrow&&!movement&&!fireFrame&&bottom-y<m.desired;
+  // After a deliberate pan, move the panel if it covers the orbit.
+  // Keep the nominal focus lane: moving a panel must not start a camera command.
+  const orbitBlocked=narrow&&!short&&rules20&&fireContext()&&at?.visible&&!motion.active&&
+   at.sx+60>x&&at.sx-60<x+cw&&at.sy+60>y&&at.sy-60<Math.min(bottom,y+m.desired);
+  const alternative=expanded&&narrow&&!movement&&(orbitBlocked||(!fireFrame&&bottom-y<m.desired));
   const placement=movement||(!narrow&&['inspect','action'].includes(context))||alternative
    ?placeAction(at,movement,bounds,cw,m,top,context,{x,y}):null;
   const usePlacement=placement&&(!alternative||placement.visible===m.desired);
@@ -557,7 +576,7 @@ export function createShell(doc,camera,arcade,onPick){
   if(next!==positionKey){audioMask=null;positionKey=next;card.style.left=`${Math.round(x)}px`;card.style.top=`${Math.round(y)}px`;card.style.width=`${cw}px`;card.style.maxHeight='none';card.style.setProperty('--body-space',`${Math.floor(room)}px`);card.style.setProperty('--body-height',`${Math.ceil(bodyHeight)}px`);}
   cardBounds={left:x,right:x+cw,top:y,bottom:y+m.headerHeight+bodyHeight,viewport:viewportKey,context};
   focusLane=fireFrame?{context:fireContext(),viewport:quantityViewport(),rect:fireFrame}:null;
-  const site=aim?.cannon.cell??arcade.moveSelection()?.cell??c?.cell,compose=[context,arcade.mode(),c?.id,c?.cell,site,W,H,short,locateGeneration,fireFrame?narrowQuarter:''].join('/');
+  const site=aim?.cannon.cell??arcade.moveSelection()?.cell??c?.cell,compose=[context,arcade.mode(),c?.id,c?.cell,site,W,H,short,locateGeneration,fireFrame?narrowQuarter:'',fireFrame?m.fontSize:''].join('/');
   if(compose!==compositionKey){compositionKey=compose;if(!movement&&narrow&&c&&expanded&&!pointers.size&&!arcade.structureContexts?.()){
    const intended=motion.animation?.owner==='focus'?Object.assign(Object.create(Object.getPrototypeOf(camera)),camera,motion.animation.to):camera;
    // The dock can sit where a keyboard-contracted shot used to frame the cannon.
