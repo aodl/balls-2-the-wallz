@@ -113,6 +113,17 @@ for(const [i,b] of guideWorld.balls.entries()){
 }
 validateWorld(guideWorld);
 cases.fieldGuide={initial:hex(encodeWorld(guideWorld))};
+// Cold production Cannon #1 used canonical heading 37.5° (u16 6827),
+// unlike the original gameplay-composition fixture's canonical 0°.
+const productionAim=structuredClone(guideWorld);
+productionAim.cannons[0].heading=6827;
+cases.landscapeAim={initial:hex(encodeWorld(productionAim))};
+const singleAim=structuredClone(productionAim);
+singleAim.cannons.pop();
+singleAim.playability.lifecycle.pop();
+validateWorld(singleAim);
+cases.landscapeAimSingle={initial:hex(encodeWorld(singleAim))};
+
 const landlocked=structuredClone(guideWorld);
 landlocked.ownership.base.fill(0);
 landlocked.ownership.overrides=[];

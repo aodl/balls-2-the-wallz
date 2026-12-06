@@ -112,6 +112,9 @@ export const stockRetentionPath = root + '/retention.json';
  * manifest. Never reconstruct an existing retention document from local time.
  */
 export function nextStockPublication({current, active, releases, now}) {
+  assert.notEqual(active, 'be9453c44a537666c415cff4a3b411e674942c4f9b9997062323cd8afe568344',
+    'Withdrawn gameplay-composition release failed live landscape aiming and cannot be activated');
+
   assert(Number.isSafeInteger(now) && now >= 0 && now <= Number.MAX_SAFE_INTEGER - 7 * day);
   const find = id => {
     const release = releases.get(id);

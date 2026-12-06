@@ -1553,7 +1553,7 @@ the numbered spacing diagram measures cell centres from one emitter.
 
 ### Gameplay controls and hierarchy
 
-Normal wide landscape retains direct aiming and camera navigation. A narrow contracted viewport
+Ordinary landscape retains the full aim target and camera navigation. Floating launch editors clear the rendered aim target, including when the measured rail needs an alternate dock. A narrow contracted viewport
 or short active text editor keeps the single payment scrollport and floating draft. Keep the
 aim orbit clear and prefer panes that clear nearby machines when natural height allows.
 Cannon navigation and both rosters share the projected model symbol, accessible Cannon ID
