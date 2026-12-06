@@ -339,6 +339,8 @@ export function createShell(doc,camera,arcade,onPick){
   const aimLane=expanded&&lane?.context===fireContext()&&lane.viewport===quantityViewport()?lane.rect:null;
   return {aimLane,top:m.top,safeTop:m.headerBottom+8,expanded,obstacles:expanded&&cardBounds?[...obstacles,cardBounds]:obstacles};
  }
+ const landscapeAimViewport=(width,height)=>width>=640&&height>=350&&height<520;
+ const overlaps=(a,b)=>a.left<b.right+2&&a.right>b.left-2&&a.top<b.bottom+2&&a.bottom>b.top-2;
  function positionQuantity(){
   const editor=arcade.launchEditor?.(),qa=arcade.aim(),movement=arcade.movementPanel?.();
   $('quantity-controls').hidden=!arcade.quantity?.()?.active;
@@ -348,6 +350,8 @@ export function createShell(doc,camera,arcade,onPick){
   const origin=cell==null?null:camera.cellPoint(cell);
   const m=measure(),viewport=visibleBounds();
   const obstacles=[...m.guideObstacles,minimapArea(m.mini),m.cycles,m.buttons,m.sound,cardBounds];
+  const aimTarget=qa&&!handle.hidden?handle.getBoundingClientRect():null;
+  if(aimTarget)obstacles.push(aimTarget);
   if(movement?.source!=null){
    const source=camera.cellPoint(movement.source),radius=Math.max(24,camera.scale*.62);
    if(source.visible)obstacles.push({left:source.sx-radius,right:source.sx+radius,top:source.sy-radius,bottom:source.sy+radius});
@@ -357,6 +361,16 @@ export function createShell(doc,camera,arcade,onPick){
   const strip=quantityStrip(m,viewport);
   const rail=quantityReservation==='rail'?quantityRail(m,viewport):null;
   const dockLeft=rail?rail.left:strip?strip.left:quantityReservation==='inline'?Math.max(viewport.left+8,cardBounds.left+6):Math.max(viewport.left+8,Math.min(viewport.left+viewport.width-quantitySize.width-8,cardBounds.left+(cardBounds.right-cardBounds.left-quantitySize.width)/2)),dockTop=rail?rail.top:strip?strip.top:cardBounds.top+m.headerHeight-quantitySize.height-4,dock={left:dockLeft,top:dockTop,right:dockLeft+quantitySize.width,bottom:dockTop+quantitySize.height,...quantitySize};
+  // The reserved rail knows the HUD, but its position is independent of
+  // heading. A rail that would intercept the aim target needs a measured
+  // alternate dock, even when a clipped arrow reports no collision.
+  let clearDock=dock;
+  if(aimTarget&&overlaps(dock,aimTarget)){
+   const blocked=[...obstacles,ring.getBoundingClientRect()];
+   const top=Math.max(m.headerBottom+10,viewport.top+8);
+   clearDock=quantityDockStrip({viewport,top:Math.max(top,dock.top),...quantitySize,obstacles:blocked})
+    ??quantityDockStrip({viewport,top,...quantitySize,obstacles:blocked});
+  }
   // Unanchored actions use the external workspace dock. No world point is
   // assigned to automatic Join or an offscreen destination.
   let next={slot:'dock',mode:'dock',rect:dock};
@@ -372,10 +386,12 @@ export function createShell(doc,camera,arcade,onPick){
   }else if(origin?.visible){
    const a=(qa?.angle??0)*Math.PI/180,end=camera.screen(origin.x+Math.cos(a),origin.y+Math.sin(a));
    const guide=qa?aimingArrow(camera,qa,m.guideObstacles):movement?movementArrow(camera,movement.source,movement.destination):null;
-   next=quantityPlacement({origin:{x:origin.sx,y:origin.sy},direction:{x:end.x-origin.sx,y:end.y-origin.sy},...quantitySize,scale:camera.scale,viewport,top:quantityReservation==='inline'?viewport.top+8:Math.max(m.headerBottom+10,viewport.top+8),obstacles,arrow:guide?.screen??[],dock,preferDock:quantityDocked,allowTopSlots:Boolean(qa),previous:quantitySlot,locked:quantityPointers.size>0||pointers.size>0,editing:quantityWidget.contains(doc.activeElement)});
+   next=quantityPlacement({origin:{x:origin.sx,y:origin.sy},direction:{x:end.x-origin.sx,y:end.y-origin.sy},...quantitySize,scale:camera.scale,viewport,top:quantityReservation==='inline'?viewport.top+8:Math.max(m.headerBottom+10,viewport.top+8),obstacles,arrow:guide?.screen??[],dock:clearDock,preferDock:quantityDocked,allowTopSlots:Boolean(qa),previous:quantitySlot,locked:quantityPointers.size>0||pointers.size>0,editing:quantityWidget.contains(doc.activeElement)});
   }
   // A supported visible action has reserved measured space; never hide on slot exhaustion.
-  if(!next)throw Error('Quantity dock outside usable viewport');
+  // Extremely small or manually panned views can exhaust every slot. Keep
+  // the editor reachable while allowing normal composition to recover.
+  if(!next)next={slot:'dock',mode:'dock',rect:clearDock??dock};
   quantitySlot=next;if(next.mode==='dock'&&qa)quantityDocked=true;quantityWidget.dataset.placement=next.mode;$('quantity-controls').dataset.placement=next.mode;
   const left=`${Math.round(next.rect.left)}px`,top=`${Math.round(next.rect.top)}px`;if(quantityWidget.style.left!==left)quantityWidget.style.left=left;if(quantityWidget.style.top!==top)quantityWidget.style.top=top;
  }
@@ -383,7 +399,7 @@ export function createShell(doc,camera,arcade,onPick){
   const left=Math.ceil(bounds.left+8),right=Math.floor(bounds.left+bounds.width-8);
   const bottom=Math.floor(bounds.top+bounds.height-8);
   const preferred={x:initial.x,y:initial.y};
-  const narrow=bounds.width<=700,clamp=x=>Math.max(left,Math.min(right-width,x));
+  const narrow=bounds.width<=700&&!landscapeAimViewport(bounds.width,bounds.height),clamp=x=>Math.max(left,Math.min(right-width,x));
   const obstacles=[...m.guideObstacles,m.cycles,m.sound];
   if(!wasShort)obstacles.push(m.buttons,m.mini,...compassRects(m));
   if(quantityReservation==='rail')obstacles.push(quantityRail(m,bounds));
@@ -473,7 +489,8 @@ export function createShell(doc,camera,arcade,onPick){
   const height=Math.min(camera.viewport.height,globalThis.visualViewport?.height??Infinity);
   const editing=doc.activeElement?.matches('input:not([type=checkbox]),textarea') &&
    (quantityWidget.contains(doc.activeElement)||card.contains(doc.activeElement));
-  const landscapePlay=camera.viewport.width>700&&height<520&&!editing;
+  const landscapeAim=landscapeAimViewport(camera.viewport.width,height);
+  const landscapePlay=landscapeAim||camera.viewport.width>700&&height<520&&!editing;
   const short=height<520&&!landscapePlay&&(editing||arcade.context()==='action');
   const reserve=Boolean(arcade.launchEditor?.().active);
   const reservation=reserve?(height<280?'inline':short?'strip':'rail'):'none';
@@ -508,7 +525,7 @@ export function createShell(doc,camera,arcade,onPick){
   if($('locate-destination').hidden===destinationOff)$('locate-destination').hidden=!destinationOff;
   const context=arcade.context?.(),c=['inspect','action'].includes(context)?arcade.anchor?.():null,at=movement?camera.cellPoint(movement.destination??movement.source):c?camera.cellPoint(c.cell):null,off=Boolean(!movement&&at&&!at.visible);$('locate-context').hidden=card.hidden||!off;card.classList.toggle('offscreen',off);card.inert=off;$('focus-cannon').hidden=!c;
   doc.documentElement.classList.toggle('cannon-context',Boolean(c&&!card.hidden&&!off));
-  const bounds=visibleBounds(),W=bounds.width,H=bounds.height,narrow=W<=700;
+  const bounds=visibleBounds(),W=bounds.width,H=bounds.height,narrow=W<=700&&!landscapeAim;
   // A choice-only workspace needs the tool strip and subject, without wallet columns.
   const viewportKey=quantityViewport();
   const heldLayout=(panelPointers.size||quantityPointers.size)&&cardBounds?.viewport===viewportKey&&cardBounds.context===context;
@@ -619,11 +636,18 @@ export function createShell(doc,camera,arcade,onPick){
   // Keep the nominal focus lane: moving a panel must not start a camera command.
   const orbitBlocked=narrow&&!short&&rules20&&fireContext()&&at?.visible&&!motion.active&&
    at.sx+60>x&&at.sx-60<x+cw&&at.sy+60>y&&at.sy-60<Math.min(bottom,y+m.desired);
+  const paneAimTarget=orbitBlocked&&!handle.hidden?handle.getBoundingClientRect():null;
+  const paneCoversAim=paneAimTarget&&overlaps({left:x,right:x+cw,top:y,bottom:Math.min(bottom,y+m.desired)},paneAimTarget);
   const alternative=expanded&&narrow&&!movement&&(orbitBlocked||(!fireFrame&&bottom-y<m.desired));
   const placement=movement||(!narrow&&['inspect','action'].includes(context))||alternative
    ?placeAction(at,movement,bounds,cw,m,top,context,{x,y}):null;
-  const usePlacement=placement&&(!alternative||placement.visible===m.desired);
+  // A full pane still wins. If its nominal portrait lane crosses the handle,
+  // compare the clear lanes with shortening that pane above the exact target.
+  const clearAbove=paneCoversAim?Math.floor(paneAimTarget.top-6)-y:0;
+  const usePlacement=placement&&(!alternative||placement.visible===m.desired||
+   (paneCoversAim&&placement.visible>=Math.max(m.headerHeight+96,clearAbove)));
   if(usePlacement){({x,y,bottom}=placement);}
+  else if(paneCoversAim&&clearAbove>=m.headerHeight+96)bottom=Math.min(bottom,y+clearAbove);
   // One scrollport, sized from content after the final placement has been chosen.
   const minimum=usePlacement||movement?0:quantityReserved?Math.min(96,Math.max(0,bottom-top-m.headerHeight)):96,room=Math.floor(Math.max(minimum,bottom-y-m.headerHeight)),bodyHeight=context==='inspect'?0:Math.min(room,Math.max(0,m.desired-m.headerHeight)),next=[Math.round(x),Math.round(y),Math.round(cw),Math.round(room),Math.ceil(bodyHeight)].join('/');
   if(next!==positionKey){audioMask=null;positionKey=next;card.style.left=`${Math.round(x)}px`;card.style.top=`${Math.round(y)}px`;card.style.width=`${cw}px`;card.style.maxHeight='none';card.style.setProperty('--body-space',`${Math.floor(room)}px`);card.style.setProperty('--body-height',`${Math.ceil(bodyHeight)}px`);}

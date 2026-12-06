@@ -27,6 +27,10 @@ reuse existing content keys. Rollback switches aliases while retaining both
 compatible releases.
 
 Use `nextStockPublication` to plan any post-seed release or rollback.
+Verify the target against the production inventory before rollback. The
+withdrawn gameplay-composition application is ineligible for activation even
+while it is the signed previous manifest. Preserve its cached-client lease.
+[Production rollback record](../../evidence/B2Z/development-programme/RULES20_GAMEPLAY_COMPOSITION_PRODUCTION_2026-12-06.md)
 Read the certified `/_b2z/retention.json`, active and previous manifests
 together at the current certified state. Resolve each named manifest to its
 exact reviewed release bytes. The first cutover may initialize retention

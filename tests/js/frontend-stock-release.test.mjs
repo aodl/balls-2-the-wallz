@@ -78,3 +78,8 @@ test('durable retention shares media across three rapid versions and blocks prem
   assert(withoutLegacy.assets.has(media));
   assert.throws(()=>publish(withoutLegacy.retention,legacy,start+7*day+1),/Legacy rollback window expired/);
 });
+
+test('stock planning rejects activation of the withdrawn landscape release', () => {
+  const active = 'be9453c44a537666c415cff4a3b411e674942c4f9b9997062323cd8afe568344';
+  assert.throws(() => nextStockPublication({active}), /Withdrawn gameplay-composition release/);
+});
