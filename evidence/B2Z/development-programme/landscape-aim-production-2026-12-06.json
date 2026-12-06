@@ -1,0 +1,35 @@
+{
+  "source": "d2bb60874545c3e057575d730566e9d42a584b7f",
+  "tree": "92eeecddb2c05ec76a3415c191400fdaa6f93530",
+  "integration": "85bbadf0e9e4ac1fd9c2e7b5534af0780ad136c2",
+  "active": "1b8c4d2e4158b7abd3219850c7a527ea60246fd5aaa605bcc9e4fe18babbd420",
+  "rollback": "eb02e8a7495f34040bd4e8a95f552a22e7781535c25bdd9677d036b42f089f2f",
+  "withdrawn": "be9453c44a537666c415cff4a3b411e674942c4f9b9997062323cd8afe568344",
+  "leases": {
+    "be9453c44a537666c415cff4a3b411e674942c4f9b9997062323cd8afe568344": "2026-12-07T18:39:23.935+00:00",
+    "eb02e8a7495f34040bd4e8a95f552a22e7781535c25bdd9677d036b42f089f2f": "2026-12-07T21:45:04.087+00:00"
+  },
+  "commit": {
+    "utc": "2026-12-06T21:42:33.765Z",
+    "prospective": "18b13e1f35f7f9166311aadba8f4dc3759f3cbd369b4a1654e2e7e14d6aed6ee"
+  },
+  "observed_at": "2026-12-06T21:59:57.534Z",
+  "counts": {
+    "get": 409,
+    "head": 378,
+    "replay": 12
+  },
+  "frontend_cycles": 771380589408,
+  "backend_total": 1358222179069,
+  "backend_liquid": 1292887615609,
+  "runway_seconds": 5235,
+  "frontend_settled_decrease": 7907701659,
+  "frontend_staged_decrease": 4079653782,
+  "backend_total_decrease": 10634342768,
+  "wallet": "5.48827593 ICP",
+  "verified_prior_credit_block": 40999525,
+  "modules": {
+    "frontend": "d394ab3baaa9d6c89189c90802a77574f4147fb8f5bec0291cea3d60bf617f3b",
+    "backend": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d"
+  }
+}

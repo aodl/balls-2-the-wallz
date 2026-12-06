@@ -1,12 +1,14 @@
 # European executable retention
 
 The permanent European frontend `s2jxj-liaaa-aaaas-amynq-cai` serves
-the initial mobile Cannon aiming correction through the normal stock certified-assets module.
+Landscape Aim Clearance through the normal stock certified-assets module.
 The backend `s5ir5-gqaaa-aaaas-amyna-cai` runs the combined Rules20
 capped-Trickle executable.
 [Permanent origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/) ·
-[Production acceptance](../../evidence/B2Z/development-programme/RULES20_INITIAL_CANNON_AIM_PRODUCTION_2026-12-04.md) ·
-[Immutable and attested production evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-initial-cannon-aim-2026-12-04)
+[Production acceptance](../../evidence/B2Z/development-programme/RULES20_LANDSCAPE_AIM_PRODUCTION_2026-12-06.md) ·
+[Immutable and attested production evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-landscape-aim-clearance-2026-12-06)
+
+The stock host activated `1b8c4d2e4158b7abd3219850c7a527ea60246fd5aaa605bcc9e4fe18babbd420` at `2026-12-06T21:42:33.765Z`, from `d2bb60874545c3e057575d730566e9d42a584b7f` integrated at `85bbadf0e9e4ac1fd9c2e7b5534af0780ad136c2` with exact tree `92eeecddb2c05ec76a3415c191400fdaa6f93530`. The authorised immediate rollback is Initial Cannon Aiming `eb02e8a7495f34040bd4e8a95f552a22e7781535c25bdd9677d036b42f089f2f`. [Current application inventory](../../evidence/B2Z/development-programme/landscape-aim-production-2026-12-06.json)
 
 | Role | Qualified source | Raw Wasm SHA-256 |
 | --- | --- | --- |
@@ -28,12 +30,12 @@ Edge-review follow-up `522838cb7e8301a91bdd8858db5c2f1cc2e9d0dad469d9d4cd1d90a63
 Arena clarity `65e27589476cbbc94b5841c06688aa6e72f9cb7174c920fbf7b835fb345c9909` and
 the legacy Floating Shout dependencies are retained under the certified lease policy.
 Natural-height Panels remains in the historical archive.
-[Current publication inventory](../../evidence/B2Z/development-programme/initial-cannon-aim-production-2026-12-04.json) ·
+[Historical Initial Cannon Aiming inventory](../../evidence/B2Z/development-programme/initial-cannon-aim-production-2026-12-04.json) ·
 [Historical Edge-review record](../../evidence/B2Z/development-programme/RULES20_EDGE_REVIEW_PRODUCTION_2026-12-04.md)
 
-Gameplay composition application `be9453c44a537666c415cff4a3b411e674942c4f9b9997062323cd8afe568344` activated at `2026-12-06T18:29:01.032Z` and was rolled back atomically at `2026-12-06T18:36:17.741Z` after a cold landscape aiming failure. Active application `eb02e8a7495f34040bd4e8a95f552a22e7781535c25bdd9677d036b42f089f2f` is Initial Cannon Aiming. The withdrawn application remains in the retained client namespace through `2026-12-07T18:39:23.935000+00:00` and is ineligible for ordinary operational recovery pending an owner decision. [Production and rollback evidence](../../evidence/B2Z/development-programme/RULES20_GAMEPLAY_COMPOSITION_PRODUCTION_2026-12-06.md)
+Gameplay composition application `be9453c44a537666c415cff4a3b411e674942c4f9b9997062323cd8afe568344` activated at `2026-12-06T18:29:01.032Z` and was rolled back atomically at `2026-12-06T18:36:17.741Z` after a cold landscape aiming failure. The rollback restored Initial Cannon Aiming `eb02e8a7495f34040bd4e8a95f552a22e7781535c25bdd9677d036b42f089f2f`. The withdrawn application remains in the retained client namespace through `2026-12-07T18:39:23.935000+00:00` and remains ineligible for activation and ordinary operational recovery. [Production and rollback evidence](../../evidence/B2Z/development-programme/RULES20_GAMEPLAY_COMPOSITION_PRODUCTION_2026-12-06.md)
 
-Ordinary recovery switches aliases atomically to the compatible previous manifest.
+Ordinary recovery switches aliases atomically to the explicitly approved compatible manifest. A certified previous pointer alone does not qualify a recovery target.
 Verify the certified active, previous and retention documents before planning a
 rollback. Exceptional
 serving or storage recovery can use the exact embedded Floating Shout
