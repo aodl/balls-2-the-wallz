@@ -24,14 +24,14 @@ is retained in the migration record.
 
 At `2026-12-04T12:55:05.027Z` the atomic publication activated `eb02e8a7495f34040bd4e8a95f552a22e7781535c25bdd9677d036b42f089f2f`
 from `0f506a7fc0746bb466d617bc10dc48ad3b864092`, integrated at `1ebb2afc21de77deac763ef6f3d32e5de3f97d58`, tree `5b52345d31e776d72acffc3b7d4ed0b1606ccec4`.
-Edge-review follow-up `522838cb7e8301a91bdd8858db5c2f1cc2e9d0dad469d9d4cd1d90a63215cf13` is the immediate compatible rollback.
+Edge-review follow-up `522838cb7e8301a91bdd8858db5c2f1cc2e9d0dad469d9d4cd1d90a63215cf13` was the immediate compatible rollback at the 4 December publication.
 Arena clarity `65e27589476cbbc94b5841c06688aa6e72f9cb7174c920fbf7b835fb345c9909` and
 the legacy Floating Shout dependencies are retained under the certified lease policy.
 Natural-height Panels remains in the historical archive.
 [Current publication inventory](../../evidence/B2Z/development-programme/initial-cannon-aim-production-2026-12-04.json) ·
 [Historical Edge-review record](../../evidence/B2Z/development-programme/RULES20_EDGE_REVIEW_PRODUCTION_2026-12-04.md)
 
-Gameplay composition is an integrated, unpublished candidate. Merge `ce838bf381637f03df5115affe9bacc7961e0680` matches qualified tree `87262e11d33170b45f3f4263e8ec2f75b53a6215`. Application `be9453c44a537666c415cff4a3b411e674942c4f9b9997062323cd8afe568344` is held before staging pending backend resources. The currently installed Initial Cannon Aiming manifest is the proposed immediate rollback for that future publication. [6 December publication hold](../../evidence/B2Z/development-programme/RULES20_GAMEPLAY_COMPOSITION_HOLD_2026-12-06.md)
+Gameplay composition application `be9453c44a537666c415cff4a3b411e674942c4f9b9997062323cd8afe568344` activated at `2026-12-06T18:29:01.032Z` and was rolled back atomically at `2026-12-06T18:36:17.741Z` after a cold landscape aiming failure. Active application `eb02e8a7495f34040bd4e8a95f552a22e7781535c25bdd9677d036b42f089f2f` is Initial Cannon Aiming. The withdrawn application remains in the retained client namespace through `2026-12-07T18:39:23.935000+00:00` and is ineligible for ordinary operational recovery pending an owner decision. [Production and rollback evidence](../../evidence/B2Z/development-programme/RULES20_GAMEPLAY_COMPOSITION_PRODUCTION_2026-12-06.md)
 
 Ordinary recovery switches aliases atomically to the compatible previous manifest.
 Verify the certified active, previous and retention documents before planning a

@@ -3,8 +3,8 @@
 See [STATUS](STATUS.md) for the installed release and operating position.
 Rules19 compact Reservoirs, the capped Trickle upgrade, optional delegated
 payments, and independent replay are completed for the qualified scope.
-The initial Cannon aiming correction is live on the European stock host for controlled owner review. Edge-review follow-up is the immediate compatible rollback. The original first-selection 390 × 844 route passed on Chromium with touch emulation. [Production acceptance](evidence/B2Z/development-programme/RULES20_INITIAL_CANNON_AIM_PRODUCTION_2026-12-04.md)
-Gameplay composition is integrated and awaits separately authorised backend funding, automatic open Trickle and a fresh publication preflight. The frozen application and compatible rollback are retained. [6 December publication hold](evidence/B2Z/development-programme/RULES20_GAMEPLAY_COMPOSITION_HOLD_2026-12-06.md)
+The initial Cannon aiming correction is live on the European stock host for controlled owner review. Edge-review follow-up was the compatible rollback at the 4 December publication. The original first-selection 390 × 844 route passed on Chromium with touch emulation. [Production acceptance](evidence/B2Z/development-programme/RULES20_INITIAL_CANNON_AIM_PRODUCTION_2026-12-04.md)
+Gameplay composition was published and rolled back after cold 844 × 390 aiming failed on the live game. Initial Cannon Aiming remains the controlled owner-review release. The frozen gameplay-composition source, manifests and live failure evidence are retained. [Production and rollback evidence](evidence/B2Z/development-programme/RULES20_GAMEPLAY_COMPOSITION_PRODUCTION_2026-12-06.md)
 
 Owner gameplay feedback drives subsequent work.
 The following items track operating work and owner-driven follow-up.
