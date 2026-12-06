@@ -199,3 +199,11 @@ per-tile value variation under the canonical ownership tint. Fine edge detail
 filters separately in backing pixels. A narrow core and dim shoulder share the
 existing seam field. The field fades to zero at its outer cell edges. Base
 plates and the inner Reservoir lip use neutral material contrast.
+
+### Ground and Cannon identity at play distance
+
+Keep ordinary ceramic variance, the directional finish and opposing bevels subdued across zoom.
+Structure-coloured seam inlays are a separate local accent. The ownership edge uses its original
+palette and width. Cannon navigation uses one static oblique projection of the shared model;
+the deck, housing, barrel and muzzle retain their silhouettes at 24 CSS pixels.
+Regenerate the inline symbol with `node tools/cannon_symbol.mjs`.

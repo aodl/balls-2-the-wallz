@@ -16,23 +16,6 @@ VALUES = [
      "55-minute sample window ending 1 minute before certification. Approximate settled net balance decline. Established estimate."),
 ]
 
-READOUT = """() => {
- const control=document.querySelector('#cycles-display'), values=document.querySelector('#cycle-values');
- const clip=values.getBoundingClientRect(), chip=control.getBoundingClientRect();
- const nodes=document.createTreeWalker(values,NodeFilter.SHOW_TEXT);
- const ink=[];
- for(let n=nodes.nextNode();n;n=nodes.nextNode()){
-  if(!n.textContent.trim()||n.parentElement.closest('[hidden]')) continue;
-  const range=document.createRange(); range.selectNodeContents(n);
-  ink.push(...[...range.getClientRects()].filter(rect=>rect.width>0).map(rect=>rect.toJSON()));
- }
- const overlaps=(a,b)=>a.left<b.right-.5&&a.right>b.left+.5&&a.top<b.bottom-.5&&a.bottom>b.top+.5;
- const hud=[...document.querySelectorAll('#board-compass button,#minimap,.camera-controls button,#quantity-controls:not([hidden]),.panel:not([hidden])')];
- return {line:values.innerText,ink,clip:clip.toJSON(),overflow:values.scrollWidth-values.clientWidth,
-  obstructed:hud.filter(n=>getComputedStyle(n).visibility==='visible'&&overlaps(chip,n.getBoundingClientRect()))
-   .map(n=>n.id||n.className)};
-}"""
-
 PANE = """() => {
  const pane=document.querySelector('.panel-scroll'), c=fixture.aim().cannon;
  const source=fixture.camera.cellPoint(c.cell), handle=document.querySelector('#aim-handle');
@@ -91,13 +74,10 @@ def verify_mobile_payment(browser, url, out, report, save):
         for quality, balance, rate, detail in VALUES:
             page.evaluate("values=>fixture.cycleRecord(...values)", [balance, rate, detail])
             settled_panel(page)
-            readout = page.evaluate(READOUT)
-            row["cycles"].append({"quality": quality, **readout})
+            assert page.locator("#cycles-display").is_hidden()
+            assert page.locator("#cycle-detail").is_hidden()
+            row["cycles"].append({"quality": quality, "detail": page.locator("#cycle-detail").text_content()})
             save()
-            assert not readout["obstructed"] and readout["overflow"] <= 0, readout
-            assert bool(rate) == ("~" in readout["line"]), readout
-            assert readout["ink"] and all(rect["right"] <= readout["clip"]["right"] + .5 and
-                rect["left"] >= readout["clip"]["left"] - .5 for rect in readout["ink"]), readout
             assert page.evaluate(PANE)["panel"] == measured["panel"], (quality, measured)
             assert page.evaluate(FIELDS) == exact
             if detail:
@@ -123,4 +103,12 @@ def verify_mobile_payment(browser, url, out, report, save):
                     break
             gesture_probes(page, context, row)
         save()
+        page.locator("#status-button").click()
+        page.get_by_text("Verification and operation", exact=True).click()
+        assert page.locator("#cycle-detail").is_visible()
+        for quality, balance, rate, detail in VALUES:
+            page.evaluate("values=>fixture.cycleRecord(...values)", [balance, rate, detail])
+            shown = page.locator("#cycle-detail").inner_text()
+            assert (detail in shown) if detail else ("unavailable" in shown.lower())
+            assert "Game operating cycles: 1." in page.locator("#operation-cycles").inner_text()
         context.close()

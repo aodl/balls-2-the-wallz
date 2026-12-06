@@ -44,7 +44,7 @@ with sync_playwright()as pw:
    page.locator('#join-action').click();page.locator('#sending-account').fill(c['listening_account']);page.locator('#identity-save').click();page.wait_for_function('()=>document.getElementById("workspace").hidden')
    if c.get('expected_rules')==12:
     page.wait_for_function('(id)=>__b2zExperience.visible?.cannons.has(id)',arg=c['expected_cannon'],timeout=45000)
-    page.locator('#centre-cannon').click();page.locator('#own-cannons button').filter(has_text=f'Cannon #{c["expected_cannon"]} ·').click()
+    page.locator('#centre-cannon').click();page.locator('#own-cannons').get_by_role('button',name=f'Cannon #{c["expected_cannon"]} ·').click()
     # Roster selection already issues the explicit locate/focus navigation.
     page.wait_for_timeout(400)
    report['observers'].append({})
@@ -77,7 +77,7 @@ with sync_playwright()as pw:
   if c.get('expected_rules')==12:
    # Restore the actual speech cannon through public roster navigation for fade.
    for page in pages:
-    page.bring_to_front();page.locator('#centre-cannon').click();page.locator('#own-cannons button').filter(has_text=f'Cannon #{c["expected_cannon"]} ·').click()
+    page.bring_to_front();page.locator('#centre-cannon').click();page.locator('#own-cannons').get_by_role('button',name=f'Cannon #{c["expected_cannon"]} ·').click()
     # Roster selection already issues the explicit locate/focus navigation.
     if c.get('fresh_live_payment'):capture_speech(page,pages.index(page))
   assert report['observers'][0]['key']==report['observers'][1]['key'];page=pages[0];ctx=contexts[0];page.bring_to_front();control=browser.new_browser_cdp_session();info=ctx.new_cdp_session(page).send('Target.getTargetInfo')['targetInfo'];params={'url':'about:blank','newWindow':False}

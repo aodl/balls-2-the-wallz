@@ -1,7 +1,7 @@
 """UXR behaviour near real component paths, canonical fixtures, actual input events."""
 from human_input import set_heading,choose_cell,chosen_cell,heading_value
 import math,time
-from fluid_playability_browser import action_field,payment_warning,TILE_PAYMENT_WARNING,ORDINARY_PAYMENT_WARNING,settled
+from fluid_playability_browser import action_field,payment_warning,TILE_PAYMENT_WARNING,ORDINARY_PAYMENT_WARNING,settled,settled_panel
 
 def verify_refinement(page,width,height,out):
  from playwright.sync_api import expect
@@ -63,10 +63,15 @@ def verify_refinement(page,width,height,out):
     page.locator('#close-panel').focus()
     for _ in range(3):page.keyboard.press('Shift+Tab')
    expect(page.locator('#toolbar-hint')).to_have_text('Fire');assert page.locator('#action-view').is_hidden()
-  beforeboxes=[page.locator('#'+n).bounding_box()for n in controls];page.locator('#fire-action').click();expect(page.locator('#toolbar-hint')).to_be_hidden();samples=[]
+  # Focus moves the camera and schedules the panel's next geometry pass.
+  # Observe both settling before attributing any displacement to Fire.
+  settled_panel(page)
+  def tool_boxes():
+   return page.evaluate('ids=>ids.map(id=>document.getElementById(id).getBoundingClientRect().toJSON())',controls)
+  beforeboxes=tool_boxes();page.locator('#fire-action').click();expect(page.locator('#toolbar-hint')).to_be_hidden();samples=[]
   for delay in [35,65,150]:
-   page.wait_for_timeout(delay);samples.append([page.locator('#'+n).bounding_box()for n in controls])
-  drift=max(math.hypot(b['x']-c['x'],b['y']-c['y'])for sample in samples for b,c in zip(sample,beforeboxes));assert drift<=2,(width,drift)
+   page.wait_for_timeout(delay);samples.append(tool_boxes())
+  drift=max(math.hypot(b['x']-c['x'],b['y']-c['y'])for sample in samples for b,c in zip(sample,beforeboxes));assert drift<=2,(width,(sx,sy),drift,beforeboxes[0],samples[-1][0])
   geom=page.locator('.panel-scroll').evaluate('(n)=>({height:n.clientHeight,content:n.scrollHeight})');room=page.locator('#workspace').evaluate('(n)=>parseFloat(n.style.getPropertyValue("--body-space"))');assert geom['height']>=min(240,room,geom['content']),(width,geom,room)
   for selector in ['#transfer-amount','#payment-owner','#text-memo','#paying-account']:
    page.locator(selector).scroll_into_view_if_needed();assert page.locator(selector).evaluate('(n)=>{const r=n.getBoundingClientRect(),p=document.querySelector(".panel-scroll").getBoundingClientRect();return r.top>=p.top-2&&r.bottom<=p.bottom+2}'),selector

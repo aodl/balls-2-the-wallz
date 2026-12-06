@@ -33,7 +33,7 @@ def target_panel(page, cell):
     x, y = point(page, cell)
     assert not (rect["x"] <= x <= rect["x"]+rect["width"] and rect["y"] <= y <= rect["y"]+rect["height"]), (rect, x, y)
     assert rect["x"] >= 0 and rect["y"] >= 0
-    expect(page.locator("#cycles-display")).to_be_visible()
+    expect(page.locator("#status-button")).to_be_visible()
     return rect
 
 
@@ -214,7 +214,7 @@ def movement(browser, url, declare, screen, width, height, diverter):
             assert shout.evaluate("""n=>n===focusedShout && document.activeElement===n
                 && n.value==='far' && n.selectionStart===1 && n.selectionEnd===3""")
         expect(page.locator("#workspace")).to_be_visible()
-        expect(page.locator("#cycles-display")).to_be_visible()
+        expect(page.locator("#status-button")).to_be_visible()
         expect(page.locator('[data-copy="text"]')).to_be_enabled()
         assert not page.locator("#workspace").evaluate("node=>node.inert")
         expect_floating_shout(shout)

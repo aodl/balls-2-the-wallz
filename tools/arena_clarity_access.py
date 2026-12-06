@@ -77,7 +77,10 @@ with sync_playwright() as pw:
     touch=ctx.new_cdp_session(page)
     touch.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':box['x']+22,'y':box['y']+22}]})
     page.wait_for_timeout(650)
-    assert home.evaluate("n=>n.hasAttribute('data-explained') && getComputedStyle(n,'::after').content.includes('My cannon')")
+    hint=home.locator('#cannon-hint')
+    expect(hint).to_be_visible()
+    expect(hint).to_have_text('My cannon')
+    assert hint.evaluate('n=>{const r=n.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight}')
     touch.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
     check('touch_hold_and_target',box)
     for q in range(4):

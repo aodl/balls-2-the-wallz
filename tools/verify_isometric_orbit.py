@@ -349,7 +349,7 @@ def reservoir_quotes(browser):
                     && fixture.shell.layoutState().revision===fixture.shell.layoutState().committedRevision""")
                 assert all(r['width']>=44 and r['x']>=0 and r['x']+r['width']<=320
                            for r in [b.bounding_box() for b in header.get_by_role('button').all()])
-                expect(page.locator('#cycles-display')).to_be_visible()
+                expect(page.locator('#status-button')).to_be_visible()
                 screen(page,'reservoir-quote-320-contracted')
                 page.set_viewport_size({'width':320,'height':640})
                 page.wait_for_function('()=>fixture.camera.viewport.height===640')
@@ -439,7 +439,7 @@ def tactical(browser):
 
         pick(4005,touch=width<700)
         expect(page.locator('#reservoir-action')).to_have_attribute('aria-pressed','true')
-        expect(page.locator('#action-prompt')).to_have_text('Pay to Build')
+        expect(page.locator('#action-prompt')).to_have_text('Build Reservoir')
         expect(page.locator('#amount-detail')).to_have_text('1 reservoir')
         expect(page.locator('#transfer-amount')).to_have_text('0.1 ICP')
         expect(page.locator('#text-memo')).to_have_text('RESERVOIR 4005')
@@ -467,7 +467,7 @@ def tactical(browser):
         assert len(legal_builds)==2,legal_builds
         page.locator('#close-panel').click()
         pick(legal_builds[0],35,touch=width<700)
-        expect(page.locator('#action-prompt')).to_have_text('Pay to Build & Fire')
+        expect(page.locator('#action-prompt')).to_have_text('Build Cannon')
         expect(page.locator('#amount-detail')).to_have_text('1 cannon + 1 ball')
         page.locator('#quantity-plus').click()
         expect(page.locator('#amount-detail')).to_have_text('1 cannon + 2 balls')
@@ -476,7 +476,7 @@ def tactical(browser):
         pick(legal_builds[1],-35,touch=width<700)
         expect(page.locator('#text-memo')).to_have_text(f'RESERVOIR {legal_builds[1]}')
         page.locator('#deflect-action').click()
-        expect(page.locator('#action-prompt')).to_have_text('Pay to Build')
+        expect(page.locator('#action-prompt')).to_have_text('Build Diverter')
         expect(page.locator('#amount-detail')).to_have_text('1 diverter')
         assert page.locator('#text-memo').text_content().startswith('DEFLECT ')
 
