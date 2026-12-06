@@ -1560,3 +1560,11 @@ Cannon navigation and both rosters share the projected model symbol, accessible 
 and separately aligned Connected Balls or Dormant state. The chooser opens at its launcher.
 Wallet instructions and the optional signed Pay keep separate identities. Detailed Rules20
 operating cycles and burn observations remain available in Game status → Verification and operation.
+
+In ordinary compact landscape, a prepared action must leave enough scrolling
+space for a complete financial control and its identifying field. Check Fire
+and Move after cold entry with the South orientation retained. Tab to each
+wallet control and check its visible area. The projected heading must remain
+legible locally at the aim handle even where a longer guide passes under the
+workspace. Keyboard activation of the multi-Cannon launcher focuses its first
+choice. The roster exposes its expanded state and remains nonmodal.

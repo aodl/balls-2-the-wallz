@@ -1,6 +1,6 @@
 /** Bounded local preferences with a measured, layout-reserved control dock. */
 const intersects=(a,b,pad=2)=>a.left<b.right+pad&&a.right>b.left-pad&&a.top<b.bottom+pad&&a.bottom>b.top-pad;
-export function quantityPlacement({origin,direction,width,height,scale,viewport,top=74,obstacles=[],previous=null,locked=false,editing=false,arrow=[],dock=null,preferDock=false,allowTopSlots=true,diagnostics=null}){
+export function quantityPlacement({origin,direction,width,height,scale,viewport,top=74,obstacles=[],previous=null,locked=false,editing=false,arrow=[],dock=null,preferDock=false,allowTopSlots=true,previewSlots=false,diagnostics=null}){
  const left=viewport.left??0,upper=viewport.top??0,right=left+viewport.width,bottom=upper+viewport.height;
  const rect=(x,y)=>({left:x,top:y,right:x+width,bottom:y+height,width,height}),fits=r=>r.left>=left+8&&r.right<=right-8&&r.top>=Math.max(top,upper+8)&&r.bottom<=bottom-8;
  // The caller reserves this rectangle before sizing the payment scrollport.
@@ -16,6 +16,13 @@ export function quantityPlacement({origin,direction,width,height,scale,viewport,
  const candidates=[];
  function consider(slot,r,score){const viewport=fits(r),cannon=intersects(r,body,2),stroke=hitsArrow(r),ui=obstacles.some(o=>o&&o.right>o.left&&o.bottom>o.top&&intersects(r,o));if(diagnostics)diagnostics.push({slot,rect:r,viewport,cannon,arrow:stroke,ui,accepted:viewport&&!cannon&&!stroke&&!ui});if(viewport&&!cannon&&!stroke&&!ui)candidates.push({slot,mode:'floating',rect:r,score});}
  for(let i=0;i<8;i++){const a=i*Math.PI/4,x=Math.cos(a),y=Math.sin(a),distance=radius+Math.abs(x)*width/2+Math.abs(y)*height/2+10;consider(i,rect(origin.x+x*distance-width/2,origin.y+y*distance-height/2),-x*dx-y*dy);}
+ // A wide build editor can still sit above/below an edge preview if it
+ // slides along that edge. Try these before the distant HUD fallback.
+ if(previewSlots){
+  const x=Math.max(left+8,Math.min(origin.x-width/2,right-width-8));
+  consider('preview-above',rect(x,body.top-height-8),-.5);
+  consider('preview-below',rect(x,body.bottom+8),-.5);
+ }
  if(allowTopSlots)for(const[i,x]of[[8,left+8],[9,left+8+Math.max(0,viewport.width-width-16)/2],[10,right-width-8],[11,Math.max(left+8,right-width-64)],[12,Math.max(left+8,right-width-56)]])consider(i,rect(x,top),-2-Math.hypot(x+width/2-origin.x,top+height/2-origin.y)/1000);
  candidates.sort((a,b)=>b.score-a.score||a.slot-b.slot);const best=candidates[0],prior=candidates.find(c=>c.slot===previous?.slot);
  return prior&&best.score-prior.score<.3?prior:best??fallback;

@@ -163,7 +163,7 @@ export function createShell(doc,camera,arcade,onPick){
   $('board').focus({preventScroll:true});
  };
  $('locate-context').onclick=$('focus-cannon').onclick=locate;
- $('status-button').onclick=()=>arcade.openStatus();$('centre-cannon').onclick=()=>arcade.openRoster();
+ $('status-button').onclick=()=>arcade.openStatus();$('centre-cannon').onclick=event=>arcade.openRoster({focusChoice:event.detail===0});
  $('fit').onclick=()=>{arcade.cancelEntryNavigation?.();stopFollowing();cancelTap();if(lastView)anchor=anchorCache.resolve(lastView,lastSurface,arcade.account(),arcade.selectedCannon(),{x:camera.x,y:camera.y},{recenter:true,identity:lastIdentity});motion.overview(anchor??{x:camera.x,y:camera.y});zoomButtons();};
  $('zoom-in').onclick=()=>{arcade.cancelEntryNavigation?.();motion.zoom(1.4);zoomButtons();};$('zoom-out').onclick=()=>{arcade.cancelEntryNavigation?.();motion.zoom(1/1.4);zoomButtons();};
  listen(doc,'keydown',e=>{if(e.key==='Escape'){cancelTap();if(arcade.context()!=='account')clearBalls();arcade.cancel();e.preventDefault();}});
@@ -386,7 +386,7 @@ export function createShell(doc,camera,arcade,onPick){
   }else if(origin?.visible){
    const a=(qa?.angle??0)*Math.PI/180,end=camera.screen(origin.x+Math.cos(a),origin.y+Math.sin(a));
    const guide=qa?aimingArrow(camera,qa,m.guideObstacles):movement?movementArrow(camera,movement.source,movement.destination):null;
-   next=quantityPlacement({origin:{x:origin.sx,y:origin.sy},direction:{x:end.x-origin.sx,y:end.y-origin.sy},...quantitySize,scale:camera.scale,viewport,top:quantityReservation==='inline'?viewport.top+8:Math.max(m.headerBottom+10,viewport.top+8),obstacles,arrow:guide?.screen??[],dock:clearDock,preferDock:quantityDocked,allowTopSlots:Boolean(qa),previous:quantitySlot,locked:quantityPointers.size>0||pointers.size>0,editing:quantityWidget.contains(doc.activeElement)});
+   next=quantityPlacement({origin:{x:origin.sx,y:origin.sy},direction:{x:end.x-origin.sx,y:end.y-origin.sy},...quantitySize,scale:camera.scale,viewport,top:quantityReservation==='inline'?viewport.top+8:Math.max(m.headerBottom+10,viewport.top+8),obstacles,arrow:guide?.screen??[],dock:clearDock,preferDock:quantityDocked,allowTopSlots:Boolean(qa),previewSlots:viewport.width>700&&['start','deflect'].includes(arcade.mode()),previous:quantitySlot,locked:quantityPointers.size>0||pointers.size>0,editing:quantityWidget.contains(doc.activeElement)});
   }
   // A supported visible action has reserved measured space; never hide on slot exhaustion.
   // Extremely small or manually panned views can exhaust every slot. Keep
@@ -519,7 +519,10 @@ export function createShell(doc,camera,arcade,onPick){
   if(!short)contractedCamera=null;
   else if(contractedCamera)contractedCamera.applied=cameraPose();
   const aim=arcade.aim(),p=aim?camera.cellPoint(aim.cannon.cell):null;const aimLabel=aim?.kind==='deflect'?`Diverter direction ${aim.direction??aim.orientation}. Use arrow keys to cycle four directions.`:'Aim cannon',hideAim=short||!p?.visible;if(handle.getAttribute('aria-label')!==aimLabel)handle.setAttribute('aria-label',aimLabel);if(handle.hidden!==hideAim)handle.hidden=ring.hidden=hideAim;
-  if(p?.visible){const a=aim.angle*Math.PI/180,end=camera.screen(p.x+Math.cos(a),p.y+Math.sin(a)),dx=end.x-p.sx,dy=end.y-p.sy,d=Math.hypot(dx,dy);for(const [node,k,value]of [[handle,'left',p.sx+dx/d*38-22],[handle,'top',p.sy+dy/d*38-22],[ring,'left',p.sx-38],[ring,'top',p.sy-38]]){const px=`${value}px`;if(node.style[k]!==px)node.style[k]=px;}}
+  if(p?.visible){const a=aim.angle*Math.PI/180,end=camera.screen(p.x+Math.cos(a),p.y+Math.sin(a)),dx=end.x-p.sx,dy=end.y-p.sy,d=Math.hypot(dx,dy);
+   const bearing=Math.atan2(dy,dx)+'rad';
+   if(handle.style.getPropertyValue('--aim-bearing')!==bearing)handle.style.setProperty('--aim-bearing',bearing);
+   for(const [node,k,value]of [[handle,'left',p.sx+dx/d*38-22],[handle,'top',p.sy+dy/d*38-22],[ring,'left',p.sx-38],[ring,'top',p.sy-38]]){const px=`${value}px`;if(node.style[k]!==px)node.style[k]=px;}}
   const destination=movement?.destination;
   const destinationOff=destination!=null&&!camera.cellPoint(destination).visible;
   if($('locate-destination').hidden===destinationOff)$('locate-destination').hidden=!destinationOff;
@@ -531,7 +534,12 @@ export function createShell(doc,camera,arcade,onPick){
   const heldLayout=(panelPointers.size||quantityPointers.size)&&cardBounds?.viewport===viewportKey&&cardBounds.context===context;
   if(!heldLayout)card.toggleAttribute('data-unprepared',context==='action'&&$('prepared-card').hidden);
   const compact=!narrow&&card.hasAttribute('data-unprepared');
-  const cw=Math.max(1,Math.min(compact?264:360,Math.floor(W-16)));
+  // In short landscape a half-width lane must also clear the selected
+  // machine. A 360px pane can straddle both lanes, leaving only the gap
+  // between the orbit and the editor rail. Reflow the wallet rows instead.
+  const sideWidth=landscapeAim&&W<=700&&context==='action'
+   ?Math.floor(W/2-Math.ceil(camera.scale/Math.SQRT2+24)-14):360;
+  const cw=Math.max(1,Math.min(compact?264:360,Math.max(224,sideWidth),Math.floor(W-16)));
   if(!heldLayout&&card.style.width!==cw+'px'){card.style.width=cw+'px';layoutDirty=true;}
   const m=measure(),expanded=context==='action',lowerObstacles=lowerChrome(m);
   $('focus-cannon').disabled=Boolean(c&&focusedOn(camera,c.cell,focusOptions(m,lowerObstacles)));$('focus-cannon').title=$('focus-cannon').disabled?'Already focused':$('focus-cannon').getAttribute('aria-label');

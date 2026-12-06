@@ -9,3 +9,14 @@ test('constrained dock is heading-independent; focus/pointer lock preserves the 
 test('visible viewport offsets/insets constrain both preferences and dock; invalid offscreen reservation is rejected',()=>{const i={...input(),viewport:{left:40,top:30,width:260,height:500},dock:{...dock,left:105,right:235,top:400,bottom:446},preferDock:true};assert.equal(quantityPlacement(i).mode,'dock');assert.equal(quantityPlacement({...i,obstacles:[{left:-1e4,right:1e4,top:-1e4,bottom:1e4}],dock:{...dock,left:0,right:130}}),null);});
 
 test('contracted reservation derives free intervals from actual controls rather than adding a slot',()=>{const base={viewport:{width:320,height:350},top:67,width:130,height:46,obstacles:[{left:10,right:54,top:66,bottom:110}]},r=quantityDockStrip(base);assert.deepEqual(r,{left:62,right:192,top:67,bottom:113,width:130,height:46});const next=quantityDockStrip({...base,obstacles:[{left:0,right:320,top:66,bottom:110}]});assert.equal(next.top,118);assert.equal(next.left,8);});
+
+test('an edge build can slide its editor beside the preview before using a distant strip',()=>{
+ const options={origin:{x:986,y:410},direction:{x:1,y:0},scale:64,width:282,height:46,
+  viewport:{width:1000,height:780},obstacles:[{left:500,right:940,top:368,bottom:440}]};
+ const previous=quantityPlacement(options);
+ const placed=quantityPlacement({...options,previewSlots:true});
+ assert.equal(previous.rect.top,74);
+ assert.match(placed.slot,/^preview-/);
+ assert.equal(placed.rect.right,992);
+ assert.ok(Math.abs(placed.rect.top-options.origin.y)<110);
+});

@@ -73,7 +73,7 @@ input,select,textarea{border-radius:6px}
 .panel-header button[aria-pressed=true]:disabled,#deflector-directions button[aria-pressed=true]:disabled{color:#a9b6ba}
 .panel-header button[aria-pressed=true]:disabled::after,#deflector-directions button[aria-pressed=true]:disabled::after{background:currentColor;box-shadow:none}
 .panel[data-surface=context][data-expanded=false] #panel-title{position:absolute;bottom:100%;left:0;margin:0;padding:3px 8px;background:var(--paper);border-radius:4px;white-space:nowrap}
-#task-heading #panel-title{margin:0;font-size:.8rem;font-weight:500;color:var(--quiet);overflow-wrap:anywhere}
+#task-heading #panel-title{margin:0;font-size:.8rem;font-weight:650;color:var(--ink);overflow-wrap:anywhere}
 #task-heading #panel-title:empty{display:none}
 #context-actions{display:contents}
 .panel-body{padding:8px 12px 12px;scrollbar-gutter:auto}
@@ -291,16 +291,6 @@ input,select,textarea{border-radius:6px}
 
 
 .quantity-constrained #war-cry-editor{width:100px;min-width:100px;max-width:100px}
-
-/* Extreme visual-viewport/text zoom reflows values, retaining the copy axis.
-   Ordinary 320px portraits retain the approved two-column layout. */
-.panel-content{container-type:inline-size;container-name:payment-data}
-@container payment-data (max-width:16rem){
- .payment-grid{grid-template-columns:minmax(0,1fr) 44px}
- .payment-grid .payment-title,.payment-grid .payment-from{grid-column:1/-1;border-right:0;padding-right:0}
- .payment-grid .payment-price,.payment-grid .payment-to{padding-left:0}
- .payment-grid .payment-memo{grid-column:1}
-}
 
 @media(max-width:360px){.payment-grid .payment-from{gap:1px;padding-right:0}}
 
@@ -594,4 +584,28 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) #cannon-hint{visib
 @media(min-width:701px) and (max-height:519px){
  #minimap{width:88px;height:58px}
  .rules20-layout:not(.short-edit) .audio-controls{bottom:64px}
+}
+
+/* Keep the projected bearing readable inside the reachable handle even
+   when a longer world guide runs behind a panel. */
+#aim-handle::after{
+ content:'';position:absolute;left:50%;top:50%;width:7px;height:7px;
+ border-top:2px solid currentColor;border-right:2px solid currentColor;
+ transform:translate(-50%,-50%) rotate(var(--aim-bearing)) translateX(14px) rotate(45deg);
+ pointer-events:none
+}
+@container payment-data (max-width:16rem){
+ .payment-grid{grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:repeat(5,auto) auto}
+ #prepared-card{grid-row:1/7}
+ .payment-grid :is(.payment-title,.payment-from){border-right:0;padding-right:0}
+ .payment-grid :is(.payment-price,.payment-to){padding-left:0}
+ .payment-grid .payment-title{grid-area:1/1/2/-1}
+ .payment-price{grid-area:2/1}
+ [data-copy=amount]{grid-area:2/2}
+ .payment-grid .payment-from{grid-area:3/1/4/-1}
+ .payment-to{grid-area:4/1}
+ [data-copy=owner]{grid-area:4/2}
+ .payment-grid .payment-memo{grid-area:5/1}
+ [data-copy=text]{grid-area:5/2}
+ .direct-pay-controls{grid-area:6/1/7/-1}
 }
