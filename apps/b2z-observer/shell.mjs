@@ -455,8 +455,11 @@ export function createShell(doc,camera,arcade,onPick){
   if(!narrow&&candidate&&at?.visible&&arcade.rules20Layout?.()){
    const site=movement?.destination??arcade.anchor()?.cell;
    const radius=Math.max(12,camera.scale*.62);
+   // A Fire toolbar directly beneath a different Cannon looks attached
+   // to it. Keep half a toolbar of separation if an equally usable lane fits.
+   const below=!landscapeAimViewport(bounds.width,bounds.height)&&fireContext()?m.headerHeight/2:0;
    const neighbours=arcade.neighbouringMachines(site).map(cell=>camera.cellPoint(cell))
-    .filter(p=>p.visible).map(p=>({left:p.sx-radius,right:p.sx+radius,top:p.sy-radius,bottom:p.sy+radius/2}));
+    .filter(p=>p.visible).map(p=>({left:p.sx-radius,right:p.sx+radius,top:p.sy-radius,bottom:p.sy+radius/2+below}));
    if(neighbours.some(r=>candidate.x+width>r.left&&candidate.x<r.right&&candidate.y+candidate.visible>r.top&&candidate.y<r.bottom)){
     const clear=actionPanelPlacement({...options,obstacles:[...obstacles,...neighbours]});
     if(clear&&clear.visible>=candidate.visible)candidate=clear;

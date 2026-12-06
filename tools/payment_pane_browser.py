@@ -119,10 +119,22 @@ def journey(browser,url,width,height,output):
                 assert row['cue']['painted'] and row['cue']['pointVisible'] and row['cue']['alignment']>.999,row
             if width in (667,360,1528):
                 p.screenshot(path=output/f'{width}-{action}.jpg',
-                             mask_color='#233037',mask=[p.locator('#text-memo'),p.locator('.identity-summary')])
+                             style='#text-memo,.identity-summary{visibility:hidden!important}')
             row['tabs']=wallet_tabs(p)
             assert p.locator('#text-memo').text_content()==memo
             result[action]=row
+        if width==1528:
+            p.keyboard.press('Escape')
+            placement=p.evaluate("""()=>{const c=fixture.camera;fixture.pose(4007,64);
+              const site=c.cellPoint(4007);c.pan(innerWidth-40-site.sx,innerHeight/2-site.sy);
+              fixture.draw();return fixture.paymentTestArcade.selectTile(4007)}""")
+            assert placement
+            settle(p)
+            distance=p.evaluate("""()=>{const p=fixture.pointCell(4007),r=document.querySelector('#launch-editors').getBoundingClientRect();
+              return Math.hypot(Math.max(0,r.left-p.x,p.x-r.right),Math.max(0,r.top-p.y,p.y-r.bottom))}""")
+            assert distance<120,distance
+            inspect_clear(p.evaluate(MEASURE))
+            result['edgeBuildDistance']=distance
         return result
     finally:
         context.close()

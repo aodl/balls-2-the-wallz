@@ -19,9 +19,13 @@ export function quantityPlacement({origin,direction,width,height,scale,viewport,
  // A wide build editor can still sit above/below an edge preview if it
  // slides along that edge. Try these before the distant HUD fallback.
  if(previewSlots){
-  const x=Math.max(left+8,Math.min(origin.x-width/2,right-width-8));
-  consider('preview-above',rect(x,body.top-height-8),-.5);
-  consider('preview-below',rect(x,body.bottom+8),-.5);
+  const clamp=x=>Math.max(left+8,Math.min(x,right-width-8));
+  // Slide sideways too when the handle or ray occupies the centred slot.
+  for(const [i,offset] of [-width/2,-width-half-8,half+8].entries()){
+   const x=clamp(origin.x+offset);
+   consider('preview-above-'+i,rect(x,origin.y-radius-height-12),-.5-i/10);
+   consider('preview-below-'+i,rect(x,body.bottom+8),-.5-i/10);
+  }
  }
  if(allowTopSlots)for(const[i,x]of[[8,left+8],[9,left+8+Math.max(0,viewport.width-width-16)/2],[10,right-width-8],[11,Math.max(left+8,right-width-64)],[12,Math.max(left+8,right-width-56)]])consider(i,rect(x,top),-2-Math.hypot(x+width/2-origin.x,top+height/2-origin.y)/1000);
  candidates.sort((a,b)=>b.score-a.score||a.slot-b.slot);const best=candidates[0],prior=candidates.find(c=>c.slot===previous?.slot);
