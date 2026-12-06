@@ -636,11 +636,18 @@ export function createShell(doc,camera,arcade,onPick){
   // Keep the nominal focus lane: moving a panel must not start a camera command.
   const orbitBlocked=narrow&&!short&&rules20&&fireContext()&&at?.visible&&!motion.active&&
    at.sx+60>x&&at.sx-60<x+cw&&at.sy+60>y&&at.sy-60<Math.min(bottom,y+m.desired);
+  const paneAimTarget=orbitBlocked&&!handle.hidden?handle.getBoundingClientRect():null;
+  const paneCoversAim=paneAimTarget&&overlaps({left:x,right:x+cw,top:y,bottom:Math.min(bottom,y+m.desired)},paneAimTarget);
   const alternative=expanded&&narrow&&!movement&&(orbitBlocked||(!fireFrame&&bottom-y<m.desired));
   const placement=movement||(!narrow&&['inspect','action'].includes(context))||alternative
    ?placeAction(at,movement,bounds,cw,m,top,context,{x,y}):null;
-  const usePlacement=placement&&(!alternative||placement.visible===m.desired);
+  // A full pane still wins. If its nominal portrait lane crosses the handle,
+  // compare the clear lanes with shortening that pane above the exact target.
+  const clearAbove=paneCoversAim?Math.floor(paneAimTarget.top-6)-y:0;
+  const usePlacement=placement&&(!alternative||placement.visible===m.desired||
+   (paneCoversAim&&placement.visible>=Math.max(m.headerHeight+96,clearAbove)));
   if(usePlacement){({x,y,bottom}=placement);}
+  else if(paneCoversAim&&clearAbove>=m.headerHeight+96)bottom=Math.min(bottom,y+clearAbove);
   // One scrollport, sized from content after the final placement has been chosen.
   const minimum=usePlacement||movement?0:quantityReserved?Math.min(96,Math.max(0,bottom-top-m.headerHeight)):96,room=Math.floor(Math.max(minimum,bottom-y-m.headerHeight)),bodyHeight=context==='inspect'?0:Math.min(room,Math.max(0,m.desired-m.headerHeight)),next=[Math.round(x),Math.round(y),Math.round(cw),Math.round(room),Math.ceil(bodyHeight)].join('/');
   if(next!==positionKey){audioMask=null;positionKey=next;card.style.left=`${Math.round(x)}px`;card.style.top=`${Math.round(y)}px`;card.style.width=`${cw}px`;card.style.maxHeight='none';card.style.setProperty('--body-space',`${Math.floor(room)}px`);card.style.setProperty('--body-height',`${Math.ceil(bodyHeight)}px`);}
