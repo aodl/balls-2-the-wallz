@@ -31,6 +31,8 @@ Natural-height Panels remains in the historical archive.
 [Current publication inventory](../../evidence/B2Z/development-programme/initial-cannon-aim-production-2026-12-04.json) ·
 [Historical Edge-review record](../../evidence/B2Z/development-programme/RULES20_EDGE_REVIEW_PRODUCTION_2026-12-04.md)
 
+Gameplay composition is an integrated, unpublished candidate. Merge `ce838bf381637f03df5115affe9bacc7961e0680` matches qualified tree `87262e11d33170b45f3f4263e8ec2f75b53a6215`. Application `be9453c44a537666c415cff4a3b411e674942c4f9b9997062323cd8afe568344` is held before staging pending backend resources. The currently installed Initial Cannon Aiming manifest is the proposed immediate rollback for that future publication. [6 December publication hold](../../evidence/B2Z/development-programme/RULES20_GAMEPLAY_COMPOSITION_HOLD_2026-12-06.md)
+
 Ordinary recovery switches aliases atomically to the compatible previous manifest.
 Verify the certified active, previous and retention documents before planning a
 rollback. Exceptional

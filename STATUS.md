@@ -1,5 +1,7 @@
 # B2Z current status
 
+**6 December 2026.** Gameplay composition [PR #65](https://github.com/aodl/balls-2-the-wallz/pull/65) is integrated on protected master at `ce838bf381637f03df5115affe9bacc7961e0680`. Production publication stopped before staging at the backend resource gate. Initial Cannon Aiming remains live. [6 December publication hold](evidence/B2Z/development-programme/RULES20_GAMEPLAY_COMPOSITION_HOLD_2026-12-06.md)
+
 **4 December 2026.** The initial mobile Cannon aiming correction is live for controlled European owner review. Merge `1ebb2afc21de77deac763ef6f3d32e5de3f97d58` has exact qualified tree `5b52345d31e776d72acffc3b7d4ed0b1606ccec4`. The active application is `eb02e8a7495f34040bd4e8a95f552a22e7781535c25bdd9677d036b42f089f2f`. Edge-review follow-up `522838cb7e8301a91bdd8858db5c2f1cc2e9d0dad469d9d4cd1d90a63215cf13` is the immediate atomic rollback. The first 390 × 844 North roster journey passed with a reachable aim handle and native aim-to-pinch in Chromium touch emulation. R08 remains FAIL.
 [Production record](evidence/B2Z/development-programme/RULES20_INITIAL_CANNON_AIM_PRODUCTION_2026-12-04.md) · [Immutable production evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-initial-cannon-aim-2026-12-04) · [Edge-review predecessor record](evidence/B2Z/development-programme/RULES20_EDGE_REVIEW_PRODUCTION_2026-12-04.md) · [Owner hardware review](docs/operations/B2Z_ARENA_CLARITY_DEVICE_REVIEW.md)
 
