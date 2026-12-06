@@ -349,6 +349,7 @@ jobs:
         with:
           name: browser-evidence
           path: |
+            .work/ci-payment-pane/**
             .work/ci-landscape-aim/**
             .work/ci-isometric-orbit
             .work/ci-branding/**

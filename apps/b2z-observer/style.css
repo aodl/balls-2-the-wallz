@@ -177,7 +177,7 @@ input,select,textarea{border-radius:6px}
 .short-edit #minimap,.short-edit .camera-controls{visibility:hidden;pointer-events:none}
 #amount-detail{display:block;font-size:.75rem;line-height:1.2;color:var(--quiet)}
 
-.panel-content{display:flow-root}
+.panel-content{display:flow-root;container:payment-data / inline-size}
 
 /* Preserve chrome geometry while redundant navigation yields to the local preview. */
 .cannon-context #centre-cannon{visibility:hidden;pointer-events:none}
@@ -594,6 +594,8 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) #cannon-hint{visib
  transform:translate(-50%,-50%) rotate(var(--aim-bearing)) translateX(14px) rotate(45deg);
  pointer-events:none
 }
+/* Reflow the actual pane, including text zoom, independently of viewport width. */
+.panel-scroll{scroll-padding-block:4px}
 @container payment-data (max-width:16rem){
  .payment-grid{grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:repeat(5,auto) auto}
  #prepared-card{grid-row:1/7}

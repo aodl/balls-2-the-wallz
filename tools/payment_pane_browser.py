@@ -90,6 +90,15 @@ def journey(browser,url,width,height,output):
             row=snapshot(p)
             assert row['quarter']==quarter and row['body']['height']>=56, row
             memo=p.locator('#text-memo').text_content()
+            if width==667:
+                # The scrollport alone can pass while a three-column packet
+                # still wraps its price over multiple lines or overlaps Copy.
+                row['priceLayout']=p.locator('#transfer-amount').evaluate("""n=>{
+                  const range=document.createRange();range.selectNodeContents(n);
+                  const lines=Array.from(range.getClientRects()),copy=document.querySelector('[data-copy=amount]').getBoundingClientRect();
+                  return {lines:lines.length,clear:lines.every(r=>r.right<=copy.left)};
+                }""")
+                assert row['priceLayout']=={'lines':1,'clear':True},row
             if action=='Fire':
                 aim=p.evaluate(MEASURE)
                 inspect_clear(aim)
@@ -110,7 +119,7 @@ def journey(browser,url,width,height,output):
                 assert row['cue']['painted'] and row['cue']['pointVisible'] and row['cue']['alignment']>.999,row
             if width in (667,360,1528):
                 p.screenshot(path=output/f'{width}-{action}.jpg',
-                             mask=[p.locator('#text-memo'),p.locator('.identity-summary')])
+                             mask_color='#233037',mask=[p.locator('#text-memo'),p.locator('.identity-summary')])
             row['tabs']=wallet_tabs(p)
             assert p.locator('#text-memo').text_content()==memo
             result[action]=row
