@@ -596,14 +596,12 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) #cannon-hint{visib
 }
 /* Reflow the actual pane, including text zoom, independently of viewport width. */
 .panel-scroll{scroll-padding-block:4px}
-/* A side lane can still fit three columns if the text columns share the
-   room left after Copy. Giving half the entire row to the title wraps ICP. */
-@media (min-width:640px) and (max-height:519px){
- @container payment-data (16rem < width <= 18rem){
-  .payment-grid{grid-template-columns:repeat(2,minmax(0,1fr)) 44px}
- }
+/* Short landscape side lanes need to stack the rows sooner to keep the
+   price on one line. Keep the ordinary portrait reading height. */
+@media (min-width:640px) and (min-height:350px) and (max-height:519px){
+ .panel-content{--landscape-wallet:1}
 }
-@container payment-data (max-width:16rem){
+@container payment-data (max-width:16rem) or ((max-width:18rem) and style(--landscape-wallet:1)){
  .payment-grid{grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:repeat(5,auto) auto}
  #prepared-card{grid-row:1/7}
  .payment-grid :is(.payment-title,.payment-from){border-right:0;padding-right:0}
