@@ -31,6 +31,7 @@ def wallet_tabs(page):
     results = []
     for selector, fields in CONTROLS:
         page.keyboard.press('Tab')
+        page.evaluate('()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))')
         row=page.locator(selector).evaluate(FOCUS, fields)
         assert readable(row), (selector,row)
         results.append(row)

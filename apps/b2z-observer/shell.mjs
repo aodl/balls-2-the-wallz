@@ -100,6 +100,22 @@ export function createShell(doc,camera,arcade,onPick){
   if(helpConsumed){e.preventDefault();e.stopImmediatePropagation();helpConsumed=false;}else hideHelp();},true);
  listen(header,'focusin',e=>{if(keyboardFocus&&e.target.matches('button:focus-visible'))showHelp(e.target);});
  listen(header,'focusout',hideHelp);
+ // Native Tab reveals the button. Include the label/value beside it when a
+ // wrapped payment row extends beyond the button's own border box.
+ listen(card.querySelector('.payment-grid'),'focusin',({target})=>{
+  if(!keyboardFocus||!target.matches('#about-action,#payer-change,[data-copy]'))return;
+  const port=target.closest('.panel-scroll');
+  const field=target.matches('[data-copy]')?target.previousElementSibling:target.parentElement;
+  requestAnimationFrame(()=>{
+   if(disposed||doc.activeElement!==target)return;
+   const control=target.getBoundingClientRect(),label=field.getBoundingClientRect();
+   const top=Math.min(control.top,label.top),bottom=Math.max(control.bottom,label.bottom);
+   const view=port.getBoundingClientRect();
+   if(bottom-top>port.clientHeight)return;
+   if(top<view.top)port.scrollTop-=Math.ceil(view.top-top);
+   else if(bottom>view.top+port.clientHeight)port.scrollTop+=Math.ceil(bottom-view.top-port.clientHeight);
+  });
+ });
  const pointers=new Map();let origin=null,last=null,owner=null,moved=false,pinched=false,pinch=null,aimOrigin=null,keyboardTarget=null;
  const point=e=>{const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top,pointerType:e.pointerType??'mouse',additive:e.ctrlKey||e.metaKey};};
  const pair=()=>{const[a,b]=[...pointers.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)};};
