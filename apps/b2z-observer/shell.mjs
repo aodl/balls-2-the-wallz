@@ -395,7 +395,7 @@ export function createShell(doc,camera,arcade,onPick){
   quantitySlot=next;if(next.mode==='dock'&&qa)quantityDocked=true;quantityWidget.dataset.placement=next.mode;$('quantity-controls').dataset.placement=next.mode;
   const left=`${Math.round(next.rect.left)}px`,top=`${Math.round(next.rect.top)}px`;if(quantityWidget.style.left!==left)quantityWidget.style.left=left;if(quantityWidget.style.top!==top)quantityWidget.style.top=top;
  }
- function placeAction(at,movement,bounds,width,m,top,context,initial){
+ function placeAction(at,movement,bounds,width,m,top,context,initial,reflow){
   const left=Math.ceil(bounds.left+8),right=Math.floor(bounds.left+bounds.width-8);
   const bottom=Math.floor(bounds.top+bounds.height-8);
   const preferred={x:initial.x,y:initial.y};
@@ -448,7 +448,8 @@ export function createShell(doc,camera,arcade,onPick){
   const previous=actionPlacement?.key===key?actionPlacement:null;
   const options={
    bounds:{left,right,top:Math.ceil(top),bottom},width,header:m.headerHeight,
-   height:context==='inspect'?m.headerHeight:m.desired,preferred,previous,lanes,obstacles
+   height:context==='inspect'?m.headerHeight:m.desired,preferred,previous,lanes,obstacles,
+   reflow
   };
   let candidate=actionPanelPlacement(options);
   // Try to clear nearby machinery without sacrificing natural height or the aim lane.
@@ -460,7 +461,7 @@ export function createShell(doc,camera,arcade,onPick){
    const below=!landscapeAimViewport(bounds.width,bounds.height)&&fireContext()?m.headerHeight/2:0;
    const neighbours=arcade.neighbouringMachines(site).map(cell=>camera.cellPoint(cell))
     .filter(p=>p.visible).map(p=>({left:p.sx-radius,right:p.sx+radius,top:p.sy-radius,bottom:p.sy+radius/2+below}));
-   if(neighbours.some(r=>candidate.x+width>r.left&&candidate.x<r.right&&candidate.y+candidate.visible>r.top&&candidate.y<r.bottom)){
+   if(neighbours.some(r=>candidate.x+candidate.width>r.left&&candidate.x<r.right&&candidate.y+candidate.visible>r.top&&candidate.y<r.bottom)){
     const clear=actionPanelPlacement({...options,obstacles:[...obstacles,...neighbours]});
     if(clear&&clear.visible>=candidate.visible)candidate=clear;
    }
@@ -542,8 +543,12 @@ export function createShell(doc,camera,arcade,onPick){
   // between the orbit and the editor rail. Reflow the wallet rows instead.
   const sideWidth=landscapeAim&&W<=700&&context==='action'
    ?Math.floor(W/2-Math.ceil(camera.scale/Math.SQRT2+24)-14):360;
-  const cw=Math.max(1,Math.min(compact?264:360,Math.max(224,sideWidth),Math.floor(W-16)));
-  if(!heldLayout&&card.style.width!==cw+'px'){card.style.width=cw+'px';layoutDirty=true;}
+  let cw=Math.max(1,Math.min(compact?264:360,Math.max(224,sideWidth),Math.floor(W-16)));
+  const reflow=rules20&&landscapeAim&&context==='action'&&!card.hasAttribute('data-unprepared')
+   ?{body:96,minWidth:224}:null;
+  // Measure the width actually on screen. On reflow the chosen lane writes
+  // its width below; ResizeObserver measures the newly wrapped content.
+  if(!heldLayout&&!reflow&&card.style.width!==cw+'px'){card.style.width=cw+'px';layoutDirty=true;}
   const m=measure(),expanded=context==='action',lowerObstacles=lowerChrome(m);
   $('focus-cannon').disabled=Boolean(c&&focusedOn(camera,c.cell,focusOptions(m,lowerObstacles)));$('focus-cannon').title=$('focus-cannon').disabled?'Already focused':$('focus-cannon').getAttribute('aria-label');
   if(card.hidden||off){positionQuantity();if(card.hidden)narrowPositionKey='';committedLayoutRevision=layoutRevision;return;}
@@ -651,13 +656,13 @@ export function createShell(doc,camera,arcade,onPick){
   const paneCoversAim=paneAimTarget&&overlaps({left:x,right:x+cw,top:y,bottom:Math.min(bottom,y+m.desired)},paneAimTarget);
   const alternative=expanded&&narrow&&!movement&&(orbitBlocked||(!fireFrame&&bottom-y<m.desired));
   const placement=movement||(!narrow&&['inspect','action'].includes(context))||alternative
-   ?placeAction(at,movement,bounds,cw,m,top,context,{x,y}):null;
+   ?placeAction(at,movement,bounds,cw,m,top,context,{x,y},reflow):null;
   // A full pane still wins. If its nominal portrait lane crosses the handle,
   // compare the clear lanes with shortening that pane above the exact target.
   const clearAbove=paneCoversAim?Math.floor(paneAimTarget.top-6)-y:0;
   const usePlacement=placement&&(!alternative||placement.visible===m.desired||
    (paneCoversAim&&placement.visible>=Math.max(m.headerHeight+96,clearAbove)));
-  if(usePlacement){({x,y,bottom}=placement);}
+  if(usePlacement){({x,y,bottom,width:cw}=placement);}
   else if(paneCoversAim&&clearAbove>=m.headerHeight+96)bottom=Math.min(bottom,y+clearAbove);
   // One scrollport, sized from content after the final placement has been chosen.
   const minimum=usePlacement||movement?0:quantityReserved?Math.min(96,Math.max(0,bottom-top-m.headerHeight)):96,room=Math.floor(Math.max(minimum,bottom-y-m.headerHeight)),bodyHeight=context==='inspect'?0:Math.min(room,Math.max(0,m.desired-m.headerHeight)),next=[Math.round(x),Math.round(y),Math.round(cw),Math.round(room),Math.ceil(bodyHeight)].join('/');
