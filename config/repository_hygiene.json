@@ -14,5 +14,14 @@
     "evidence/B2Z/repository-consolidation/archive-verification.json",
     "evidence/B2Z/repository-consolidation/executables.json"
   ],
-  "approved": {}
+  "approved": {
+    "evidence/B2Z/retained-payment-focus/before-about.jpg": {
+      "max_bytes": 50000,
+      "reason": "Reviewed redacted retained Fire composition at first native About focus, matched before capture."
+    },
+    "evidence/B2Z/retained-payment-focus/after-about.jpg": {
+      "max_bytes": 50000,
+      "reason": "Reviewed redacted retained Fire composition at first native About focus, matched after capture."
+    }
+  }
 }

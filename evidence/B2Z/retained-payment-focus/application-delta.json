@@ -1,0 +1,22 @@
+[
+  {
+    "path": "app.mjs",
+    "before": "dd462137f316d08355a70d937c4bea87341629c92ee5932b63ada5fd8b6c7610",
+    "after": "7b3837a40852dc79f168aaea8211a661316a7d92acb7ffe8365014f346a6405f"
+  },
+  {
+    "path": "app.mjs.gz",
+    "before": "e602668e34122aa66914db3bdc51e83dce2ecc0c318e918b4cd6bb8fce59c538",
+    "after": "a7aaff5cbebc9eaf9ae724c7281f7e4b97423b535f21e535a112896d308ec7b0"
+  },
+  {
+    "path": "style.css",
+    "before": "3c2ff5c029a04ea65c309856327aaabc4d73c0f4435f92bc3898b6da8accec4e",
+    "after": "e8456743fee4de4ecf259a8b45c8a609dface0b202d0ce3a418b145c9325ef3f"
+  },
+  {
+    "path": "style.css.gz",
+    "before": "5c48b8f961d9f010dbafb9be3bbeb4ed3bff60e818f667455a3b6ecb1838dd8c",
+    "after": "e5cac58cf221b62b54fa67e6223e1e5697656dff58bf2f80c842d12e43c57863"
+  }
+]

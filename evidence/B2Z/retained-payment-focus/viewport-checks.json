@@ -1,0 +1,330 @@
+{
+  "environment": "Disposable populated Chromium",
+  "cases": [
+    {
+      "viewport": "667x375",
+      "quarter": 2,
+      "action": "Fire",
+      "scrollport": {
+        "x": 8,
+        "y": 111,
+        "width": 232,
+        "height": 147
+      },
+      "controls": 5,
+      "minVisibleHeight": 44,
+      "hitMisses": 0,
+      "handle": [
+        303.046875,
+        42.1875,
+        44,
+        44
+      ],
+      "aimHits": 25,
+      "cue": {
+        "pointVisible": true,
+        "painted": true,
+        "alignment": 0.9999999950124178
+      }
+    },
+    {
+      "viewport": "667x375",
+      "quarter": 2,
+      "action": "Move",
+      "scrollport": {
+        "x": 8,
+        "y": 111,
+        "width": 232,
+        "height": 151
+      },
+      "controls": 5,
+      "minVisibleHeight": 44,
+      "hitMisses": 0
+    },
+    {
+      "viewport": "360x640",
+      "quarter": 2,
+      "action": "Fire",
+      "scrollport": {
+        "x": 8,
+        "y": 118,
+        "width": 344,
+        "height": 212
+      },
+      "controls": 5,
+      "minVisibleHeight": 44,
+      "hitMisses": 0,
+      "handle": [
+        173.546875,
+        331.9375,
+        44,
+        44
+      ],
+      "aimHits": 25,
+      "cue": {
+        "pointVisible": true,
+        "painted": true,
+        "alignment": 0.9999999950124178
+      }
+    },
+    {
+      "viewport": "360x640",
+      "quarter": 2,
+      "action": "Move",
+      "scrollport": {
+        "x": 8,
+        "y": 170,
+        "width": 344,
+        "height": 149
+      },
+      "controls": 5,
+      "minVisibleHeight": 44,
+      "hitMisses": 0
+    },
+    {
+      "viewport": "844x390",
+      "quarter": 0,
+      "action": "Fire",
+      "scrollport": {
+        "x": 326,
+        "y": 119,
+        "width": 360,
+        "height": 161
+      },
+      "controls": 5,
+      "minVisibleHeight": 44,
+      "hitMisses": 0,
+      "handle": [
+        218.4375,
+        212.046875,
+        44,
+        44
+      ],
+      "aimHits": 25,
+      "cue": {
+        "pointVisible": true,
+        "painted": true,
+        "alignment": 0.9999999780305758
+      }
+    },
+    {
+      "viewport": "844x390",
+      "quarter": 0,
+      "action": "Move",
+      "scrollport": {
+        "x": 542,
+        "y": 119,
+        "width": 294,
+        "height": 112
+      },
+      "controls": 5,
+      "minVisibleHeight": 44,
+      "hitMisses": 0
+    },
+    {
+      "viewport": "812x375",
+      "quarter": 2,
+      "action": "Fire",
+      "scrollport": {
+        "x": 310,
+        "y": 119,
+        "width": 360,
+        "height": 134
+      },
+      "controls": 5,
+      "minVisibleHeight": 44,
+      "hitMisses": 0,
+      "handle": [
+        185.546875,
+        137.9375,
+        44,
+        44
+      ],
+      "aimHits": 25,
+      "cue": {
+        "pointVisible": true,
+        "painted": true,
+        "alignment": 0.9999999950124178
+      }
+    },
+    {
+      "viewport": "812x375",
+      "quarter": 2,
+      "action": "Move",
+      "scrollport": {
+        "x": 350,
+        "y": 119,
+        "width": 360,
+        "height": 97
+      },
+      "controls": 5,
+      "minVisibleHeight": 44,
+      "hitMisses": 0
+    },
+    {
+      "viewport": "390x844",
+      "quarter": 2,
+      "action": "Fire",
+      "scrollport": {
+        "x": 8,
+        "y": 118,
+        "width": 360,
+        "height": 212
+      },
+      "controls": 5,
+      "minVisibleHeight": 44,
+      "hitMisses": 0,
+      "handle": [
+        232.546875,
+        444.265625,
+        44,
+        44
+      ],
+      "aimHits": 25,
+      "cue": {
+        "pointVisible": true,
+        "painted": true,
+        "alignment": 0.9999999950124178
+      }
+    },
+    {
+      "viewport": "390x844",
+      "quarter": 2,
+      "action": "Move",
+      "scrollport": {
+        "x": 22,
+        "y": 170,
+        "width": 360,
+        "height": 219
+      },
+      "controls": 5,
+      "minVisibleHeight": 44,
+      "hitMisses": 0
+    },
+    {
+      "viewport": "1528x892",
+      "quarter": 0,
+      "action": "Fire",
+      "scrollport": {
+        "x": 668,
+        "y": 615,
+        "width": 360,
+        "height": 212
+      },
+      "controls": 5,
+      "minVisibleHeight": 44,
+      "hitMisses": 0,
+      "handle": [
+        560.4375,
+        371.84375,
+        44,
+        44
+      ],
+      "aimHits": 25,
+      "cue": {
+        "pointVisible": true,
+        "painted": true,
+        "alignment": 0.9999999816925134
+      }
+    },
+    {
+      "viewport": "1528x892",
+      "quarter": 0,
+      "action": "Move",
+      "scrollport": {
+        "x": 583,
+        "y": 588,
+        "width": 360,
+        "height": 219
+      },
+      "controls": 5,
+      "minVisibleHeight": 44,
+      "hitMisses": 0
+    }
+  ],
+  "retainedRotations": [
+    {
+      "quarter": 1,
+      "aim": 25,
+      "editors": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "quarter": 0,
+      "aim": 25,
+      "editors": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "quarter": 3,
+      "aim": 25,
+      "editors": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "quarter": 2,
+      "aim": 25,
+      "editors": [
+        true,
+        true,
+        true
+      ]
+    }
+  ],
+  "northFirstPointer": {
+    "viewport": [
+      844,
+      390
+    ],
+    "orientation": "North",
+    "degrees": 37.5,
+    "handle": {
+      "x": 218.4375,
+      "y": 212.046875,
+      "width": 44,
+      "height": 44,
+      "top": 212.046875,
+      "right": 262.4375,
+      "bottom": 256.046875,
+      "left": 218.4375
+    },
+    "hits": [
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle"
+    ],
+    "nativeAimAndPinch": "PASS"
+  },
+  "desktopBuildDistance": 75.07329751648736
+}
