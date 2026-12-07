@@ -12,11 +12,11 @@
   {
     "path": "style.css",
     "before": "3c2ff5c029a04ea65c309856327aaabc4d73c0f4435f92bc3898b6da8accec4e",
-    "after": "e8456743fee4de4ecf259a8b45c8a609dface0b202d0ce3a418b145c9325ef3f"
+    "after": "dd382536c318b6e888c625d06f7150033ca2556f3aabacab4e1d56f6d85bed12"
   },
   {
     "path": "style.css.gz",
     "before": "5c48b8f961d9f010dbafb9be3bbeb4ed3bff60e818f667455a3b6ecb1838dd8c",
-    "after": "e5cac58cf221b62b54fa67e6223e1e5697656dff58bf2f80c842d12e43c57863"
+    "after": "34abda2be606560dc0ec598fc2ccd8cbb82d71ab583324516c5705b0f54877e1"
   }
 ]

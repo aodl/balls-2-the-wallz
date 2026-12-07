@@ -326,5 +326,152 @@
     ],
     "nativeAimAndPinch": "PASS"
   },
-  "desktopBuildDistance": 75.07329751648736
+  "desktopBuildDistance": 75.07329751648736,
+  "portraitRefinement": {
+    "status": "PASS",
+    "baseline": false,
+    "rows": [
+      {
+        "viewport": [
+          320,
+          640
+        ],
+        "toolbar_drift": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "panel": {
+          "height": 213,
+          "content": 213,
+          "workspace": {
+            "x": 8,
+            "y": 189,
+            "width": 304,
+            "height": 267,
+            "top": 189,
+            "right": 312,
+            "bottom": 456,
+            "left": 8
+          }
+        },
+        "errors": [],
+        "move_panel": {
+          "height": 213,
+          "content": 213
+        },
+        "minimap": {
+          "width": 184,
+          "height": 106,
+          "css": 92,
+          "dpr": 2
+        },
+        "journeys": {
+          "target_integrity": [],
+          "compositions": [
+            {
+              "clicked_at": [
+                240.0,
+                211.20000000000002
+              ],
+              "transition_wall_seconds": 0.12673360299959313,
+              "journey_seconds_including_layout_checks": 3.026286711996363,
+              "toolbar_max_drift": 0.0,
+              "panel": {
+                "height": 213,
+                "content": 213
+              }
+            },
+            {
+              "clicked_at": [
+                144.0,
+                384.0
+              ],
+              "transition_wall_seconds": 0.1572350090063992,
+              "journey_seconds_including_layout_checks": 2.462103551006294,
+              "toolbar_max_drift": 0.0,
+              "panel": {
+                "height": 213,
+                "content": 213
+              }
+            },
+            {
+              "clicked_at": [
+                80.0,
+                268.8
+              ],
+              "transition_wall_seconds": 0.19420630599779543,
+              "journey_seconds_including_layout_checks": 2.530127124999126,
+              "toolbar_max_drift": 0.0,
+              "panel": {
+                "height": 213,
+                "content": 213
+              }
+            }
+          ],
+          "ball_immediate_follow": true,
+          "max_zoom_follow_preserved": true,
+          "wheel_accumulation_and_reversal": true,
+          "same_clock_queue": true,
+          "contracted_layouts": [
+            {
+              "viewport": [
+                320,
+                430
+              ],
+              "height": 213,
+              "content": 213
+            },
+            {
+              "viewport": [
+                320,
+                300
+              ],
+              "height": 96,
+              "content": 212
+            },
+            {
+              "viewport": [
+                844,
+                390
+              ],
+              "height": 161,
+              "content": 212
+            }
+          ]
+        },
+        "controlled_expansion": {
+          "animations": 2,
+          "rows": [
+            {
+              "at": 0,
+              "height": 0.640625,
+              "button": [
+                63,
+                184
+              ]
+            },
+            {
+              "at": 90,
+              "height": 171.359375,
+              "button": [
+                63,
+                184
+              ]
+            },
+            {
+              "at": 180,
+              "height": 213,
+              "button": [
+                63,
+                184
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
 }
