@@ -1,14 +1,16 @@
 # European executable retention
 
 The permanent European frontend `s2jxj-liaaa-aaaas-amynq-cai` serves
-Landscape Aim Clearance through the normal stock certified-assets module.
+the frozen PR #69 payment-pane correction through the normal stock certified-assets module.
 The backend `s5ir5-gqaaa-aaaas-amyna-cai` runs the combined Rules20
 capped-Trickle executable.
 [Permanent origin](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/) ·
-[Production acceptance](../../evidence/B2Z/development-programme/RULES20_LANDSCAPE_AIM_PRODUCTION_2026-12-06.md) ·
-[Immutable and attested production evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-landscape-aim-clearance-2026-12-06)
+[Production acceptance](../../evidence/B2Z/development-programme/RULES20_PAYMENT_PANE_PRODUCTION_2026-12-07.md) ·
+[Immutable and attested production evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-payment-pane-2026-12-07)
 
-The stock host activated `1b8c4d2e4158b7abd3219850c7a527ea60246fd5aaa605bcc9e4fe18babbd420` at `2026-12-06T21:42:33.765Z`, from `d2bb60874545c3e057575d730566e9d42a584b7f` integrated at `85bbadf0e9e4ac1fd9c2e7b5534af0780ad136c2` with exact tree `92eeecddb2c05ec76a3415c191400fdaa6f93530`. The authorised immediate rollback is Initial Cannon Aiming `eb02e8a7495f34040bd4e8a95f552a22e7781535c25bdd9677d036b42f089f2f`. [Current application inventory](../../evidence/B2Z/development-programme/landscape-aim-production-2026-12-06.json)
+The stock host activated `a59fa6a6b652201136eff5a7329f8ded1453eb8b827cf99d26a1af444518635d` at `2026-12-07T20:29:04.320Z` from `e07c17b491c929ee0248738f1460f67aae948154`, integrated at `f4901a218700d1e6878055d5fe5c93e2afcfc08b` with exact tree `75f8c5d987386aa129d7467e6be36757ac2b1a6b`. The authorised immediate rollback is Landscape Aim Clearance `1b8c4d2e4158b7abd3219850c7a527ea60246fd5aaa605bcc9e4fe18babbd420`. [Current application inventory](../../evidence/B2Z/development-programme/payment-pane-production-2026-12-07.json) · [Production acceptance](../../evidence/B2Z/development-programme/RULES20_PAYMENT_PANE_PRODUCTION_2026-12-07.md) · [Immutable evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-payment-pane-2026-12-07)
+
+The previous Landscape Aim Clearance publication activated `1b8c4d2e4158b7abd3219850c7a527ea60246fd5aaa605bcc9e4fe18babbd420` at `2026-12-06T21:42:33.765Z`, from `d2bb60874545c3e057575d730566e9d42a584b7f` integrated at `85bbadf0e9e4ac1fd9c2e7b5534af0780ad136c2` with exact tree `92eeecddb2c05ec76a3415c191400fdaa6f93530`. Its authorised immediate rollback was Initial Cannon Aiming `eb02e8a7495f34040bd4e8a95f552a22e7781535c25bdd9677d036b42f089f2f`. [Landscape Aim Clearance inventory](../../evidence/B2Z/development-programme/landscape-aim-production-2026-12-06.json)
 
 | Role | Qualified source | Raw Wasm SHA-256 |
 | --- | --- | --- |
