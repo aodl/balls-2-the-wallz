@@ -596,7 +596,8 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) #cannon-hint{visib
 }
 /* Reflow the actual pane, including text zoom, independently of viewport width. */
 .panel-scroll{scroll-padding-block:4px}
-@container payment-data (max-width:16rem){
+/* Below this width the three-column price cell can wrap its ICP suffix. */
+@container payment-data (max-width:18rem){
  .payment-grid{grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:repeat(5,auto) auto}
  #prepared-card{grid-row:1/7}
  .payment-grid :is(.payment-title,.payment-from){border-right:0;padding-right:0}
