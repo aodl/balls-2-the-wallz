@@ -57,7 +57,10 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  const focusTarget=()=>pickedDeflector()??(tileSelection!==null?{cell:tileSelection}:selected());
  let accountReturn=null;
  let overlayKey='';const drafts=new Map();const draftKey=value=>`${context}/${config?.rules_version}/${declaration?.account}/${id}/${deflectorId}/${tileSelection}/${value}`;
- const emit=()=>{const key=[view,mode,id,deflectorId,tileSelection,cell,$('workspace').hidden,Boolean(manual)].join('/');if(key!==overlayKey){overlayKey=key;doc.dispatchEvent(new CustomEvent('b2z-overlay'));}};
+ const emit=()=>{const home=$('centre-cannon');
+  if(mine().length>1){home.setAttribute('aria-controls','roster-view');home.setAttribute('aria-expanded',String(view==='roster'&&!workspace.hidden));}
+  else{home.removeAttribute('aria-controls');home.removeAttribute('aria-expanded');}
+  const key=[view,mode,id,deflectorId,tileSelection,cell,$('workspace').hidden,Boolean(manual)].join('/');if(key!==overlayKey){overlayKey=key;doc.dispatchEvent(new CustomEvent('b2z-overlay'));}};
  function rememberDraft(){if(view==='action')drafts.set(draftKey(mode),{cell,degrees,worldAngle,quantity,cry,explicitSite:cell!==null,explicitFacing:worldAngle!==null});}
  const accountLayer=$('account-layer'),workspace=$('workspace'),workspaceParent=workspace.parentElement;
  function leaveAccount(){
@@ -741,7 +744,8 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   },
   selectBall(){cancelEntryNavigation();intentVersion++;rememberDraft();id=null;tileSelection=deflectorId=null;view=null;mode='inspect';cell=null;pending=null;$('workspace').hidden=true;clearHandoff();paymentReadiness();emit();},
   openAccount(){identityLabel();activity();updateRoster();show('account','Account');if(!declaration)$('sending-account').focus();},
-  openRoster(){if(mine().length===1){navigateCannon(mine()[0].id);}else{updateRoster();show('roster','My cannons');}},
+  openRoster({focusChoice=false}={}){if(mine().length===1){navigateCannon(mine()[0].id);}else{updateRoster();show('roster','My cannons');
+   if(focusChoice)$('own-cannons').querySelector('button')?.focus({preventScroll:true});}},
   openActivity(){api.openAccount();$('saved-list').scrollIntoView({block:'nearest'});},
   openStatus(){show('status','Game status');},openHelp(){reader.open();},openOwnership(){show('ownership','Inspect ownership');},
   receipts(value){receipts=value;history?.rememberReceipts(value,revision);if(view==='account')activity();},
