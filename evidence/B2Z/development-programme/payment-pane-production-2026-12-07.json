@@ -1,0 +1,128 @@
+{
+  "source": "e07c17b491c929ee0248738f1460f67aae948154",
+  "tree": "75f8c5d987386aa129d7467e6be36757ac2b1a6b",
+  "integration": "f4901a218700d1e6878055d5fe5c93e2afcfc08b",
+  "active": "a59fa6a6b652201136eff5a7329f8ded1453eb8b827cf99d26a1af444518635d",
+  "rollback": "1b8c4d2e4158b7abd3219850c7a527ea60246fd5aaa605bcc9e4fe18babbd420",
+  "retention": {
+    "format": 1,
+    "active": "a59fa6a6b652201136eff5a7329f8ded1453eb8b827cf99d26a1af444518635d",
+    "previous": "1b8c4d2e4158b7abd3219850c7a527ea60246fd5aaa605bcc9e4fe18babbd420",
+    "observedAt": 1796675292135,
+    "legacy": {
+      "id": "7cb6382a115e46fc0fa988681480238843a091368013c4be503687ae3f87d6e5",
+      "until": 1796837132664
+    },
+    "retained": [
+      {
+        "id": "eb02e8a7495f34040bd4e8a95f552a22e7781535c25bdd9677d036b42f089f2f",
+        "until": 1796679904087
+      },
+      {
+        "id": "1b8c4d2e4158b7abd3219850c7a527ea60246fd5aaa605bcc9e4fe18babbd420",
+        "until": 1796761932135
+      }
+    ]
+  },
+  "lease_expiries": {
+    "eb02e8a7495f34040bd4e8a95f552a22e7781535c25bdd9677d036b42f089f2f": "2026-12-07T21:45:04.087+00:00",
+    "1b8c4d2e4158b7abd3219850c7a527ea60246fd5aaa605bcc9e4fe18babbd420": "2026-12-08T20:32:12.135+00:00"
+  },
+  "commit": {
+    "utc": "2026-12-07T20:29:04.320Z",
+    "prospective": "e9b804631a16cc89f3a47f3cc887f9cad40a41535b1da7ce2517225e95e2f8e3"
+  },
+  "observed_at": "2026-12-07T20:35:54.677Z",
+  "http_counts": {
+    "gets": 409,
+    "heads": 378
+  },
+  "retained_browser_dependencies": {
+    "1b8c4d2e4158b7abd3219850c7a527ea60246fd5aaa605bcc9e4fe18babbd420": 92,
+    "eb02e8a7495f34040bd4e8a95f552a22e7781535c25bdd9677d036b42f089f2f": 92
+  },
+  "replay_count": 5,
+  "source_cursor": "40647923",
+  "frontend_total_cycles": 760200989525,
+  "backend_total_cycles": 1959352853692,
+  "backend_settled_liquid_cycles": 1894018290232,
+  "backend_cycles_per_second": 9885499,
+  "backend_runway_hours": 18.0966048864998,
+  "frontend_net_decline_cycles": 8449978687,
+  "frontend_pre_to_staged_net_decline_cycles": 4275832285,
+  "backend_net_decline_cycles": 5230486134,
+  "publication_raw_bytes": 1900938,
+  "treasury": {
+    "status": "RECONCILED",
+    "scope": {
+      "pr": 69,
+      "source": "e07c17b491c929ee0248738f1460f67aae948154",
+      "application": "a59fa6a6b652201136eff5a7329f8ded1453eb8b827cf99d26a1af444518635d",
+      "operation": "frontend-only publication and approved compatible recovery"
+    },
+    "original_gate": "FAIL",
+    "error": "icrc1_balance_of: CallRejected(CallRejected { raw_reject_code: 6, reject_message: \"Call deadline has expired.\" })",
+    "ledger_balance_e8s": 100000,
+    "ledger_last_completed_block": "40647823",
+    "converted_e8s_reconciled": 107960000,
+    "unchanged_conversion_cycles": "1881495420000",
+    "authorization": "Owner explicitly accepts this retained diagnostic once reconciled, only for PR 69 frontend publication and compatible rollback.",
+    "recurrence": "Undated retained text cannot establish recurrence. Repeated successful observations and Idle journal provide no evidence of persistent failure.",
+    "polls": [
+      {
+        "file": "treasury-start.json",
+        "nonce": 8609,
+        "balance_ns": 1796674259284339935,
+        "fee_ns": 1796674261972812958
+      },
+      {
+        "file": "treasury-poll-1.json",
+        "nonce": 8610,
+        "balance_ns": 1796674559634917120,
+        "fee_ns": 1796674562343112345
+      },
+      {
+        "file": "treasury-poll-8.json",
+        "nonce": 8611,
+        "balance_ns": 1796674860585070963,
+        "fee_ns": 1796674862825003560
+      },
+      {
+        "file": "treasury-poll-14.json",
+        "nonce": 8612,
+        "balance_ns": 1796675160424591258,
+        "fee_ns": 1796675162698155014
+      }
+    ]
+  },
+  "funding_icp": 0,
+  "modules": {
+    "frontend": "d394ab3baaa9d6c89189c90802a77574f4147fb8f5bec0291cea3d60bf617f3b",
+    "backend": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d"
+  },
+  "recovery_plan_retention": {
+    "format": 1,
+    "active": "1b8c4d2e4158b7abd3219850c7a527ea60246fd5aaa605bcc9e4fe18babbd420",
+    "previous": "a59fa6a6b652201136eff5a7329f8ded1453eb8b827cf99d26a1af444518635d",
+    "observedAt": 1796675759985,
+    "legacy": {
+      "id": "7cb6382a115e46fc0fa988681480238843a091368013c4be503687ae3f87d6e5",
+      "until": 1796837132664
+    },
+    "retained": [
+      {
+        "id": "eb02e8a7495f34040bd4e8a95f552a22e7781535c25bdd9677d036b42f089f2f",
+        "until": 1796679904087
+      },
+      {
+        "id": "a59fa6a6b652201136eff5a7329f8ded1453eb8b827cf99d26a1af444518635d",
+        "until": 1796762399985
+      }
+    ]
+  },
+  "historical_fails": [
+    "R08",
+    "integrated audio P09",
+    "headless-shell delayed paste"
+  ]
+}
