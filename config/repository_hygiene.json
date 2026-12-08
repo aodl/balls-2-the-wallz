@@ -22,6 +22,14 @@
     "evidence/B2Z/retained-payment-focus/after-about.jpg": {
       "max_bytes": 50000,
       "reason": "Reviewed redacted retained Fire composition at first native About focus, matched after capture."
+    },
+    "evidence/B2Z/retained-payment-focus/verification-followup/before-delay.jpg": {
+      "max_bytes": 50000,
+      "reason": "Reviewed redacted retained Fire composition as the earlier wallet loses Copy recipient focus."
+    },
+    "evidence/B2Z/retained-payment-focus/verification-followup/after-delay.jpg": {
+      "max_bytes": 50000,
+      "reason": "Reviewed redacted matching retained Fire composition preserving Copy recipient focus during delay."
     }
   }
 }

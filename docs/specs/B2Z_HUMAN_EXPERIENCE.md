@@ -1415,7 +1415,9 @@ UX-08 keeps the amount, recipient and memo from one verified proposal.
 During a temporary verification interruption, the wallet Copy buttons for a
 still-prepared action stay in the native tab order and expose their unavailable
 state and reason. Pointer, keyboard and native Copy remain gated. Recovery
-does not move focus or start a handoff.
+does not move focus or start a handoff. Verification loss clears an open
+manual clipboard fallback and its selection. The action draft remains
+available for a new explicit Copy after recovery.
 Rules20 construction names the active type: Build Cannon, Build Diverter or
 Build Reservoir. It retains the quantity and initial Ball request where applicable. These labels have no role in memo encoding or pricing. Activating the
 currently selected legal construction mode retains its action and exact

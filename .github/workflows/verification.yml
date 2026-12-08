@@ -185,6 +185,11 @@ jobs:
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: .work/retained-payment-candidate/frozen/retained-payment-candidate.tar
+      - name: Collect the attestation alongside the candidate
+        if: github.event.pull_request.number == 71 && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          ATTESTATION_BUNDLE: ${{ steps.retained-payment-attestation.outputs.bundle-path }}
+        run: cp "$ATTESTATION_BUNDLE" .work/retained-payment-candidate/frozen/attestation.json
       - name: Archive the attested candidate for review
         if: github.event.pull_request.number == 71 && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -193,7 +198,7 @@ jobs:
           path: |
             .work/retained-payment-candidate/frozen/retained-payment-candidate.tar
             .work/retained-payment-candidate/frozen/retained-payment-candidate.tar.sha256
-            ${{ steps.retained-payment-attestation.outputs.bundle-path }}
+            .work/retained-payment-candidate/frozen/attestation.json
           if-no-files-found: error
           retention-days: 14
 

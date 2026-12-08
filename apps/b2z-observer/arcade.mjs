@@ -166,7 +166,9 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   const disabled=!prepared||waiting;
   const keepTabOrder=waiting&&status.kind==='stale';
   const nativeDisabled=disabled&&!keepTabOrder;
-  if(disabled&&controls.dataset.paymentReady==='true')clearCopyFeedback();
+  // A native selection can outlive focus in the manual textarea. Retire the
+  // fallback when payment authority is lost, including its selected value.
+  if(disabled&&controls.dataset.paymentReady==='true')clearHandoff();
   renderAboutTransfer(!disabled);
   const ready=String(!disabled);
   if(controls.dataset.paymentReady!==ready)controls.dataset.paymentReady=ready;

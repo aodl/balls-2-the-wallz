@@ -14,6 +14,7 @@ def readiness_interruptions(page, output, *, baseline=False):
     page.evaluate("""async sentinel => {
       const write = navigator.clipboard.writeText.bind(navigator.clipboard);
       await write(sentinel);
+      window.resetProbeClipboard = () => write(sentinel);
       window.copyProbe = {writes: 0, native: [], trace: []};
       navigator.clipboard.writeText = value => {
         copyProbe.writes++;
@@ -71,10 +72,14 @@ def readiness_interruptions(page, output, *, baseline=False):
     def toggle(fresh):
         page.evaluate('fresh => readiness(fresh)', fresh)
 
-    def blocked_clipboard(writes=0):
-        assert page.evaluate('copyProbe.writes') == writes
-        assert page.evaluate('fixture.records().length') == 0
-        assert page.evaluate('navigator.clipboard.readText()') == SENTINEL
+    def blocked_clipboard(writes=0, *, native_copy=False):
+        actual_writes = page.evaluate('copyProbe.writes')
+        saved = page.evaluate('fixture.records().length')
+        assert (actual_writes, saved) == (writes, 0), (actual_writes, saved)
+        value = page.evaluate('navigator.clipboard.readText()')
+        # The existing canceled native event explicitly supplies empty text.
+        # Chromium may replace the clipboard with that empty value.
+        assert value in ((SENTINEL, '') if native_copy else (SENTINEL,)), 'Unexpected clipboard content'
 
     def click_unavailable(locator):
         # Locator.click correctly honors aria-disabled, so send a real pointer
@@ -87,9 +92,10 @@ def readiness_interruptions(page, output, *, baseline=False):
     page.keyboard.press('Tab')
     observe('forward arrival', OWNER, ready=True)
     toggle(False)
+    expect(page.locator('#transfer-amount')).to_be_hidden()
     page.screenshot(path=output/'verification-delayed.jpg', quality=88,
                     clip={'x': 0, 'y': 48, 'width': 844, 'height': 337},
-                    mask=[page.locator(s) for s in ('.identity-summary', '#transfer-amount', '#text-memo')],
+                    mask=[page.locator(s) for s in ('.identity-summary', '#text-memo')],
                     mask_color='#272e32')
     if baseline:
         before = page.evaluate("""() => ({
@@ -106,11 +112,13 @@ def readiness_interruptions(page, output, *, baseline=False):
     click_unavailable(owner)
     page.keyboard.press('Enter')
     page.keyboard.press('Space')
+    blocked_clipboard()
     page.evaluate("""() => getSelection().selectAllChildren(document.querySelector('#payment-owner'))""")
     page.keyboard.press('Control+c')
     assert page.evaluate('copyProbe.native.at(-1)') == {'trusted': True, 'prevented': True}
     page.evaluate('getSelection().removeAllRanges()')
-    blocked_clipboard()
+    blocked_clipboard(native_copy=True)
+    page.evaluate('resetProbeClipboard()')
     toggle(True)
     observe('recovery at recipient', OWNER, ready=True)
     blocked_clipboard()
@@ -119,9 +127,14 @@ def readiness_interruptions(page, output, *, baseline=False):
     # default navigation runs. Cover arrival from either neighbouring control.
     for start, key in ((PAYER, 'Tab'), (COPY_MEMO, 'Shift+Tab')):
         tab_to(page, start)
-        page.evaluate("""() => document.addEventListener('keydown', e => {
-          if (e.key === 'Tab') readiness(false);
-        }, {capture: true, once: true})""")
+        page.evaluate("""() => {
+          function interruptOnTab(e) {
+            if (e.key !== 'Tab') return;
+            document.removeEventListener('keydown', interruptOnTab, true);
+            readiness(false);
+          }
+          document.addEventListener('keydown', interruptOnTab, true);
+        }""")
         page.keyboard.press(key)
         observe(f'interruption during {key}', OWNER, ready=False)
         page.keyboard.press(key)
@@ -143,20 +156,29 @@ def readiness_interruptions(page, output, *, baseline=False):
     observe('late clipboard denial after user Tab', COPY_MEMO, ready=True)
     blocked_clipboard(writes=1)
 
-    # Clipboard denial opens the existing manual fallback. During
-    # interruption its native controls stay disabled and no save can escape.
+    # Chromium can keep the selection in a disabled textarea after focus
+    # leaves it. Unavailability must clear the fallback's selected value.
     page.evaluate('copyProbe.deny = true')
     owner.click()
     expect(page.locator('#manual-value')).to_be_focused()
     toggle(False)
+    expect(page.locator('#manual-copy')).to_be_hidden()
     expect(page.locator('#manual-value')).to_be_disabled()
+    expect(page.locator('#manual-value')).to_have_value('')
     expect(page.locator('#manual-handoff')).to_be_disabled()
-    click_unavailable(page.locator('#manual-handoff'))
     page.keyboard.press('Control+c')
+    page.locator('#manual-handoff').dispatch_event('click')
+    blocked_clipboard(writes=2, native_copy=True)
+    page.evaluate('resetProbeClipboard()')
+    toggle(True)
+    expect(page.locator('#manual-copy')).to_be_hidden()
+    assert page.evaluate(packet_now) == packet
     blocked_clipboard(writes=2)
 
     # Invalidate the proposal while verification is still delayed. Closing
-    # must clear the fallback and recovery must leave focus where Close put it.
+    # must leave recovery on the focus destination chosen by Close.
+    tab_to(page, OWNER)
+    toggle(False)
     page.locator('#close-panel').click()
     expect(page.locator('#workspace')).to_be_hidden()
     expect(page.locator('#manual-copy')).to_be_hidden()
