@@ -20,6 +20,22 @@ def setup(page,ready=True):
 def owner_panel(page):
  page.keyboard.press('Escape');open_account(page)
  if not page.locator('.payment-setup').evaluate('(n)=>n.open'):page.locator('.payment-setup summary').first.click()
+
+def signed_readiness_guard(page):
+ pay=page.locator('#direct-pay')
+ pay.focus()
+ # Apply verification loss before Enter's native activation can run.
+ page.evaluate("""() => document.addEventListener('keydown', e => {
+   if (e.key === 'Enter') fixture.status({phase:'PLAYING', live:true, verified:true, fresh:false});
+ }, {once:true, capture:true})""")
+ page.keyboard.press('Enter')
+ expect(page.locator('#direct-pay-status')).to_have_text('Payment permissions need verification')
+ assert page.evaluate('paymentFixture.stats().sends')==0
+ assert page.evaluate('localStorage.getItem("B2Z-ICRC2-intents-v1")') is None
+ page.evaluate('paymentFixture.refresh()')
+ expect(pay).to_be_enabled()
+ assert page.evaluate('paymentFixture.stats().sends')==0
+
 def funding_edit_clears_owner_instructions(page):
  owner_panel(page);page.locator('#owner-setup').click();expect(page.locator('#owner-instructions')).to_be_visible();expect(page.locator('#owner-command-text')).to_contain_text('expected_allowance')
  page.locator('#funding-account').fill(page.evaluate('paymentFixture.spender'));expect(page.locator('#owner-instructions')).to_be_hidden();expect(page.locator('#owner-command-text')).to_be_empty()
@@ -58,6 +74,9 @@ with sync_playwright() as pw:
    before=page.evaluate('JSON.parse(localStorage.getItem("B2Z-ICRC2-intents-v1"))[0]');page.evaluate("fixture.setHeading(90)");assert page.locator('#direct-pay').is_disabled();assert page.evaluate('JSON.parse(localStorage.getItem("B2Z-ICRC2-intents-v1"))[0]')==before
    page.evaluate('paymentFixture.remount()');expect(page.locator('#signed-payment-history')).to_contain_text('Payment recorded. Waiting for the game outcome.');assert page.evaluate('paymentFixture.stats().sends')==1
    page.screenshot(path=str(out/f'{width}x{height}-pending.png'));rows.append({'viewport':[width,height],'status':'PASS','screenshot':f'{width}x{height}-pending.png','scope':'actual UI/composer, controlled auth/transport, native Web Locks, pending reload; no real sign-in/payment'});context.close();print('PASS',width,height,flush=True)
+  context=browser.new_context(viewport={'width':390,'height':844});page=context.new_page()
+  setup(page);signed_readiness_guard(page);context.close()
+  print('PASS native signed activation during verification loss and no submission on recovery',flush=True)
   # Exact receipt is separate from copied instructions and later grant validity.
   context=browser.new_context(viewport={'width':390,'height':844});page=context.new_page();setup(page);page.locator('#direct-pay').click();expect(page.locator('#direct-pay-status')).to_have_text('Payment recorded. Waiting for the game outcome.');page.evaluate('paymentFixture.receipt()');expect(page.locator('#direct-pay-status')).to_have_text('Action completed');assert page.evaluate('paymentFixture.stats().sends')==1;page.keyboard.press('Escape');open_account(page);expect(page.locator('#allowance-status')).to_contain_text('Last checked allowance:');page.locator('#payment-sign-out').click();expect(page.locator('#signed-payment-history')).to_contain_text('Saved: Action completed');context.close()
   # Explicit recovery can reconcile an exact retained receipt after a reload without resubmission.

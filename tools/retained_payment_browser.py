@@ -34,6 +34,7 @@ FOCUS = """(n, fields) => {
   // Midpoints of straight edges avoid the intentionally rounded corners.
   samples.push([.5,.01],[.5,.05],[.5,.95],[.5,.99],[.01,.5],[.99,.5]);
   return {focused:n===document.activeElement,box:rect(n),visible:visible(n),
+    paymentReady: n.closest('#transfer-controls')?.dataset.paymentReady === 'true',
     scrollTop:port.scrollTop,port:rect(port),content:port.scrollHeight,
     price: n.dataset.copy==='amount' ? (() => {
       const text=document.createRange();text.selectNodeContents(document.querySelector('#transfer-amount'));
@@ -136,7 +137,6 @@ def retained_draft(page, output, *, baseline=False):
                 page.keyboard.press('Tab')  # Step past Copy memo, then re-enter backwards.
             for selector,fields in controls:
                 target=page.locator(selector)
-                expect(target).to_be_enabled()
                 page.keyboard.press(direction)
                 # Separate settled samples; observing a focus target must never move it.
                 page.wait_for_timeout(180)

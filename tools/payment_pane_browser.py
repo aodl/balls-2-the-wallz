@@ -8,6 +8,7 @@ from threading import Thread
 
 from playwright.sync_api import sync_playwright
 from retained_payment_browser import CONTROLS, FOCUS, readable, retained_draft
+from payment_readiness_browser import readiness_interruptions
 from landscape_aim_browser import MEASURE, inspect_clear
 
 
@@ -56,7 +57,7 @@ def journey(browser,url,width,height,output):
         # The fixture has no production app startup loop. Retain the real
         # declaration, then apply its saved camera just as app.mjs does on load.
         p.evaluate("""()=>{const c=fixture.camera,a=fixture.paymentTestArcade;
-          a.camera({projection:'isometric-1',x:c.x,y:c.y,scale:88,quarter:c.quarter})}""")
+          c.scale=88;a.camera({projection:'isometric-1',x:c.x,y:c.y,scale:c.scale,quarter:c.quarter})}""")
         p.reload()
         p.wait_for_function('()=>window.fixture?.paymentTestArcade.camera()?.scale===88')
         p.evaluate("""()=>{const c=fixture.camera,s=fixture.paymentTestArcade.camera();
@@ -145,7 +146,8 @@ if __name__=='__main__':
             for width,height in ((667,375),(360,640),(844,390),(812,375),(390,844),(1528,892)):
                 results[f'{width}x{height}']=journey(browser,f'http://localhost:{server.server_port}',width,height,args.output)
                 (args.output/'results.json').write_text(json.dumps(results,indent=2)+'\n')
-            with browser.new_context(viewport={'width':360,'height':640},has_touch=True) as context:
+            with browser.new_context(viewport={'width':360,'height':640},has_touch=True,
+                                     permissions=['clipboard-read','clipboard-write']) as context:
                 page=context.new_page()
                 page.goto(f'http://localhost:{server.server_port}/?case=landscapeAim&rules20&retain-camera')
                 page.wait_for_function('()=>!!window.fixture')
@@ -155,4 +157,5 @@ if __name__=='__main__':
                 page.locator('#identity-save').click()
                 settle(page)
                 retained_draft(page,args.output)
+                readiness_interruptions(page,args.output)
             browser.close()
