@@ -77,6 +77,12 @@ and gzip encodings. This follow-up changes only the two JavaScript
 representations relative to the independently reviewed PR candidate.
 [Changed representations](application-changes.json) · [Rollback inventory](rollback-inventory.json)
 
+The installed S14 pause gate observes one snapshot with a fresh operational
+pause, the “Game paused” status and a natively disabled wallet. An earlier
+qualification stopped at the verification-delay interval because the locator
+treated `aria-disabled` as native disabling. The corrected test still requires
+the installed pause and payment cutoff before the controller can advance.
+
 Connected Edge has the independent review of the installed baseline. The
 current candidate has no connected Edge observation. The desktop Cannon #1
 pane's visual association with neighbouring Cannon #2 remains a separate

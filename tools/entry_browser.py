@@ -74,9 +74,20 @@ def verify_entry_scene(page,context,out,configuration,record,report,save):
         # independent deliveries. First establish the actual observed pause;
         # do not infer it from a controller-side marker or an identity change.
         wait_file(page,out/'clearance-paused',180000)
-        wait_until(page,lambda:page.evaluate('''()=>{const s=__b2zExperience.session;return s.operational?.run.running===false&&performance.now()-s.operationalAt<15000}''')and page.locator('[data-copy=text]').is_disabled(),30000)
-        assert page.locator('[data-copy=text]').is_disabled()
-        paused=page.evaluate('''()=>({at:performance.now(),head:String(__b2zExperience.session.sequence.last.publication.head.segment_id),rules:__b2zExperience.session.config.rules_version,running:__b2zExperience.session.operational.run.running,operationalAge:performance.now()-__b2zExperience.session.operationalAt,canPay:__b2zExperience.arcade?.canPay?.()??null,label:document.querySelector('#arena-note').textContent,copyDisabled:document.querySelector('[data-copy=text]').disabled,memo:document.querySelector('#text-memo').textContent})''')
+        # A stale wallet exposes aria-disabled before the authenticated pause
+        # reaches the HUD. Wait for one consistent snapshot of the actual pause.
+        paused=page.wait_for_function('''()=>{
+          const {session:s,status}=__b2zExperience;
+          const at=performance.now(),operationalAge=at-s.operationalAt;
+          const copy=document.querySelector('[data-copy=text]');
+          const paymentReady=document.querySelector('#transfer-controls').dataset.paymentReady;
+          if(s.operational?.run.running!==false||operationalAge>=15000||status.kind!=='stopped'
+            ||status.canPrepare||!copy.disabled||paymentReady!=='false')return null;
+          return {at,head:String(s.sequence.last.publication.head.segment_id),rules:s.config.rules_version,
+            running:s.operational.run.running,operationalAge,canPay:status.canPrepare,
+            label:document.querySelector('#arena-note').textContent,copyDisabled:copy.disabled,
+            memo:document.querySelector('#text-memo').textContent};
+        }''',polling=50,timeout=30000).json_value()
         assert paused['rules']==7 and paused['running']is False and paused['copyDisabled']
         (out/'browser-clearance-pause-seen').write_text(json.dumps(paused,indent=2)+'\n')
         report['combined_operational_pause']=paused;save()
