@@ -1552,7 +1552,7 @@ node, focus and draft while its placement adapts to the visible viewport.
 
 ### First visit and explicit navigation
 
-A dismissible Welcome introduces free exploration and real-ICP Join. Menu can reopen it. Device dismissal survives forgetting a sending account. Account declaration owns a native form layer with one scroll area. Explicit roster, shortcut and Account navigation frame the chosen owned Cannon. Board selection preserves the camera. Move restores a valid account/source/action draft on entry or proposes the canonical nearest legal destination (wrapped Chebyshev distance, then cell ID). Pan, rotation and verified updates keep the site. Invalidated proposals retain the destination and close the handoff; an illegal tap preserves the draft. Focus frames the source and Locate destination frames an offscreen proposal. A fresh Reorient still requires a facing. Static About remains reachable. Preparing either action never pays or reserves a tile.
+A dismissible Welcome introduces free exploration and real-ICP Join. Menu can reopen it. Device dismissal survives forgetting a sending account. Account declaration owns a native form layer with one scroll area. Explicit roster, shortcut and Account navigation frame the chosen owned Cannon. Board selection preserves the camera. Move restores a valid account/source/action draft on entry or proposes the canonical nearest legal destination (wrapped Chebyshev distance, then cell ID). Pan, rotation and verified updates keep the site. Invalidated proposals retain the destination and close the handoff; an illegal tap preserves the draft. Focus frames the source and Locate destination frames an offscreen proposal. Reorient restores an explicit valid draft for the same Diverter, or proposes one clockwise canonical quarter-turn. Current and Proposed stay distinct across camera turns. An open proposal that becomes the current facing retains its direction and explains why preparation is unavailable. Static About remains reachable. Preparing either action never pays or reserves a tile.
 
 An unchosen action keeps its subject, About and choice cue. Quantity and
 structure counts belong to the current valid packet and clear on invalidation.
@@ -1566,10 +1566,20 @@ the numbered spacing diagram measures cell centres from one emitter.
 Ordinary landscape retains the full aim target and camera navigation. Floating launch editors clear the rendered aim target, including when the measured rail needs an alternate dock. A narrow contracted viewport
 or short active text editor keeps the single payment scrollport and floating draft. Keep the
 aim orbit clear and prefer panes that clear nearby machines when natural height allows.
-Cannon navigation and both rosters share the projected model symbol, accessible Cannon ID
-and separately aligned Connected Balls or Dormant state. The chooser opens at its launcher.
-Wallet instructions and the optional signed Pay keep separate identities. Detailed Rules20
-operating cycles and burn observations remain available in Game status → Verification and operation.
+The left rail and Account list share model-derived symbols and owned structure entries.
+Cannons retain their accessible ID and Connected Balls or Dormant state. Diverters show
+their real ID and canonical facing. Reservoir entries use orthogonally connected physical
+tiles, including across the seams, and show how many tiles the player owns. They open
+inspection and frame the component without offering a paid action or assigning an ID.
+Native launcher activation opens the roster and Escape returns focus. During Fire, the
+aiming cue explains board input and the launchers remain an explicit structure switch.
+Changing sources preserves each source's draft. On desktop a pointer-transparent leader
+connects the pane to its selected source even when another structure is closer.
+Wallet instructions and the optional signed Pay keep separate identities. The top-right HUD puts a compact cycles readout immediately before game pace. Status
+details distinguish management total, approximate certified net-balance burn, freshness,
+and authoritative driver operation. The reading pane clears the actual compass and
+minimap hit targets. The HUD and structure rosters participate in measured placement.
+Short landscape uses a horizontal left-aligned rail beside camera controls.
 
 In ordinary compact landscape, a prepared action must leave enough scrolling
 space for a complete financial control and its identifying field. Check Fire

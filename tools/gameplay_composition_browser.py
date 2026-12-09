@@ -44,7 +44,8 @@ def exercise(browser, url, width, height):
         check_row(rows.first)
         expect(hint).to_be_hidden()
         bounds = page.locator("#workspace").bounding_box()
-        assert abs(bounds["x"] - launcher.bounding_box()["x"]) < 20
+        rail = page.locator("#structure-rail").bounding_box()
+        assert bounds["x"] >= rail["x"] + rail["width"] or bounds["y"] + bounds["height"] < rail["y"]
         rows.first.click()
         first = first_pose(page)
         assert first["hits"] == ["aim-handle"] * 5

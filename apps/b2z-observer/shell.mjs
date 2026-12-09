@@ -1,3 +1,4 @@
+import {reservoirFrame} from './owned-reservoirs.mjs';
 /** One local gesture/camera owner. Never touches observation, quotes or clocks. */
 import{displayedOwnership}from'./ownership-inspection.mjs';
 import{resolveInteraction,placementIntent,samePlacementContext,aimingVicinity,arenaClickPair}from'./interaction.mjs';
@@ -59,7 +60,7 @@ export function createShell(doc,camera,arcade,onPick){
   if(panelPointers.delete(e.pointerId)&&event==='pointercancel')panelClickCancelled=true;
  },true);
  listen(card,'click',e=>{if(panelClickCancelled&&e.detail){panelClickCancelled=false;e.preventDefault();e.stopImmediatePropagation();}},true);
- const home=$('centre-cannon'),homeHint=$('cannon-hint');
+ const rail=$('structure-rail'),sourceLink=$('source-link'),home=$('centre-cannon'),homeHint=$('cannon-hint');
  function placeHomeHint(){
   const r=home.getBoundingClientRect(),v=visibleBounds();
   homeHint.textContent=home.getAttribute('aria-label');
@@ -139,7 +140,9 @@ export function createShell(doc,camera,arcade,onPick){
   const headerHeight=Math.ceil(header.getBoundingClientRect().height);
   const bodyHeight=Math.ceil(Math.max(body.scrollHeight,body.getBoundingClientRect().height)+parseFloat(padding.paddingTop)+parseFloat(padding.paddingBottom));
   layout={fontSize:safe.fontSize,safe:Object.fromEntries(['left','right','top','bottom'].map(k=>[k,parseFloat(safe.getPropertyValue('--quantity-safe-'+k))||0])),
-   guideObstacles:[$('status-button'),$('identify-button'),doc.querySelector('.brand')].map(n=>n.getBoundingClientRect().toJSON()),
+   guideObstacles:[$('status-button'),$('identify-button'),doc.querySelector('.brand'),doc.querySelector('.player-controls'),rail]
+    .filter(n=>getComputedStyle(n).visibility==='visible').map(n=>n.getBoundingClientRect().toJSON()).filter(r=>r.width&&r.height),
+   rail:getComputedStyle(rail).visibility==='visible'?rail.getBoundingClientRect():null,
    top:Math.ceil(doc.querySelector('.arena-chrome').getBoundingClientRect().bottom)+10,headerBottom:Math.ceil(doc.querySelector('.arena-header').getBoundingClientRect().bottom),
    mini:$('minimap').getBoundingClientRect(),cycles:$('cycles-display').getBoundingClientRect(),buttons:doc.querySelector('.camera-controls').getBoundingClientRect(),sound:doc.querySelector('.audio-controls').getBoundingClientRect(),
    headerHeight,desired:headerHeight+bodyHeight};
@@ -150,7 +153,7 @@ export function createShell(doc,camera,arcade,onPick){
   if(disposed)return;layoutDirty=true;layoutRevision++;
   if(layoutFrame===null)layoutFrame=requestAnimationFrame(()=>{layoutFrame=null;if(!disposed)position();});
  }
- const observer=new ResizeObserver(invalidateLayout);for(const n of [doc.querySelector('.audio-controls'),doc.querySelector('.arena-chrome'),card.querySelector('.panel-header'),card.querySelector('.panel-content'),$('minimap'),$('cycles-display'),$('status-button')])observer.observe(n);
+ const observer=new ResizeObserver(invalidateLayout);for(const n of [rail,doc.querySelector('.arena-chrome'),card.querySelector('.panel-header'),card.querySelector('.panel-content'),$('minimap'),$('cycles-display'),$('status-button')])observer.observe(n);
  // Content can hide and return to its previous size within one task. In that
  // case ResizeObserver reports no change, although a synchronous overlay read
  // may have cached the intermediate height. Invalidate from actual content
@@ -169,7 +172,16 @@ export function createShell(doc,camera,arcade,onPick){
  listen(doc,'b2z-return-territory',e=>{if(e.detail?.current?.()){stopFollowing();cancelTap();pendingTerritory={...e.detail,until:performance.now()+10000};}});
  listen($('minimap'),'pointerdown',()=>arcade.cancelEntryNavigation?.(),true);listen($('minimap'),'keydown',()=>arcade.cancelEntryNavigation?.(),true);
  function locate(){arcade.cancelEntryNavigation?.();locateGeneration++;const c=arcade.anchor?.()??onPick.selected();if(!c||pointers.size)return;stopFollowing();cancelTap();motion.focus(c.cell,focusOptions(measure()));}
- listen(doc,'b2z-locate',locate);listen(doc,'b2z-precision',()=>{});
+ listen(doc,'b2z-locate',locate);
+ listen(doc,'b2z-reservoir-focus',event=>{
+  if(pointers.size)return;
+  stopFollowing();cancelTap();
+  const {tiles,width,height}=event.detail,m=measure(),v=visibleBounds(),left=Math.max(v.left+16,rail.getBoundingClientRect().right+8);
+  const bottom=Math.min(v.top+v.height-16,minimapArea(m.mini).top-8);
+  const panel=card.getBoundingClientRect(),frame=reservoirFrame(tiles,width,height,camera.basis);
+  const top=Math.max(m.headerBottom+8,panel.bottom+8);
+  motion.territory(frame,{left,right:v.left+v.width-16,top:Math.min(top,bottom-90),bottom});
+ });listen(doc,'b2z-precision',()=>{});
  $('locate-destination').onclick=()=>{
   const destination=arcade.movementPanel?.()?.destination;
   if(destination!=null&&!pointers.size){stopFollowing();cancelTap();motion.focus(destination,focusOptions(measure()));}
@@ -179,7 +191,9 @@ export function createShell(doc,camera,arcade,onPick){
   $('board').focus({preventScroll:true});
  };
  $('locate-context').onclick=$('focus-cannon').onclick=locate;
- $('status-button').onclick=()=>arcade.openStatus();$('centre-cannon').onclick=event=>arcade.openRoster({focusChoice:event.detail===0});
+ $('status-button').onclick=()=>arcade.openStatus();for(const [launcher,kind] of [['centre-cannon','cannons'],['diverter-launcher','diverters'],['reservoir-launcher','reservoirs']]){
+  $(launcher).onclick=event=>arcade.openRoster({kind,focusChoice:event.detail===0});
+ }
  $('fit').onclick=()=>{arcade.cancelEntryNavigation?.();stopFollowing();cancelTap();if(lastView)anchor=anchorCache.resolve(lastView,lastSurface,arcade.account(),arcade.selectedCannon(),{x:camera.x,y:camera.y},{recenter:true,identity:lastIdentity});motion.overview(anchor??{x:camera.x,y:camera.y});zoomButtons();};
  $('zoom-in').onclick=()=>{arcade.cancelEntryNavigation?.();motion.zoom(1.4);zoomButtons();};$('zoom-out').onclick=()=>{arcade.cancelEntryNavigation?.();motion.zoom(1/1.4);zoomButtons();};
  listen(doc,'keydown',e=>{if(e.key==='Escape'){cancelTap();if(arcade.context()!=='account')clearBalls();arcade.cancel();e.preventDefault();}});
@@ -333,7 +347,7 @@ export function createShell(doc,camera,arcade,onPick){
  function quantityRail(m,viewport){
   const left=Math.max(viewport.left+8,Math.min(m.buttons.left,viewport.left+viewport.width-quantitySize.width-8));
   // An empty corner of the compass cluster leaves space for the editor.
-  const obstacles=[m.mini,...compassRects(m),m.cycles,...(m.sound.top>viewport.top+viewport.height/2?[m.sound]:[])].filter(r=>left<r.right&&left+quantitySize.width>r.left);
+  const obstacles=[m.mini,...compassRects(m),m.rail].filter(r=>r&&r.top>viewport.top+viewport.height/2&&left<r.right&&left+quantitySize.width>r.left);
   const top=Math.min(m.buttons.top,viewport.top+viewport.height,...obstacles.map(r=>r.top))-quantitySize.height-4;
   return{left,top,right:left+quantitySize.width,bottom:top+quantitySize.height,...quantitySize};
  }
@@ -348,12 +362,14 @@ export function createShell(doc,camera,arcade,onPick){
   const bounds=[rect,...compassRects(measure())],left=Math.min(...bounds.map(b=>b.left)),right=Math.max(...bounds.map(b=>b.right));
   return{left,right,top:Math.min(...bounds.map(b=>b.top)),bottom:Math.max(...bounds.map(b=>b.bottom)),width:right-left};
  }
- function lowerChrome(m){return [minimapArea(m.mini),m.cycles,...(quantityReservation==='rail'?[quantityRail(m,visibleBounds())]:[]),m.buttons];}
+ function lowerChrome(m){return [minimapArea(m.mini),...(quantityReservation==='rail'?[quantityRail(m,visibleBounds())]:[]),m.buttons];}
  function focusOptions(m,obstacles=lowerChrome(m)){
   const expanded=arcade.context()==='action';
   const lane=focusLane;
   const aimLane=expanded&&lane?.context===fireContext()&&lane.viewport===quantityViewport()?lane.rect:null;
-  return {aimLane,top:m.top,safeTop:m.headerBottom+8,expanded,obstacles:expanded&&cardBounds?[...obstacles,cardBounds]:obstacles};
+  // Keep the landscape focus anchor below a full row of player controls.
+  const top=landscapeAimViewport(camera.viewport.width,camera.viewport.height)?Math.max(m.top,m.headerBottom+58):m.top;
+  return {aimLane,top,safeTop:m.headerBottom+8,expanded,obstacles:expanded&&cardBounds?[...obstacles,cardBounds]:obstacles};
  }
  const landscapeAimViewport=(width,height)=>width>=640&&height>=350&&height<520;
  const overlaps=(a,b)=>a.left<b.right+2&&a.right>b.left-2&&a.top<b.bottom+2&&a.bottom>b.top-2;
@@ -412,10 +428,11 @@ export function createShell(doc,camera,arcade,onPick){
   const left=`${Math.round(next.rect.left)}px`,top=`${Math.round(next.rect.top)}px`;if(quantityWidget.style.left!==left)quantityWidget.style.left=left;if(quantityWidget.style.top!==top)quantityWidget.style.top=top;
  }
  function placeAction(at,movement,bounds,width,m,top,context,initial,reflow){
-  const left=Math.ceil(bounds.left+8),right=Math.floor(bounds.left+bounds.width-8);
+  const narrow=bounds.width<=700&&!landscapeAimViewport(bounds.width,bounds.height);
+  const left=Math.ceil(narrow&&!wasShort?Math.max(bounds.left+8,(m.rail?.right??0)+6):bounds.left+8),right=Math.floor(bounds.left+bounds.width-8);
   const bottom=Math.floor(bounds.top+bounds.height-8);
   const preferred={x:initial.x,y:initial.y};
-  const narrow=bounds.width<=700&&!landscapeAimViewport(bounds.width,bounds.height),clamp=x=>Math.max(left,Math.min(right-width,x));
+  const clamp=x=>Math.max(left,Math.min(right-width,x));
   const obstacles=[...m.guideObstacles,m.cycles,m.sound];
   if(!wasShort)obstacles.push(m.buttons,m.mini,...compassRects(m));
   if(quantityReservation==='rail')obstacles.push(quantityRail(m,bounds));
@@ -488,6 +505,7 @@ export function createShell(doc,camera,arcade,onPick){
  function position(){
   const accountLayer=$('account-layer');
   if(accountLayer.open){
+   sourceLink.setAttribute('hidden','');
    const viewport=visibleBounds();
    accountLayer.style.setProperty('--account-height',Math.max(1,viewport.height-16)+'px');
    accountLayer.style.setProperty('--account-width',Math.max(1,viewport.width-16)+'px');
@@ -559,7 +577,9 @@ export function createShell(doc,camera,arcade,onPick){
   // between the orbit and the editor rail. Reflow the wallet rows instead.
   const sideWidth=landscapeAim&&W<=700&&context==='action'
    ?Math.floor(W/2-Math.ceil(camera.scale/Math.SQRT2+24)-14):360;
-  let cw=Math.max(1,Math.min(compact?264:360,Math.max(224,sideWidth),Math.floor(W-16)));
+  const railRight=!short&&narrow&&['action','inspect'].includes(context)&&getComputedStyle(rail).visibility==='visible'?rail.getBoundingClientRect().right:0;
+  const paneLeft=Math.max(bounds.left+8,railRight+6);
+  let cw=Math.max(1,Math.min(compact?264:360,Math.max(224,sideWidth),Math.floor(W-(paneLeft-bounds.left)-8)));
   const reflow=rules20&&landscapeAim&&context==='action'&&!card.hasAttribute('data-unprepared')
    ?{body:96,minWidth:224}:null;
   // Measure the width actually on screen. On reflow the chosen lane writes
@@ -567,26 +587,25 @@ export function createShell(doc,camera,arcade,onPick){
   if(!heldLayout&&!reflow&&card.style.width!==cw+'px'){card.style.width=cw+'px';layoutDirty=true;}
   const m=measure(),expanded=context==='action',lowerObstacles=lowerChrome(m);
   $('focus-cannon').disabled=Boolean(c&&focusedOn(camera,c.cell,focusOptions(m,lowerObstacles)));$('focus-cannon').title=$('focus-cannon').disabled?'Already focused':$('focus-cannon').getAttribute('aria-label');
-  if(card.hidden||off){positionQuantity();if(card.hidden)narrowPositionKey='';committedLayoutRevision=layoutRevision;return;}
+  if(card.hidden||off){sourceLink.setAttribute('hidden','');positionQuantity();if(card.hidden)narrowPositionKey='';committedLayoutRevision=layoutRevision;return;}
   if(!motion.rotation)narrowQuarter=camera.quarter;
   let top=quantityReservation==='inline'?bounds.top+8:Math.max(m.top,bounds.top+8);
   if(landscapePlay&&c)top=bounds.top+8;
   if(narrow&&narrowQuarter&&!short&&at&&arcade.structureContexts?.()){
-   // The hidden roster still contributes to the chrome's bounding box. The
-   // four-button toolbar fits beside audio, and the body starts below it.
-   top=Math.max(bounds.top+8,m.headerBottom+8,m.sound.bottom-m.headerHeight+8);
+   top=Math.max(bounds.top+8,m.headerBottom+8);
   }
-  if(short&&!quantityReserved)top=Math.max(top,m.cycles.bottom+6);
+  if(short&&!quantityReserved)top=Math.max(top,m.headerBottom+6);
   let x=bounds.left+W-cw-8,y=top,bottom=bounds.top+H-(short?8:72);
   if(short&&m.cycles.top>bounds.top+H/2)bottom=Math.min(bottom,m.cycles.top-4);
   if(context==='roster'){
-   const launcher=home.getBoundingClientRect();
-   x=Math.max(bounds.left+8,Math.min(launcher.left,bounds.left+W-cw-8));
-   y=Math.max(bounds.top+8,launcher.bottom+6);
+   const railRect=rail.getBoundingClientRect();
+   x=Math.max(bounds.left+8,H<520&&W>=640?railRect.left:railRect.right+6);
+   cw=Math.min(cw,Math.floor(bounds.left+W-8-x));
+   y=Math.max(bounds.top+8,m.headerBottom+8);
   }
   if(movement&&short){const strip=quantityStrip(m,bounds);if(strip)top=Math.max(top,strip.bottom+8);}
   if(!movement&&at){
-   if(narrow){x=bounds.left+8;y=short?Math.max(top,Math.min(154,H-158)):Math.min(top+96,Math.max(top,H-360));
+   if(narrow){x=paneLeft;y=short?Math.max(top,Math.min(154,H-158)):Math.min(top+96,Math.max(top,H-360));
     // Keep the layout fixed during the quarter turn, then clear the new aim
     // orbit using the card. The selected tile and camera centre stay put.
     // Focus uses the current card as an obstacle. Keep its clearance stable
@@ -627,20 +646,17 @@ export function createShell(doc,camera,arcade,onPick){
     // Reserve the normal payment pane before framing the Cannon. The old
     // orbit can otherwise consume the pane's scrollport; the HUD and quantity
     // rail retain their measured footprints below the pane.
-    // The tool strip fits beside the speaker. Only the full-width payment
-    // body must start below it. The roster yields while an action is open.
-    const toolbarWidth=card.querySelector('.panel-header').offsetWidth;
-    const clearTop=x+toolbarWidth+4<=m.sound.left?Math.max(bounds.top+8,m.headerBottom+8,m.sound.bottom+4-m.headerHeight):top;
+    const clearTop=top;
     const naturalBottom=clearTop+m.desired,readingBottom=clearTop+m.headerHeight+useful;
     const rail=quantityRail(m,bounds),right=bounds.left+W-8;
-    const obstacles=[m.mini,...compassRects(m),m.cycles,m.buttons,m.sound,rail];
+    const obstacles=[m.mini,...compassRects(m),m.buttons,m.rail,rail].filter(Boolean);
     // Try the complete pane first. Only use the bounded reading height when
     // the natural body would leave no usable orbit. A horizontal editor can
     // leave more aiming space above it than beside it.
     for(const paneBottom of new Set([naturalBottom,readingBottom])){
      if(paneBottom>unobstructedBottom)continue;
      const frameTop=paneBottom+1;
-     for(const left of [rail.right+4,bounds.left+8]){
+     for(const left of [rail.right+4,paneLeft,bounds.left+8]){
       const frameBottom=Math.min(bounds.top+H-8,...obstacles
        .filter(r=>r.width&&r.right>left&&r.left<right&&r.bottom>frameTop)
        .map(r=>r.top));
@@ -680,10 +696,30 @@ export function createShell(doc,camera,arcade,onPick){
    (paneCoversAim&&placement.visible>=Math.max(m.headerHeight+96,clearAbove)));
   if(usePlacement){({x,y,bottom,width:cw}=placement);}
   else if(paneCoversAim&&clearAbove>=m.headerHeight+96)bottom=Math.min(bottom,y+clearAbove);
+  if(context==='status'||context==='roster'||context==='reservoir-inspect'){
+   const right=x+cw;
+   for(const r of [m.mini,...compassRects(m),m.buttons,m.rail].filter(Boolean)){
+    if(r.right>x&&r.left<right&&r.bottom>y&&r.top>=y)bottom=Math.min(bottom,r.top-6);
+   }
+  }
   // One scrollport, sized from content after the final placement has been chosen.
   const minimum=usePlacement||movement?0:quantityReserved?Math.min(96,Math.max(0,bottom-top-m.headerHeight)):96,room=Math.floor(Math.max(minimum,bottom-y-m.headerHeight)),bodyHeight=context==='inspect'?0:Math.min(room,Math.max(0,m.desired-m.headerHeight)),next=[Math.round(x),Math.round(y),Math.round(cw),Math.round(room),Math.ceil(bodyHeight)].join('/');
   if(next!==positionKey){audioMask=null;positionKey=next;card.style.left=`${Math.round(x)}px`;card.style.top=`${Math.round(y)}px`;card.style.width=`${cw}px`;card.style.maxHeight='none';card.style.setProperty('--body-space',`${Math.floor(room)}px`);card.style.setProperty('--body-height',`${Math.ceil(bodyHeight)}px`);}
   cardBounds={left:x,right:x+cw,top:y,bottom:y+m.headerHeight+bodyHeight,viewport:viewportKey,context};
+  // Keep provenance legible when a neighbouring structure sits next to the
+  // pane. The leader follows the selected source, including during Move.
+  const subject=c&&camera.cellPoint(c.cell);
+  const showSource=expanded&&subject?.visible&&W>700&&H>=520;
+  sourceLink.toggleAttribute('hidden',!showSource);
+  if(showSource){
+   const a=cardBounds,clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
+   const edges=[[a.left,clamp(subject.sy,a.top+10,a.bottom-10)],
+    [a.right,clamp(subject.sy,a.top+10,a.bottom-10)],
+    [clamp(subject.sx,a.left+10,a.right-10),a.top],[clamp(subject.sx,a.left+10,a.right-10),a.bottom]];
+   edges.sort(([x,y],[u,v])=>Math.hypot(x-subject.sx,y-subject.sy)-Math.hypot(u-subject.sx,v-subject.sy));
+   const [x,y]=edges[0],d=`M${x} ${y}L${subject.sx} ${subject.sy}m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0`;
+   for(const path of sourceLink.children)if(path.getAttribute('d')!==d)path.setAttribute('d',d);
+  }
   focusLane=fireFrame?{context:fireContext(),viewport:quantityViewport(),rect:fireFrame}:null;
   const site=aim?.cannon.cell??arcade.moveSelection()?.cell??c?.cell,compose=[context,arcade.mode(),c?.id,c?.cell,site,W,H,short,locateGeneration,fireFrame?narrowQuarter:'',fireFrame?m.fontSize:''].join('/');
   if(compose!==compositionKey){compositionKey=compose;if(!movement&&narrow&&c&&expanded&&!pointers.size&&!arcade.structureContexts?.()){
@@ -737,7 +773,7 @@ export function createShell(doc,camera,arcade,onPick){
    }
   }
  }
- const audioNodes=[doc.querySelector('.arena-chrome'),card,$('minimap'),$('cycles-display'),doc.querySelector('.camera-controls'),doc.querySelector('.audio-controls'),quantityWidget,$('motion-wait'),$('render-error'),$('locate-context')].filter(Boolean);
+ const audioNodes=[doc.querySelector('.arena-chrome'),card,$('minimap'),$('cycles-display'),doc.querySelector('.camera-controls'),rail,quantityWidget,$('motion-wait'),$('render-error'),$('locate-context')].filter(Boolean);
  let audioMask=null,audioMaskKey='';const dirtyAudio=()=>{audioMask=null;};const audioObserver=new ResizeObserver(dirtyAudio);for(const node of audioNodes)audioObserver.observe(node);
  const audioMutation=new MutationObserver(dirtyAudio);for(const node of audioNodes)audioMutation.observe(node,{attributes:true,attributeFilter:['hidden','style','class']});listen(doc,'b2z-audio-layout',dirtyAudio);listen(globalThis,'resize',dirtyAudio);listen(doc,'scroll',dirtyAudio,true);
  return{

@@ -59,6 +59,9 @@ contains software-rendering evidence. Genuine signed construction passed a
 disposable installed local case; exact-source hosted qualification of its
 replay correction, native devices and P09 remain separate acceptance items.
 
+Broader score and progress presentation and strategic-scale structure symbols remain
+separate design backlog items.
+
 ## Versioned operational and gameplay candidates
 
 Rules20 source `995bbb962c3fe01da98775bbadffc2ba7491f4d1` completed the

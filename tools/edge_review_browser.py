@@ -94,7 +94,7 @@ with sync_playwright() as pw:
     summary("reservoir")
     page.keyboard.press("Escape")
     page.evaluate("fixture.paymentTestArcade.selectDeflector(1)")
-    summary("unchosen_reorient")
+    summary("proposed_reorient")
     page.locator("#identify-button").click()
     page.locator("#menu-account").click()
     # Abandon an invalid declaration edit. Forget must clear the retained DOM state.
@@ -132,8 +132,9 @@ args.output.write_text(json.dumps(results, indent=2) + "\n")
 if not args.observe:
     assert results["fire"]["summary"] == "1 ball" and results["two_balls"]["summary"] == "2 balls"
     assert results["reservoir"]["summary"] == "1 reservoir"
-    for name in ("unprepared_fire", "occupied", "unchosen_reorient"):
+    for name in ("unprepared_fire", "occupied"):
         assert results[name] == dict(summary="", hidden=True, memo="", ready=False, copy=False), name
+    assert results["proposed_reorient"]["ready"] and results["proposed_reorient"]["memo"].startswith("DROT 1 ")
     assert results["restored_fire"] == results["two_balls"]
     assert results["chosen_move"] == results["restored_move"] and results["chosen_move"]["ready"]
     assert results["forgotten"] == dict(blank=True, feedback="", focus="sending-account", remember=True)

@@ -83,6 +83,7 @@ def journey(browser,url,width,height,output):
             assert row['quarter']==quarter and row['body']['height']>=56, row
             memo=p.locator('#text-memo').text_content()
             if width==667:
+                assert row['body']['height']=={'Fire':147,'Move':151}[action],row
                 # The scrollport alone can pass while a three-column packet
                 # still wraps its price over multiple lines or overlaps Copy.
                 row['priceLayout']=p.locator('#transfer-amount').evaluate("""n=>{
