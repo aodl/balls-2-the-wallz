@@ -666,7 +666,8 @@ export function createShell(doc,camera,arcade,onPick){
     // Reserve the normal payment pane before framing the Cannon. The old
     // orbit can otherwise consume the pane's scrollport; the HUD and quantity
     // rail retain their measured footprints below the pane.
-    const clearTop=top;
+    // The pane sits beside the rail, so only the actual header sets its top.
+    const clearTop=Math.max(bounds.top+8,m.headerBottom+4);
     const naturalBottom=clearTop+m.desired,readingBottom=clearTop+m.headerHeight+useful;
     const rail=quantityRail(m,bounds),right=bounds.left+W-8;
     const obstacles=[m.mini,...compassRects(m),m.buttons,m.rail,rail].filter(Boolean);
