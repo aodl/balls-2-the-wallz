@@ -632,7 +632,7 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) #cannon-hint{visib
 #aiming-mode {font-size:10px;line-height:1.2;color:var(--guide);background:var(--graphite-surface);padding:3px 4px;border-radius:4px}
 #source-link {position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;fill:none}
 #source-link path:first-child {stroke:var(--guide-under);stroke-width:5}
-#source-link path:last-child {stroke:var(--guide);stroke-width:2;stroke-linecap:round}
+#source-link path:last-child {stroke:var(--ink);stroke-width:2;stroke-linecap:round}
 .short-edit #structure-rail,.quantity-constrained #structure-rail,.arena-unavailable #structure-rail {visibility:hidden}
 @media(max-width:390px) {
  .arena-header {gap:4px}

@@ -1,7 +1,7 @@
 import {reservoirFrame} from './owned-reservoirs.mjs';
 /** One local gesture/camera owner. Never touches observation, quotes or clocks. */
 import{displayedOwnership}from'./ownership-inspection.mjs';
-import{resolveInteraction,placementIntent,samePlacementContext,aimingVicinity,arenaClickPair}from'./interaction.mjs';
+import{resolveInteraction,placementIntent,samePlacementContext,aimingVicinity,arenaClickPair,segmentDistance}from'./interaction.mjs';
 import{createMinimap}from'./minimap.mjs';
 import{CameraController,focusedOn,wheelZoom,previewComposition}from'./camera-controller.mjs';
 import{playerAnchor}from'./player-anchor.mjs';
@@ -716,8 +716,16 @@ export function createShell(doc,camera,arcade,onPick){
    const edges=[[a.left,clamp(subject.sy,a.top+10,a.bottom-10)],
     [a.right,clamp(subject.sy,a.top+10,a.bottom-10)],
     [clamp(subject.sx,a.left+10,a.right-10),a.top],[clamp(subject.sx,a.left+10,a.right-10),a.bottom]];
-   edges.sort(([x,y],[u,v])=>Math.hypot(x-subject.sx,y-subject.sy)-Math.hypot(u-subject.sx,v-subject.sy));
-   const [x,y]=edges[0],d=`M${x} ${y}L${subject.sx} ${subject.sy}m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0`;
+   const target={x:subject.sx,y:subject.sy},radius=Math.max(12,camera.scale*.53);
+   const neighbours=arcade.neighbouringMachines(c.cell).map(cell=>camera.cellPoint(cell))
+    .filter(point=>point.visible).map(point=>({x:point.sx,y:point.sy-camera.scale*.18}));
+   // A leader crossing another machine would reinforce the wrong association.
+   const routes=edges.map(([x,y])=>{
+    const from={x,y};
+    const collisions=neighbours.filter(point=>segmentDistance(point,from,target)<radius).length;
+    return {x,y,collisions,length:Math.hypot(x-target.x,y-target.y)};
+   }).sort((a,b)=>a.collisions-b.collisions||a.length-b.length);
+   const {x,y}=routes[0],d=`M${x} ${y}L${subject.sx} ${subject.sy}m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0`;
    for(const path of sourceLink.children)if(path.getAttribute('d')!==d)path.setAttribute('d',d);
   }
   focusLane=fireFrame?{context:fireContext(),viewport:quantityViewport(),rect:fireFrame}:null;
