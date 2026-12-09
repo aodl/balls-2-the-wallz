@@ -686,7 +686,7 @@ export function createShell(doc,camera,arcade,onPick){
   // lanes first elsewhere, including both Move variants.
   // After a deliberate pan, move the panel if it covers the orbit.
   // Keep the nominal focus lane: moving a panel must not start a camera command.
-  const orbitBlocked=narrow&&!short&&rules20&&fireContext()&&at?.visible&&!motion.active&&
+  const orbitBlocked=narrow&&!short&&rules20&&fireContext()&&at?.visible&&
    at.sx+60>x&&at.sx-60<x+cw&&at.sy+60>y&&at.sy-60<Math.min(bottom,y+m.desired);
   const paneAimTarget=orbitBlocked&&!handle.hidden?handle.getBoundingClientRect():null;
   const paneCoversAim=paneAimTarget&&overlaps({left:x,right:x+cw,top:y,bottom:Math.min(bottom,y+m.desired)},paneAimTarget);
