@@ -74,7 +74,15 @@ def verify_mobile_payment(browser, url, out, report, save):
         for quality, balance, rate, detail in VALUES:
             page.evaluate("values=>fixture.cycleRecord(...values)", [balance, rate, detail])
             settled_panel(page)
-            assert page.locator("#cycles-display").is_hidden()
+            cycles = page.locator("#cycles-display")
+            pace = page.locator("#status-button")
+            assert cycles.is_visible() == pace.is_visible()
+            if cycles.is_visible():
+                assert cycles.evaluate("""n=>{
+                  const r=n.getBoundingClientRect(),s=n.nextElementSibling.getBoundingClientRect();
+                  return r.width>=44 && r.height>=44 && r.left>=0 && r.right<=s.left &&
+                    s.right<=innerWidth && n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+                }""")
             assert page.locator("#cycle-detail").is_hidden()
             row["cycles"].append({"quality": quality, "detail": page.locator("#cycle-detail").text_content()})
             save()

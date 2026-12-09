@@ -79,11 +79,12 @@ with sync_playwright() as pw:
             page.evaluate("fixture.select(1)")
         else:
             page.evaluate("fixture.paymentTestArcade.selectDeflector(1)")
-            if not args.baseline:
-                assert packet(page) is None
-                expect(page.locator("[data-deflector-orientation][aria-pressed=true]")).to_have_count(0)
-            button=page.locator("[data-deflector-orientation]:enabled").first
-            button.click()
+            if args.baseline:
+                page.locator("[data-deflector-orientation]:enabled").first.click()
+            else:
+                expect(page.locator("[data-deflector-orientation][aria-pressed=true]")).to_have_count(1)
+                expect(page.locator("#action-prompt")).to_have_text("Current E · Proposed S")
+                expect(page.locator("#text-memo")).to_have_text("DROT 1 S")
             rotation=packet(page)
             assert rotation
             record("reorientation_packet", rotation)
