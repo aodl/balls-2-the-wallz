@@ -138,12 +138,16 @@ export function createShell(doc,camera,arcade,onPick){
   const body=card.querySelector('.panel-content'),scroll=card.querySelector('.panel-scroll');
   const padding=getComputedStyle(scroll),safe=getComputedStyle(doc.documentElement);
   const headerHeight=Math.ceil(header.getBoundingClientRect().height);
+  const playerControls=doc.querySelector('.player-controls');
+  // Historical portrait action poses were framed below the original Cannon row.
+  const retainedRow=!arcade.rules20Layout?.()&&arcade.anchor?.()&&camera.viewport.width<=700&&
+   camera.viewport.height>=520&&!playerControls.offsetHeight?home.offsetHeight:0;
   const bodyHeight=Math.ceil(Math.max(body.scrollHeight,body.getBoundingClientRect().height)+parseFloat(padding.paddingTop)+parseFloat(padding.paddingBottom));
   layout={fontSize:safe.fontSize,safe:Object.fromEntries(['left','right','top','bottom'].map(k=>[k,parseFloat(safe.getPropertyValue('--quantity-safe-'+k))||0])),
-   guideObstacles:[$('status-button'),$('identify-button'),doc.querySelector('.brand'),doc.querySelector('.player-controls'),rail]
+   guideObstacles:[$('status-button'),$('identify-button'),doc.querySelector('.brand'),playerControls,rail]
     .filter(n=>getComputedStyle(n).visibility==='visible').map(n=>n.getBoundingClientRect().toJSON()).filter(r=>r.width&&r.height),
    rail:getComputedStyle(rail).visibility==='visible'?rail.getBoundingClientRect():null,
-   top:Math.ceil(doc.querySelector('.arena-chrome').getBoundingClientRect().bottom)+10,headerBottom:Math.ceil(doc.querySelector('.arena-header').getBoundingClientRect().bottom),
+   top:Math.ceil(doc.querySelector('.arena-chrome').getBoundingClientRect().bottom)+10+retainedRow,headerBottom:Math.ceil(doc.querySelector('.arena-header').getBoundingClientRect().bottom),
    mini:$('minimap').getBoundingClientRect(),cycles:$('cycles-display').getBoundingClientRect(),buttons:doc.querySelector('.camera-controls').getBoundingClientRect(),sound:doc.querySelector('.audio-controls').getBoundingClientRect(),
    headerHeight,headerWidth:header.getBoundingClientRect().width,desired:headerHeight+bodyHeight};
   return layout;
