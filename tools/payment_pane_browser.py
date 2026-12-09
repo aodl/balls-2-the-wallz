@@ -15,7 +15,11 @@ from landscape_aim_browser import MEASURE, inspect_clear
 def settle(page):
     page.wait_for_function("""()=>!fixture.shell.controller.active &&
         !fixture.shell.layoutState().dirty && !fixture.shell.layoutState().pendingFrame""")
-    page.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))")
+    page.evaluate("""async()=>{
+        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+        const body=document.querySelector('#workspace .panel-body');
+        await Promise.all(body.getAnimations().map(animation=>animation.finished.catch(()=>{})));
+    }""")
 
 
 def snapshot(page):
