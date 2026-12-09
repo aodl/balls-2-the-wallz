@@ -1,0 +1,127 @@
+{
+  "sixViewports": {
+    "667x375": {
+      "Fire": {
+        "scrollport": 147,
+        "focusSteps": 5,
+        "hits": 75
+      },
+      "Move": {
+        "scrollport": 151,
+        "focusSteps": 5,
+        "hits": 75
+      }
+    },
+    "360x640": {
+      "Fire": {
+        "scrollport": 212,
+        "focusSteps": 5,
+        "hits": 75
+      },
+      "Move": {
+        "scrollport": 149,
+        "focusSteps": 5,
+        "hits": 75
+      }
+    },
+    "844x390": {
+      "Fire": {
+        "scrollport": 161,
+        "focusSteps": 5,
+        "hits": 75
+      },
+      "Move": {
+        "scrollport": 112,
+        "focusSteps": 5,
+        "hits": 75
+      }
+    },
+    "812x375": {
+      "Fire": {
+        "scrollport": 134,
+        "focusSteps": 5,
+        "hits": 75
+      },
+      "Move": {
+        "scrollport": 97,
+        "focusSteps": 5,
+        "hits": 75
+      }
+    },
+    "390x844": {
+      "Fire": {
+        "scrollport": 212,
+        "focusSteps": 5,
+        "hits": 75
+      },
+      "Move": {
+        "scrollport": 219,
+        "focusSteps": 5,
+        "hits": 75
+      }
+    },
+    "1528x892": {
+      "Fire": {
+        "scrollport": 212,
+        "focusSteps": 5,
+        "hits": 75
+      },
+      "Move": {
+        "scrollport": 219,
+        "focusSteps": 5,
+        "hits": 75
+      }
+    }
+  },
+  "portrait320x640": {
+    "fire": 213,
+    "move": 213
+  },
+  "edgeBuildDistance": 75.07329751648736,
+  "coldNorth": {
+    "viewport": [
+      844,
+      390
+    ],
+    "orientation": "North",
+    "degrees": 37.5,
+    "handle": {
+      "x": 218.4375,
+      "y": 212.046875,
+      "width": 44,
+      "height": 44,
+      "top": 212.046875,
+      "right": 262.4375,
+      "bottom": 256.046875,
+      "left": 218.4375
+    },
+    "hits": [
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle",
+      "aim-handle"
+    ],
+    "nativeAimAndPinch": "PASS"
+  }
+}

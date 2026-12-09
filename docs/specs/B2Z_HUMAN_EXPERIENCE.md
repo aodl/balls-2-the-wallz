@@ -1412,6 +1412,12 @@ Ball and its clipped guide are out of view. Stationary Balls have no
 heading decoration. The existing accessible announcement follows selection.
 
 UX-08 keeps the amount, recipient and memo from one verified proposal.
+During a temporary verification interruption, the wallet Copy buttons for a
+still-prepared action stay in the native tab order and expose their unavailable
+state and reason. Pointer, keyboard and native Copy remain gated. Recovery
+does not move focus or start a handoff. Verification loss clears an open
+manual clipboard fallback and its selection. The action draft remains
+available for a new explicit Copy after recovery.
 Rules20 construction names the active type: Build Cannon, Build Diverter or
 Build Reservoir. It retains the quantity and initial Ball request where applicable. These labels have no role in memo encoding or pricing. Activating the
 currently selected legal construction mode retains its action and exact
@@ -1533,6 +1539,10 @@ try translating in the same lane, then another nearby lane, then a dock.
 A full-height placement takes priority over a constrained one. Where the
 viewport or required interaction clearances rule out a full-height panel,
 keep a single scrollport and restore natural height when space returns.
+In a short landscape wallet, try narrower clear side lanes when the ordinary
+lanes cannot expose a payment row. After wheel scrolling, forward and reverse
+Tab must reveal the focused 44px control and its identifying fields together.
+The straight edges of the visible control must receive the pointer.
 This placement alone does not move the camera. Explicit Focus, Locate and
 the established mobile aiming composition still own camera changes.
 

@@ -1,0 +1,13 @@
+{
+  "observedAt": "2026-12-08T18:16:22.376000+00:00",
+  "scope": "Read-only verified IC certificate and matching frozen stock manifests",
+  "servingCanister": "s2jxj-liaaa-aaaas-amynq-cai",
+  "active": "a59fa6a6b652201136eff5a7329f8ded1453eb8b827cf99d26a1af444518635d",
+  "previous": "1b8c4d2e4158b7abd3219850c7a527ea60246fd5aaa605bcc9e4fe18babbd420",
+  "stockStateHash": "e9b804631a16cc89f3a47f3cc887f9cad40a41535b1da7ce2517225e95e2f8e3",
+  "routeDigests": {
+    "active": "6946aaf245477c32960219b1fd42243deb1de6dcc207bb845da2af186ac7bcee",
+    "previous": "c93c8e23df75c3ab5b5ab9430bec65bba258b8dd6c8f54ef05eb585d01c731da",
+    "retention": "b963a08789e9104100644bcecc611fcc84bd5a6366c033e7561d9564e64d710a"
+  }
+}

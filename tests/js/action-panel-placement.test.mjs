@@ -41,3 +41,20 @@ test('fallback uses the largest real interval and grows back as space becomes av
   const grown = actionPanelPlacement({ ...constrained, bounds: base.bounds, previous: panel, obstacles: [] });
   assert.equal(grown.visible, 274);
 });
+
+test('an unreadable wallet reflows into the widest clear side interval', () => {
+  const geometry = {
+    ...base, bounds: { left: 10, right: 720, top: 40, bottom: 360 },
+    previous: null, preferred: { x: 10, y: 40 },
+    lanes: [{ x: 10, y: 40 }, { x: 350, y: 40 }],
+    obstacles: [{ left: 314.5, right: 424.5, top: 40, bottom: 262 }],
+  };
+  const ordinary = actionPanelPlacement(geometry);
+  assert.equal(ordinary.visible - geometry.header, 38);
+  const reflow = { body: 96, minWidth: 224 };
+  const side = actionPanelPlacement({ ...geometry, reflow });
+  assert.deepEqual([side.x, side.width, side.visible], [10, 298, geometry.height]);
+  const clear = { ...geometry, obstacles: [] };
+  assert.deepEqual(actionPanelPlacement({ ...clear, reflow }), actionPanelPlacement(clear));
+  assert.deepEqual(actionPanelPlacement({ ...geometry, reflow: { ...reflow, minWidth: 300 } }), ordinary);
+});

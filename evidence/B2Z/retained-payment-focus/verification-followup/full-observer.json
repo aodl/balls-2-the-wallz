@@ -1,0 +1,1085 @@
+{
+  "scope": "Chromium on loopback, read-only European observations",
+  "focusSteps": 30,
+  "hitSamples": 450,
+  "scrollportHeights": [
+    112
+  ],
+  "exactMemo": "FIRE 1 40.45 3|EDGE REVIEW",
+  "observation": {
+    "readOnly": true,
+    "denied": [],
+    "pageErrors": [],
+    "readiness": [
+      {
+        "at": 5016.200000000186,
+        "ready": "true",
+        "status": "Slow prelaunch",
+        "active": "BUTTON",
+        "nativeDisabled": false,
+        "ariaDisabled": null
+      }
+    ],
+    "browser": "153.0.8010.12",
+    "completed": true
+  },
+  "rotations": [
+    {
+      "quarter": 1,
+      "aim": 25,
+      "editors": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "quarter": 0,
+      "aim": 25,
+      "editors": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "quarter": 3,
+      "aim": 25,
+      "editors": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "quarter": 2,
+      "aim": 25,
+      "editors": [
+        true,
+        true,
+        true
+      ]
+    }
+  ],
+  "precedingFocusOnlyRun": {
+    "application": "6fe01c7c25c1f86a6a68c921dcea76438c188d00502aa6bcb32c1e74d38d5cf3",
+    "readiness": [
+      {
+        "at": 15971.600000000093,
+        "ready": "true",
+        "status": "Slow prelaunch",
+        "active": "BUTTON",
+        "nativeDisabled": false,
+        "ariaDisabled": null
+      },
+      {
+        "at": 93036.6000000001,
+        "ready": "false",
+        "status": "Verification delayed",
+        "active": "text",
+        "nativeDisabled": false,
+        "ariaDisabled": "true"
+      },
+      {
+        "at": 95220.3999999999,
+        "ready": "true",
+        "status": "Slow prelaunch",
+        "active": "text",
+        "nativeDisabled": false,
+        "ariaDisabled": null
+      }
+    ]
+  },
+  "nativeFocus": [
+    {
+      "entry": "forward",
+      "key": "Tab",
+      "control": "#about-action",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 0,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          "#action-prompt",
+          94.5,
+          41.59375,
+          94.5,
+          41.59375
+        ],
+        [
+          "#panel-title",
+          94.5,
+          18.546875,
+          94.5,
+          18.546875
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "forward",
+      "key": "Tab",
+      "control": "[data-copy=amount]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 0,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".wallet-label",
+          99.5,
+          34.34375,
+          99.5,
+          34.34375
+        ],
+        [
+          "#transfer-amount",
+          88.953125,
+          21.625,
+          88.953125,
+          21.625
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "forward",
+      "key": "Tab",
+      "control": "#payer-change",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 74,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-from .payment-label",
+          34.6875,
+          18.1875,
+          34.6875,
+          18.1875
+        ],
+        [
+          "#paying-account",
+          49.8125,
+          20.875,
+          49.8125,
+          20.875
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "forward",
+      "key": "Tab",
+      "control": "[data-copy=owner]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 74,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-to .payment-label",
+          14.75,
+          18.1875,
+          14.75,
+          18.1875
+        ],
+        [
+          "#payment-owner",
+          55.015625,
+          20.875,
+          55.015625,
+          20.875
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "forward",
+      "key": "Tab",
+      "control": "[data-copy=text]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 110,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-memo .payment-label",
+          42.90625,
+          18.1875,
+          42.90625,
+          18.1875
+        ],
+        [
+          "#text-memo",
+          196.09375,
+          40.59375,
+          196.09375,
+          40.59375
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "forward",
+      "key": "Shift+Tab",
+      "control": "[data-copy=text]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 110,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-memo .payment-label",
+          42.90625,
+          18.1875,
+          42.90625,
+          18.1875
+        ],
+        [
+          "#text-memo",
+          196.09375,
+          40.59375,
+          196.09375,
+          40.59375
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "forward",
+      "key": "Shift+Tab",
+      "control": "[data-copy=owner]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 96,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-to .payment-label",
+          14.75,
+          18.1875,
+          14.75,
+          18.1875
+        ],
+        [
+          "#payment-owner",
+          55.015625,
+          20.875,
+          55.015625,
+          20.875
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "forward",
+      "key": "Shift+Tab",
+      "control": "#payer-change",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 96,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-from .payment-label",
+          34.6875,
+          18.1875,
+          34.6875,
+          18.1875
+        ],
+        [
+          "#paying-account",
+          49.8125,
+          20.875,
+          49.8125,
+          20.875
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "forward",
+      "key": "Shift+Tab",
+      "control": "[data-copy=amount]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 0,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".wallet-label",
+          99.5,
+          34.34375,
+          99.5,
+          34.34375
+        ],
+        [
+          "#transfer-amount",
+          88.953125,
+          21.625,
+          88.953125,
+          21.625
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "forward",
+      "key": "Shift+Tab",
+      "control": "#about-action",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 0,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          "#action-prompt",
+          94.5,
+          41.59375,
+          94.5,
+          41.59375
+        ],
+        [
+          "#panel-title",
+          94.5,
+          18.546875,
+          94.5,
+          18.546875
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "repeat",
+      "key": "Tab",
+      "control": "#about-action",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 0,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          "#action-prompt",
+          94.5,
+          41.59375,
+          94.5,
+          41.59375
+        ],
+        [
+          "#panel-title",
+          94.5,
+          18.546875,
+          94.5,
+          18.546875
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "repeat",
+      "key": "Tab",
+      "control": "[data-copy=amount]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 0,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".wallet-label",
+          99.5,
+          34.34375,
+          99.5,
+          34.34375
+        ],
+        [
+          "#transfer-amount",
+          88.953125,
+          21.625,
+          88.953125,
+          21.625
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "repeat",
+      "key": "Tab",
+      "control": "#payer-change",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 74,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-from .payment-label",
+          34.6875,
+          18.1875,
+          34.6875,
+          18.1875
+        ],
+        [
+          "#paying-account",
+          49.8125,
+          20.875,
+          49.8125,
+          20.875
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "repeat",
+      "key": "Tab",
+      "control": "[data-copy=owner]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 74,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-to .payment-label",
+          14.75,
+          18.1875,
+          14.75,
+          18.1875
+        ],
+        [
+          "#payment-owner",
+          55.015625,
+          20.875,
+          55.015625,
+          20.875
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "repeat",
+      "key": "Tab",
+      "control": "[data-copy=text]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 110,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-memo .payment-label",
+          42.90625,
+          18.1875,
+          42.90625,
+          18.1875
+        ],
+        [
+          "#text-memo",
+          196.09375,
+          40.59375,
+          196.09375,
+          40.59375
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "repeat",
+      "key": "Shift+Tab",
+      "control": "[data-copy=text]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 110,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-memo .payment-label",
+          42.90625,
+          18.1875,
+          42.90625,
+          18.1875
+        ],
+        [
+          "#text-memo",
+          196.09375,
+          40.59375,
+          196.09375,
+          40.59375
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "repeat",
+      "key": "Shift+Tab",
+      "control": "[data-copy=owner]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 96,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-to .payment-label",
+          14.75,
+          18.1875,
+          14.75,
+          18.1875
+        ],
+        [
+          "#payment-owner",
+          55.015625,
+          20.875,
+          55.015625,
+          20.875
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "repeat",
+      "key": "Shift+Tab",
+      "control": "#payer-change",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 96,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-from .payment-label",
+          34.6875,
+          18.1875,
+          34.6875,
+          18.1875
+        ],
+        [
+          "#paying-account",
+          49.8125,
+          20.875,
+          49.8125,
+          20.875
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "repeat",
+      "key": "Shift+Tab",
+      "control": "[data-copy=amount]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 0,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".wallet-label",
+          99.5,
+          34.34375,
+          99.5,
+          34.34375
+        ],
+        [
+          "#transfer-amount",
+          88.953125,
+          21.625,
+          88.953125,
+          21.625
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "repeat",
+      "key": "Shift+Tab",
+      "control": "#about-action",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 0,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          "#action-prompt",
+          94.5,
+          41.59375,
+          94.5,
+          41.59375
+        ],
+        [
+          "#panel-title",
+          94.5,
+          18.546875,
+          94.5,
+          18.546875
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "wheel-bottom",
+      "key": "Tab",
+      "control": "#about-action",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 0,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          "#action-prompt",
+          94.5,
+          41.59375,
+          94.5,
+          41.59375
+        ],
+        [
+          "#panel-title",
+          94.5,
+          18.546875,
+          94.5,
+          18.546875
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "wheel-bottom",
+      "key": "Tab",
+      "control": "[data-copy=amount]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 0,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".wallet-label",
+          99.5,
+          34.34375,
+          99.5,
+          34.34375
+        ],
+        [
+          "#transfer-amount",
+          88.953125,
+          21.625,
+          88.953125,
+          21.625
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "wheel-bottom",
+      "key": "Tab",
+      "control": "#payer-change",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 74,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-from .payment-label",
+          34.6875,
+          18.1875,
+          34.6875,
+          18.1875
+        ],
+        [
+          "#paying-account",
+          49.8125,
+          20.875,
+          49.8125,
+          20.875
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "wheel-bottom",
+      "key": "Tab",
+      "control": "[data-copy=owner]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 74,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-to .payment-label",
+          14.75,
+          18.1875,
+          14.75,
+          18.1875
+        ],
+        [
+          "#payment-owner",
+          55.015625,
+          20.875,
+          55.015625,
+          20.875
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "wheel-bottom",
+      "key": "Tab",
+      "control": "[data-copy=text]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 110,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-memo .payment-label",
+          42.90625,
+          18.1875,
+          42.90625,
+          18.1875
+        ],
+        [
+          "#text-memo",
+          196.09375,
+          40.59375,
+          196.09375,
+          40.59375
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "wheel-bottom",
+      "key": "Shift+Tab",
+      "control": "[data-copy=text]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 110,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-memo .payment-label",
+          42.90625,
+          18.1875,
+          42.90625,
+          18.1875
+        ],
+        [
+          "#text-memo",
+          196.09375,
+          40.59375,
+          196.09375,
+          40.59375
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "wheel-bottom",
+      "key": "Shift+Tab",
+      "control": "[data-copy=owner]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 96,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-to .payment-label",
+          14.75,
+          18.1875,
+          14.75,
+          18.1875
+        ],
+        [
+          "#payment-owner",
+          55.015625,
+          20.875,
+          55.015625,
+          20.875
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "wheel-bottom",
+      "key": "Shift+Tab",
+      "control": "#payer-change",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 96,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".payment-from .payment-label",
+          34.6875,
+          18.1875,
+          34.6875,
+          18.1875
+        ],
+        [
+          "#paying-account",
+          49.8125,
+          20.875,
+          49.8125,
+          20.875
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "wheel-bottom",
+      "key": "Shift+Tab",
+      "control": "[data-copy=amount]",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 0,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          ".wallet-label",
+          99.5,
+          34.34375,
+          99.5,
+          34.34375
+        ],
+        [
+          "#transfer-amount",
+          88.953125,
+          21.625,
+          88.953125,
+          21.625
+        ]
+      ],
+      "misses": []
+    },
+    {
+      "entry": "wheel-bottom",
+      "key": "Shift+Tab",
+      "control": "#about-action",
+      "focused": true,
+      "paymentReady": true,
+      "scrollTop": 0,
+      "size": [
+        44,
+        44
+      ],
+      "visible": [
+        44,
+        44
+      ],
+      "fields": [
+        [
+          "#action-prompt",
+          94.5,
+          41.59375,
+          94.5,
+          41.59375
+        ],
+        [
+          "#panel-title",
+          94.5,
+          18.546875,
+          94.5,
+          18.546875
+        ]
+      ],
+      "misses": []
+    }
+  ]
+}

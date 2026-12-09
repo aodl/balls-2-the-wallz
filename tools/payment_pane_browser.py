@@ -7,6 +7,8 @@ from pathlib import Path
 from threading import Thread
 
 from playwright.sync_api import sync_playwright
+from retained_payment_browser import CONTROLS, FOCUS, readable, retained_draft
+from payment_readiness_browser import readiness_interruptions
 from landscape_aim_browser import MEASURE, inspect_clear
 
 
@@ -28,21 +30,11 @@ def wallet_tabs(page):
     # clipping and hit ownership without moving the control into view first.
     page.locator('#close-panel').focus()
     results = []
-    for selector in ['#about-action', '[data-copy=amount]', '#payer-change',
-                     '[data-copy=owner]', '[data-copy=text]']:
+    for selector, fields in CONTROLS:
         page.keyboard.press('Tab')
-        row = page.locator(selector).evaluate("""n=>{
-          const r=n.getBoundingClientRect(),p=n.closest('.panel-scroll').getBoundingClientRect();
-          const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
-          const field=n.matches('[data-copy]')?n.previousElementSibling:null;
-          const text=field?.getBoundingClientRect();
-          return {focused:n===document.activeElement,hit:n.contains(hit),height:r.height,
-            visible:Math.min(r.bottom,p.bottom)-Math.max(r.top,p.top),
-            fieldVisible:!text||Math.min(text.bottom,p.bottom)-Math.max(text.top,p.top)>=
-             Math.min(text.height,44),scrollTop:n.closest('.panel-scroll').scrollTop};
-        }""")
-        assert row['focused'] and row['hit'] and row['height'] >= 44, (selector,row)
-        assert row['visible'] >= row['height']-.5 and row['fieldVisible'], (selector,row)
+        page.evaluate('()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))')
+        row=page.locator(selector).evaluate(FOCUS, fields)
+        assert readable(row), (selector,row)
         results.append(row)
     return results
 
@@ -65,7 +57,7 @@ def journey(browser,url,width,height,output):
         # The fixture has no production app startup loop. Retain the real
         # declaration, then apply its saved camera just as app.mjs does on load.
         p.evaluate("""()=>{const c=fixture.camera,a=fixture.paymentTestArcade;
-          a.camera({projection:'isometric-1',x:c.x,y:c.y,scale:88,quarter:c.quarter})}""")
+          c.scale=88;a.camera({projection:'isometric-1',x:c.x,y:c.y,scale:c.scale,quarter:c.quarter})}""")
         p.reload()
         p.wait_for_function('()=>window.fixture?.paymentTestArcade.camera()?.scale===88')
         p.evaluate("""()=>{const c=fixture.camera,s=fixture.paymentTestArcade.camera();
@@ -154,4 +146,16 @@ if __name__=='__main__':
             for width,height in ((667,375),(360,640),(844,390),(812,375),(390,844),(1528,892)):
                 results[f'{width}x{height}']=journey(browser,f'http://localhost:{server.server_port}',width,height,args.output)
                 (args.output/'results.json').write_text(json.dumps(results,indent=2)+'\n')
+            with browser.new_context(viewport={'width':360,'height':640},has_touch=True,
+                                     permissions=['clipboard-read','clipboard-write']) as context:
+                page=context.new_page()
+                page.goto(f'http://localhost:{server.server_port}/?case=landscapeAim&rules20&retain-camera')
+                page.wait_for_function('()=>!!window.fixture')
+                page.locator('#join-action').click()
+                page.locator('#sending-account').fill(page.evaluate('fixture.world().cannons[0].account'))
+                page.locator('#remember-account').check()
+                page.locator('#identity-save').click()
+                settle(page)
+                retained_draft(page,args.output)
+                readiness_interruptions(page,args.output)
             browser.close()

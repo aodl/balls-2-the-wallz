@@ -51,6 +51,14 @@ async function appendMotion(){
 function frame(now){if(controlledHidden){prior=null;requestAnimationFrame(frame);return;}if(manufacturingSample)time+=.000001;const dt=prior===null?0:Math.min(.1,(now-prior)/1000);if(prior!==null)frames.push(now-prior);if(frames.length>1200)frames.shift();prior=now;
  if(clock){time=clock.sample(dt*(elastic?elastic.rate({now,nominal:rate,remaining:clock.available-clock.playhead,seconds:dt}):rate)*playbackScale).playhead;while(queue.length&&time>=queue[0].segment.end){view=queue.shift().player.advance(time);}if(queue.length)view=queue[0].player.advance(time);const statusAt=performance.now();arcade.status(statusOverride??healthy(clock.phase));statusTimes.push(performance.now()-statusAt);if(statusTimes.length>1200)statusTimes.shift();}draw(now);requestAnimationFrame(frame);}
 const params=new URLSearchParams(location.search);if(params.has('arrival'))arcade.firstVisit();render(params.get('case')??'first',params.get('phase')??'initial');
+// This journey uses the pose actually saved by the shell before reload.
+if(params.has('retain-camera')){
+ const saved=arcade.camera();
+ if(saved?.projection==='isometric-1'){
+  camera.scale=saved.scale;camera.angle=-saved.quarter*Math.PI/2;
+  camera.centre(saved.x,saved.y);draw();
+ }
+}
 globalThis.fixture={
   cycleRecord(balance,rate,detail){
    renderCycleReadout(document,{balance:balance===null?null:BigInt(balance),

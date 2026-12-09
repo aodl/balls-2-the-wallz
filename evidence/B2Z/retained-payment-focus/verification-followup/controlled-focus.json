@@ -1,0 +1,148 @@
+{
+  "scope": "Populated disposable Chromium rules fixture with controlled readiness",
+  "before": {
+    "active": "BODY",
+    "nativeDisabled": true,
+    "ready": "false",
+    "status": "Verification delayed"
+  },
+  "after": {
+    "explicitReadyClipboardAttempts": 2,
+    "nativeCopy": [
+      {
+        "trusted": true,
+        "prevented": true
+      },
+      {
+        "trusted": true,
+        "prevented": false
+      }
+    ],
+    "focusTrace": [
+      {
+        "label": "forward arrival",
+        "focus": "owner",
+        "nativeDisabled": false,
+        "ariaDisabled": null,
+        "describedBy": null,
+        "ready": "true",
+        "status": "Slow prelaunch",
+        "writes": 0,
+        "saved": 0
+      },
+      {
+        "label": "interruption while focused",
+        "focus": "owner",
+        "nativeDisabled": false,
+        "ariaDisabled": "true",
+        "describedBy": "transfer-unavailable",
+        "ready": "false",
+        "status": "Verification delayed",
+        "writes": 0,
+        "saved": 0
+      },
+      {
+        "label": "recovery at recipient",
+        "focus": "owner",
+        "nativeDisabled": false,
+        "ariaDisabled": null,
+        "describedBy": null,
+        "ready": "true",
+        "status": "Slow prelaunch",
+        "writes": 0,
+        "saved": 0
+      },
+      {
+        "label": "interruption during Tab",
+        "focus": "owner",
+        "nativeDisabled": false,
+        "ariaDisabled": "true",
+        "describedBy": "transfer-unavailable",
+        "ready": "false",
+        "status": "Verification delayed",
+        "writes": 0,
+        "saved": 0
+      },
+      {
+        "label": "user leaves recipient with Tab",
+        "focus": "text",
+        "nativeDisabled": false,
+        "ariaDisabled": "true",
+        "describedBy": "transfer-unavailable",
+        "ready": "false",
+        "status": "Verification delayed",
+        "writes": 0,
+        "saved": 0
+      },
+      {
+        "label": "recovery after Tab navigation",
+        "focus": "text",
+        "nativeDisabled": false,
+        "ariaDisabled": null,
+        "describedBy": null,
+        "ready": "true",
+        "status": "Slow prelaunch",
+        "writes": 0,
+        "saved": 0
+      },
+      {
+        "label": "interruption during Shift+Tab",
+        "focus": "owner",
+        "nativeDisabled": false,
+        "ariaDisabled": "true",
+        "describedBy": "transfer-unavailable",
+        "ready": "false",
+        "status": "Verification delayed",
+        "writes": 0,
+        "saved": 0
+      },
+      {
+        "label": "user leaves recipient with Shift+Tab",
+        "focus": "payer-change",
+        "nativeDisabled": false,
+        "ariaDisabled": "true",
+        "describedBy": "transfer-unavailable",
+        "ready": "false",
+        "status": "Verification delayed",
+        "writes": 0,
+        "saved": 0
+      },
+      {
+        "label": "recovery after Shift+Tab navigation",
+        "focus": "payer-change",
+        "nativeDisabled": false,
+        "ariaDisabled": null,
+        "describedBy": null,
+        "ready": "true",
+        "status": "Slow prelaunch",
+        "writes": 0,
+        "saved": 0
+      },
+      {
+        "label": "late clipboard denial after user Tab",
+        "focus": "text",
+        "nativeDisabled": false,
+        "ariaDisabled": null,
+        "describedBy": null,
+        "ready": "true",
+        "status": "Slow prelaunch",
+        "writes": 1,
+        "saved": 0
+      },
+      {
+        "label": "recovery after Close",
+        "focus": "centre-cannon",
+        "nativeDisabled": true,
+        "ariaDisabled": null,
+        "describedBy": null,
+        "ready": "false",
+        "status": "Slow prelaunch",
+        "writes": 2,
+        "saved": 0
+      }
+    ],
+    "savedInstructions": 0,
+    "manualFallbackSelectionCleared": true,
+    "blockedClipboardContainedPaymentValues": false
+  }
+}

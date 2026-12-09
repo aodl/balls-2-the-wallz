@@ -160,14 +160,30 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  const copyControls=[...doc.querySelectorAll('[data-copy]')];
  function paymentReadiness(){
   const controls=$('transfer-controls');
-  const disabled=view!=='action'||!status.canPrepare||!quote||Boolean(quote.reason)
-   ||(shoutActive()&&(composing||Boolean(cryProblem)));
-  if(disabled&&controls.dataset.paymentReady==='true')clearCopyFeedback();
+  const prepared=view==='action'&&quote&&!quote.reason
+   &&!(shoutActive()&&(composing||Boolean(cryProblem)));
+  const waiting=Boolean(prepared&&!status.canPrepare);
+  const disabled=!prepared||waiting;
+  const keepTabOrder=waiting&&status.kind==='stale';
+  const nativeDisabled=disabled&&!keepTabOrder;
+  // A native selection can outlive focus in the manual textarea. Retire the
+  // fallback when payment authority is lost, including its selected value.
+  if(disabled&&controls.dataset.paymentReady==='true')clearHandoff();
   renderAboutTransfer(!disabled);
   const ready=String(!disabled);
   if(controls.dataset.paymentReady!==ready)controls.dataset.paymentReady=ready;
-  $('transfer-unavailable').hidden=!(view==='action'&&quote&&!quote.reason&&!status.canPrepare);
-  for(const button of copyControls)if(button.disabled!==disabled)button.disabled=disabled;
+  $('transfer-unavailable').hidden=!waiting;
+  for(const button of copyControls){
+   // Keep the native tab order for a visible, temporarily unavailable packet.
+   // Button clicks and native Copy still go through mayHandoff().
+   if(button.disabled!==nativeDisabled)button.disabled=nativeDisabled;
+   if(!nativeDisabled&&(keepTabOrder||busy)){
+    if(button.getAttribute('aria-disabled')!=='true')button.setAttribute('aria-disabled','true');
+   }else button.removeAttribute('aria-disabled');
+   if(keepTabOrder){
+    if(button.getAttribute('aria-describedby')!=='transfer-unavailable')button.setAttribute('aria-describedby','transfer-unavailable');
+   }else button.removeAttribute('aria-describedby');
+  }
   const manualDisabled=disabled||busy||!manual;
   for(const control of [$('manual-value'),$('manual-handoff')])if(control.disabled!==manualDisabled)control.disabled=manualDisabled;
   return !disabled&&!busy;
@@ -192,11 +208,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   text('review-network',quote.network==='ic'?'Internet Computer (IC mainnet)':quote.network);
  }
  function setCopyBusy(value){
-  // Preserve focus while an asynchronous clipboard request owns the handoff.
   busy=value;
-  for(const button of copyControls){
-   if(busy)button.setAttribute('aria-disabled','true');else button.removeAttribute('aria-disabled');
-  }
   paymentReadiness();
  }
  const mayHandoff=()=>paymentReadiness()&&paymentCurrent();
@@ -528,7 +540,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
    text('copy-feedback','Clipboard unavailable. Copy the exact value below.');
   }finally{
    setCopyBusy(false);refresh();
-   if(fallback&&manual===fallback&&mayHandoff()){$('manual-value').focus();$('manual-value').select();}
+   if(fallback&&manual===fallback&&doc.activeElement===b&&mayHandoff()){$('manual-value').focus();$('manual-value').select();}
   }
  });
  // Full values in About use native selection. A partial selection does not

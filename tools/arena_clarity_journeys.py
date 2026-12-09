@@ -100,6 +100,11 @@ with sync_playwright() as pw:
             }throw Error('missing legal fixture site')}""")
         scene(page,cell,40,510,385)
         page.mouse.click(*board_point(page,cell))
+        # A valid initial destination also enables Copy. Measure the packet
+        # only once the deliberate board tap has bound the chosen destination.
+        page.wait_for_function("""cell =>
+          fixture.proposal().cell === cell &&
+          fixture.paymentTestArcade.paymentInstructions()?.cell === cell""",arg=cell)
         expect(page.locator("[data-copy=text]")).to_be_enabled()
         shout=page.locator("#war-cry")
         shout.fill("π")

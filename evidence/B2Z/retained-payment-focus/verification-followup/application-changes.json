@@ -1,0 +1,26 @@
+{
+  "application": "30808e938a01a811a91cbda9fa40c25ca1ff39c4d7477d9caeb0338a7c137c5b",
+  "rollback": "a59fa6a6b652201136eff5a7329f8ded1453eb8b827cf99d26a1af444518635d",
+  "changes": [
+    {
+      "path": "app.mjs",
+      "before": "dd462137f316d08355a70d937c4bea87341629c92ee5932b63ada5fd8b6c7610",
+      "after": "b4dec3afbf58b2f03166379f6604687b90ccfe2572bc8bcea8c347d96e9e9db2"
+    },
+    {
+      "path": "app.mjs.gz",
+      "before": "e602668e34122aa66914db3bdc51e83dce2ecc0c318e918b4cd6bb8fce59c538",
+      "after": "f50dce4cc4df554de7d5ef7a449d881c4e8f9846828514095f941b194bbd92c6"
+    },
+    {
+      "path": "style.css",
+      "before": "3c2ff5c029a04ea65c309856327aaabc4d73c0f4435f92bc3898b6da8accec4e",
+      "after": "dd382536c318b6e888c625d06f7150033ca2556f3aabacab4e1d56f6d85bed12"
+    },
+    {
+      "path": "style.css.gz",
+      "before": "5c48b8f961d9f010dbafb9be3bbeb4ed3bff60e818f667455a3b6ecb1838dd8c",
+      "after": "34abda2be606560dc0ec598fc2ccd8cbb82d71ab583324516c5705b0f54877e1"
+    }
+  ]
+}
