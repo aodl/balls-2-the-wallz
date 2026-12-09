@@ -138,7 +138,12 @@ with (out/"server.log").open("w") as log:
                 assert page.locator("#panel-title").text_content()==f"Diverter #{config['structure']}"
                 assert page.evaluate("__b2zExperience.composer.mode")=="deflector_reorient"
                 assert page.locator("#deflector-directions").is_visible()
-                assert page.locator("[data-copy=text]").is_disabled()
+                fresh_memo=f"DROT {config['structure']} S"
+                assert page.locator("#action-prompt").text_content()=="Current E · Proposed S"
+                assert page.locator("#text-memo").text_content()==fresh_memo
+                assert direction.nth(1).is_disabled()
+                assert direction.nth(2).get_attribute("aria-pressed")=="true"
+                assert not writes and page.evaluate("copied.length===0")
                 direction.nth(0).click()
                 expected=f"DROT {config['structure']} N"
                 assert page.locator("#text-memo").text_content()==expected
@@ -179,6 +184,7 @@ with (out/"server.log").open("w") as log:
                 assert all(d[1]!=config["old_deflector_cell"] for d in final)
                 assert not errors and not writes,(errors,writes)
                 results.append({"viewport":[width,height],"structures":final,"exact_clipboard":expected,
+                                "fresh_reorient":fresh_memo,"current_facing_disabled":True,
                                 "roster_focus":"direct", "board_selection":"camera retained","query_only":True})
                 ctx.close()
             assert len({json.dumps(row["structures"]) for row in results})==1
