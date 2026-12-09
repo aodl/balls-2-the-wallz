@@ -661,3 +661,9 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) #cannon-hint{visib
   bottom:max(64px,calc(env(safe-area-inset-bottom) + 48px));inset-inline-start:max(16px,env(safe-area-inset-left))
  }
 }
+
+@media (min-width:640px) and (max-width:700px) and (max-height:519px){
+ /* Leave the full downward aiming orbit between the launcher row and sound. */
+ #structure-rail .audio-controls{position:absolute;inset:auto auto 0 226px;margin:0}
+ #structure-rail #aiming-mode{position:absolute;inset:auto auto 0 274px}
+}

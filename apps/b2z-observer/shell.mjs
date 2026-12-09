@@ -356,7 +356,7 @@ export function createShell(doc,camera,arcade,onPick){
   return{left,top,right:left+quantitySize.width,bottom:top+quantitySize.height,...quantitySize};
  }
  function guideRects(){
-  const m=measure(),r=[...m.guideObstacles,m.cycles];
+  const m=measure(),r=[...m.guideObstacles,m.cycles,m.sound];
   if(arcade.movementPanel?.()&&!card.hidden&&cardBounds)r.push({...cardBounds,width:cardBounds.right-cardBounds.left,height:cardBounds.bottom-cardBounds.top});
   if(quantitySlot&&!quantityWidget.hidden)r.push(quantitySlot.rect);
   return r;
@@ -789,7 +789,7 @@ export function createShell(doc,camera,arcade,onPick){
    }
   }
  }
- const audioNodes=[doc.querySelector('.arena-chrome'),card,$('minimap'),$('cycles-display'),doc.querySelector('.camera-controls'),rail,quantityWidget,$('motion-wait'),$('render-error'),$('locate-context')].filter(Boolean);
+ const audioNodes=[doc.querySelector('.arena-chrome'),card,$('minimap'),$('cycles-display'),doc.querySelector('.camera-controls'),rail,doc.querySelector('.audio-controls'),quantityWidget,$('motion-wait'),$('render-error'),$('locate-context')].filter(Boolean);
  let audioMask=null,audioMaskKey='';const dirtyAudio=()=>{audioMask=null;};const audioObserver=new ResizeObserver(dirtyAudio);for(const node of audioNodes)audioObserver.observe(node);
  const audioMutation=new MutationObserver(dirtyAudio);for(const node of audioNodes)audioMutation.observe(node,{attributes:true,attributeFilter:['hidden','style','class']});listen(doc,'b2z-audio-layout',dirtyAudio);listen(globalThis,'resize',dirtyAudio);listen(doc,'scroll',dirtyAudio,true);
  return{
