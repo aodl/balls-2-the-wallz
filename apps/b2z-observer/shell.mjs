@@ -138,7 +138,7 @@ export function createShell(doc,camera,arcade,onPick){
   const body=card.querySelector('.panel-content'),scroll=card.querySelector('.panel-scroll');
   const padding=getComputedStyle(scroll),safe=getComputedStyle(doc.documentElement);
   const headerHeight=Math.ceil(header.getBoundingClientRect().height);
-  const playerControls=doc.querySelector('.player-controls');
+  const playerControls=doc.querySelector('.player-controls'),sound=doc.querySelector('.audio-controls');
   // Tall historical portrait poses were framed below the original Cannon row.
   const retainedRow=!arcade.rules20Layout?.()&&arcade.anchor?.()&&camera.viewport.width<=700&&
    camera.viewport.height>=700&&!playerControls.offsetHeight?home.offsetHeight:0;
@@ -148,7 +148,7 @@ export function createShell(doc,camera,arcade,onPick){
     .filter(n=>getComputedStyle(n).visibility==='visible').map(n=>n.getBoundingClientRect().toJSON()).filter(r=>r.width&&r.height),
    rail:getComputedStyle(rail).visibility==='visible'?rail.getBoundingClientRect():null,
    top:Math.ceil(doc.querySelector('.arena-chrome').getBoundingClientRect().bottom)+10+retainedRow,headerBottom:Math.ceil(doc.querySelector('.arena-header').getBoundingClientRect().bottom),
-   mini:$('minimap').getBoundingClientRect(),cycles:$('cycles-display').getBoundingClientRect(),buttons:doc.querySelector('.camera-controls').getBoundingClientRect(),sound:doc.querySelector('.audio-controls').getBoundingClientRect(),
+   mini:$('minimap').getBoundingClientRect(),cycles:$('cycles-display').getBoundingClientRect(),buttons:doc.querySelector('.camera-controls').getBoundingClientRect(),sound:getComputedStyle(sound).visibility==='visible'?sound.getBoundingClientRect():new DOMRectReadOnly(),
    headerHeight,headerWidth:header.getBoundingClientRect().width,desired:headerHeight+bodyHeight};
   return layout;
  }
