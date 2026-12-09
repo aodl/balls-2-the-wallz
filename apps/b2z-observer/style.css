@@ -597,7 +597,10 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) #cannon-hint{visib
 @media (min-width:640px) and (min-height:350px) and (max-height:519px){
  .panel-content{--landscape-wallet:1}
 }
-@container payment-data (max-width:18.5rem) or ((max-width:18rem) and style(--landscape-wallet:1)){
+@media (max-width:700px) and (orientation:portrait){
+ .panel-content{--portrait-wallet:1}
+}
+@container payment-data (max-width:18.5rem) or ((max-width:18rem) and style(--landscape-wallet:1)) or ((max-width:21rem) and style(--portrait-wallet:1)){
  .payment-grid{grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:repeat(5,auto) auto}
  #prepared-card{grid-row:1/7}
  .payment-grid :is(.payment-title,.payment-from){border-right:0;padding-right:0}
