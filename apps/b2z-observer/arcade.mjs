@@ -328,7 +328,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   emit();
  }
  function navigateCannon(n){
-  if(!mine().some(c=>c.id===n)){api.openRoster();text('roster-note','This Cannon is no longer available.');return;}
+  if(!mine().some(c=>c.id===n)){api.openRoster({shortcut:false});text('roster-note','This Cannon is no longer available.');return;}
   api.selectCannon(n);doc.dispatchEvent(new Event('b2z-locate'));
  }
  function reservoirDescription(row){
@@ -658,7 +658,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
    pricingRate=w.version>=9?economyAt(w.economy,pricedAt).current:null;
    refs=cannonReference(w,c,pricedAt);
    $('daily-economy').hidden=!economySupported(c);
-   if(id!==null&&!refs.some(c=>c.id===id)){id=null;mode='inspect';clearHandoff();if(view==='action'||view==='inspect'){api.openRoster();text('roster-note','The selected cannon is no longer present. Choose another.');}}
+   if(id!==null&&!refs.some(c=>c.id===id)){id=null;mode='inspect';clearHandoff();if(view==='action'||view==='inspect'){api.openRoster({shortcut:false});text('roster-note','The selected cannon is no longer present. Choose another.');}}
    updateRoster();activity();refresh();resolveEntry();
   },
   status(input){
@@ -798,8 +798,8 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   },
   selectBall(){cancelEntryNavigation();intentVersion++;rememberDraft();id=null;tileSelection=deflectorId=null;view=null;mode='inspect';cell=null;pending=null;$('workspace').hidden=true;clearHandoff();paymentReadiness();emit();},
   openAccount(){identityLabel();activity();updateRoster();show('account','Account');updateRoster();if(!declaration)$('sending-account').focus();},
-  openRoster({focusChoice=false,kind='cannons'}={}){
-   if(kind==='cannons'&&mine().length===1){navigateCannon(mine()[0].id);return;}
+  openRoster({focusChoice=false,kind='cannons',shortcut=true}={}){
+   if(shortcut&&kind==='cannons'&&mine().length===1){navigateCannon(mine()[0].id);return;}
    rosterKind=kind;
    for(const name of Object.keys(launchers))$('own-'+name).hidden=name!==kind;
    const titles={cannons:'My cannons',diverters:'My Diverters',reservoirs:'My Reservoirs'};
