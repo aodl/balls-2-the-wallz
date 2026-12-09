@@ -139,9 +139,9 @@ export function createShell(doc,camera,arcade,onPick){
   const padding=getComputedStyle(scroll),safe=getComputedStyle(doc.documentElement);
   const headerHeight=Math.ceil(header.getBoundingClientRect().height);
   const playerControls=doc.querySelector('.player-controls');
-  // Historical portrait action poses were framed below the original Cannon row.
+  // Tall historical portrait poses were framed below the original Cannon row.
   const retainedRow=!arcade.rules20Layout?.()&&arcade.anchor?.()&&camera.viewport.width<=700&&
-   camera.viewport.height>=520&&!playerControls.offsetHeight?home.offsetHeight:0;
+   camera.viewport.height>=700&&!playerControls.offsetHeight?home.offsetHeight:0;
   const bodyHeight=Math.ceil(Math.max(body.scrollHeight,body.getBoundingClientRect().height)+parseFloat(padding.paddingTop)+parseFloat(padding.paddingBottom));
   layout={fontSize:safe.fontSize,safe:Object.fromEntries(['left','right','top','bottom'].map(k=>[k,parseFloat(safe.getPropertyValue('--quantity-safe-'+k))||0])),
    guideObstacles:[$('status-button'),$('identify-button'),doc.querySelector('.brand'),playerControls,rail]
