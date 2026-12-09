@@ -625,6 +625,7 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) #cannon-hint{visib
  margin-inline-start:auto;white-space:nowrap;opacity:1;
 }
 .arena-header #cycles-balance:not(:empty) + #cycles-burn {display:none}
+.arena-header #cycle-values {min-width:0;white-space:normal;overflow-wrap:anywhere}
 .arena-header #cycle-unavailable {max-width:8em;white-space:normal;line-height:1.1}
 .rules20-layout .arena-header #status-button {flex:0 1 170px;margin-inline-start:0}
 #structure-rail {

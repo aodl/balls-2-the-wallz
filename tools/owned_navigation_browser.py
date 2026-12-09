@@ -186,15 +186,31 @@ def main():
             results['navigation']=navigate(page,args.output,args.baseline)
             page.close()
             if not args.baseline:
-                page=open_fixture(browser,url,320,640)
-                page.evaluate("fixture.cycles('certified')")
-                controls=page.locator('.arena-header button')
-                assert controls.count()==3
-                for item in controls.all():
-                    expect(item).to_be_in_viewport(ratio=1)
-                    assert item.evaluate(HIT)
-                assert page.locator('#cycles-display').evaluate("n=>n.nextElementSibling.id==='status-button'")
-                results['320pxHud']=[node.bounding_box() for node in controls.all()]
+                page=open_fixture(browser,url,390,844)
+                states=[(None,'416147387464','Cycles ~416B/d'),
+                        ('2000000000000','416147387464','Cycles 2.00T'),
+                        (None,None,'Cycles unavailable')]
+                rows=[]
+                for balance,burn,label in states:
+                    page.evaluate("([total,rate])=>fixture.cycleRecord(total,rate,'Settled estimate.')",[balance,burn])
+                    page.set_viewport_size({'width':320,'height':640})
+                    controls=page.locator('.arena-header button')
+                    assert controls.count()==3
+                    for item in controls.all():
+                        expect(item).to_be_in_viewport(ratio=1)
+                        assert item.evaluate(HIT)
+                    chip=page.locator('#cycles-display')
+                    assert chip.evaluate("n=>n.nextElementSibling.id==='status-button'")
+                    data=chip.evaluate(r"""n=>{
+                        const value=[...n.children].find(item=>!item.hidden);
+                        return {label:value.innerText.replace(/\s+/g,' ').trim(),
+                            width:value.clientWidth,scrollWidth:value.scrollWidth,
+                            height:value.getBoundingClientRect().height,chipHeight:n.clientHeight};
+                    }""")
+                    assert data['label']==label and data['scrollWidth']<=data['width']+1, data
+                    assert data['height']<=data['chipHeight'], data
+                    rows.append(dict(data,controls=[node.bounding_box() for node in controls.all()]))
+                results['320pxHud']=rows
     (args.output/'results.json').write_text(json.dumps(results,indent=2)+'\n')
 
 
