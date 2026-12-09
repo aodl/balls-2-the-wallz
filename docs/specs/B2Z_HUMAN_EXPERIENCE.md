@@ -1579,7 +1579,7 @@ Wallet instructions and the optional signed Pay keep separate identities. The to
 details distinguish management total, approximate certified net-balance burn, freshness,
 and authoritative driver operation. The reading pane clears the actual compass and
 minimap hit targets. The HUD and structure rosters participate in measured placement.
-Short landscape uses a horizontal left-aligned rail beside camera controls.
+Short landscape uses a horizontal rail near the camera controls.
 
 In ordinary compact landscape, a prepared action must leave enough scrolling
 space for a complete financial control and its identifying field. Check Fire

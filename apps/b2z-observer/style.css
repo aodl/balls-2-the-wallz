@@ -651,3 +651,8 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) #cannon-hint{visib
  }
  #structure-rail .audio-controls {margin-top:0;margin-inline-start:5px}
 }
+@media (min-width:701px) and (max-height:519px){
+ #structure-rail,.arena-chrome:has(.player-controls > :not([hidden])) ~ #structure-rail {
+  bottom:max(64px,calc(env(safe-area-inset-bottom) + 48px));inset-inline-start:max(16px,env(safe-area-inset-left))
+ }
+}
