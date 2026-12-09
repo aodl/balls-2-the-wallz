@@ -355,7 +355,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
    return;
   }
   if(!['account','roster'].includes(view))return;
-  const owner=declaration&&world?.version>=6?contextSites(world,config).owner(declaration.account):undefined;
+  const owner=declaration&&world&&structureContexts()?contextSites(world,config).owner(declaration.account):undefined;
   const divers=owner===undefined?[]:(world.deflectors??[]).filter(d=>d.owner===owner);
   const groups=reservoirRows();
   const data={
