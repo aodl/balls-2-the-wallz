@@ -145,7 +145,7 @@ export function createShell(doc,camera,arcade,onPick){
    rail:getComputedStyle(rail).visibility==='visible'?rail.getBoundingClientRect():null,
    top:Math.ceil(doc.querySelector('.arena-chrome').getBoundingClientRect().bottom)+10,headerBottom:Math.ceil(doc.querySelector('.arena-header').getBoundingClientRect().bottom),
    mini:$('minimap').getBoundingClientRect(),cycles:$('cycles-display').getBoundingClientRect(),buttons:doc.querySelector('.camera-controls').getBoundingClientRect(),sound:doc.querySelector('.audio-controls').getBoundingClientRect(),
-   headerHeight,desired:headerHeight+bodyHeight};
+   headerHeight,headerWidth:header.getBoundingClientRect().width,desired:headerHeight+bodyHeight};
   return layout;
  }
  let layoutFrame=null,layoutRevision=0,committedLayoutRevision=0;
@@ -713,9 +713,13 @@ export function createShell(doc,camera,arcade,onPick){
   sourceLink.toggleAttribute('hidden',!showSource);
   if(showSource){
    const a=cardBounds,clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
+   const shoulder=a.top+m.headerHeight,toolbarRight=Math.min(a.right,a.left+m.headerWidth);
    const edges=[[a.left,clamp(subject.sy,a.top+10,a.bottom-10)],
-    [a.right,clamp(subject.sy,a.top+10,a.bottom-10)],
-    [clamp(subject.sx,a.left+10,a.right-10),a.top],[clamp(subject.sx,a.left+10,a.right-10),a.bottom]];
+    [a.right,clamp(subject.sy,shoulder+10,a.bottom-10)],
+    [clamp(subject.sx,a.left+10,toolbarRight-10),a.top],
+    [clamp(subject.sx,a.left+10,a.right-10),a.bottom]];
+   if(a.right-toolbarRight>=20&&a.bottom>shoulder)
+    edges.push([clamp(subject.sx,toolbarRight+10,a.right-10),shoulder]);
    const target={x:subject.sx,y:subject.sy},radius=Math.max(12,camera.scale*.53);
    const neighbours=arcade.neighbouringMachines(c.cell).map(cell=>camera.cellPoint(cell))
     .filter(point=>point.visible).map(point=>({x:point.sx,y:point.sy-camera.scale*.18}));

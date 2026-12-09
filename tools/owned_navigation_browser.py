@@ -86,12 +86,16 @@ def navigate(page, output, baseline):
           const samples=Array.from({length:101},(_,i)=>path.getPointAtLength(limit*i/100));
           const clearance=Math.min(...neighbours.flatMap(n=>samples
             .map(p=>Math.hypot(n.sx-p.x,n.sy-fixture.camera.scale*.18-p.y))));
-          return {point:[q.sx,q.sy],endpoint:[p.x+6,p.y],clearance,
+          const edges=[...document.querySelectorAll('#workspace .panel-header,#workspace .panel-scroll')]
+            .map(n=>n.getBoundingClientRect());
+          const paneDistance=Math.min(...edges.map(r=>Math.hypot(
+            Math.max(0,r.left-start.x,start.x-r.right),Math.max(0,r.top-start.y,start.y-r.bottom))));
+          return {point:[q.sx,q.sy],endpoint:[p.x+6,p.y],clearance,paneDistance,
             requiredClearance:fixture.camera.scale*.53,
             delta:Math.hypot(p.x+6-q.sx,p.y-q.sy),visible:!svg.hasAttribute('hidden')};
         }""", cell)
     fire = association(0)
-    assert fire['visible'] and fire['delta']<.01 and fire['clearance']>=fire['requiredClearance'], fire
+    assert fire['visible'] and fire['delta']<.01 and fire['paneDistance']<2 and fire['clearance']>=fire['requiredClearance'], fire
     expect(page.locator('#aiming-mode')).to_be_visible()
     other=page.evaluate('fixture.pointCell(fixture.world().cannons[1].cell)')
     page.mouse.click(other['x'],other['y'])
@@ -129,7 +133,7 @@ def navigate(page, output, baseline):
     settle(page)
     expect(page.locator('#action-prompt')).to_have_text(f'Current {directions[current]} · Proposed {directions[proposed]}')
     diverter_link=association(996000)
-    assert diverter_link['visible'] and diverter_link['delta']<.01 and diverter_link['clearance']>=diverter_link['requiredClearance'], diverter_link
+    assert diverter_link['visible'] and diverter_link['delta']<.01 and diverter_link['paneDistance']<2 and diverter_link['clearance']>=diverter_link['requiredClearance'], diverter_link
     page.screenshot(path=output/'diverter-source.jpg',style=CROP)
     edit=order[(order.index(current)+2)%4]
     page.locator(f'[data-deflector-orientation={edit}]').click()
