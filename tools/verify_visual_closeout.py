@@ -27,7 +27,7 @@ with sync_playwright()as pw:
    header=page.locator('.panel-header').bounding_box();page.locator('#fire-action').click();settled_panel(page);match_pose('fire_camera');row['fire_camera']=page.evaluate('fixture.summary().camera');row['mouse_hint_after_activation']=page.locator('#toolbar-hint').is_visible();page.screenshot(path=str(out/f'{w}-fire.png'));wallet_fields_reachable(page,['transfer-amount','payment-owner','text-memo','paying-account']);page.screenshot(path=str(out/f'{w}-payment-warning.png'))
    page.locator('#build-action').click();p=page.evaluate('fixture.camera.cellPoint(453577)');page.mouse.click(p['sx'],p['sy']);page.wait_for_function('()=>String(fixture.proposal().cell??"")==="453577"');settled_panel(page);match_pose('build_camera');row['build_camera']=page.evaluate('fixture.summary().camera');row['build_preview_points']=preview_points();row['my_cannon_visible']=page.locator('#centre-cannon').is_visible();row['ghost_style']=page.evaluate('fixture.inspect().ghostStyle??null');page.screenshot(path=str(out/f'{w}-build.png'));payment_warning(page,TILE_PAYMENT_WARNING)
    if not a.baseline:
-    assert not row['mouse_hint_after_activation'];assert row['my_cannon_visible'];assert all(p['board']and not p['navigation']for p in row['build_preview_points']),row
+    assert not row['mouse_hint_after_activation'];assert not row['my_cannon_visible'];assert all(p['board']and not p['navigation']for p in row['build_preview_points']),row
     assert row['ghost_style']and row['ghost_style']['wireframe']is False;assert 0<row['ghost_style']['opacity']<1
     for n in page.evaluate('fixture.sites()'):
      choose_cell(page,str(n));settled_panel(page);assert all(p['board']and not p['navigation']for p in preview_points()),(w,n,preview_points())

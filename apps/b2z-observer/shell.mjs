@@ -61,6 +61,15 @@ export function createShell(doc,camera,arcade,onPick){
  },true);
  listen(card,'click',e=>{if(panelClickCancelled&&e.detail){panelClickCancelled=false;e.preventDefault();e.stopImmediatePropagation();}},true);
  const rail=$('structure-rail'),sourceLink=$('source-link'),home=$('centre-cannon'),homeHint=$('cannon-hint');
+ const playerControls=doc.querySelector('.player-controls'),sound=doc.querySelector('.audio-controls'),cycles=$('cycles-display');
+ function moveChrome(rules20){
+  if(rules20){
+   rail.prepend(home);rail.insertBefore(sound,$('aiming-mode'));$('status-button').before(cycles);
+  }else{
+   $('join-action').after(home);doc.querySelector('.camera-controls').after(sound);card.before(cycles);
+  }
+  rail.hidden=!rules20;
+ }
  function placeHomeHint(){
   const r=home.getBoundingClientRect(),v=visibleBounds();
   homeHint.textContent=home.getAttribute('aria-label');
@@ -138,16 +147,12 @@ export function createShell(doc,camera,arcade,onPick){
   const body=card.querySelector('.panel-content'),scroll=card.querySelector('.panel-scroll');
   const padding=getComputedStyle(scroll),safe=getComputedStyle(doc.documentElement);
   const headerHeight=Math.ceil(header.getBoundingClientRect().height);
-  const playerControls=doc.querySelector('.player-controls'),sound=doc.querySelector('.audio-controls');
-  // Tall historical portrait poses were framed below the original Cannon row.
-  const retainedRow=!arcade.rules20Layout?.()&&arcade.anchor?.()&&camera.viewport.width<=700&&
-   camera.viewport.height>=700&&!playerControls.offsetHeight?home.offsetHeight:0;
   const bodyHeight=Math.ceil(Math.max(body.scrollHeight,body.getBoundingClientRect().height)+parseFloat(padding.paddingTop)+parseFloat(padding.paddingBottom));
   layout={fontSize:safe.fontSize,safe:Object.fromEntries(['left','right','top','bottom'].map(k=>[k,parseFloat(safe.getPropertyValue('--quantity-safe-'+k))||0])),
-   guideObstacles:[$('status-button'),$('identify-button'),doc.querySelector('.brand'),playerControls,rail]
+   guideObstacles:[$('status-button'),$('identify-button'),doc.querySelector('.brand'),...(rail.hidden?[]:[playerControls,rail])]
     .filter(n=>getComputedStyle(n).visibility==='visible').map(n=>n.getBoundingClientRect().toJSON()).filter(r=>r.width&&r.height),
    rail:getComputedStyle(rail).visibility==='visible'?rail.getBoundingClientRect():null,
-   top:Math.ceil(doc.querySelector('.arena-chrome').getBoundingClientRect().bottom)+10+retainedRow,headerBottom:Math.ceil(doc.querySelector('.arena-header').getBoundingClientRect().bottom),
+   top:Math.ceil(doc.querySelector('.arena-chrome').getBoundingClientRect().bottom)+10,headerBottom:Math.ceil(doc.querySelector('.arena-header').getBoundingClientRect().bottom),
    mini:$('minimap').getBoundingClientRect(),cycles:$('cycles-display').getBoundingClientRect(),buttons:doc.querySelector('.camera-controls').getBoundingClientRect(),sound:getComputedStyle(sound).visibility==='visible'?sound.getBoundingClientRect():new DOMRectReadOnly(),
    headerHeight,headerWidth:header.getBoundingClientRect().width,desired:headerHeight+bodyHeight};
   return layout;
@@ -351,12 +356,14 @@ export function createShell(doc,camera,arcade,onPick){
  function quantityRail(m,viewport){
   const left=Math.max(viewport.left+8,Math.min(m.buttons.left,viewport.left+viewport.width-quantitySize.width-8));
   // An empty corner of the compass cluster leaves space for the editor.
-  const obstacles=[m.mini,...compassRects(m),m.rail].filter(r=>r&&r.top>viewport.top+viewport.height/2&&left<r.right&&left+quantitySize.width>r.left);
+  const middle=viewport.top+viewport.height/2;
+  const lower=rail.hidden?[m.cycles,m.sound.top>middle?m.sound:null]:[m.rail];
+  const obstacles=[m.mini,...compassRects(m),...lower].filter(r=>r&&(rail.hidden||r.top>middle)&&left<r.right&&left+quantitySize.width>r.left);
   const top=Math.min(m.buttons.top,viewport.top+viewport.height,...obstacles.map(r=>r.top))-quantitySize.height-4;
   return{left,top,right:left+quantitySize.width,bottom:top+quantitySize.height,...quantitySize};
  }
  function guideRects(){
-  const m=measure(),r=[...m.guideObstacles,m.cycles,m.sound];
+  const m=measure(),r=[...m.guideObstacles,m.cycles,...(rail.hidden?[]:[m.sound])];
   if(arcade.movementPanel?.()&&!card.hidden&&cardBounds)r.push({...cardBounds,width:cardBounds.right-cardBounds.left,height:cardBounds.bottom-cardBounds.top});
   if(quantitySlot&&!quantityWidget.hidden)r.push(quantitySlot.rect);
   return r;
@@ -366,13 +373,13 @@ export function createShell(doc,camera,arcade,onPick){
   const bounds=[rect,...compassRects(measure())],left=Math.min(...bounds.map(b=>b.left)),right=Math.max(...bounds.map(b=>b.right));
   return{left,right,top:Math.min(...bounds.map(b=>b.top)),bottom:Math.max(...bounds.map(b=>b.bottom)),width:right-left};
  }
- function lowerChrome(m){return [minimapArea(m.mini),...(quantityReservation==='rail'?[quantityRail(m,visibleBounds())]:[]),m.buttons];}
+ function lowerChrome(m){return [minimapArea(m.mini),...(rail.hidden?[m.cycles]:[]),...(quantityReservation==='rail'?[quantityRail(m,visibleBounds())]:[]),m.buttons];}
  function focusOptions(m,obstacles=lowerChrome(m)){
   const expanded=arcade.context()==='action';
   const lane=focusLane;
   const aimLane=expanded&&lane?.context===fireContext()&&lane.viewport===quantityViewport()?lane.rect:null;
   // Keep the landscape focus anchor below a full row of player controls.
-  const top=landscapeAimViewport(camera.viewport.width,camera.viewport.height)?Math.max(m.top,m.headerBottom+58):m.top;
+  const top=!rail.hidden&&landscapeAimViewport(camera.viewport.width,camera.viewport.height)?Math.max(m.top,m.headerBottom+58):m.top;
   return {aimLane,top,safeTop:m.headerBottom+8,expanded,obstacles:expanded&&cardBounds?[...obstacles,cardBounds]:obstacles};
  }
  const landscapeAimViewport=(width,height)=>width>=640&&height>=350&&height<520;
@@ -433,7 +440,7 @@ export function createShell(doc,camera,arcade,onPick){
  }
  function placeAction(at,movement,bounds,width,m,top,context,initial,reflow){
   const narrow=bounds.width<=700&&!landscapeAimViewport(bounds.width,bounds.height);
-  const left=Math.ceil(narrow&&!wasShort?Math.max(bounds.left+8,(m.rail?.right??0)+6):bounds.left+8),right=Math.floor(bounds.left+bounds.width-8);
+  const left=Math.ceil(narrow&&!wasShort&&arcade.rules20Layout?.()?Math.max(bounds.left+8,(m.rail?.right??0)+6):bounds.left+8),right=Math.floor(bounds.left+bounds.width-8);
   const bottom=Math.floor(bounds.top+bounds.height-8);
   const preferred={x:initial.x,y:initial.y};
   const clamp=x=>Math.max(left,Math.min(right-width,x));
@@ -526,7 +533,7 @@ export function createShell(doc,camera,arcade,onPick){
   }
   const rules20=Boolean(arcade.rules20Layout?.());
   if(doc.documentElement.classList.contains('rules20-layout')!==rules20){
-   doc.documentElement.classList.toggle('rules20-layout',rules20);layoutDirty=true;
+   doc.documentElement.classList.toggle('rules20-layout',rules20);moveChrome(rules20);layoutDirty=true;
   }
   const height=Math.min(camera.viewport.height,globalThis.visualViewport?.height??Infinity);
   const editing=doc.activeElement?.matches('input:not([type=checkbox]),textarea') &&
@@ -569,7 +576,10 @@ export function createShell(doc,camera,arcade,onPick){
   const destinationOff=destination!=null&&!camera.cellPoint(destination).visible;
   if($('locate-destination').hidden===destinationOff)$('locate-destination').hidden=!destinationOff;
   const context=arcade.context?.(),c=['inspect','action'].includes(context)?arcade.anchor?.():null,at=movement?camera.cellPoint(movement.destination??movement.source):c?camera.cellPoint(c.cell):null,off=Boolean(!movement&&at&&!at.visible);$('locate-context').hidden=card.hidden||!off;card.classList.toggle('offscreen',off);card.inert=off;$('focus-cannon').hidden=!c;
-  doc.documentElement.classList.toggle('cannon-context',Boolean(c&&!card.hidden&&!off));
+  const anchored=Boolean(c&&!card.hidden&&!off);
+  if(doc.documentElement.classList.contains('cannon-context')!==anchored){
+   doc.documentElement.classList.toggle('cannon-context',anchored);layoutDirty=true;
+  }
   const bounds=visibleBounds(),W=bounds.width,H=bounds.height,narrow=W<=700&&!landscapeAim;
   // A choice-only workspace needs the tool strip and subject, without wallet columns.
   const viewportKey=quantityViewport();
@@ -581,7 +591,7 @@ export function createShell(doc,camera,arcade,onPick){
   // between the orbit and the editor rail. Reflow the wallet rows instead.
   const sideWidth=landscapeAim&&W<=700&&context==='action'
    ?Math.floor(W/2-Math.ceil(camera.scale/Math.SQRT2+24)-14):360;
-  const railRight=!short&&narrow&&['action','inspect'].includes(context)&&getComputedStyle(rail).visibility==='visible'?rail.getBoundingClientRect().right:0;
+  const railRight=rules20&&!short&&narrow&&['action','inspect'].includes(context)&&getComputedStyle(rail).visibility==='visible'?rail.getBoundingClientRect().right:0;
   const paneLeft=Math.max(bounds.left+8,railRight+6);
   let cw=Math.max(1,Math.min(compact?264:360,Math.max(224,sideWidth),Math.floor(W-(paneLeft-bounds.left)-8)));
   const reflow=rules20&&landscapeAim&&context==='action'&&!card.hasAttribute('data-unprepared')
@@ -596,16 +606,22 @@ export function createShell(doc,camera,arcade,onPick){
   let top=quantityReservation==='inline'?bounds.top+8:Math.max(m.top,bounds.top+8);
   if(landscapePlay&&c)top=bounds.top+8;
   if(narrow&&narrowQuarter&&!short&&at&&arcade.structureContexts?.()){
-   top=Math.max(bounds.top+8,m.headerBottom+8);
+   top=Math.max(bounds.top+8,m.headerBottom+8,rules20?0:m.sound.bottom-m.headerHeight+8);
   }
-  if(short&&!quantityReserved)top=Math.max(top,m.headerBottom+6);
+  if(short&&!quantityReserved)top=Math.max(top,(rules20?m.headerBottom:m.cycles.bottom)+6);
   let x=bounds.left+W-cw-8,y=top,bottom=bounds.top+H-(short?8:72);
   if(short&&m.cycles.top>bounds.top+H/2)bottom=Math.min(bottom,m.cycles.top-4);
   if(context==='roster'){
-   const railRect=rail.getBoundingClientRect();
-   x=Math.max(bounds.left+8,H<520&&W>=640?railRect.left:railRect.right+6);
-   cw=Math.min(cw,Math.floor(bounds.left+W-8-x));
-   y=Math.max(bounds.top+8,m.headerBottom+8);
+   if(rules20){
+    const railRect=rail.getBoundingClientRect();
+    x=Math.max(bounds.left+8,H<520&&W>=640?railRect.left:railRect.right+6);
+    cw=Math.min(cw,Math.floor(bounds.left+W-8-x));
+    y=Math.max(bounds.top+8,m.headerBottom+8);
+   }else{
+    const launcher=home.getBoundingClientRect();
+    x=Math.max(bounds.left+8,Math.min(launcher.left,bounds.left+W-cw-8));
+    y=Math.max(bounds.top+8,launcher.bottom+6);
+   }
   }
   if(movement&&short){const strip=quantityStrip(m,bounds);if(strip)top=Math.max(top,strip.bottom+8);}
   if(!movement&&at){
@@ -713,7 +729,7 @@ export function createShell(doc,camera,arcade,onPick){
   // Keep provenance legible when a neighbouring structure sits next to the
   // pane. The leader follows the selected source, including during Move.
   const subject=c&&camera.cellPoint(c.cell);
-  const showSource=expanded&&subject?.visible&&W>700&&H>=520;
+  const showSource=rules20&&expanded&&subject?.visible&&W>700&&H>=520;
   sourceLink.toggleAttribute('hidden',!showSource);
   if(showSource){
    const a=cardBounds,clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
@@ -820,6 +836,6 @@ export function createShell(doc,camera,arcade,onPick){
    }
   },
   update(v,surface){zoomButtons();if(v)lastView=v;if(surface)lastSurface=surface;if(lastView){anchor=anchorCache.resolve(lastView,lastSurface,arcade.account(),arcade.selectedCannon(),{x:camera.x,y:camera.y},{identity:lastIdentity});updateHover();position();map.draw(lastView,lastSurface,arcade.selectedCannon(),arcade.account(),lastPoints.find(b=>b.id===(motion.following?.id??lastSelectedBall())),arcade.moveSelection(),arcade.selectedDeflector?.());drawTrajectory();}},
-  dispose(){audioObserver.disconnect();audioMutation.disconnect();quantityObserver.disconnect();quantityPointers.clear();disposed=true;motion.cancel({follow:true});map.dispose();observer.disconnect();contentObserver.disconnect();cancelAnimationFrame(layoutFrame);clearTimeout(saveTimer);clearHelp();clearTimeout(helpHide);doc.documentElement.classList.remove('cannon-context','quantity-constrained','quantity-rail','rules20-layout');for(const fn of cleanups)fn();pointers.clear();},open:()=>arcade.openAccount()
+  dispose(){audioObserver.disconnect();audioMutation.disconnect();quantityObserver.disconnect();quantityPointers.clear();disposed=true;motion.cancel({follow:true});map.dispose();observer.disconnect();contentObserver.disconnect();cancelAnimationFrame(layoutFrame);clearTimeout(saveTimer);clearHelp();clearTimeout(helpHide);if(!rail.hidden)moveChrome(false);doc.documentElement.classList.remove('cannon-context','quantity-constrained','quantity-rail','rules20-layout');for(const fn of cleanups)fn();pointers.clear();},open:()=>arcade.openAccount()
  };
 }

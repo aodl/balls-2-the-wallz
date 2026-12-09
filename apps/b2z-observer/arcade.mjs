@@ -46,6 +46,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  let tileSelection=null,deflectorId=null,preferredBuild=null,ballIds=new Set();
  const strictPlacement=()=>economySupported(config);
  const structureContexts=()=>contextSupported(config);
+ const rules20Layout=()=>world?.version===12&&config?.rules_version===20;
  const pickedDeflector=()=>world?.deflectors?.find(d=>d.id===deflectorId);
  const tileOwn=()=>tileSelection!==null&&contextSites(world,config).owns(declaration?.account,tileSelection);
  const deflectorOwn=()=>{const d=pickedDeflector();return Boolean(d&&d.owner===contextSites(world,config).owner(declaration?.account));};
@@ -270,7 +271,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   const tile=successor&&tileOwn(),reservoir=tile&&reservoirSupported(config),d=pickedDeflector(),ownDeflector=successor&&deflectorOwn();
   const contextual=['inspect','action'].includes(view)&&(c||d||tile);
   $('entry-note').hidden=!entryPending||!declaration;
-  $('join-action').hidden=Boolean(world&&declaration&&mine().length);$('centre-cannon').hidden=!world;const home=$('centre-cannon'),homeName=mine().length===1?'My cannon':'My cannons';
+  $('join-action').hidden=Boolean(world&&declaration&&mine().length);$('centre-cannon').hidden=rules20Layout()?!world:!mine().length;const home=$('centre-cannon'),homeName=mine().length===1?'My cannon':'My cannons';
   if(home.title!==homeName){home.title=homeName;home.setAttribute('aria-label',homeName);home.dataset.hint=homeName;}
   const mayBuild=successor?tile:own&&world?.version>=6;
   const buildIssue=successor&&tile?tileBuildIssue('new'):mayBuild&&!buildSites().length?buildReason():'';
@@ -735,7 +736,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   hasBall:n=>ballIds.has(n),hasCannon:n=>refs.some(c=>c.id===n),selectedCannon:()=>id,account:()=>declaration?.account??null,mode:()=>mode,canPay:()=>status.canPrepare,active:()=>view!==null,selected,angle:()=>degrees,context:()=>view,anchor:()=>view==='action'&&mode==='start'&&!mine().length?null:focusTarget(),
   movementPanel:()=>view==='action'&&['move','deflector_move'].includes(mode)?{source:focusTarget()?.cell,destination:cell}:null,
   intentContext:()=>[context,world?.version,declaration?.account,id,deflectorId,tileSelection,focusTarget()?.cell,mode,intentVersion].join('/'),revision:()=>revision,
-  rules20Layout:()=>world?.version===12&&config?.rules_version===20,
+  rules20Layout,
 
   aimAt(dx,dy){
    if(orientationMode()){

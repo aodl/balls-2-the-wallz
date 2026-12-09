@@ -599,10 +599,11 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) #cannon-hint{visib
 }
 @media (max-width:700px) and (orientation:portrait){
  @container payment-data (18.5rem < width <= 21rem){
-  .payment-grid{grid-template-columns:minmax(0,43%) minmax(0,1fr) 44px}
+  .rules20-layout .payment-grid{grid-template-columns:minmax(0,43%) minmax(0,1fr) 44px}
  }
 }
-@container payment-data (max-width:18.5rem) or ((max-width:18rem) and style(--landscape-wallet:1)){
+.rules20-layout .panel-content{--rail-wallet:1}
+@container payment-data (max-width:16rem) or ((max-width:18rem) and style(--landscape-wallet:1)) or ((max-width:18.5rem) and style(--rail-wallet:1)){
  .payment-grid{grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:repeat(5,auto) auto}
  #prepared-card{grid-row:1/7}
  .payment-grid :is(.payment-title,.payment-from){border-right:0;padding-right:0}
@@ -625,7 +626,7 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) #cannon-hint{visib
 }
 .arena-header #cycles-balance:not(:empty) + #cycles-burn {display:none}
 .arena-header #cycle-unavailable {max-width:8em;white-space:normal;line-height:1.1}
-.arena-header #status-button {flex:0 1 170px;margin-inline-start:0}
+.rules20-layout .arena-header #status-button {flex:0 1 170px;margin-inline-start:0}
 #structure-rail {
  position:fixed;z-index:40;inset-inline-start:max(10px,env(safe-area-inset-left));
  top:calc(max(12px,env(safe-area-inset-top)) + 53px);
@@ -640,11 +641,11 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) #cannon-hint{visib
 #source-link path:last-child {stroke:var(--ink);stroke-width:2;stroke-linecap:round}
 .short-edit #structure-rail,.quantity-constrained #structure-rail,.arena-unavailable #structure-rail {visibility:hidden}
 @media(max-width:390px) {
- .arena-header {gap:4px}
- .arena-header .brand {flex:0 1 76px;min-width:36px}
- .arena-header .brand img {width:100%;height:auto}
- .arena-header #status-button {flex:1 1 96px;min-width:76px}
- .arena-header #identify-button {padding-inline:6px}
+ .rules20-layout .arena-header {gap:4px}
+ .rules20-layout .arena-header .brand {flex:0 1 76px;min-width:36px}
+ .rules20-layout .arena-header .brand img {width:100%;height:auto}
+ .rules20-layout .arena-header #status-button {flex:1 1 96px;min-width:76px}
+ .rules20-layout .arena-header #identify-button {padding-inline:6px}
  .arena-header #cycles-display {padding-inline:4px;font-size:10px}
 }
 
@@ -667,3 +668,5 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) #cannon-hint{visib
  #structure-rail .audio-controls{position:absolute;inset:auto auto 0 226px;margin:0}
  #structure-rail #aiming-mode{position:absolute;inset:auto auto 0 274px}
 }
+
+:root:not(.rules20-layout).cannon-context #centre-cannon{visibility:hidden;pointer-events:none}
