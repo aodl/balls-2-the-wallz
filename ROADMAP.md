@@ -1,11 +1,11 @@
 # Outstanding work
 
-The payment-pane correction is active for controlled European owner review. Connected owner authentication, physical-device pacing, touch, keyboard, listening, colour usability, paid lifecycle and newcomer acceptance remain open. [Production record](evidence/B2Z/development-programme/RULES20_PAYMENT_PANE_PRODUCTION_2026-12-07.md)
+Retained Payment Focus is active for controlled European owner review. The desktop Cannon #1 visual association remains open. Connected Edge owner review, actual owner authentication, physical-device pacing, touch, keyboard, listening, colour usability, paid lifecycle and newcomer acceptance remain open. R08, historical integrated audio P09 and headless-shell delayed paste remain FAIL. [Production record](evidence/B2Z/development-programme/RULES20_RETAINED_PAYMENT_FOCUS_PRODUCTION_2026-12-09.md)
 
 See [STATUS](STATUS.md) for the installed release and operating position.
 Rules19 compact Reservoirs, the capped Trickle upgrade, optional delegated
 payments, and independent replay are completed for the qualified scope.
-The initial Cannon aiming correction is retained as the approved recovery on the European stock host. Edge-review follow-up was the compatible rollback at the 4 December publication. The original first-selection 390 × 844 route passed on Chromium with touch emulation. [Production acceptance](evidence/B2Z/development-programme/RULES20_INITIAL_CANNON_AIM_PRODUCTION_2026-12-04.md)
+The initial Cannon aiming correction remains in the historical recovery archive for the European stock host. Edge-review follow-up was the compatible rollback at the 4 December publication. The original first-selection 390 × 844 route passed on Chromium with touch emulation. [Production acceptance](evidence/B2Z/development-programme/RULES20_INITIAL_CANNON_AIM_PRODUCTION_2026-12-04.md)
 Gameplay composition was published and rolled back after cold 844 × 390 aiming failed on the live game. Landscape Aim Clearance carried the gameplay-composition improvements for controlled owner review. Its live cold landscape and South-facing portrait checks passed. [Corrective production record](evidence/B2Z/development-programme/RULES20_LANDSCAPE_AIM_PRODUCTION_2026-12-06.md) The frozen gameplay-composition source, manifests and live failure evidence are retained. [Production and rollback evidence](evidence/B2Z/development-programme/RULES20_GAMEPLAY_COMPOSITION_PRODUCTION_2026-12-06.md)
 
 Owner gameplay feedback drives subsequent work.

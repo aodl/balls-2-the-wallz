@@ -1,0 +1,96 @@
+{
+  "source": "201a21c9b0131648bab5fc695fe27aea252d516a",
+  "tree": "243a04fc5002915216c5ef7437ef3f0833a647a4",
+  "integration": "30728847cd8e08dad8656d4c5bea79ff0ef7d0ff",
+  "qualified": "30808e938a01a811a91cbda9fa40c25ca1ff39c4d7477d9caeb0338a7c137c5b",
+  "accepted": true,
+  "active": "30808e938a01a811a91cbda9fa40c25ca1ff39c4d7477d9caeb0338a7c137c5b",
+  "previous": "a59fa6a6b652201136eff5a7329f8ded1453eb8b827cf99d26a1af444518635d",
+  "candidate_tar_sha256": "30926f1b866e3236008a4a2c30ecd9bcfafc16b96cb8680376fb5a4bd2d2aa43",
+  "frontend_wasm": "d394ab3baaa9d6c89189c90802a77574f4147fb8f5bec0291cea3d60bf617f3b",
+  "backend_wasm": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+  "retained_lease_utc": "2026-12-10T08:20:16.112000+00:00",
+  "retention": {
+    "format": 1,
+    "active": "30808e938a01a811a91cbda9fa40c25ca1ff39c4d7477d9caeb0338a7c137c5b",
+    "previous": "a59fa6a6b652201136eff5a7329f8ded1453eb8b827cf99d26a1af444518635d",
+    "observedAt": 1796804176112,
+    "legacy": {
+      "id": "7cb6382a115e46fc0fa988681480238843a091368013c4be503687ae3f87d6e5",
+      "until": 1796837132664
+    },
+    "retained": [
+      {
+        "id": "a59fa6a6b652201136eff5a7329f8ded1453eb8b827cf99d26a1af444518635d",
+        "until": 1796890816112
+      }
+    ]
+  },
+  "staging": null,
+  "frontend_total_cycles": 740412047389,
+  "backend_total_cycles": 1635673055398,
+  "backend_settled_liquid_cycles": 1570338491938,
+  "backend_net_debit": 9345094406,
+  "frontend_net_debit": 14352223739,
+  "observed_at": "2026-12-09T08:25:15.111Z",
+  "certified_gets": 309,
+  "certified_heads": 285,
+  "commit_time": "2026-12-09T08:16:47.545Z",
+  "runway_seconds": 32033,
+  "active_rate": 10000000,
+  "source_cursor": "40647923",
+  "funding": {
+    "status": "PASS",
+    "transfer_block": 41024338,
+    "cmc_burn_block": 41024339,
+    "transferred_e8s": 46623273,
+    "fee_e8s": 10000,
+    "total_e8s": 46633273,
+    "notified_cycles": 540596850435,
+    "backend_liquid_before": 1041721823897,
+    "backend_liquid_after": 1581514460435,
+    "net_liquid_movement": 539792636538,
+    "settlement_window_seconds": 95,
+    "cmc_account": "01db2df26557f23705b1733728e728d3f44d17e30ffd79ee9886a9642fe59109",
+    "canister": "s5ir5-gqaaa-aaaas-amyna-cai",
+    "source_cursor": "40647923",
+    "mode": {
+      "nominal_milli": 10,
+      "supported_milli": 10,
+      "mode": "Trickle",
+      "admission_open": true,
+      "performance_limited": false
+    }
+  },
+  "treasury": {
+    "original_gate": "FAIL",
+    "owner_disposition": "PR #71 frozen frontend publication and compatible rollback only",
+    "diagnostic": "icrc1_balance_of: CallRejected(CallRejected { raw_reject_code: 6, reject_message: \"Call deadline has expired.\" })"
+  },
+  "browser": {
+    "browser": "153.0.8010.12",
+    "status": "PASS",
+    "exactMemo": "FIRE 1 40.45 3|EDGE REVIEW",
+    "nativeFocus": 30,
+    "hitSamples": 450,
+    "explicitCopy": [
+      {
+        "control": "amount",
+        "browser": "denied",
+        "exact": true
+      },
+      {
+        "control": "owner",
+        "browser": "denied",
+        "exact": true
+      },
+      {
+        "control": "text",
+        "browser": "denied",
+        "exact": true
+      }
+    ],
+    "naturalVerificationInterruption": false
+  },
+  "source_replay_segments": 11
+}
