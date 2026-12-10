@@ -22,6 +22,118 @@ def open_fixture(browser, url, width, height):
     return page
 
 
+def reorient_inputs(page, output):
+    page.locator('#join-action').click()
+    page.locator('#sending-account').fill(page.evaluate('fixture.world().cannons[0].account'))
+    page.locator('#identity-save').click()
+    expect(page.locator('#workspace')).to_be_hidden()
+    diverter = page.locator('#diverter-launcher')
+    row = page.locator('#own-diverters button').first
+    handle = page.locator('#aim-handle')
+    memo = page.locator('#text-memo')
+    prompt = page.locator('#action-prompt')
+    directions = dict(NW=('N', 225), NE=('E', 315), SE=('S', 45), SW=('W', 135))
+    results = {}
+
+    def select_diverter():
+        diverter.click()
+        row.click()
+        page.evaluate('fixture.shell.controller.cancel();fixture.pose(2002,64)')
+        settle(page)
+
+    def facing(current, proposed):
+        expect(prompt).to_have_text(f'Current {directions[current][0]} · Proposed {directions[proposed][0]}')
+        expect(memo).to_have_text(f'DROT 1 {directions[proposed][0]}')
+        assert page.evaluate('fixture.proposal().worldAngle') == str(directions[proposed][1])
+        return memo.text_content()
+
+    def aim(proposed):
+        expect(handle).to_be_visible()
+        assert handle.evaluate(HIT)
+        start = handle.bounding_box()
+        end = page.evaluate("""degrees=>{
+          const camera=fixture.camera,p=camera.cellPoint(fixture.world().deflectors[0].cell);
+          const radians=degrees*Math.PI/180;
+          return camera.screen(p.x+Math.cos(radians),p.y+Math.sin(radians));
+        }""", directions[proposed][1])
+        page.mouse.move(start['x']+start['width']/2,start['y']+start['height']/2)
+        page.mouse.down()
+        page.mouse.move(end['x'],end['y'],steps=8)
+        page.mouse.up()
+
+    def select_cannon():
+        page.locator('#centre-cannon').click()
+        page.locator('#own-cannons button').first.click()
+        expect(page.locator('#panel-title')).to_have_text('Cannon #1')
+
+    def switch_structure():
+        select_cannon()
+        select_diverter()
+
+    def switch_action():
+        move = page.locator('#move-action')
+        expect(move).to_be_enabled()
+        move.click()
+        expect(move).to_have_attribute('aria-pressed','true')
+        page.locator('#reorient-action').click()
+
+    def publish(phase):
+        page.evaluate("phase=>fixture.publish('fieldGuide',phase,true)",phase)
+
+    def withhold():
+        expect(page.locator('#transfer-controls')).to_have_attribute('data-payment-ready','false')
+        assert page.evaluate('fixture.paymentTestArcade.paymentInstructions()===null')
+
+    publish('NW')
+    select_diverter()
+    results['default'] = facing('NW','NE')
+    select_cannon()
+    publish('SW')
+    select_diverter()
+    results['untouchedAfterPublication'] = facing('SW','NW')
+    select_cannon()
+    publish('NW')
+    select_diverter()
+    facing('NW','NE')
+    aim('SE')
+    results['pointer'] = facing('NW','SE')
+    switch_structure()
+    results['pointerAfterStructureSwitch'] = facing('NW','SE')
+    switch_action()
+    results['pointerAfterActionSwitch'] = facing('NW','SE')
+    page.locator('[data-board-quarter="1"]').click()
+    settle(page)
+    results['pointerAfterCameraTurn'] = facing('NW','SE')
+    page.locator('[data-deflector-orientation=SW]').click()
+    switch_action()
+    switch_structure()
+    results['button'] = facing('NW','SW')
+    handle.press('ArrowLeft')
+    switch_action()
+    switch_structure()
+    results['keyboard'] = facing('NW','SE')
+    page.evaluate("fixture.status({worldReady:true,verified:true,fresh:false})")
+    expect(page.locator('[data-copy=text]')).to_have_attribute('aria-disabled','true')
+    withhold()
+    page.evaluate("fixture.status({worldReady:true,resolved:{canPrepare:true,kind:'playing',label:'Live'}})")
+    facing('NW','SE')
+    publish('SE')
+    expect(prompt).to_have_text('Current S · Proposed S')
+    expect(memo).to_have_text('')
+    expect(page.locator('#preparation-note')).to_contain_text('now matches the current facing')
+    withhold()
+    page.locator('[data-deflector-orientation=SW]').click()
+    facing('SE','SW')
+    publish('recoloured')
+    withhold()
+    expect(memo).to_have_text('')
+    expect(page.locator('[data-copy=text]')).to_be_disabled()
+    assert page.evaluate('fixture.records().length===0')
+    results.update(staleWithheld=True, publicationInvalidated=True, ownershipWithheld=True, handoffs=0)
+    (output/'reorient-inputs.json').write_text(json.dumps(results,indent=2)+'\n')
+    return results
+
+
 def status(page, output, baseline):
     page.evaluate("""()=>{
       fixture.cycles('certified');
@@ -186,6 +298,9 @@ def main():
             results['navigation']=navigate(page,args.output,args.baseline)
             page.close()
             if not args.baseline:
+                page=open_fixture(browser,url,1528,892)
+                results['reorientInputs']=reorient_inputs(page,args.output)
+                page.close()
                 page=open_fixture(browser,url,390,844)
                 states=[(None,'416147387464','Cycles ~416B/d'),
                         ('2000000000000','416147387464','Cycles 2.00T'),

@@ -70,6 +70,12 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   $('aiming-mode').hidden=!(view==='action'&&mode==='ball');
   const key=[view,rosterKind,mode,id,deflectorId,tileSelection,cell,$('workspace').hidden,Boolean(manual)].join('/');if(key!==overlayKey){overlayKey=key;doc.dispatchEvent(new CustomEvent('b2z-overlay'));}};
  function rememberDraft(){if(view==='action')drafts.set(draftKey(mode),{cell,degrees,worldAngle,quantity,cry,explicitSite:cell!==null,explicitFacing:mode==='deflector_reorient'?explicitReorient:worldAngle!==null});}
+ function chooseDeflectorOrientation(value){
+  if(!orientationMode()||!deflectorSupported(config)||!['NE','SE','SW','NW'].includes(value)||!validDirection(value))return false;
+  if(mode==='deflector_reorient')explicitReorient=true;
+  worldAngle=deflectorDegrees(value);degrees=displayHeading(worldAngle);
+  return true;
+ }
  const accountLayer=$('account-layer'),workspace=$('workspace'),workspaceParent=workspace.parentElement;
  function leaveAccount(){
   if(workspace.parentElement!==accountLayer)return;
@@ -740,10 +746,9 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
 
   aimAt(dx,dy){
    if(orientationMode()){
-    const angle=snappedDeflectorDegrees(Math.atan2(dy,dx)*180/Math.PI);
-    if(angle===worldAngle||!validDirection(orientationFromDegrees(angle)))return;
-    worldAngle=angle;degrees=displayHeading(angle);
-    for(const button of doc.querySelectorAll('[data-deflector-orientation]'))button.setAttribute('aria-pressed',String(button.dataset.deflectorOrientation===orientationFromDegrees(angle)));
+    const value=orientationFromDegrees(Math.atan2(dy,dx)*180/Math.PI),previous=worldAngle;
+    if(!chooseDeflectorOrientation(value)||worldAngle===previous)return;
+    for(const button of doc.querySelectorAll('[data-deflector-orientation]'))button.setAttribute('aria-pressed',String(button.dataset.deflectorOrientation===value));
    }else{
     if(mode!=='ball'&&mode!=='start')return;
     const next=String(Math.round(worldToScreen(Math.atan2(dy,dx)*180/Math.PI)*100)/100%360);
@@ -753,7 +758,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
    if(view==='action'&&mode==='start'&&!mine().length)for(const button of doc.querySelectorAll('[data-heading]'))button.setAttribute('aria-pressed',String(Number(degrees)===Number(button.dataset.heading)));
    clearDraft();refreshAction();emit();
   },
-  setDeflectorOrientation(value){if(!orientationMode()||!deflectorSupported(config)||!['NE','SE','SW','NW'].includes(value)||!validDirection(value))return false;if(mode==='deflector_reorient')explicitReorient=true;worldAngle=deflectorDegrees(value);degrees=displayHeading(worldAngle);clearDraft();refresh();return true;},
+  setDeflectorOrientation(value){if(!chooseDeflectorOrientation(value))return false;clearDraft();refresh();return true;},
   setHeading(value){if(!Number.isFinite(value))return;if(orientationMode()){api.setDeflectorOrientation(orientationFromDegrees(snappedDeflectorDegrees(encodedHeading(String((value%360+360)%360)))));return;}degrees=String((value%360+360)%360);worldAngle=null;clearDraft();refresh();},
   destinationState:()=>({ready:moveReady,cell:defaultMove,key:moveKey,stats:moveSearch?.stats,cacheBytes:moveLegality?.bytes,cacheInspections:moveLegality?.inspected?.()}),
   proposedAction:()=>Object.freeze({mode,cell,degrees,worldAngle,quantity,...(warCrySupported(config)?{cry}:{} )}),
