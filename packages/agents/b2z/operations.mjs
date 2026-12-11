@@ -1,16 +1,11 @@
 /** Trusted operator accounting only. No signer, player RPC or transfer method. */
 import {Principal} from '@icp-sdk/core/principal';
-import {accountIdentifier,canonicalAccount} from '../../../apps/b2z-observer/identity.mjs';
+import {accountIdentifier} from '../../../apps/b2z-observer/identity.mjs';
 import {check,money,parse,stringify} from './common.mjs';
-import {policyHash} from './executor.mjs';
+import {policyHash,grantBinding,start,expiry,operationsCap} from './grant.mjs';
 
 const CMC='rkp4c-7iaaa-aaaaa-aaaca-cai';
 const beneficiaries=['s5ir5-gqaaa-aaaas-amyna-cai','s2jxj-liaaa-aaaas-amynq-cai'];
-const operationsCap=200000000n;
-const start=BigInt(Date.parse('2026-12-11T19:53:40Z'))*1000000n;
-const expiry=start+14n*86400n*1000000000n;
-const charter='3b86ba3440037188a112e06f8acf0d114688b7587cd6f1fc20477149727f52db';
-
 export function cmcRoute(target){
   check(beneficiaries.includes(target),'B2Z_TARGET_REQUIRED');
   const bytes=Principal.fromText(target).toUint8Array();
@@ -23,14 +18,13 @@ export function cmcRoute(target){
 // Reuse the existing private WAL journal. Operations span the whole grant,
 // including preparation before the first player joins and post-play recovery.
 export function operatingJournal(db, wallet, clock){
-  check(canonicalAccount(wallet)===wallet,'OPERATOR_ACCOUNT');
+  const binding=grantBinding(wallet);
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=5000;
     CREATE TABLE IF NOT EXISTS operator_grant (
       singleton INTEGER PRIMARY KEY CHECK(singleton=1), binding TEXT NOT NULL,last_ns TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS conversions (
       id TEXT PRIMARY KEY, preflight TEXT NOT NULL UNIQUE, plan TEXT NOT NULL, stage TEXT NOT NULL,
       block TEXT UNIQUE, burn TEXT UNIQUE, transfer TEXT, credit TEXT, settlement TEXT);`);
-  const binding=policyHash({charter,start,expiry,operationsCap,wallet});
   function atomic(fn){
     db.exec('BEGIN IMMEDIATE');
     try{

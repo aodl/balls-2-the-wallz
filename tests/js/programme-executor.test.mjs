@@ -208,3 +208,11 @@ test('restart releases only expired, never dispatched proposals before computing
   assert.equal(restarted.totals().total_e8s,q.plan.full_cost_e8s);
   assert.equal(s.calls,1);
 });
+
+test('mainnet executor cannot select a replacement journal or disguise the network',t=>{
+  const {campaign,observer}=setup(t);
+  const ledger={policy:{network:'ic'}};
+  const config={campaign,ledger,observer,journal:join(tmpdir(),'unused-b2z-journal.db')};
+  assert.throws(()=>new GameExecutor(config),/LEDGER_NETWORK/);
+  assert.throws(()=>new GameExecutor({...config,campaign:{...campaign,network:'ic'}}),/FIXED_PROGRAMME_JOURNAL/);
+});

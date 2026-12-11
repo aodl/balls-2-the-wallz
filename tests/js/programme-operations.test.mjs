@@ -67,3 +67,34 @@ test('interrupted transfer and notification stay reserved across both canisters 
   j.reserve(next);
   assert.equal(s.open().inventory().committed,100020002n);
 });
+
+import {checkJournalFiles,requireGrant} from '../../packages/agents/b2z/grant.mjs';
+import {chmodSync,linkSync,symlinkSync,unlinkSync,writeFileSync} from 'node:fs';
+
+test('missing journal, unsafe directory, linked journal and redirected WAL fail closed',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'grant-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const path=join(dir,'journal.db');
+  assert.throws(()=>checkJournalFiles(path),/PRIVATE_PROGRAMME_JOURNAL/);
+  writeFileSync(path,'',{mode:0o600});
+  checkJournalFiles(path);
+  chmodSync(dir,0o750);
+  assert.throws(()=>checkJournalFiles(path),/PRIVATE_PROGRAMME_DIRECTORY/);
+  chmodSync(dir,0o700);
+  linkSync(path,path+'.link');
+  assert.throws(()=>checkJournalFiles(path),/PRIVATE_PROGRAMME_JOURNAL/);
+  unlinkSync(path+'.link');
+  symlinkSync(path,path+'-wal');
+  assert.throws(()=>checkJournalFiles(path),/PRIVATE_PROGRAMME_JOURNAL/);
+});
+
+test('worker requires the operator’s existing charter and distribution account binding',t=>{
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  assert.throws(()=>requireGrant(db,wallet),/no such table/);
+  operatingJournal(db,wallet,()=>start);
+  requireGrant(db,wallet);
+  assert.throws(()=>requireGrant(db,accountIdentifier(backend)),/IMMUTABLE_OPERATING_GRANT/);
+  db.exec("UPDATE operator_grant SET binding='different-grant'");
+  assert.throws(()=>requireGrant(db,wallet),/IMMUTABLE_OPERATING_GRANT/);
+});

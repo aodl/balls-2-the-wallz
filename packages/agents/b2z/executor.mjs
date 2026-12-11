@@ -1,6 +1,7 @@
 /** One durable restricted game-payment journal; no arbitrary transfers or controller route. */
 import { DatabaseSync } from "node:sqlite";
-import { createHash } from "node:crypto";
+import { acquireRunner } from "./runner-lock.mjs";
+import { policyHash, programmeJournal, checkJournalFiles, requireGrant, start, expiry } from "./grant.mjs";
 import { mkdirSync, chmodSync } from "node:fs";
 import { dirname } from "node:path";
 import {
@@ -10,8 +11,7 @@ import {
 import { quoteAction, typedAction, structureAction, interactionIssue } from "./actions.mjs";
 import { requireCertified } from "./observer.mjs";
 import { check, freeze, parse, stringify, playerAliases, money, integer } from "./common.mjs";
-export const policyHash = (p) =>
-  createHash("sha256").update(stringify(p, 0)).digest("hex");
+export { policyHash };
 const terminal = new Set([
   "applied",
   "partially_applied",
@@ -86,13 +86,24 @@ export class GameExecutor {
     this.ledger = ledger;
     this.clock = clock;
     this.localMock = localMock;
-    mkdirSync(dirname(journal), { recursive: true, mode: 0o700 });
-    this.db = new DatabaseSync(journal);
-    chmodSync(journal, 0o600);
-    this.db.exec(
-      "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS campaigns(id TEXT PRIMARY KEY, policy_hash TEXT NOT NULL, stopped INTEGER NOT NULL DEFAULT 0); CREATE TABLE IF NOT EXISTS plans(id TEXT PRIMARY KEY,campaign TEXT NOT NULL,player TEXT NOT NULL,status TEXT NOT NULL,plan TEXT NOT NULL,liability TEXT NOT NULL,block_index TEXT,receipt TEXT,submitted_ns TEXT,error TEXT); CREATE TABLE IF NOT EXISTS bootstrap(campaign TEXT PRIMARY KEY, evidence TEXT NOT NULL); CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY,campaign TEXT NOT NULL,plan_id TEXT,at_ns TEXT NOT NULL,kind TEXT NOT NULL,data TEXT NOT NULL);",
-    );
+    const live = this.sustained && campaign.network === "ic";
+    if (this.sustained && !localMock)
+      check(ledger.policy?.network === campaign.network, "LEDGER_NETWORK");
+    if (live) {
+      check(journal === programmeJournal, "FIXED_PROGRAMME_JOURNAL");
+      checkJournalFiles(journal);
+      this.releaseRunner = acquireRunner(dirname(journal));
+    } else {
+      check(journal !== programmeJournal, "RESERVED_PROGRAMME_JOURNAL");
+      mkdirSync(dirname(journal), { recursive: true, mode: 0o700 });
+    }
     try {
+      this.db = new DatabaseSync(journal);
+      if (live) requireGrant(this.db, campaign.distribution_account);
+      else chmodSync(journal, 0o600);
+      this.db.exec(
+        "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS campaigns(id TEXT PRIMARY KEY, policy_hash TEXT NOT NULL, stopped INTEGER NOT NULL DEFAULT 0); CREATE TABLE IF NOT EXISTS plans(id TEXT PRIMARY KEY,campaign TEXT NOT NULL,player TEXT NOT NULL,status TEXT NOT NULL,plan TEXT NOT NULL,liability TEXT NOT NULL,block_index TEXT,receipt TEXT,submitted_ns TEXT,error TEXT); CREATE TABLE IF NOT EXISTS bootstrap(campaign TEXT PRIMARY KEY, evidence TEXT NOT NULL); CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY,campaign TEXT NOT NULL,plan_id TEXT,at_ns TEXT NOT NULL,kind TEXT NOT NULL,data TEXT NOT NULL);",
+      );
       this.tx(() => {
         this.db.exec(`CREATE TABLE IF NOT EXISTS programme(
           singleton INTEGER PRIMARY KEY CHECK(singleton=1), campaign TEXT NOT NULL,
@@ -116,7 +127,7 @@ export class GameExecutor {
         ).run(campaign.id);
       });
     } catch (error) {
-      this.db.close();
+      this.close();
       throw error;
     }
   }
@@ -129,8 +140,8 @@ export class GameExecutor {
       a.aftermath === "leave_running", "PROGRAMME_APPROVAL");
     const limits = policyHash({fixed, started_ns:a.started_ns, expires_ns:a.expires_ns});
     if (!this.localMock && fixed.network === "ic") {
-      check(a.started_ns >= BigInt(Date.parse("2026-12-11T19:53:40Z"))*1000000n &&
-        a.expires_ns <= BigInt(Date.parse("2026-12-25T19:53:40Z"))*1000000n, "PROGRAMME_WINDOW");
+      check(a.started_ns >= start &&
+        a.expires_ns <= expiry, "PROGRAMME_WINDOW");
     }
     if (!root) {
       check(revision === 1 && !this.db.prepare("SELECT 1 FROM campaigns LIMIT 1").get(), "INITIAL_PROGRAMME_REQUIRED");
@@ -777,7 +788,9 @@ export class GameExecutor {
     return { stopped: true, liabilities: this.totals() };
   }
   close() {
-    this.db.close();
+    this.db?.close();
+    this.releaseRunner?.();
+    this.releaseRunner = null;
   }
 }
 
