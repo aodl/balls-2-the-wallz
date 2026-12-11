@@ -64,7 +64,7 @@ def main():
     parser.add_argument("--case", choices=(*CASES, SUCCESSOR), action="append")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--profile-checkpoints", action="store_true",
-                      help="measure six instrumented Rules21 publications after successful cutover")
+                      help="measure early, retained and protected Rules21 costs after successful cutover")
     mode.add_argument("--competition", action="store_true",
                         help="extend the Rules21 case with a valueless real-time browser and Ledger rehearsal")
     args = parser.parse_args()

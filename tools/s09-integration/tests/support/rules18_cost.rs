@@ -6721,7 +6721,10 @@ fn profile_competition(pic: &PocketIc, id: Principal, out: &Path) {
     playability_installed::configuration(pic, id, 512);
     let first = status(pic, id).run.completed_segments;
     let mut rows = Vec::new();
-    for _ in 0..800 {
+    // Match the retained workload in the earlier compact-state experiment.
+    // Samples 3..6 give early costs, 18..21 include steady eviction.
+    const CHECKPOINTS: u64 = 21;
+    for _ in 0..(CHECKPOINTS * 128) {
         advance(pic, 250);
         let state = status(pic, id);
         assert!(state.run.last_error.is_none(), "{:?}", state.run.last_error);
@@ -6738,17 +6741,51 @@ fn profile_competition(pic: &PocketIc, id: Principal, out: &Path) {
             "time_ns":pic.get_time().as_nanos_since_unix_epoch().to_string(),
             "counters": profile(pic,id,true)
         }));
-        if done == 6 {
+        if done == CHECKPOINTS {
             break;
         }
     }
-    assert_eq!(rows.len(), 6);
+    assert_eq!(rows.len() as u64, CHECKPOINTS);
     std::fs::write(
         out.join("checkpoint-profile.json"),
         serde_json::to_vec_pretty(&json!({
             "instrumented_sha256":dtr_wire::hash(&instrumented), "checkpoints":rows
         }))
         .unwrap(),
+    )
+    .unwrap();
+
+    // The test-hooks module is installed only on this disposable subnet.
+    // Exclude the synthetic liquid adjustment from measured background cost.
+    get_result::<Status>(
+        pic,
+        id,
+        "test_liquid_budget",
+        candid::encode_one(900_000_000_000u64).unwrap(),
+    );
+    let sample = || {
+        let state = status(pic, id);
+        let pace = state.run.pace.unwrap();
+        assert_eq!(pace.mode, "ReserveProtection");
+        assert!(!pace.admission_open);
+        assert!(state.run.last_error.is_none() && state.source.last_error.is_none());
+        assert_eq!(state.run.completed_segments, first + CHECKPOINTS);
+        json!({
+            "cycles":pic.cycle_balance(id).to_string(),
+            "time_ns":pic.get_time().as_nanos_since_unix_epoch().to_string(),
+            "publication":dtr_wire::hash(&observe(pic,id).0.publication),
+            "counters":profile(pic,id,true)
+        })
+    };
+    let before = sample();
+    for _ in 0..30 {
+        advance(pic, 30_000);
+    }
+    let after = sample();
+    assert_eq!(before["publication"], after["publication"]);
+    std::fs::write(
+        out.join("protected-profile.json"),
+        serde_json::to_vec_pretty(&json!({"before":before,"after":after})).unwrap(),
     )
     .unwrap();
 }

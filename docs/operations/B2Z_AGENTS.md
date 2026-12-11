@@ -86,8 +86,11 @@ Mainnet identity persistence and sustained competitive play require
 separate evidence.
 
 Use `--profile-checkpoints` in a separate invocation to measure the
-instrumented backend after the exact transition. The first two of six
-checkpoints allow warm-up. Compare deltas between consecutive settled
+instrumented backend after the exact transition. The first two checkpoints
+allow warm-up. Compare checkpoints 3–6 with 18–21 after the 16-slot
+retention window fills. A separate 900-second disposable protected sample
+measures background work with a fixed publication. Exclude the synthetic
+cycle adjustment preceding that sample. Compare deltas between consecutive settled
 samples, retaining the publication and artifact hashes. Do not extrapolate
 developer-speed costs to production without matching the workload and
 accounting for Index, treasury, timers, retention and system costs.
