@@ -44,10 +44,16 @@ def verify(browser, origin, out):
         sample['width'] = width
         sample['height'] = height
         sample['content'] = menu.inner_text()
+        sample['pace'] = page.locator('#arena-note').evaluate("""n=>({
+            text:n.textContent, height:n.clientHeight, contentHeight:n.scrollHeight,
+            width:n.clientWidth, contentWidth:n.scrollWidth
+        })""")
         rows.append(sample)
         (out/'measurements.json').write_text(json.dumps(rows,indent=2))
         page.screenshot(path=out/f'hud-{width}.png')
         assert all(sample['hits']) and sample['rect']['right'] <= width and sample['rect']['height'] >= 44, sample
+        pace = sample['pace']
+        assert pace['text']=='Slow prelaunch' and pace['height']>=pace['contentHeight'] and pace['width']>=pace['contentWidth'], sample
         menu.focus()
         page.keyboard.press('Enter')
         standings = page.locator('#standings')

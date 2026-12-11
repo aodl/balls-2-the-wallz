@@ -645,7 +645,7 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) .launcher-hint{vis
  .rules20-layout .arena-header {gap:4px}
  .rules20-layout .arena-header .brand {flex:0 1 76px;min-width:36px}
  .rules20-layout .arena-header .brand img {width:100%;height:auto}
- .rules20-layout .arena-header #status-button {flex:1 1 96px;min-width:76px}
+ .rules20-layout .arena-header #status-button {flex:1 1 96px;min-width:76px;padding-inline:4px}
  .rules20-layout .arena-header #identify-button {padding-inline:6px}
  .arena-header #cycles-display {padding-inline:4px;font-size:10px}
  .arena-header #cycles-balance:not(:empty) + #cycles-burn {display:block}
