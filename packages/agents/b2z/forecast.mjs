@@ -145,6 +145,7 @@ export async function evaluateActions(
       {
         account,
         choices,
+        feeE8s,
         horizon,
         scenarios,
         maxWork,
@@ -192,6 +193,7 @@ export async function evaluateActions(
       snapshot: board.snapshot,
       account,
       choices,
+      feeE8s,
       horizon,
       scenarios,
       maxWork,
@@ -243,6 +245,10 @@ export async function evaluateActions(
     },
     assumptions: {
       scenarios,
+      ...(board.snapshot.world.authorization && {
+        fee_e8s:feeE8s,
+        synthetic_payment:"Direct transfers assumed recorded and created at the simulated tick boundary. Positions and raw digests are hypothetical.",
+      }),
       known_unassessed_schedules: [
         {
           own_admission_tick: 0,

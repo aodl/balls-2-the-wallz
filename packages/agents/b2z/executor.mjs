@@ -7,7 +7,7 @@ import {
   accountIdentifier,
   canonicalAccount,
 } from "../../../apps/b2z-observer/identity.mjs";
-import { quoteAction, typedAction, interactionIssue } from "./actions.mjs";
+import { quoteAction, typedAction, structureAction, interactionIssue } from "./actions.mjs";
 import { requireCertified } from "./observer.mjs";
 import { check, freeze, parse, stringify, playerAliases, money, integer } from "./common.mjs";
 export const policyHash = (p) =>
@@ -51,7 +51,7 @@ export class GameExecutor {
     }
     check(
       campaign.allowed_actions.every((t) =>
-        ["Fire", "New", "Move"].includes(t),
+        ["Fire", "New", "Move"].includes(t) || (this.sustained && structureAction(t)),
       ) && campaign.max_unresolved_per_player === 1,
       "CAMPAIGN_LIMITS",
     );
@@ -366,7 +366,7 @@ export class GameExecutor {
     );
     check(
       world.balls.filter((b) => b.owner === player).length +
-        (type === "Move" ? 0 : quantity) <=
+        (type === "New" || type === "Fire" ? quantity : 0) <=
         this.campaign.max_balls_per_player,
       "PLAYER_BALL_LIMIT",
     );
@@ -417,6 +417,7 @@ export class GameExecutor {
       amount_e8s: amount,
       fee_e8s: fee,
       full_cost_e8s: full,
+      ...(q.memo_format ? {memo_format:q.memo_format} : {}),
       memo_hex: q.memo_hex,
       text_memo: q.text_memo,
       maximum_fill: q.maximum_fill,
@@ -528,7 +529,7 @@ export class GameExecutor {
     const quote=quoteAction(current, plan.account, plan.action);
     check(
       quote.amount_e8s === plan.amount_e8s &&
-        quote.memo_hex === plan.memo_hex && quote.text_memo === plan.text_memo,
+        quote.memo_format === plan.memo_format && quote.memo_hex === plan.memo_hex && quote.text_memo === plan.text_memo,
       "QUOTE_CHANGED_REPREPARE_UNSUBMITTED_ONLY",
     );
     check(
@@ -634,6 +635,13 @@ export class GameExecutor {
             r.receipt.account === row.immutable.account,
         );
       if (receipt) {
+        // Even an unambiguous Ledger reply needs a matching official Index row.
+        let history;
+        if (this.sustained) {
+          history = await this.ledger.find(row.immutable);
+          if (history.status !== "found") return this.action_status(planId);
+          check(history.record?.id === block && history.block_index === block, "INDEX_TRANSFER_MISMATCH");
+        }
         const rr = receipt.receipt,
           status =
             rr.reason === "DUPLICATE"
@@ -651,14 +659,15 @@ export class GameExecutor {
           check(block < this.observer.current.reference.source_cursor &&
             rr.amount===plan.amount_e8s && t?.to===plan.destination && t.spender===null &&
             t.fee===plan.fee_e8s && t.created_at_ns===plan.created_at_time_ns &&
-            t.memo===null && t.legacy_memo===BigInt("0x"+plan.memo_hex),
+            (plan.memo_format==="icrc1-text" ? t.memo===plan.memo_hex && t.legacy_memo===0n :
+              t.memo===null && t.legacy_memo===BigInt("0x"+plan.memo_hex)),
             "RECEIPT_TRANSFER_MISMATCH");
         }
         this.tx(() => {
           this.db
             .prepare("UPDATE plans SET status=?,receipt=? WHERE id=?")
             .run(status, stringify(receipt, 0), planId);
-          this.event(planId, status, { receipt });
+          this.event(planId, status, { receipt, index:history?.record });
         });
       } else {
         const status =

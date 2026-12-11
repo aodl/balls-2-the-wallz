@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {decodeWorld,migrateCompetitiveReservoirs,migrateAuthorizationRows,migrateCompactReservoirs,
+  RULES21_CONFIG,RULES21_IDENTITY} from '../../packages/kernels/b2z/world.mjs';
+import {quoteAction,interactionIssue,typedAction,actionOptions} from '../../packages/agents/b2z/actions.mjs';
+import {evaluateActions} from '../../packages/agents/b2z/forecast.mjs';
+import {gameTransfer,matchesGameMemo} from '../../packages/agents/b2z/ledger-dfx.mjs';
+import {accountIdentifier} from '../../apps/b2z-observer/identity.mjs';
+
+const prior=decodeWorld(Buffer.from(JSON.parse(readFileSync(new URL('../fixtures/b2z-delegation-v18.json',import.meta.url))).execution.state,'hex'));
+const world=migrateCompetitiveReservoirs(migrateAuthorizationRows(migrateCompactReservoirs(prior)));
+const account=world.cannons[0].account;
+const snapshot={world,configuration:RULES21_CONFIG,reference:{...RULES21_IDENTITY,source_cursor:100n},
+  operational:{run:{running:true,pace:{nominal_milli:10,admission_open:true}}}};
+const policy={ledger:'mock',canister_id:'2vxsx-fae',recipient:accountIdentifier('2vxsx-fae')};
+const planFor=q=>({...q,destination:policy.recipient,ledger:policy.ledger,fee_e8s:10000n,created_at_time_ns:1n});
+const build={BuildDiverter:{cell:4008,direction:'E'}};
+const reservoir={BuildReservoir:{cell:4003}};
+
+test('structure plans use canonical text bound to typed action, recipient and Index memo',()=>{
+  const occupied={...snapshot,world:{...world,deflectors:[{owner:1,id:1,cell:4008,orientation:'NE'}]}};
+  for(const [s,action,memo] of [
+    [snapshot,reservoir,'RESERVOIR 4003'],[snapshot,build,'DEFLECT 4008 E'],
+    [occupied,{ReorientDiverter:{id:1,direction:'S'}},'DROT 1 S'],
+    [occupied,{MoveDiverter:{id:1,cell:5008}},'DMOVE 1 5008']]){
+    const q=quoteAction(s,account,action),plan=planFor(q);
+    assert.equal(q.text_memo,memo);
+    assert.equal(q.memo_hex,Buffer.from(memo).toString('hex'));
+    const call=gameTransfer(plan,policy);
+    assert.equal(call.method,'icrc1_transfer');
+    assert.match(call.arg,/owner = principal "2vxsx-fae"/);
+    assert.ok(matchesGameMemo({memo:0n,icrc1_memo:[Buffer.from(memo)]},plan));
+    assert.ok(!matchesGameMemo({memo:0n,icrc1_memo:[]},plan));
+    assert.throws(()=>gameTransfer({...plan,action:{BuildReservoir:{cell:1}}},policy),/MEMO_BINDING/);
+    assert.throws(()=>gameTransfer({...plan,memo_format:undefined},policy),/TRANSFER_BINDING/);
+    assert.equal(interactionIssue(s.world,[],action),'UNKNOWN_PLAYER_INTERACTION_STOP');
+  }
+  const numeric=planFor(quoteAction(snapshot,account,{Fire:{cannon:1,angle:0,quantity:1}}));
+  assert.equal(gameTransfer(numeric,policy).method,'transfer');
+  assert.throws(()=>gameTransfer({...numeric,memo_hex:'0000000000000000'},policy),/NUMERIC_MEMO_BINDING/);
+  assert.throws(()=>typedAction({BuildDiverter:{cell:4008,direction:'NE'}}),/DIRECTION/);
+  assert.throws(()=>typedAction({MoveDiverter:{id:1}}),/CELL_BOUNDS/);
+  assert.throws(()=>quoteAction(occupied,account,{ReorientDiverter:{id:1,direction:'E'}}),/SAME_ORIENTATION/);
+  assert.throws(()=>quoteAction(occupied,policy.recipient,{ReorientDiverter:{id:1,direction:'S'}}),/NOT_OWNER/);
+});
+test('Rules21 exact forecast processes text and numeric transfers with independent receipts',async()=>{
+  const choices=[{Wait:{}},reservoir,build,{Fire:{cannon:1,quantity:1,angle:0}}].map(action=>({
+    action,id:Object.keys(action)[0],quote:quoteAction(snapshot,account,action)}));
+  const result=await evaluateActions({snapshot,provenance:()=>snapshot.reference},account,
+    {choices,horizon:1,maxMs:5000,delaySeconds:[0,0,0],includeStates:true});
+  assert.equal(result.status,'complete',JSON.stringify(result.forecasts.map(r=>[r.candidate,r.status,r.error])));
+  assert.equal(result.forecasts.length,12);
+  for(const row of result.forecasts){
+    const q=choices.find(c=>c.id===row.candidate).quote;
+    const receipt=row.receipt_outcomes[0];
+    if(row.candidate==='Wait'){assert.equal(receipt,undefined);continue;}
+    assert.equal(receipt.reason,'ACCEPTED');
+    assert.equal(receipt.amount,q.amount_e8s);
+    assert.equal(receipt.transfer.memo,q.memo_format?q.memo_hex:null);
+    assert.equal(receipt.transfer.legacy_memo,q.memo_format?0n:BigInt('0x'+q.memo_hex));
+    if(row.candidate==='BuildReservoir')assert.equal(row.reservoirs_after.holdings,1);
+    if(row.candidate==='BuildDiverter')assert.equal(decodeWorld(Buffer.from(row.next_state_hex,'hex')).deflectors[0].orientation,'NE');
+  }
+});
+
+import {BoardAnalysis} from '../../packages/agents/b2z/analysis.mjs';
+test('Rules21 analysis samples legal non-adjacent sites, current prices and all eight actions',()=>{
+  const occupied={...snapshot,world:{...world,deflectors:[{owner:1,id:1,cell:4008,orientation:'NE'}]}};
+  const board=new BoardAnalysis(occupied);
+  const summary=board.playerSummary(account);
+  assert.equal(summary.diverters[0].id,1);
+  assert.equal(summary.reservoirs.holdings,0);
+  const {candidates}=actionOptions(board,account,{budgetE8s:10000000n,max:8});
+  assert.deepEqual(candidates.map(c=>Object.keys(c.action)[0]).sort(),
+    ['BuildDiverter','BuildReservoir','Fire','Move','MoveDiverter','New','ReorientDiverter','Wait']);
+  assert.equal(candidates.find(c=>c.action.New).quote.amount_e8s,summary.next_cannon_e8s);
+  assert.equal(candidates.find(c=>c.action.Fire).quote.amount_e8s,summary.islands[0].next_ball_e8s);
+  assert.equal(candidates.find(c=>c.action.BuildReservoir).full_cost_e8s,20000n);
+});

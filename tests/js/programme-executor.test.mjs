@@ -129,6 +129,10 @@ test('a mismatched transfer cannot clear a liability even at the expected positi
       memo:null,legacy_memo:0n}};
   s.observer.receipts.push({receipt});
   s.observer.current={...s.observer.current,reference:{...s.observer.current.reference,source_cursor:22n}};
+  assert.equal((await e.reconcile(plan_id)).status,'ledger_accepted');
+  s.ledger.find=async()=>({status:'found',block_index:22n,record:{id:22n}});
+  await assert.rejects(e.reconcile(plan_id),/INDEX_TRANSFER_MISMATCH/);
+  s.ledger.find=async()=>({status:'found',block_index:21n,record:{id:21n}});
   await assert.rejects(e.reconcile(plan_id),/RECEIPT_TRANSFER_MISMATCH/);
   assert.equal(e.action_status(plan_id).status,'ledger_accepted');
   receipt.transfer.legacy_memo=BigInt('0x'+plan.memo_hex);

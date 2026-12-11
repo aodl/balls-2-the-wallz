@@ -12,7 +12,6 @@ import { B2zCursor, encodePayment } from "../../kernels/b2z/kernel.mjs";
 import {
   encodeWorld,
   decodeWorld,
-  PLAYABILITY_IDENTITY,
   ownershipCounts,
   ownerAt,
 } from "../../kernels/b2z/world.mjs";
@@ -22,7 +21,21 @@ import { dueFences } from "../../kernels/b2z/playability.mjs";
 import { quoteAction, opponentResponse } from "./actions.mjs";
 import { ballOutcomes } from "./analysis.mjs";
 import { fractionSub } from "./common.mjs";
-function payload(account, amount, memo) {
+import { encodeDelegatedPayment } from "../../protocol/delegation.mjs";
+
+function payload(account, quote, w, position, observed, fee) {
+  const {amount_e8s:amount, memo_hex:memo} = quote;
+  if (w.authorization) {
+    const text = quote.memo_format === "icrc1-text";
+    const bytes = encodeDelegatedPayment({
+      from:account, to:w.authorization.recipient, spender:null, amount, fee, position,
+      ledger_time_ns:observed, created_at_ns:observed,
+      legacy_memo:text ? 0n : BigInt("0x"+memo),
+      memo:text ? Buffer.from(memo,"hex") : null,
+      raw_digest:createHash("sha256").update(`forecast/${position}/${account}/${amount}/${memo}/${observed}`).digest("hex"),
+    });
+    return Buffer.from(bytes).toString("hex");
+  }
   const bytes = encodePayment(account, amount, { kind: "angle", value: 0 });
   bytes.set(Buffer.from(memo, "hex"), 48);
   return Buffer.from(bytes).toString("hex");
@@ -107,6 +120,7 @@ parentPort.on(
     maxWork,
     maxMs,
     includeStates,
+    feeE8s,
   }) => {
     const started = performance.now(),
       results = [],
@@ -222,8 +236,8 @@ parentPort.on(
               other = opponent ? opponentResponse(w, account) : null;
             const add = (payer, quote) =>
               inputs.push({
-                position: position++,
-                payload_hex: payload(payer, quote.amount_e8s, quote.memo_hex),
+                position,
+                payload_hex: payload(payer, quote, w, position++, elapsed + scenario.tick_ns, feeE8s),
               });
             if (opponent && other) {
               try {
