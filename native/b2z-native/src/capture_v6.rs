@@ -273,7 +273,9 @@ impl Job {
             "commit" => {
                 if self.proposal.version >= 13
                     && self.pairs.is_empty()
-                    && self.target.is_some_and(|cell| original.owner(cell) != Some(0))
+                    && self
+                        .target
+                        .is_some_and(|cell| original.owner(cell) != Some(0))
                 {
                     crate::reservoirs::remove_captured(&mut self.proposal, &mut self.ranges);
                 }
