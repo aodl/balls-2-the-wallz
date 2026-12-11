@@ -1,0 +1,141 @@
+{
+  "accepted": false,
+  "source": "87b359b336942cd26ab9a9e22cf6cd1f5fadfdda",
+  "tree": "885e8f73baedb0f2cec11c9914c9c18b665dcf80",
+  "integration": "4bd6621ae61dd572dc707175db07a603b8e084a0",
+  "candidate": "fe3e4f8c90dea75ab3bd93ea4174ff98062f059744196a264f47e47c4c840ebe",
+  "installed_application": "4618dd12cc38944cb9f8ebe9ca0b593a445c370040d83db36b1c89389047e17a",
+  "compatible_rollback": "4618dd12cc38944cb9f8ebe9ca0b593a445c370040d83db36b1c89389047e17a",
+  "observed_at": "2026-12-11T19:02:59.235Z",
+  "frontend": {
+    "id": "s2jxj-liaaa-aaaas-amynq-cai",
+    "module_sha256": "d394ab3baaa9d6c89189c90802a77574f4147fb8f5bec0291cea3d60bf617f3b",
+    "module_certificate_verified": true,
+    "status": {
+      "running": null
+    },
+    "cycles": "714145792331",
+    "settings": {
+      "freezing_threshold": "2592000"
+    },
+    "idle_cycles_burned_per_day": "3613893346",
+    "reserved_cycles": "0"
+  },
+  "backend": {
+    "id": "s5ir5-gqaaa-aaaas-amyna-cai",
+    "module_sha256": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+    "module_certificate_verified": true,
+    "status": {
+      "running": null
+    },
+    "cycles": "1615164755918",
+    "settings": {
+      "freezing_threshold": "2592000"
+    },
+    "idle_cycles_burned_per_day": "2177818782",
+    "reserved_cycles": "0"
+  },
+  "backend_liquid": "1549830192458",
+  "controllers": [
+    "amzih-bssz4-twanl-zf6nr-bqsnn-d7rlt-eerbc-oe7vv-uggn5-3naqo-3ae",
+    "zkkkd-i34qc-367ln-e2u7o-ezznu-dkfqh-gtfvz-cviph-6qa4v-evtfs-wqe"
+  ],
+  "governance": "amzih-bssz4-twanl-zf6nr-bqsnn-d7rlt-eerbc-oe7vv-uggn5-3naqo-3ae",
+  "pace": {
+    "nominal_milli": 10,
+    "supported_milli": 10,
+    "mode": "Trickle",
+    "admission_open": true,
+    "performance_limited": false
+  },
+  "publication": {
+    "root": "a245ae76ce238976a5f3a435ea2199033479207d379b9f6c745893f27d02243a",
+    "head": "28947",
+    "logical_time": "28915",
+    "source_cursor": "40647923",
+    "identity": {
+      "config_hash": "cc9a7925c7818976750738aa614d2df6d2972aa5efe57080c4fa021832912f4c",
+      "rules_hash": "4e5ddc6f2108115e567894c5827047d76915d84c74d797f951a518390d62cc21",
+      "schema_hash": "efedaa4a8350dcc126369de4c911c564abc0b61b79d64ddb7a18e43788958778",
+      "source_id": "54d927b945f7f0e99f40544e8e909eb10a3adf93d66d59467f68c5880b3d4125"
+    },
+    "certified_operational_burn": {
+      "quality": "established",
+      "cyclesPerDay": "800810982686",
+      "sampleCount": 12,
+      "startNs": "1797012397531485168",
+      "endNs": "1797015709972762549",
+      "detail": "55-minute sample window ending 0 minutes before certification. Approximate settled net balance decline. Established estimate."
+    },
+    "state_sha256": "2847a0084e5265e6cf2f4725bdd2c5ff2eb28514c2291976a925eef440500375",
+    "accounts_with_cannons": 1,
+    "cannons": 2,
+    "balls": 2,
+    "diverters": 1,
+    "reservoirs": 4,
+    "source": {
+      "index": "qhbym-qaaaa-aaaaa-aaafq-cai",
+      "ledger": "ryjl3-tyaaa-aaaaa-aaaba-cai",
+      "subaccount": "0",
+      "network": "ic"
+    }
+  },
+  "retention": {
+    "format": 1,
+    "active": "4618dd12cc38944cb9f8ebe9ca0b593a445c370040d83db36b1c89389047e17a",
+    "previous": "fe3e4f8c90dea75ab3bd93ea4174ff98062f059744196a264f47e47c4c840ebe",
+    "observedAt": 1797014457592,
+    "legacy": null,
+    "retained": [
+      {
+        "id": "30808e938a01a811a91cbda9fa40c25ca1ff39c4d7477d9caeb0338a7c137c5b",
+        "until": 1797069007402
+      },
+      {
+        "id": "fe3e4f8c90dea75ab3bd93ea4174ff98062f059744196a264f47e47c4c840ebe",
+        "until": 1797101577592
+      }
+    ]
+  },
+  "stock_digest": "4a694ba9451759d8728643ca9f078bf0fc3187f1fb0b2d080a466473d5d3b9b6",
+  "expenditure_e8s": 24815683,
+  "credited_cycles": 281618919099,
+  "transfer_block": 41050251,
+  "cmc_burn_block": 41050252,
+  "wallet_after_e8s": 315874918,
+  "recovery_commit": "2026-12-11T18:44:04.654Z",
+  "signed_delivery": {
+    "gets": 311,
+    "heads": 286
+  },
+  "runtime_budget": {
+    "status": "PASS",
+    "audit_mode": "recovery",
+    "observed_at": "2026-12-11T19:02:59.235Z",
+    "frontend_cycles": 714145792331,
+    "frontend_required": 478468520154,
+    "backend_liquid": 1549830192458,
+    "required_backend_liquid": 1545756436298,
+    "conservative_active_cycles_per_second": 10248681,
+    "seconds_to_operating_floor": 29255,
+    "remaining_operation_seconds": 58,
+    "head": "28947",
+    "source_cursor": "40647923"
+  },
+  "treasury_gate": "FAIL",
+  "fail": [
+    "R08",
+    "historical integrated audio P09",
+    "headless-shell delayed paste"
+  ],
+  "open": [
+    "Connected Edge",
+    "physical devices",
+    "hardware pacing",
+    "listening",
+    "colour usability",
+    "owner authentication",
+    "paid lifecycle",
+    "newcomer acceptance"
+  ]
+}
