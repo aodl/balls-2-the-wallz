@@ -228,3 +228,26 @@ export function validateReservoirs(world) {
   if (world.cannons.some(s => reservoirHas(occupancy, s.cell)) || world.deflectors.some(s => reservoirHas(occupancy, s.cell)))
     throw Error('RESERVOIR_OCCUPANCY');
 }
+
+// Read a single verified world. Ownership labels identify islands, not accounts.
+// Browser and simulator supply their existing canonical island lookup.
+export function reservoirStandings(world, islandAt) {
+  const byPlayer = new Map(world.playability.players.map(({id, account}) =>
+    [id, {account, holdings: 0}]));
+  const byIsland = new Map(world.playability.territories.map(({id, player}) =>
+    [id, byPlayer.get(player)]));
+  for (const cell of reservoirSites(reservoirOccupancy(world))) {
+    const island = islandAt(world, cell);
+    if (island === 0) continue;
+    const row = byIsland.get(island);
+    if (!row) throw Error('Unresolved Reservoir owner');
+    row.holdings++;
+  }
+  const rows = [...byPlayer.values()].sort((a, b) =>
+    b.holdings - a.holdings || (a.account < b.account ? -1 : a.account > b.account ? 1 : 0));
+  for (const [index, row] of rows.entries()) {
+    const previous = rows[index - 1];
+    row.rank = previous?.holdings === row.holdings ? previous.rank : index + 1;
+  }
+  return rows;
+}

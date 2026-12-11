@@ -14,7 +14,9 @@ import {
   decodeWorld,
   PLAYABILITY_IDENTITY,
   ownershipCounts,
+  ownerAt,
 } from "../../kernels/b2z/world.mjs";
+import { reservoirStandings } from "../../protocol/reservoir.mjs";
 import { expireV6 } from "../../kernels/b2z/lifecycle-v6.mjs";
 import { dueFences } from "../../kernels/b2z/playability.mjs";
 import { quoteAction, opponentResponse } from "./actions.mjs";
@@ -153,6 +155,10 @@ parentPort.on(
         worker_ms: performance.now() - started,
       });
     }
+    const standing = (world) =>
+      reservoirStandings(world, ownerAt).find((r) => r.account === account) ??
+      { holdings: 0, rank: null };
+    const initialStanding = snapshot.world.version === 13 ? standing(snapshot.world) : null;
     for (const choice of choices)
       for (const scenario of scenarios) {
         taskStart = performance.now();
@@ -332,6 +338,10 @@ parentPort.on(
               score(w, account),
               score(before, account),
             ),
+            ...(initialStanding && {
+              reservoirs_before: initialStanding,
+              reservoirs_after: standing(w),
+            }),
             territory_before: cells(before, id),
             territory_after: cells(w, pid),
             balls_before: oursBefore.length,
