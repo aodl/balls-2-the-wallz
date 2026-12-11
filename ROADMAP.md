@@ -1,5 +1,7 @@
 # Outstanding work
 
+Frozen PR #73 HUD and structure navigation is live for controlled European owner review. Its certified application is `4618dd12cc38944cb9f8ebe9ca0b593a445c370040d83db36b1c89389047e17a` and compatible alias rollback is `30808e938a01a811a91cbda9fa40c25ca1ff39c4d7477d9caeb0338a7c137c5b`. R08, historical integrated audio P09 and headless-shell delayed paste remain FAIL. Connected Edge owner review, physical-device checks, hardware pacing, listening, colour usability, owner authentication, paid lifecycle and newcomer acceptance remain OPEN. [Production record](evidence/B2Z/development-programme/RULES20_HUD_STRUCTURE_NAVIGATION_PRODUCTION_2026-12-11.md)
+
 Retained Payment Focus is active for controlled European owner review. The desktop Cannon #1 visual association remains open. Connected Edge owner review, actual owner authentication, physical-device pacing, touch, keyboard, listening, colour usability, paid lifecycle and newcomer acceptance remain open. R08, historical integrated audio P09 and headless-shell delayed paste remain FAIL. [Production record](evidence/B2Z/development-programme/RULES20_RETAINED_PAYMENT_FOCUS_PRODUCTION_2026-12-09.md)
 
 See [STATUS](STATUS.md) for the installed release and operating position.
