@@ -59,6 +59,14 @@ const browserDir=path('browser');
 mkdirSync(browserDir);
 const observer=await VerifiedObserver.connect({policy,store:path('mirror'),
   trackAccounts:players.map(p=>p.account_identifier)});
+// Capture real certificate progression independently of changes to the game root.
+const refreshOnce=observer.refreshOnce.bind(observer);
+observer.refreshOnce=async()=>{
+  const r=await refreshOnce();
+  console.log('Observed',r.status,String(r.snapshot.reference.head),String(r.snapshot.observed_ns),
+    'age_ms',Date.now()-Number(r.snapshot.observed_ns/1000000n));
+  return r;
+};
 await observer.refresh();
 await observer.operational();
 const {reference,operational}=observer.current;

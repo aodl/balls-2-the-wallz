@@ -66,6 +66,7 @@ function status(stage){
   stopped:executor.stopped(),bootstrap_confirmed:executor.bootstrapConfirmed(),
   budgets,players,last_slot:state.last_slot??null,
   reference:observer.current?.reference,operational:observer.current?.operational,
+  certificate_ns:observer.current?.observed_ns,operational_ms:observer.current?.operational_observed_at_ms,
   observer:observer.metrics,cycles:state.cycles});
  save('state.json',state);
 }
@@ -202,11 +203,13 @@ async function competitiveStep(){
    try{
     await pay(player,choice.action,decision,board.snapshot.reference.root);
    }catch(error){
-    episode({kind:'action_blocked',player:alias,error:error.message});
+    episode({kind:'action_blocked',player:alias,error:error.message,
+     reference:observer.current.reference,certificate_ns:observer.current.observed_ns,
+     operational_ms:observer.current.operational_observed_at_ms});
     const blocked=executor.rows().some(r=>r.player===alias&&r.submitted_ns&&!state.witnessed[r.id]);
     if(blocked)state.paused_players[alias]=error.message;
     if(!['DECISION_HEAD_CHANGED','HEAD_CHANGED_REPREPARE','PROPOSAL_EXPIRED',
-        'GAME_ADMISSION_CLOSED','STALE_OPERATIONAL_SAMPLE','AUTHORITY_NOT_SETTLED'].includes(error.message))throw error;
+        'GAME_ADMISSION_CLOSED','STALE_SNAPSHOT','STALE_OPERATIONAL_SAMPLE','AUTHORITY_NOT_SETTLED'].includes(error.message))throw error;
    }
   }
   return true;
@@ -231,9 +234,9 @@ try{
   await archiveCombat();const s=observer.current;save('latest-observation.json',observer.analysis({budgets:totals()}).observe_game({limit:16}));
   if(!s.operational?.run.running||!s.operational.run.pace?.admission_open||s.operational.source.last_error.length){status('game-admission-closed');await sleep(15000);continue;}
   if(executor.sustained){
-   try{executor.checkAdmission(s);}
+   try{executor.checkSnapshot(s);executor.checkAdmission(s);}
    catch(error){
-    if(!['AUTHORITY_NOT_SETTLED','STALE_OPERATIONAL_SAMPLE','GAME_ADMISSION_CLOSED'].includes(error.message))throw error;
+    if(!['AUTHORITY_NOT_SETTLED','STALE_SNAPSHOT','STALE_OPERATIONAL_SAMPLE','GAME_ADMISSION_CLOSED'].includes(error.message))throw error;
     status('awaiting-authority');await sleep(15000);continue;
    }
    const attempted=await competitiveStep();
