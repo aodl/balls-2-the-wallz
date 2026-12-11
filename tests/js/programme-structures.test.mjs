@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {decodeWorld,migrateCompetitiveReservoirs,migrateAuthorizationRows,migrateCompactReservoirs,
   RULES21_CONFIG,RULES21_IDENTITY} from '../../packages/kernels/b2z/world.mjs';
 import {quoteAction,interactionIssue,typedAction,actionOptions} from '../../packages/agents/b2z/actions.mjs';
-import {evaluateActions} from '../../packages/agents/b2z/forecast.mjs';
+import {evaluateActions,evaluateCompetitiveTurn} from '../../packages/agents/b2z/forecast.mjs';
 import {gameTransfer,matchesGameMemo} from '../../packages/agents/b2z/ledger-dfx.mjs';
 import {accountIdentifier} from '../../apps/b2z-observer/identity.mjs';
 
@@ -103,4 +103,17 @@ test('browser targets require a current owned structure and select the actual Re
   placeReservoir(updated,4003);
   assert.deepEqual(presentationTarget({...snapshot,world:updated},account,{...receipt,...built}),
     {kind:'reservoirs',entry:4002,cell:4003,owned:2,total:2});
+});
+
+test('supervised comparison preserves public bounds and requires competitive rules',async()=>{
+  const board=new BoardAnalysis(snapshot);
+  await assert.rejects(evaluateActions(board,account,{maxMs:5001}),/BOUNDS/);
+  await assert.rejects(evaluateCompetitiveTurn({world:prior},account,[],10000n),/COMPETITIVE_RULES_REQUIRED/);
+  const wait={id:'wait',action:{Wait:{}},quote:{amount_e8s:0n}};
+  await assert.rejects(evaluateCompetitiveTurn(board,account,Array(10).fill(wait),10000n),/WAIT_REQUIRED/);
+  const closed=new BoardAnalysis({...snapshot,operational:{run:{running:false}}});
+  const result=await evaluateCompetitiveTurn(closed,account,[wait],10000n);
+  assert.equal(result.status,'paused');
+  assert.equal(result.bounds.hard_wall_ms,15300);
+  assert.equal(result.bounds.horizon,8);
 });

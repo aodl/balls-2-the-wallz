@@ -11,8 +11,8 @@ import {VerifiedObserver,MAINNET} from '../packages/agents/b2z/observer.mjs';
 import {GameExecutor,policyHash} from '../packages/agents/b2z/executor.mjs';
 import {DfxGameLedger} from '../packages/agents/b2z/ledger-dfx.mjs';
 import {actionOptions,consentEvaluation} from '../packages/agents/b2z/actions.mjs';
-import {evaluateActions} from '../packages/agents/b2z/forecast.mjs';
-import {decide,POLICY_VERSION} from '../packages/agents/b2z/policies.mjs';
+import {evaluateActions,evaluateCompetitiveTurn} from '../packages/agents/b2z/forecast.mjs';
+import {decide,POLICY_VERSION,decideReservoir,competitiveTurns,playerEligibility,RESERVOIR_PROFILES,RESERVOIR_POLICY_VERSION} from '../packages/agents/b2z/policies.mjs';
 import {parse,stringify,check,fractionSub,operationalSample} from '../packages/agents/b2z/common.mjs';
 const args=process.argv.slice(2),get=k=>{const i=args.indexOf(k);return i<0?null:args[i+1];};
 if(args.includes('--help')||!args.length){console.log('B2Z pilot: --campaign public-policy.json --approval operator-approval.json --directory private-output --store private-mirror --browser-directory witness-output --enable-approved-mainnet --ack-player-plaintext-mainnet\nB2Z_PLAYER_DFX_ROOT supplies the protected player-only signer store. No campaign approval, fund transfer destination or controller command can be supplied by a policy.');process.exit(0);}
@@ -24,7 +24,12 @@ const state=existsSync(join(dir,'state.json'))?parse(readFileSync(join(dir,'stat
 const terminal=new Set(['applied','partially_applied','game_rejected','duplicate','ledger_rejected','cancelled']);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),until=async(fn,ms)=>{const end=Date.now()+ms;while(Date.now()<end&&!stop){const r=await fn();if(r)return r;await sleep(1000);}throw Error('BOUNDED_WITNESS_WAIT');};
 function totals(){const t=executor.totals();return{...t,remaining_e8s:BigInt(campaign.total_max_e8s)-t.total_e8s};}
-function remaining(alias){const t=totals();return [executor.playerLimit(alias)-(t.players[alias]??0n),t.remaining_e8s].reduce((a,b)=>a<b?a:b);}
+function remaining(alias){
+ const t=totals();
+ const limit=executor.sustained?(executor.allocations().get(alias)?.full??0n):executor.playerLimit(alias);
+ const left=limit-(t.players[alias]??0n);
+ return left<t.remaining_e8s?left:t.remaining_e8s;
+}
 function status(stage){save('status.json',{stage,at:new Date().toISOString(),expires_ns:approval.expires_ns,budgets:totals(),players:campaign.players.map(p=>({alias:p.alias,remaining_e8s:remaining(p.alias),paused:state.paused_players[p.alias]??null})),reference:observer.current?.reference,operational:observer.current?.operational,observer:observer.metrics,cycles:state.cycles});save('state.json',state);}
 function recordOperational(){const sample=operationalSample(observer.current);if(!sample)return;const previous=state.operational_sample;if(!previous||stringify(previous.values,0)!==stringify(sample.values,0))episode({kind:'operational_change',classification:'Operational query sample; not certified gameplay or a complete historical trace',reference:observer.current.reference,observed_at_ms:sample.observed_at_ms,before:previous?.values??null,after:sample.values,liquid_cycles:observer.current.operational.health?.liquid_cycles??null});state.operational_sample=sample;}
 function requestPresentation(message){
@@ -89,9 +94,9 @@ async function archiveCombat(){
   rec.last_head=head;
  }
 }
-async function pay(player,action,selection){
+async function pay(player,action,selection,selectedRoot=observer.current.reference.root){
  canPay();
- const selectedRoot=observer.current.reference.root;
+ if(selectedRoot!==observer.current.reference.root)return;
  await warmBrowser(player);
  canPay();
  await observer.refresh();
@@ -99,24 +104,104 @@ async function pay(player,action,selection){
   episode({kind:'decision_expired_before_preparation',player:player.alias,selectedRoot});
   return;
  }
- const p=await executor.prepare_action(player.alias,action);
+ const p=await executor.prepare_action(player.alias,action,{expectedRoot:selectedRoot});
  check(p.plan.identity.root===selectedRoot,'DECISION_HEAD_CHANGED');
  episode({kind:'prepared',player:player.alias,plan:p,selection});status('prepared');const published=Date.now();signalWitness({id:p.plan_id,...p.plan});await until(()=>{const f=join(browserDir,'ready.json');if(!existsSync(f))return false;
  const ready=parse(readFileSync(f,'utf8'));
  return ready.at_ms>=published && ready.at_ms<=Date.now() && Date.now()-ready.at_ms<5000 &&
   matchedObservation(ready,{...p.plan,id:p.plan_id},p.plan.identity);},15000);check(Date.now()-published<20000,'WITNESS_PREPARATION_TOO_SLOW');canPay();const r=await executor.submit_action(p.plan_id,campaign.id);episode({kind:'submitted',player:player.alias,plan_id:p.plan_id,outcome:r});status('submitted');signalWitness({id:p.plan_id,...p.plan},r);
  const end=Date.now()+240000;let outcome=r;while(!terminal.has(outcome.status)&&Date.now()<end&&!stop){await sleep(5000);outcome=await finish(executor.row(p.plan_id));signalWitness({id:p.plan_id,...p.plan},outcome);status('reconciling');}if(terminal.has(outcome.status))await finish(executor.row(p.plan_id));else state.paused_players[player.alias]='unresolved; original transaction retained';status('observing');}
+async function competitiveStep(){
+ const now=Date.now(), snapshot=observer.current;
+ executor.expireUnsubmitted();
+ const rows=executor.rows();
+ const allocations=executor.allocations();
+ const turns=competitiveTurns(campaign,state,{bootstrap:executor.bootstrapConfirmed(),now,root:snapshot.reference.root});
+ for(const player of turns){
+  const alias=player.alias, account=player.account_identifier;
+  const allocation=allocations.get(alias);
+  const gate=playerEligibility(alias,rows,allocation,state.witnessed);
+  if(gate.blocked)continue;
+  const budget=remaining(alias);
+  if(budget<=BigInt(campaign.max_fee_e8s))continue;
+  const board=observer.analysis({budget_e8s:budget});
+  const summary=board.playerSummary(account);
+  const firstEntry=gate.firstEntry && !summary.cannon_ids.length;
+  if(!executor.bootstrapConfirmed())check(firstEntry,'FIRST_JOIN_REQUIRED');
+  const fee=await ledger.fee();
+  check(fee<=BigInt(campaign.max_fee_e8s),'FEE_LIMIT');
+  const offset=state.heading_cursor?.[alias]??0;
+  const accounts=campaign.players.map(p=>p.account_identifier);
+  const options=actionOptions(board,account,{
+   budgetE8s:budget,feeE8s:fee,max:9,headingOffset:offset,
+   cannonId:summary.cannon_ids[offset%Math.max(1,summary.cannon_ids.length)]??null,
+   limits:{max_cannons_per_player:campaign.max_cannons_per_player,
+    max_balls_per_player:campaign.max_balls_per_player,max_quantity:firstEntry?1:campaign.max_quantity,
+    per_action_max_e8s:campaign.per_action_max_e8s,allowed_actions:campaign.allowed_actions,approved_accounts:accounts}
+  });
+  const prior=state.baselines[alias],history=state.histories[alias]??[];
+  const current={root:board.snapshot.reference.root,logical_time:board.snapshot.reference.logical_time,
+   holdings:summary.reservoirs.holdings,rank:summary.reservoirs.rank,policy:player.strategy};
+  if(prior && prior.logical_time<current.logical_time){
+   history.push({...current,holdings_delta:current.holdings-prior.holdings,
+    comparison:'unmatched-observation',logical_from:prior.logical_time});
+   if(history.length>64)history.shift();
+  }
+  state.histories[alias]=history;
+  state.last_slot=alias;
+  state.last_decision[alias]=now;
+  state.baselines[alias]=current;
+  state.heading_cursor??={};
+  state.heading_cursor[alias]=(offset+1)%65536;
+  save('state.json',state);
+  const evaluation=consentEvaluation(await evaluateCompetitiveTurn(board,account,options.candidates,fee),accounts);
+  const decision=decideReservoir(player.strategy,evaluation,{ownHistory:history,firstEntry});
+  episode({kind:'decision',player:alias,policy:player.strategy,firstEntry,reference:board.snapshot.reference,
+   budget_e8s:budget,decision,options,forecasts:evaluation});
+  const choice=evaluation.candidates.find(c=>c.id===decision.candidate);
+  if(choice&&!choice.action.Wait){
+   try{
+    await pay(player,choice.action,decision,board.snapshot.reference.root);
+   }catch(error){
+    episode({kind:'action_blocked',player:alias,error:error.message});
+    const blocked=executor.rows().some(r=>r.player===alias&&r.submitted_ns&&!state.witnessed[r.id]);
+    if(blocked)state.paused_players[alias]=error.message;
+    if(!['DECISION_HEAD_CHANGED','HEAD_CHANGED_REPREPARE','PROPOSAL_EXPIRED',
+        'GAME_ADMISSION_CLOSED','STALE_OPERATIONAL_SAMPLE','AUTHORITY_NOT_SETTLED'].includes(error.message))throw error;
+   }
+  }
+  return true;
+ }
+ return false;
+}
 try{
- check(executor.isApproved(),'PILOT_NOT_APPROVED');check(!executor.stopped(),'EMERGENCY_STOP');await observer.refresh();await observer.operational();executor.checkSnapshot(observer.current,{freshMs:300000});check(await ledger.fee()<=BigInt(campaign.max_fee_e8s),'FEE_LIMIT');observer.start();episode({kind:'start',campaign,approval,source_version:POLICY_VERSION,reference:observer.current.reference});status('starting');
- // The already qualified Expander stays in play. Admit remaining identities one at a time.
+ check(executor.isApproved(),'PILOT_NOT_APPROVED');check(!executor.stopped(),'EMERGENCY_STOP');await observer.refresh();await observer.operational();executor.checkSnapshot(observer.current,{freshMs:300000});check(await ledger.fee()<=BigInt(campaign.max_fee_e8s),'FEE_LIMIT');observer.start();episode({kind:'start',campaign,approval,source_version:executor.sustained?RESERVOIR_POLICY_VERSION:POLICY_VERSION,reference:observer.current.reference});status('starting');
+ if(executor.sustained){
+  check(observer.current.world.version===13,'COMPETITIVE_RULES_REQUIRED');
+  check(new Set(campaign.players.map(p=>p.strategy)).size===10 &&
+   campaign.players.every(p=>Object.hasOwn(RESERVOIR_PROFILES,p.strategy)), 'INDEPENDENT_PROFILES_REQUIRED');
+ }else{
+ // Historical four-player campaign only.
  const order=[campaign.bootstrap_player,...campaign.players.map(p=>p.alias).filter(a=>a!==campaign.bootstrap_player)];
  for(const alias of order){const p=campaign.players.find(p=>p.alias===alias);await observer.refresh();await observer.operational();if(observer.current.world.cannons.some(c=>c.account===p.account_identifier))continue;if(executor.rows().some(r=>r.player===alias))continue;executor.checkAdmission(observer.current);const angle={'b2z-agent-expander':0,'b2z-agent-defender':16384,'b2z-agent-raider':32768,'b2z-agent-adaptive':49152}[alias];await pay(p,{New:{angle,quantity:2,cell:null}},{policy:p.strategy,reason:'Bounded first join, two balls; canonical cardinal heading chosen before admission, no targeting of an outside player.'});}
+ }
  while(!stop&&BigInt(Date.now())*1000000n<approval.expires_ns){
   if(existsSync(join(dir,'STOP'))){stop=true;break;}if(existsSync(join(dir,'RESTART'))){restart=true;break;}if(existsSync(join(dir,'HOLD'))){status('operator-compute-hold');await sleep(5000);continue;}
   await observer.refresh({idle:!executor.rows().some(r=>!terminal.has(r.status)&&r.status!=='prepared')});await observer.operational();executor.checkSnapshot(observer.current,{freshMs:300000});recordOperational();state.cycles++;
   for(const row of executor.rows())if(!terminal.has(row.status)&&row.status!=='prepared')await finish(executor.row(row.id));
   await archiveCombat();const s=observer.current;save('latest-observation.json',observer.analysis({budgets:totals()}).observe_game({limit:16}));
   if(!s.operational?.run.running||!s.operational.run.pace?.admission_open||s.operational.source.last_error.length){status('game-admission-closed');await sleep(15000);continue;}
+  if(executor.sustained){
+   try{executor.checkAdmission(s);}
+   catch(error){
+    if(!['AUTHORITY_NOT_SETTLED','STALE_OPERATIONAL_SAMPLE','GAME_ADMISSION_CLOSED'].includes(error.message))throw error;
+    status('awaiting-authority');await sleep(15000);continue;
+   }
+   const attempted=await competitiveStep();
+   status('running');
+   await sleep(attempted?1000:observer.passiveCadence());
+   continue;
+  }
   for(const player of campaign.players){if(stop||!executor.isApproved()||['HOLD','STOP','RESTART'].some(name=>existsSync(join(dir,name))))break;const now=Date.now();if(state.paused_players[player.alias]||now-(state.last_decision[player.alias]??0)<(campaign.decision_interval_seconds??60)*1000)continue;state.last_decision[player.alias]=now;
    const unresolved=executor.rows().some(r=>r.player===player.alias&&!terminal.has(r.status)&&!(r.status==='prepared'&&executor.row(r.id).immutable.expires_ns<BigInt(now)*1000000n));if(unresolved)continue;const budget=remaining(player.alias);if(budget<=BigInt(campaign.max_fee_e8s))continue;
    const board=observer.analysis({budget_e8s:budget}),options=actionOptions(board,player.account_identifier,{budgetE8s:budget,feeE8s:await ledger.fee(),max:5,headingOffset:state.heading_cursor?.[player.alias]??0,limits:{max_cannons_per_player:campaign.max_cannons_per_player,max_balls_per_player:campaign.max_balls_per_player,max_quantity:campaign.max_quantity,per_action_max_e8s:campaign.per_action_max_e8s,allowed_actions:campaign.allowed_actions,approved_accounts:campaign.players.map(p=>p.account_identifier)}});
@@ -142,5 +227,5 @@ try{
   }
   status('running');await sleep(5000);
  }
- completed=true;status(restart?'restarting':stop?'stopped':'expired');if(!restart)executor.emergency_stop();episode({kind:'end',reason:restart?'controlled restart; same approval/budgets required':stop?'stop requested':'eight-hour expiry',expenditure:totals(),aftermath:approval.aftermath});
+ completed=true;status(restart?'restarting':stop?'stopped':'expired');if(!restart)executor.emergency_stop();episode({kind:'end',reason:restart?'controlled restart; same approval/budgets required':stop?'stop requested':'campaign expiry',expenditure:totals(),aftermath:approval.aftermath});
 }catch(e){status('failed-safe');episode({kind:'fatal',error:e.message,expenditure:totals()});console.error(e.message);process.exitCode=1;}finally{observer.stop();executor.close();if(!restart)writeFileSync(join(browserDir,'..','browser-stop'),'stopped\n');unlinkSync(lock);console.log(stringify({status:completed?(restart?'restart-ready':'complete'):'stopped-safe',directory:dir,aftermath:approval.aftermath}));}

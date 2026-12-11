@@ -178,3 +178,33 @@ test('operations and player distribution cannot race or borrow one another’s r
   const ledger=operatingJournal(worker.db,other.campaign.distribution_account,()=>now);
   assert.throws(()=>ledger.reserve(sample),/DISTRIBUTION_UNRESOLVED/);
 });
+
+test('a changed decision head cannot reserve funds before or during the fee query',async t=>{
+  const s=setup(t),e=s.open();
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const ref=s.observer.current.reference;
+  ref.root='old';
+  await assert.rejects(e.prepare_action(first,joinAction,{expectedRoot:'older'}),/DECISION_HEAD_CHANGED/);
+  s.ledger.fee=async()=>{ref.root='new';return 10000n;};
+  await assert.rejects(e.prepare_action(first,joinAction,{expectedRoot:'old'}),/DECISION_HEAD_CHANGED/);
+  assert.equal(e.rows().length,0);
+  assert.equal(s.calls,0);
+});
+
+test('restart releases only expired, never dispatched proposals before computing available funds',async t=>{
+  const s=setup(t),e=s.open();
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const p=await e.prepare_action(first,joinAction);
+  assert.ok(e.totals().total_e8s>0n);
+  assert.deepEqual(e.expireUnsubmitted(),[]);
+  s.advance(s.campaign.proposal_ttl_seconds);
+  const restarted=s.open();
+  assert.deepEqual(restarted.expireUnsubmitted(),[p.plan_id]);
+  assert.equal(restarted.totals().total_e8s,0n);
+  const q=await restarted.prepare_action(first,joinAction);
+  assert.equal((await restarted.submit_action(q.plan_id,s.campaign.id)).status,'ambiguous');
+  s.advance(s.campaign.proposal_ttl_seconds+1);
+  assert.deepEqual(restarted.expireUnsubmitted(),[]);
+  assert.equal(restarted.totals().total_e8s,q.plan.full_cost_e8s);
+  assert.equal(s.calls,1);
+});

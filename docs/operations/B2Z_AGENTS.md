@@ -4,6 +4,35 @@ The current game is **Balls 2 the wallZ (B2Z)**. These tools reuse its v6 kernel
 shared memo/quote code and DTR/IC certificate verification. They add no canister,
 wallet protocol, login, backend controller capability or authenticated game epoch.
 
+## Reservoir competition
+
+The sustained runner uses the existing observer, journal and player broker.
+It considers one eligible player at a time, in rotation. Only the bootstrap
+player can act until the executor records the first verified receipt and
+browser presentation. Each policy sees public state and its own history.
+A decision records its head, holdings, standing, available funds, alternatives
+and unassessed scenarios. Repeated observations of that head do not trigger
+another decision for the same player. An advancing head invalidates an
+unsubmitted choice.
+
+First participation uses an affordable, single-Ball initial Cannon. The
+three scenarios must each show complete application and surviving active
+territory, a Cannon and a Ball. The recorded short-horizon utility can be
+negative because entry is a separate programme objective. This exception
+never applies to buying another Cannon. Later actions must improve on Wait.
+No player can borrow another's allocation. Missing receipt or presentation
+evidence stops further purchases for the affected player.
+
+The supervised comparison covers eight ticks, up to nine alternatives
+including Wait, and the three existing arrival scenarios. It has a
+300,000-work limit and a 15-second worker limit plus 300 ms for termination.
+A partial calculation yields Wait. The public planning interface retains
+its five-second limit. Slow ticks, changes beyond the horizon and actual
+opponent decisions remain sources of uncertainty.
+
+The historical pilot instructions below describe earlier authorizations.
+They cannot activate the ten-player programme.
+
 ## Start with read-only inspection
 
 Use Node >=22.16 with the committed `package-lock.json` (`npm ci`).

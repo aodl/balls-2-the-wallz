@@ -50,3 +50,68 @@ test('only a consenting rival can be considered for Reservoir denial',()=>{
   assert.equal(screened.consent_screen.blocked[0].reason,'PREDICTED_OUTSIDE_RESERVOIR_LOSS');
   assert.equal(decideReservoir('attrition-raider',consentEvaluation(e,['ours','other'])).candidate,'fire');
 });
+
+import {competitiveTurns} from '../../packages/agents/b2z/policies.mjs';
+
+test('sequential bootstrap and round robin survive interrupted rounds, held players and unchanged heads',()=>{
+  const players=Object.keys(RESERVOIR_PROFILES).map((strategy,i)=>({alias:String(i),strategy}));
+  const campaign={players,bootstrap_player:'3',min_action_interval_seconds:90};
+  const state={last_slot:'1',paused_players:{'2':'missing outcome'},baselines:{},last_decision:{}};
+  const turns=(bootstrap=true,now=100000,root='head-one')=>
+    competitiveTurns(campaign,structuredClone(state),{bootstrap,now,root}).map(p=>p.alias);
+  assert.deepEqual(turns(false),['3']);
+  assert.deepEqual(turns(),['3','4','5','6','7','8','9','0','1']);
+  state.last_slot='4';
+  state.last_decision['4']=100000;
+  state.baselines['4']={root:'head-one'};
+  assert.deepEqual(turns(true,200000),['5','6','7','8','9','0','1','3']);
+  assert.ok(!turns(true,189999,'head-two').includes('4'));
+  assert.equal(turns(true,190000,'head-two').at(-1),'4');
+  assert.ok(!turns(true,99999,'head-two').includes('4'));
+});
+
+test('first participation requires affordable, complete one-ball entries with a surviving active position',()=>{
+  const e=evaluate();
+  const join=e.candidates[1];
+  join.action={New:{quantity:1,cell:null,angle:0}};
+  join.full_cost_e8s=1010000n;
+  join.quote.amount_e8s=1000000n;
+  for(const row of e.forecasts){
+    row.cannons_after=row.candidate==='wait'?0:1;
+    row.balls_after=row.cannons_after;
+    if(row.candidate==='build')row.receipt_outcomes[0].amount=1000000n;
+  }
+  const choose=(firstEntry=true)=>decideReservoir('patient-investor',consentEvaluation(e,['ours']),{firstEntry});
+  assert.equal(choose().candidate,'build');
+  assert.ok(choose().ranking[0].value<0);
+  assert.equal(choose(false).candidate,'wait');
+  const arrival=e.forecasts.find(r=>r.candidate==='build'&&r.scenario==='late');
+  for(const [key,value] of Object.entries({balls_after:0,cannons_after:0,dormant_cannons:1,
+      territory_after:0,status:'bounded_incomplete',reservoirs_after:null})){
+    const original=arrival[key];arrival[key]=value;
+    assert.equal(choose().candidate,'wait',key);
+    arrival[key]=original;
+  }
+  join.action.New.quantity=2;
+  assert.equal(choose().candidate,'wait');
+  join.action.New.quantity=1;
+  join.action.New.cell=10;
+  assert.equal(choose().candidate,'wait');
+  join.action.New.cell=null;
+  e.forecasts.find(r=>r.candidate==='wait').cannons_after=1;
+  assert.equal(choose().candidate,'wait');
+});
+
+import {playerEligibility} from '../../packages/agents/b2z/policies.mjs';
+test('restart cannot repeat bootstrap, reuse unresolved funds or replace a missed browser witness',()=>{
+  const plan={player:'A',id:'paid',expires_ns:10000000n};
+  const eligible=(status,witnessed={})=>playerEligibility('A',
+    [{...plan,status},{player:'B',status:'ambiguous'}],{settled:true},witnessed);
+  assert.equal(playerEligibility('A',[],null,{}).blocked,'ALLOCATION_UNSETTLED');
+  assert.equal(eligible('prepared').blocked,'PENDING_PROPOSAL');
+  assert.equal(eligible('cancelled').firstEntry,true);
+  for(const status of ['submitting','ambiguous','ledger_accepted','duplicate','awaiting_game',
+      'game_rejected','ledger_rejected','outcome_unavailable'])assert.equal(eligible(status).blocked,status);
+  assert.equal(eligible('applied').blocked,'UNWITNESSED_OUTCOME');
+  assert.equal(eligible('applied',{paid:true}).firstEntry,false);
+});

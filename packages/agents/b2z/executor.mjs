@@ -287,6 +287,9 @@ export class GameExecutor {
       .prepare("SELECT stopped FROM campaigns WHERE id=?")
       .get(this.campaign.id).stopped;
   }
+  bootstrapConfirmed() {
+    return !!this.db.prepare("SELECT 1 FROM bootstrap WHERE campaign=?").get(this.campaign.id);
+  }
   checkSnapshot(s, { freshMs = 30000 } = {}) {
     if (this.localMock)
       check(
@@ -376,7 +379,27 @@ export class GameExecutor {
       "PLAYER_BALL_LIMIT",
     );
   }
-  async prepare_action(player, action) {
+  expireUnsubmitted() {
+    return this.tx(() => {
+      const now=this.clock();
+      this.guardProgramme(now);
+      return this.cancelExpiredProposals(now);
+    });
+  }
+  cancelExpiredProposals(now) {
+    const expired=[];
+    for (const row of this.rows()) {
+      if (row.status!=="prepared" || parse(row.plan).expires_ns>now) continue;
+      const updated=this.db.prepare(
+        "UPDATE plans SET status='cancelled',error='unsubmitted proposal expired' WHERE id=? AND status='prepared' AND submitted_ns IS NULL"
+      ).run(row.id);
+      check(updated.changes===1,"UNSUBMITTED_PROPOSAL_REQUIRED");
+      this.event(row.id,"proposal_expired_before_dispatch",{});
+      expired.push(row.id);
+    }
+    return expired;
+  }
+  async prepare_action(player, action, {expectedRoot}={}) {
     action = typedAction(action);
     const type = Object.keys(action)[0];
     check(this.campaign.allowed_actions.includes(type), "ACTION_NOT_ALLOWED");
@@ -393,6 +416,7 @@ export class GameExecutor {
     const s = this.observer.current;
     this.checkSnapshot(s);
     this.checkAdmission(s);
+    if (expectedRoot!==undefined) check(s.reference.root===expectedRoot,"DECISION_HEAD_CHANGED");
     const q = quoteAction(s, payer.account_identifier, action),
       fee = await this.ledger.fee();
     check(
@@ -435,14 +459,8 @@ export class GameExecutor {
     const id = policyHash(plan);
     this.tx(() => {
       this.guardProgramme(n);
-      const rows = this.rows();
-      for (const r of rows)
-        if (r.status === "prepared" && parse(r.plan).expires_ns < n)
-          this.db
-            .prepare(
-              "UPDATE plans SET status='cancelled',error='unsubmitted proposal expired' WHERE id=? AND status='prepared'",
-            )
-            .run(r.id);
+      if (expectedRoot!==undefined) check(this.observer.current.reference.root===expectedRoot,"DECISION_HEAD_CHANGED");
+      this.cancelExpiredProposals(n);
       const active = this.rows();
       check(
         !active.some((r) => r.player === player && !terminal.has(r.status)),
@@ -513,7 +531,7 @@ export class GameExecutor {
     check(plan.policy_hash === this.hash, "PLAN_POLICY_MISMATCH");
     check(row.status === "prepared", "NO_FRESH_TRANSFER_FOR_EXISTING_PLAN");
     check(this.clock() < plan.expires_ns, "PROPOSAL_EXPIRED");
-    if (this.sustained && !this.db.prepare("SELECT 1 FROM bootstrap WHERE campaign=?").get(this.campaign.id)) {
+    if (this.sustained && !this.bootstrapConfirmed()) {
       check(plan.action.New && plan.player===this.campaign.bootstrap_player &&
         !this.rows().some(r=>r.submitted_ns && chargeable(r)), "FIRST_JOIN_WITNESS_REQUIRED");
     }

@@ -32,7 +32,21 @@ export function forecastWorkerArgs(args = process.execArgv) {
   }
   return out;
 }
-export async function evaluateActions(
+export async function evaluateActions(board, account, options) {
+  return evaluateBounded(5000, board, account, options);
+}
+
+// The supervised runner computes one player's entire comparison before it
+// reserves any payment. Public requests keep their original five-second limit.
+export async function evaluateCompetitiveTurn(board, account, choices, feeE8s) {
+  check(board.world.version === 13, "COMPETITIVE_RULES_REQUIRED");
+  return evaluateBounded(15000, board, account, {
+    choices, feeE8s, horizon:8, maxCandidates:9, maxMs:15000, maxWork:300000,
+  });
+}
+
+async function evaluateBounded(
+  maxWallMs,
   board,
   account,
   {
@@ -53,7 +67,7 @@ export async function evaluateActions(
 ) {
   integer(horizon, 1, 16);
   integer(maxCandidates, 1, 16);
-  integer(maxMs, 50, 5000);
+  integer(maxMs, 50, maxWallMs);
   integer(maxWork, 1, 1000000);
   check(
     delaySeconds.length === 3 &&
