@@ -12,13 +12,14 @@ REQUIRED_DTR_MODULES=(
 LOCAL_SNAPSHOT=None
 LIVE_CONFIG=None
 LIVE_CANISTER=None
+LIVE_INDEX=None
 IC_GATEWAY=None
 GENERATED_ASSETS=None
 DEPLOYMENT_ASSETS=None
 BRANDING_ASSETS={'balls-to-the-wallz-b2z-wordmark.svg','balls-to-the-wallz-b2-icon-matched.svg',
                  'favicon.ico','404.html','not-found.css'}
 PROXY_TRACE=None
-QUERY_METHODS=('observation_bundle','retained_publication','artifact_bundle','retained_artifact_chunk','artifact_chunk','lab_status','observation')
+QUERY_METHODS=('get_account_identifier_transactions','observation_bundle','retained_publication','artifact_bundle','retained_artifact_chunk','artifact_chunk','lab_status','observation')
 def query_method(body):
     # Diagnostic label only; the proxy forwards the original bytes unchanged.
     return next((name for name in QUERY_METHODS if name.encode() in body),None)
@@ -85,6 +86,8 @@ class ObserverHandler(http.server.SimpleHTTPRequestHandler):
         allowed=False
         if IC_GATEWAY is not None and LIVE_CANISTER is not None:
             escaped=re.escape(LIVE_CANISTER)
+            if LIVE_INDEX:
+                escaped=f'(?:{escaped}|{re.escape(LIVE_INDEX)})'
             allowed=bool(re.fullmatch(rf'/api/v[23]/canister/{escaped}/(?:query|read_state)',raw)
               or re.fullmatch(r'/api/v[23]/subnet/[a-z0-9-]{3,80}/read_state',raw))
         if not allowed:self.send_error(404);return
@@ -131,8 +134,9 @@ class ObserverHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; font-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
         super().end_headers()
 def main():
-    global LOCAL_SNAPSHOT,LIVE_CONFIG,LIVE_CANISTER,IC_GATEWAY,GENERATED_ASSETS,DEPLOYMENT_ASSETS,PROXY_TRACE
+    global LOCAL_SNAPSHOT,LIVE_CONFIG,LIVE_CANISTER,LIVE_INDEX,IC_GATEWAY,GENERATED_ASSETS,DEPLOYMENT_ASSETS,PROXY_TRACE
     p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=8080)
+    p.add_argument('--live-index',help='Optional pinned local read-only activity Index')
     p.add_argument('--local-snapshot',type=Path);p.add_argument('--live-config',type=Path);p.add_argument('--ic-gateway');p.add_argument('--live-canister')
     p.add_argument('--generated-assets',type=Path);p.add_argument('--deployment-assets',type=Path)
     p.add_argument('--proxy-trace',type=Path);a=p.parse_args()
@@ -147,6 +151,11 @@ def main():
     if a.generated_assets:
         GENERATED_ASSETS=a.generated_assets.resolve()
         if not GENERATED_ASSETS.is_dir():p.error('--generated-assets is not a directory')
+    if a.live_index:
+        if not a.live_config or not re.fullmatch('[a-z0-9-]{3,80}',a.live_index):p.error('invalid local Index')
+        meta=json.loads((a.live_config/'metadata.json').read_text())
+        if meta.get('network')!='pocketic-local' or meta.get('index')!=a.live_index:p.error('local Index mismatch')
+        LIVE_INDEX=a.live_index
     if any((a.live_config,a.ic_gateway,a.live_canister)):
         if not all((a.live_config,a.ic_gateway,a.live_canister)):p.error('live mode requires --live-config, --ic-gateway and --live-canister')
         LIVE_CONFIG=a.live_config.resolve();LIVE_CANISTER=a.live_canister

@@ -22,7 +22,7 @@ def main(out):
         port = sock.getsockname()[1]
     origin = f'http://127.0.0.1:{port}'
     policy = out/'local-policy.json'
-    policy.write_text(json.dumps({**config, 'host': origin}))
+    policy.write_text(json.dumps({**config, 'host': origin, 'competition_activity':True}))
     subprocess.run(['node', 'tools/build_observer_playability.mjs', '--local-test-config',
                     str(policy), '--output', str(out/'assets')], check=True)
     with (out/'server.log').open('w') as log:
@@ -30,7 +30,7 @@ def main(out):
             sys.executable, '-B', 'tools/serve_observer.py', '--port', str(port),
             '--deployment-assets', str(out/'assets'), '--live-config', str(out),
             '--ic-gateway', config['host'], '--live-canister', config['canister_id'],
-            '--proxy-trace', str(out/'proxy.jsonl')], stdout=log, stderr=subprocess.STDOUT)
+            '--live-index', config['index'], '--proxy-trace', str(out/'proxy.jsonl')], stdout=log, stderr=subprocess.STDOUT)
         try:
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(headless=True, chromium_sandbox=True)

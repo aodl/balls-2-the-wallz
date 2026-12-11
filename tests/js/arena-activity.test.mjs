@@ -63,3 +63,12 @@ test('launch and action annotations retire with their exact receipt positions',(
   rememberActivity(session,{events:[]});
   assert.deepEqual([...session.annotations.values()],[move]);
 });
+
+test('activity rejects changed source bindings before reaching the Index',async()=>{
+  const {activityReader}=await import('../../apps/b2z-observer/mainnet.mjs');
+  const p={network:'pocketic-local',canister_id:'backend',ledger:'ledger',index:'index'};
+  const source={network:p.network,owner:p.canister_id,ledger:p.ledger,index:p.index};
+  const read=activityReader(null,p);
+  for(const field of Object.keys(source))
+    await assert.rejects(read({...source,[field]:'other'}),/Activity source mismatch/);
+});
