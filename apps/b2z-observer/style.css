@@ -684,3 +684,16 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) .launcher-hint{vis
 @media(max-width:390px){
  .rules20-layout .camera-controls button{padding:4px 8px;min-width:44px}
 }
+
+/* The account menu carries verified progress without another arena overlay. */
+#identify-button:has(#standing-chip:not([hidden])) {display:grid;grid-template-columns:auto auto;gap:1px 5px;padding-block:3px}
+#standing-chip {grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px;font-variant-numeric:tabular-nums}
+#standing-rank {color:#91e8df}
+#menu-routes {overflow-y:auto}
+#standings summary {cursor:pointer;padding:12px 8px;min-height:44px;color:#91e8df}
+#standing-status {font-size:.875rem;margin:4px 8px 10px}
+#standing-table {width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}
+#standing-table :is(th,td) {padding:8px 4px;border-bottom:1px solid #405257;text-align:left;overflow-wrap:anywhere}
+#standing-table th {white-space:nowrap}
+#standing-table :is(th,td):last-child {text-align:right}
+#standing-table [aria-current] {color:#91e8df;background:#213a3e}

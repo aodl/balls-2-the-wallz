@@ -17,3 +17,4 @@ export const spacingSupported=config=>version(config)>=15;
 export const reservoirSupported=config=>version(config)>=16;
 export const economySupported=config=>version(config)>=17;
 export const delegationSupported=config=>version(config)>=18;
+export const competitiveReservoirs=config=>version(config)===21;
