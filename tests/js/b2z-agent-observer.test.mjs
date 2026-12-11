@@ -56,3 +56,31 @@ test('paused monitoring can read a sixty-second certificate while payment freshn
  const s=make(t);await s.o.refresh();const snap=s.o.current,context={clock:()=>snap.observed_ns+60000000000n,campaign:{network:snap.reference.network,backend:snap.reference.canister,ledger:snap.source.ledger,recipient:snap.source.recipient,identity:snap.reference}};
  GameExecutor.prototype.checkSnapshot.call(context,snap,{freshMs:300000});assert.throws(()=>GameExecutor.prototype.checkSnapshot.call(context,snap),/STALE_SNAPSHOT/);
 });
+
+test('a browser-ready plan cannot cross the thirty-second certificate boundary before dispatch',async t=>{
+ const {o,advance}=make(t);
+ await o.refresh();
+ const original=o.current;
+ let now=original.observed_ns+29999000000n, submissions=0;
+ const campaign={id:'boundary',bootstrap_player:'first',network:original.reference.network,
+   backend:original.reference.canister,ledger:original.source.ledger,recipient:original.source.recipient,
+   index:original.source.index,identity:original.reference};
+ const plan={player:'first',action:{New:{}},policy_hash:'bound',expires_ns:now+30000000000n,
+   identity:original.reference};
+ const broker=Object.assign(Object.create(GameExecutor.prototype),{
+   observer:o,campaign,sustained:true,hash:'bound',clock:()=>now,
+   isApproved:()=>true,stopped:()=>false,bootstrapConfirmed:()=>false,rows:()=>[],
+   row:()=>({status:'prepared',immutable:plan}),ledger:{submit:()=>{submissions++;}},
+ });
+ broker.checkSnapshot(original);
+ now+=2000000n;
+ await assert.rejects(broker.submit_action('plan',campaign.id),/STALE_SNAPSHOT/);
+ assert.equal(submissions,0);
+ assert.equal(o.current.reference.root,original.reference.root);
+ assert.equal(o.current.observed_ns,original.observed_ns);
+ advance();
+ await o.refresh();
+ assert.notEqual(o.current.reference.root,original.reference.root);
+ broker.checkSnapshot(o.current);
+ assert.equal(submissions,0);
+});
