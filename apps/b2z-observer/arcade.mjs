@@ -46,7 +46,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  let tileSelection=null,deflectorId=null,preferredBuild=null,ballIds=new Set();
  const strictPlacement=()=>economySupported(config);
  const structureContexts=()=>contextSupported(config);
- const rules20Layout=()=>world?.version===12&&config?.rules_version===20;
+ const rules20Layout=()=>(world?.version===12&&config?.rules_version===20)||(world?.version===13&&config?.rules_version===21);
  const pickedDeflector=()=>world?.deflectors?.find(d=>d.id===deflectorId);
  const tileOwn=()=>tileSelection!==null&&contextSites(world,config).owns(declaration?.account,tileSelection);
  const deflectorOwn=()=>{const d=pickedDeflector();return Boolean(d&&d.owner===contextSites(world,config).owner(declaration?.account));};
@@ -403,7 +403,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
     }
     entry.append(details);
    }
-   if([19,20].includes(config?.rules_version)&&construction.hasPlan(r)){
+   if([19,20,21].includes(config?.rules_version)&&construction.hasPlan(r)){
     const dismiss=doc.createElement('button');dismiss.type='button';dismiss.textContent='Hide construction preview';
     dismiss.onclick=()=>{construction.dismiss('manual/'+r.id);dismiss.remove();};
     entry.append(dismiss);
@@ -640,7 +640,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  const api={
   neighbouringMachines,
   constructionPayments:sites=>construction.signed(sites),
-  manufacturing:view=>[19,20].includes(config?.rules_version)?construction.sites(view,declaration?.account,source.owner):[],
+  manufacturing:view=>[19,20,21].includes(config?.rules_version)?construction.sites(view,declaration?.account,source.owner):[],
   render(w,c,s,root=''){
    const nextContext=`${s.network}:${s.owner}`;
    if(context!==nextContext){const firstContext=context===null;context=nextContext;if(!firstContext){cancelEntryNavigation();leaveAccount();view=null;$('workspace').hidden=true;}store=identityStore(s.network,s.owner,storage);declaration=(firstContext&&declaration)||store.read();history=createHandoffs(storage,`B2Z-activity-v1:${context}`);construction.manual(history.records());construction.signed([]);clearHandoff();id=null;tileSelection=deflectorId=null;mode='inspect';try{const raw=storage?.getItem(`B2Z-view-v1:${context}`);preferences=raw&&raw.length<4096?JSON.parse(raw):{};}catch{preferences={};}cameraState=declaration?.camera?.projection==='isometric-1'?declaration.camera:null;// Remembered navigation preference is not an explicit session selection.

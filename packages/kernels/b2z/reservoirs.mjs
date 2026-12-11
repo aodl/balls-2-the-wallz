@@ -1,4 +1,5 @@
 import {RESERVOIR_PRICE_E8S as ECONOMY_PRICE} from '../../protocol/economy17.generated.mjs';
+import {RESERVOIR_PRICE_E8S as COMPETITIVE_PRICE} from '../../protocol/economy21.generated.mjs';
 import {hasEnemyClearance} from '../../protocol/territory-clearance.mjs';
 import {reservoirHas,reservoirOccupancy, RESERVOIR_PRICE_E8S} from '../../protocol/reservoir.mjs';
 import {occupiedCells, playerByAccount} from './purchases-v6.mjs';
@@ -15,7 +16,7 @@ export function migrateReservoirs(previous) {
 
 export function prepareReservoir(world, account, amount, cell) {
   if (world.version < 8) throw Error('RESERVOIR_SCHEMA');
-  const price=world.version>=9?ECONOMY_PRICE:RESERVOIR_PRICE_E8S;
+  const price = world.version === 13 ? COMPETITIVE_PRICE : world.version >= 9 ? ECONOMY_PRICE : RESERVOIR_PRICE_E8S;
   if (amount < price) return reject('UNDERFUNDED');
   const player = playerByAccount(world, account);
   const territory = ownerAt(world, cell);

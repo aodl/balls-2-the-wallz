@@ -6,6 +6,7 @@ import {validatePassage} from './passage-v20.mjs';
 import {ECONOMY_ADAPTER,ECONOMY_PAYMENT} from '../../protocol/economy17.mjs';
 import {BALL_BASE_E8S,CANNON_BASE_E8S,DIVERTER_BASE_E8S,RESERVOIR_PRICE_E8S as ECONOMY_RESERVOIR_PRICE,FIXED_ACTION_E8S,DAY_NS,GRACE_NS} from '../../protocol/economy17.generated.mjs';
 import {validateEconomy} from './economy17.mjs';
+import {RESERVOIR_PRICE_E8S as COMPETITIVE_PRICE} from '../../protocol/economy21.generated.mjs';
 import {RESERVOIR_ADAPTER,RESERVOIR_PRICE_E8S} from '../../protocol/reservoir.mjs';
 import {validateReservoirs,migrateReservoirEncoding,MAX_COMPACT_RANGES} from '../../protocol/reservoir.mjs';
 import {STRUCTURE_MIN_DISTANCE} from '../../protocol/structure-sites.mjs';
@@ -131,6 +132,24 @@ export const RULES20_IDENTITY=Object.freeze({
   schema_hash:sha256(new TextEncoder().encode('B2Z_STATE_12_AUTH_ROWS_PASSAGE_TARIFF')),
   config_hash:sha256(encodeCanonical(RULES20_CONFIG)),
 });
+export const RULES21_CONFIG = Object.freeze({
+  ...RULES20_CONFIG, version:13, rules_version:21,
+  reservoir_price_e8s:COMPETITIVE_PRICE,
+  reservoir_capture:'destroy-on-enemy-transfer-1',
+});
+export const RULES21_IDENTITY = Object.freeze({
+  rules_hash:sha256(new TextEncoder().encode('B2Z_RULES_21')),
+  schema_hash:sha256(new TextEncoder().encode('B2Z_STATE_13_COMPETITIVE_RESERVOIRS')),
+  config_hash:sha256(encodeCanonical(RULES21_CONFIG)),
+});
+
+export function migrateCompetitiveReservoirs(predecessor) {
+  if (predecessor.version !== 12) throw Error('RULES21_PREDECESSOR');
+  const next = cloneCanonical(validateWorld(predecessor));
+  next.version = 13;
+  return validateWorld(next);
+}
+
 export function migrateCompactReservoirs(predecessor) {
   if(predecessor.version!==10)throw Error('RESERVOIR_COMPACT_PREDECESSOR');
   return validateWorld(migrateReservoirEncoding(cloneCanonical(validateWorld(predecessor))));
@@ -236,7 +255,7 @@ export function connected(cells, width, height, owner, anchor, torus=false) {
 }
 /** Validate fully resolved states only; intermediate capture scratch may deliberately violate connectivity. */
 export function validateWorld(w) {
-  if (![3,4,5,6,7,8,9,10,11,12].includes(w.version)) throw new Error('B2Z state version');
+  if (![3,4,5,6,7,8,9,10,11,12,13].includes(w.version)) throw new Error('B2Z state version');
   if(w.version===4&&(w.width!==32||w.height!==32))throw new Error('torus dimensions');
   if(w.version>=5&&(w.width!==1000||w.height!==1000))throw new Error('million dimensions');
   if((w.version>=6)!==(w.playability!==undefined))throw new Error('B2Z lifecycle version');
@@ -311,14 +330,14 @@ export function validateWorld(w) {
   if(w.version>=7)validateDeflectorState(w);else if(w.deflectors!==undefined||w.next_deflector_id!==undefined)throw Error('historical structure extension');
   validateReservoirs(w);
   validateEconomy(w);
-  if(w.version===12){
+  if(w.version>=12){
     if(typeof w.economy_formula_start_ns!=='bigint'||w.economy_formula_start_ns<0n||
        w.economy_formula_start_ns>18446744073709551615n||w.economy_formula_start_ns%DAY_NS!==0n)
       throw Error('successor tariff formula boundary');
   }else if(w.economy_formula_start_ns!==undefined)throw Error('successor tariff formula boundary');
   if(w.version===11&&w.authorization?.version===3)validateAuthorizationV3(w.authorization);
   else if(w.version>=10&&w.version<=11)validateAuthorization(w.authorization);
-  else if(w.version===12)validateAuthorizationV3(w.authorization);
+  else if(w.version>=12)validateAuthorizationV3(w.authorization);
   else if(w.authorization!==undefined)throw Error('authorization schema');
   validatePassage(w);
   return w;

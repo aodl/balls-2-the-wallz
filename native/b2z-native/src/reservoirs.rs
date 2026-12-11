@@ -20,6 +20,30 @@ pub fn identity() -> serde_json::Value {
     })
 }
 
+include!("economy21_generated.rs");
+
+pub fn competitive_configuration() -> &'static [u8] {
+    include_bytes!("../../../apps/b2z-observer/configuration-rules21.bin")
+}
+
+pub fn competitive_identity() -> serde_json::Value {
+    json!({
+        "rules_hash":hash(b"B2Z_RULES_21"),
+        "schema_hash":hash(b"B2Z_STATE_13_COMPETITIVE_RESERVOIRS"),
+        "config_hash":hash(competitive_configuration()),
+    })
+}
+
+pub fn migrate_competitive(mut world: World) -> Result<World> {
+    if world.version != 12 {
+        return Err("RULES21_PREDECESSOR".into());
+    }
+    world.validate()?;
+    world.version = 13;
+    world.validate()?;
+    Ok(world)
+}
+
 const DIGITS: &[u8; 16] = b"0123456789abcdef";
 
 fn nibble(byte: u8) -> Option<u8> {
@@ -154,6 +178,64 @@ pub fn place(world: &mut World, cell: usize) -> Result<()> {
     Ok(())
 }
 
+/// Subtract the target and disconnected enemy fragments from the private
+/// proposal. Each cut may cross multiple occupied ranges.
+pub(crate) fn remove_captured(world: &mut World, cuts: &mut [[usize; 2]]) {
+    if cuts.is_empty() {
+        return;
+    }
+    if let Some(ranges) = &mut world.reservoir_ranges {
+        if ranges.is_empty() {
+            return;
+        }
+        cuts.sort_unstable();
+        let mut retained = Vec::with_capacity(ranges.len());
+        let mut index = 0;
+        for &[start, end] in ranges.iter() {
+            let mut cursor = start;
+            while let Some(&[left, right]) = cuts.get(index) {
+                if left >= end as usize {
+                    break;
+                }
+                if cursor < left as u32 {
+                    retained.push([cursor, left as u32]);
+                }
+                cursor = cursor.max(right as u32);
+                if right >= end as usize {
+                    break;
+                }
+                index += 1;
+            }
+            if cursor < end {
+                retained.push([cursor, end]);
+            }
+        }
+        *ranges = retained;
+        if ranges.len() > MAX_COMPACT_RANGES {
+            world.reservoirs = Some(legacy_bitmap(world));
+            world.reservoir_ranges = None;
+        }
+    } else if let Some(bits) = &mut world.reservoirs {
+        let mut digits = std::mem::take(bits).into_bytes();
+        for &[start, end] in cuts.iter() {
+            for cell in start..end.min(digits.len() * 4) {
+                let digit = &mut digits[cell / 4];
+                let value = nibble(*digit).expect("validated occupancy") & !(1 << (cell % 4));
+                *digit = DIGITS[value as usize];
+            }
+        }
+        while digits.last() == Some(&b'0') {
+            digits.pop();
+        }
+        *bits = String::from_utf8(digits).expect("hex digits");
+        let retained = ranges_from_bitmap(bits);
+        if retained.len() <= MAX_COMPACT_RANGES {
+            world.reservoir_ranges = Some(retained);
+            world.reservoirs = None;
+        }
+    }
+}
+
 fn validate_bitmap(bits: &str, cells: usize) -> Result<()> {
     let max = cells.div_ceil(4);
     if bits.len() > max || bits.ends_with('0') || !bits.bytes().all(|b| nibble(b).is_some()) {
@@ -186,13 +268,13 @@ fn dense_required(bits: &str) -> bool {
 pub fn validate(world: &World) -> Result<()> {
     let cells = world.cell_count();
     match (world.version, &world.reservoirs, &world.reservoir_ranges) {
-        (8..=12, Some(bits), None) => {
+        (8..=13, Some(bits), None) => {
             validate_bitmap(bits, cells)?;
             if world.version >= 11 && !dense_required(bits) {
                 return Err("RESERVOIR_NONCANONICAL_DENSE".into());
             }
         }
-        (11..=12, None, Some(ranges)) => {
+        (11..=13, None, Some(ranges)) => {
             if ranges.len() > MAX_COMPACT_RANGES
                 || ranges
                     .iter()
@@ -244,10 +326,12 @@ pub fn migrate(mut world: World) -> Result<World> {
 }
 
 pub fn prepare(world: &World, account: &str, amount: u64, cell: usize) -> Result<Plan> {
-    if !matches!(world.version, 8..=12) {
+    if !matches!(world.version, 8..=13) {
         return Err("RESERVOIR_SCHEMA".into());
     }
-    let price = if world.version >= 9 {
+    let price = if world.version == 13 {
+        RESERVOIR_PRICE_E8S
+    } else if world.version >= 9 {
         b2z_protocol::economy17::RESERVOIR_PRICE_E8S
     } else {
         PRICE_E8S
@@ -282,6 +366,55 @@ pub fn prepare(world: &World, account: &str, amount: u64, cell: usize) -> Result
 #[cfg(test)]
 mod compact_tests {
     use super::*;
+
+    #[test]
+    fn competitive_purchase_matches_independent_replay() {
+        use crate::cursor::{Cursor, Input};
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../tests/fixtures/b2z-delegation-v18.json"
+        ))
+        .unwrap();
+        let vector: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../tests/fixtures/rules21-reservoir.json"
+        ))
+        .unwrap();
+        let original = World::decode(
+            &dtr_wire::unhex(fixture["execution"]["state"].as_str().unwrap()).unwrap(),
+        )
+        .unwrap();
+        let old = crate::delegation_v20::migrate(migrate_compact(original).unwrap()).unwrap();
+        let world = migrate_competitive(old.clone()).unwrap();
+        assert!(migrate_competitive(world.clone()).is_err());
+        let mut context = competitive_identity();
+        assert_eq!(context, vector["identity"]);
+        context["logical_start"] = json!(Int(0.into()));
+        context["logical_end"] = json!(Int(1.into()));
+        let inputs = vector["inputs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| Input {
+                position: Int(row["position"].as_str().unwrap().parse().unwrap()),
+                payload_hex: row["payload_hex"].as_str().unwrap().to_owned(),
+            })
+            .collect();
+        assert!(Cursor::begin(&old.encode().unwrap(), vec![], &context).is_err());
+        let mut cursor = Cursor::begin(&world.encode().unwrap(), inputs, &context).unwrap();
+        for _ in 0..20000 {
+            if cursor.step(89).unwrap().1 {
+                break;
+            }
+            let image = cursor.snapshot().unwrap();
+            cursor = Cursor::restore(&image, &hash(&image)).unwrap();
+        }
+        cursor
+            .finalize_elapsed(vector["elapsed"].as_str().unwrap().parse().unwrap())
+            .unwrap();
+        let output = cursor.result().unwrap();
+        assert_eq!(hash(&output.state), vector["state"]);
+        assert_eq!(hash(&output.events), vector["events"]);
+        assert_eq!(hash(&output.scores), vector["scores"]);
+    }
 
     #[test]
     fn sparse_and_fragmented_forms_preserve_the_exact_occupied_set() {
@@ -323,7 +456,14 @@ mod compact_tests {
         place(&mut world, 1).unwrap();
         validate(&world).unwrap();
         assert_eq!(world.reservoir_ranges.as_ref().unwrap()[0], [0, 3]);
-        world.reservoir_ranges.as_mut().unwrap().insert(1, [3, 4]);
+        world.version = 13;
+        remove_captured(&mut world, &mut [[1, 2]]);
+        assert!(world.reservoir_ranges.is_none());
+        validate(&world).unwrap();
+        remove_captured(&mut world, &mut [[9, 1_000_000], [2, 6]]);
+        assert_eq!(world.reservoir_ranges, Some(vec![[0, 1], [6, 7], [8, 9]]));
+        validate(&world).unwrap();
+        world.reservoir_ranges.as_mut().unwrap().insert(1, [1, 4]);
         assert!(validate(&world).is_err());
     }
 }
