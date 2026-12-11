@@ -7,7 +7,7 @@ import socket
 import subprocess
 from pathlib import Path
 from human_input import choose_cell, explore_arena
-from verify_s14_deployment import copy_verified_memo
+from verify_s14_deployment import require_confirmed_copy
 from playwright.sync_api import sync_playwright
 
 PAYMENT_STATE = """()=>{
@@ -174,15 +174,9 @@ with (out/"server.log").open("w") as log:
                 evidence = {}
                 def save_copy_evidence():
                     (out/f"{width}-reorient-copy.json").write_text(json.dumps(evidence,indent=2)+"\n")
-                copy_outcome=copy_verified_memo(page, expected, evidence, save_copy_evidence, errors,
-                    evidence_key="reorient_copy",observe_authority_boundary=True)
-                if copy_outcome=="authority-lost":
-                    # Exercise confirmation on a fresh authorized gesture too.
-                    # Retain the first gesture and its exact successful write.
-                    page.wait_for_function(READY_PAYMENT,arg={"memo":expected,"mode":"deflector_reorient"},timeout=130000)
-                    copy_outcome=copy_verified_memo(page, expected, evidence, save_copy_evidence, errors,
-                        evidence_key="reorient_copy",observe_authority_boundary=True)
-                assert copy_outcome=="confirmed",evidence
+                copy_outcome = require_confirmed_copy(
+                    page, expected, evidence, save_copy_evidence, errors,
+                    evidence_key="reorient_copy", read_clipboard=True)
                 assert page.evaluate("copied.at(-1)") == expected
                 assert page.evaluate("navigator.clipboard.readText()") == expected
                 capture("deflector-reorient-payment")

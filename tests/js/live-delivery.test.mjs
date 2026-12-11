@@ -150,3 +150,24 @@ test('pinned SDK SysTransient rejections retry without weakening the certificate
  assert.equal(observationFailure(bad),'verification');assert.equal(liveDeliveryFailure(s,bad,null,f.accepted,11),true);s.error=bad;
  liveDeliveryFailure(s,RejectError.fromCode(new UncertifiedRejectErrorCode(Uint8Array.of(1),ReplicaRejectCode.SysTransient,'retry','test',[])),null,f.accepted,12);liveDeliverySuccess(s,f.accepted,13);assert.equal(s.deliveryDiagnostics.blocking.recovered_at_ms,null);assert.equal(s.sequence.last,f.accepted);
 });
+
+test('SDK-wrapped browser cancellations keep the verified head and retry the read',async t=>{
+ const {UnknownError,UnexpectedErrorCode,TrustError}=await import('@icp-sdk/core/agent');
+ const {observationFailure}=await import('../../apps/b2z-observer/live-delivery.mjs');
+ const f=await fixtures(t),s=session(f.accepted);rememberLiveAcceptance(s,f.accepted);
+ for(const name of ['AbortError','TimeoutError']){
+  const cause=new DOMException('The user aborted a request.',name);
+  const wrapped=UnknownError.fromCode(new UnexpectedErrorCode(cause));
+  assert.equal(observationFailure(wrapped),'delivery');
+  assert.equal(liveDeliveryFailure(s,wrapped,null,f.accepted,1),false);
+  assert.equal(s.sequence.last,f.accepted);
+  liveDeliverySuccess(s,null,2);
+  assert.ok(s.deliveryError);
+  liveDeliverySuccess(s,f.accepted,3);
+  assert.equal(s.deliveryError,null);
+ }
+ const misleading=new Error('The user aborted a request.');
+ misleading.name='AbortError';
+ assert.equal(observationFailure(UnknownError.fromCode(new UnexpectedErrorCode(misleading))),'verification');
+ assert.equal(observationFailure(TrustError.fromCode(new UnexpectedErrorCode(new DOMException('aborted','AbortError')))),'verification');
+});
