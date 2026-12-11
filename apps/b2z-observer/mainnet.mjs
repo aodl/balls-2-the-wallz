@@ -5,6 +5,9 @@ import {CONFIGURATION_ASSETS} from './configuration.generated.mjs';
 /** B2Z deployment policy and certified source descriptor; no wallet or signing API. */
 import {decodeCanonical} from '../../node_modules/@dtr/timeline-runtime/packages/runtime/canonical.mjs';
 import {readBytes} from './transport.mjs';
+import {accountHistoryActor} from '../../packages/protocol/index-history.mjs';
+import {ACTIVITY_LIMIT} from './arena-activity.mjs';
+import {paymentDestination} from './identity.mjs';
 import {Actor,HttpAgent} from '@icp-sdk/core/agent';
 import {IDL} from '@icp-sdk/core/candid';
 import {Principal} from '@icp-sdk/core/principal';
@@ -20,7 +23,17 @@ export async function mainnetConnection(policy,{signal}={}){
   policy=mainnetPolicy(policy);
   const agent=await HttpAgent.create({host:policy.host,shouldFetchRootKey:false,shouldSyncTime:false,verifyQuerySignatures:true,retryTimes:0,fetch:observationFetch(undefined,signal)});
   const base=await boundedObservationClient(policy,{signal,agent}),client=artifactDeliveryClient(agent,policy.canister_id,base);
-  return {verifyCertificate:certificateVerifier({network:'ic'}),client,readStatus:operationalReader(agent,policy.canister_id),readCycles:publicStatusReader(policy),readSource:ticket=>certifiedSource(policy,ticket,{agent})};
+  return {verifyCertificate:certificateVerifier({network:'ic'}),client,readStatus:operationalReader(agent,policy.canister_id),readCycles:publicStatusReader(policy),readSource:ticket=>certifiedSource(policy,ticket,{agent}),
+    async readActivity(source) {
+      if(source.network!=='ic'||source.owner!==policy.canister_id||source.index!=='qhbym-qaaaa-aaaaa-aaafq-cai'||
+          source.ledger!=='ryjl3-tyaaa-aaaaa-aaaba-cai')throw Error('Activity source mismatch');
+      const account=paymentDestination(source).legacy;
+      const reply=await accountHistoryActor(agent,source.index).get_account_identifier_transactions({
+        account_identifier:account,start:[],max_results:BigInt(ACTIVITY_LIMIT),
+      });
+      if(!reply.Ok||reply.Ok.transactions.length>ACTIVITY_LIMIT)throw Error('Activity Index unavailable');
+      return reply.Ok.transactions;
+    }};
 }
 function artifactBundleReader(agent,canisterId){
  const actor=Actor.createActor(({IDL})=>IDL.Service({artifact_bundle:IDL.Func([IDL.Nat64,IDL.Text],[IDL.Variant({Ok:IDL.Vec(IDL.Vec(IDL.Nat8)),Err:IDL.Text})],['query'])}),{agent,canisterId});

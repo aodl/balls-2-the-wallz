@@ -59,7 +59,14 @@ if(params.has('retain-camera')){
   camera.centre(saved.x,saved.y);draw();
  }
 }
+import {activityDrawer} from '../../apps/b2z-observer/arena-activity.mjs';
 globalThis.fixture={
+  activitySession(session){
+   const update=activityDrawer(document);
+   session.source=source;
+   update(session,true);
+   return fresh=>update(session,fresh);
+  },
   cycleRecord(balance,rate,detail){
    renderCycleReadout(document,{balance:balance===null?null:BigInt(balance),
      verifiedBurn:rate===null?null:{cyclesPerDay:BigInt(rate),detail}});

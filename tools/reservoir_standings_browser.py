@@ -56,6 +56,45 @@ def verify(browser, origin, out):
     page.evaluate("fixture.render('competition','occupied')")
     expect(page.locator('#standing-count')).to_have_text('5')
     expect(page.locator('#standing-rows tr[aria-current] td').last).to_have_text('5')
+    page.keyboard.press('Escape')
+    page.evaluate("""()=>{
+      const account=fixture.world().cannons[0].account;
+      const memo=new TextEncoder().encode('FIRE 1 0 3|<img src=x>');
+      const text=Array.from(memo,b=>b.toString(16).padStart(2,'0')).join('');
+      const position=42n, time=1795543283000000000n;
+      const session={
+        receipts:new Map(),annotations:new Map([['42',{version:1,position,account,cry:'<img src=x>'}]]),
+        sequence:{last:{publication:{head:{source_to_exclusive:43n}}}},root:'controlled',
+        async readActivity({recipient}){
+          window.activityReads++;
+          this.receipts.set('42',{position,account,amount:10000n,status:'partially_applied',actual_quantity:1,
+            transfer:{to:recipient,spender:null,fee:10000n,ledger_recorded_ns:time,created_at_ns:null,legacy_memo:0n,memo:text}});
+          return [{id:position,transaction:{memo:0n,icrc1_memo:[memo],timestamp:[{timestamp_nanos:time}],
+            created_at_time:[],operation:{Transfer:{from:account,to:recipient,amount:{e8s:10000n},fee:{e8s:10000n},spender:[]}}}}];
+        }
+      };
+      window.activityReads=0;
+      window.activityFresh=fixture.activitySession(session);
+    }""")
+    menu.click()
+    page.locator('#arena-activity summary').click()
+    feed=page.locator('#activity-list')
+    expect(feed).to_contain_text('Partially applied · 1 launched')
+    expect(feed.locator('blockquote')).to_have_text('<img src=x>')
+    expect(feed.locator('img')).to_have_count(0)
+    for width,height in [(1528,892),(320,640),(667,375)]:
+        page.set_viewport_size(dict(width=width,height=height))
+        feed.scroll_into_view_if_needed()
+        assert feed.evaluate('n=>n.scrollWidth<=n.clientWidth')
+        page.screenshot(path=out/f'activity-{width}.png')
+    assert page.evaluate('activityReads')==1
+    page.evaluate('activityFresh(false)')
+    expect(feed.locator('li')).to_have_count(0)
+    expect(page.locator('#activity-refresh')).to_be_disabled()
+    page.evaluate('activityFresh(true)')
+    page.locator('#activity-refresh').click()
+    expect(feed).to_contain_text('Partially applied')
+    assert page.evaluate('activityReads')==2
     assert not page.evaluate('fixture.records().length')
     page.goto(origin+'/?case=fieldGuide&rules20')
     page.wait_for_function('()=>!!window.fixture')

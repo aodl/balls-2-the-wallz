@@ -76,6 +76,12 @@
  <p id="standing-status"></p>
  <table id="standing-table"><thead><tr><th>Rank</th><th>Account</th><th>Tiles</th></tr></thead><tbody id="standing-rows"></tbody></table>
  <p class="hint">Each owned Reservoir tile counts once. Equal totals share a rank. Rankings have no payout.</p>
+</details>
+<details id="arena-activity" hidden>
+ <summary>Arena activity</summary>
+ <button id="activity-refresh" type="button">Refresh history</button>
+ <p id="activity-note" role="status"></p>
+ <ol id="activity-list" aria-label="Recent game requests"></ol>
 </details><button id="menu-welcome">Welcome</button><button id="help-button">Field Guide</button><button id="menu-account">Account</button><button id="menu-inspect">Inspect ownership</button></nav>
  <section id="welcome-view" hidden><img src="./balls-to-the-wallz-b2z-wordmark.svg" alt="B2Z" width="170" height="62"><h2 id="welcome-goal">Claim territory. Keep it active.</h2><p id="welcome-strategy">Cannons launch Balls. Balls capture territory. Hold active territory to grow your score.</p><p>Explore for free. Joining uses real ICP.</p><div class="button-row"><button id="welcome-explore">Explore arena</button><button id="welcome-guide">How to play</button></div><button id="welcome-account">Already playing? Find my Cannons</button></section>
  <div id="help-view" hidden><label for="guide-chapter">Chapter</label><select id="guide-chapter"><option value="0">Start here</option><option value="1">Read the arena</option><option value="2">Play</option><option value="3">Controls</option><option value="4">Payments &amp; outcomes</option><option value="5">When the world waits</option></select>

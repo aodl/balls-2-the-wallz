@@ -690,10 +690,19 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) .launcher-hint{vis
 #standing-chip {grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px;font-variant-numeric:tabular-nums}
 #standing-rank {color:#91e8df}
 #menu-routes {overflow-y:auto}
-#standings summary {cursor:pointer;padding:12px 8px;min-height:44px;color:#91e8df}
+:is(#standings,#arena-activity) summary {cursor:pointer;padding:12px 8px;min-height:44px;color:#91e8df}
 #standing-status {font-size:.875rem;margin:4px 8px 10px}
 #standing-table {width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}
 #standing-table :is(th,td) {padding:8px 4px;border-bottom:1px solid #405257;text-align:left;overflow-wrap:anywhere}
 #standing-table th {white-space:nowrap}
 #standing-table :is(th,td):last-child {text-align:right}
 #standing-table [aria-current] {color:#91e8df;background:#213a3e}
+
+#activity-list {list-style:none;margin:0;padding:0}
+#activity-list li {display:grid;gap:5px;padding:12px 6px;border-top:1px solid #405257;overflow-wrap:anywhere}
+#activity-list small,#activity-note {color:#bfd0d6;font-size:.84rem}
+#activity-list blockquote {border-left:3px solid #91e8df;padding-left:10px;margin:4px 0;white-space:pre-wrap;unicode-bidi:plaintext}
+#menu-routes #activity-refresh {border-color:#446268}
+@media(min-width:701px) {
+ #reading-layer:has(#menu-routes:not([hidden]) #arena-activity[open]) {width:min(26rem,50vw);margin-inline:auto 16px}
+}
