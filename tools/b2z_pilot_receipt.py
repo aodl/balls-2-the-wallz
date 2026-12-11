@@ -125,3 +125,22 @@ def matched(sample, reference, account, *, network='ic', backend=BACKEND):
                 and sample.get('canister') == reference['canister'] == backend
                 and sample['head'] == str(number(reference['head']))
                 and all(sample[k] == reference[k] for k in ('root','epoch','source_id','config_hash')))
+
+
+def capture_attempt(out, name, observe, screenshot, accepts):
+    """Keep failed browser observations separate from publishable witness images."""
+    import json
+    import time
+
+    before = observe()
+    image = screenshot()
+    after = observe()
+    if accepts(before['sample']) and accepts(after['sample']):
+        (out / (name + '.png')).write_bytes(image)
+        return after['sample']
+    stem = f'{name}-unverified-{time.time_ns()}'
+    with (out / (stem + '.png')).open('xb') as capture:
+        capture.write(image)
+    with (out / (stem + '.json')).open('x') as record:
+        json.dump({'before': before, 'after': after}, record, allow_nan=False)
+    return None

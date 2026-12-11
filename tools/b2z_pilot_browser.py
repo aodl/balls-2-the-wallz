@@ -8,7 +8,7 @@ import time
 
 from playwright.sync_api import expect, sync_playwright
 from human_input import explore_arena
-from b2z_pilot_receipt import BACKEND, find_activity_receipt, focus_owned_target, matched, number
+from b2z_pilot_receipt import BACKEND, capture_attempt, find_activity_receipt, focus_owned_target, matched, number
 
 ORIGIN = 'https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/'
 
@@ -117,9 +117,9 @@ def observe_outcome(page, req, out, errors, navigation, origin, matches):
                      (t.kind==='cannons'?entity.account===document.querySelector('#account-name').textContent:
                         entity.orientation===t.orientation)
             }""",arg=target,timeout=10000)
-        page.screenshot(path=str(out/(pid+'.png')))
-        after = page.evaluate(LIVE)
-        if not matches(after, current, account) or after['rendered_logical_time'] < logical:
+        after = capture_attempt(out, pid, lambda: page.evaluate(OBSERVE), page.screenshot,
+            lambda s: matches(s, current, account) and s['rendered_logical_time'] >= logical)
+        if not after:
             return None
         if errors or navigation != [origin]:
             raise RuntimeError('Browser navigation or request boundary violated')
@@ -185,9 +185,9 @@ def serve(browser, out, players, ignored, deadline, *, origin=ORIGIN, network='i
                 page.wait_for_timeout(500)
                 continue
             if plan != pid and matches(sample,r['reference'],active):
-                page.screenshot(path=str(out/(pid+'-before.png')))
-                sample = page.evaluate(LIVE)
-                if matches(sample,r['reference'],active) and not errors and navigation == [origin]:
+                sample = capture_attempt(out, pid+'-before', lambda: page.evaluate(OBSERVE),
+                    page.screenshot, lambda s: matches(s, r['reference'], active))
+                if sample and not errors and navigation == [origin]:
                     plan = pid
                     write(out,'ready.json',dict(plan_id=pid,**sample,at_ms=int(time.time()*1000)))
             if plan == pid and r.get('receipt') and r.get('target'):

@@ -62,4 +62,30 @@ class ReceiptRows(unittest.TestCase):
         self.assertTrue(matched(sample, reference, 'player', network='pocketic-local', backend='local'))
         self.assertFalse(matched(sample, reference, 'player', network='pocketic-local', backend='other'))
 
+    def test_capture_preserves_interrupted_attempts_before_and_after_the_frame(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from b2z_pilot_receipt import capture_attempt
+        ready = {'sample': {'root': 'a'}, 'diagnostic': {'can_prepare': True}}
+        delayed = {'sample': None, 'diagnostic': {'can_prepare': False}}
+        advanced = {'sample': {'root': 'b'}}
+        with TemporaryDirectory() as folder:
+            out = Path(folder)
+            def capture(first, last, image):
+                observations = iter([first, last])
+                return capture_attempt(out, 'plan', lambda: next(observations), lambda: image,
+                                       lambda sample: sample == ready['sample'])
+            for first, last in ((ready, delayed), (delayed, ready), (ready, advanced)):
+                self.assertIsNone(capture(first, last, b'interrupted'))
+                self.assertFalse((out / 'plan.png').exists())
+            self.assertEqual(capture(ready, ready, b'valid'), ready['sample'])
+            self.assertEqual((out / 'plan.png').read_bytes(), b'valid')
+            records = list(out.glob('plan-unverified-*.json'))
+            self.assertEqual(len(records), 3)
+            self.assertIn({'before': ready, 'after': delayed},
+                          [json.loads(r.read_text()) for r in records])
+            for r in records:
+                self.assertEqual(r.with_suffix('.png').read_bytes(), b'interrupted')
+
 if __name__ == "__main__": unittest.main()
