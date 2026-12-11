@@ -1579,7 +1579,13 @@ Wallet instructions and the optional signed Pay keep separate identities. The to
 details distinguish management total, approximate certified net-balance burn, freshness,
 and authoritative driver operation. The reading pane clears the actual compass and
 minimap hit targets. The HUD and structure rosters participate in measured placement.
-Short landscape uses a horizontal rail near the camera controls.
+The complete roster row and Close target fit after repeated layout passes. Game
+status leaves the rail accessible throughout reading and disclosure changes.
+An off-screen source has its own reachable recovery control. Recovery retains
+the source and its draft. Short landscape leaves a measured gap between the
+rail and the camera controls as text size changes. Keyboard focus, hover and
+touch hold reveal the current structure or Sound label. Releasing a hold
+performs no activation.
 
 In ordinary compact landscape, a prepared action must leave enough scrolling
 space for a complete financial control and its identifying field. Check Fire

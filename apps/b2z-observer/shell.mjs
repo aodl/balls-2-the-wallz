@@ -60,34 +60,40 @@ export function createShell(doc,camera,arcade,onPick){
   if(panelPointers.delete(e.pointerId)&&event==='pointercancel')panelClickCancelled=true;
  },true);
  listen(card,'click',e=>{if(panelClickCancelled&&e.detail){panelClickCancelled=false;e.preventDefault();e.stopImmediatePropagation();}},true);
- const rail=$('structure-rail'),sourceLink=$('source-link'),home=$('centre-cannon'),homeHint=$('cannon-hint');
+ const rail=$('structure-rail'),sourceLink=$('source-link'),home=$('centre-cannon'),recovery=$('locate-context');
  const playerControls=doc.querySelector('.player-controls'),sound=doc.querySelector('.audio-controls'),cycles=$('cycles-display');
  function moveChrome(rules20){
   if(rules20){
-   rail.prepend(home);rail.insertBefore(sound,$('aiming-mode'));$('status-button').before(cycles);
+   rail.prepend(home,recovery);rail.insertBefore(sound,$('aiming-mode'));$('status-button').before(cycles);
   }else{
-   $('join-action').after(home);doc.querySelector('.camera-controls').after(sound);card.before(cycles);
+   $('join-action').after(home);sourceLink.after(recovery);doc.querySelector('.camera-controls').after(sound);card.before(cycles);
   }
   rail.hidden=!rules20;
  }
- function placeHomeHint(){
-  const r=home.getBoundingClientRect(),v=visibleBounds();
-  homeHint.textContent=home.getAttribute('aria-label');
-  const h=homeHint.getBoundingClientRect();
-  homeHint.style.left=Math.max(v.left+4,Math.min(r.left,v.left+v.width-h.width-4))+'px';
-  const below=r.bottom+4;
-  homeHint.style.top=Math.max(v.top+4,below+h.height<=v.top+v.height-4?below:r.top-h.height-4)+'px';
+ // Each launcher owns its transient explanation and consumes only its own hold.
+ for(const button of [home,$('diverter-launcher'),$('reservoir-launcher'),$('audio-button')]){
+  const label=button.querySelector('.launcher-hint');
+  let timer=null,held=false;
+  function place(){
+   const r=button.getBoundingClientRect(),v=visibleBounds();
+   label.textContent=button.getAttribute('aria-label');
+   const h=label.getBoundingClientRect(),side=rail.contains(button)&&getComputedStyle(rail).display==='grid';
+   const left=side?r.right+6:r.left,top=side?r.top+(r.height-h.height)/2:r.top-h.height-6;
+   label.style.left=Math.max(v.left+4,Math.min(left,v.left+v.width-h.width-4))+'px';
+   label.style.top=Math.max(v.top+4,Math.min(top,v.top+v.height-h.height-4))+'px';
+  }
+  for(const event of ['focus','pointerenter'])listen(button,event,place);
+  listen(globalThis,'resize',()=>{if(button.matches(':hover,:focus-visible,[data-explained]'))place();});
+  listen(button,'pointerdown',e=>{
+   held=false;
+   if(e.pointerType==='touch')timer=setTimeout(()=>{held=true;button.dataset.explained='';place();},550);
+  });
+  for(const event of ['pointerup','pointercancel','pointerleave'])listen(button,event,()=>{clearTimeout(timer);delete button.dataset.explained;});
+  listen(button,'click',e=>{if(held&&e.detail){e.preventDefault();e.stopImmediatePropagation();held=false;}},true);
+  const nameObserver=new MutationObserver(()=>{if(label.textContent!==button.getAttribute('aria-label')&&button.matches(':hover,:focus-visible,[data-explained]'))place();});
+  nameObserver.observe(button,{attributes:true,attributeFilter:['aria-label']});
+  cleanups.push(()=>{clearTimeout(timer);nameObserver.disconnect();});
  }
- for(const event of ['focus','pointerenter'])listen(home,event,placeHomeHint);
- listen(globalThis,'resize',placeHomeHint);
-
- let homeTimer=null,homeHeld=false;
- listen(home,'pointerdown',e=>{
-  homeHeld=false;
-  if(e.pointerType==='touch')homeTimer=setTimeout(()=>{homeHeld=true;home.dataset.explained='';placeHomeHint();},550);
- });
- for(const event of ['pointerup','pointercancel','pointerleave'])listen(home,event,()=>{clearTimeout(homeTimer);delete home.dataset.explained;});
- listen(home,'click',e=>{if(homeHeld&&e.detail){e.preventDefault();e.stopImmediatePropagation();homeHeld=false;}},true);
  const clearHelp=()=>{clearTimeout(helpTimer);helpTimer=null;};
  const hideHelp=()=>{clearTimeout(helpHide);hint.hidden=true;explained=null;};
  const showHelp=b=>{
@@ -162,6 +168,14 @@ export function createShell(doc,camera,arcade,onPick){
   if(disposed)return;layoutDirty=true;layoutRevision++;
   if(layoutFrame===null)layoutFrame=requestAnimationFrame(()=>{layoutFrame=null;if(!disposed)position();});
  }
+ const cameraControls=doc.querySelector('.camera-controls');
+ const cameraObserver=new ResizeObserver(()=>{
+  const r=cameraControls.getBoundingClientRect();
+  rail.style.setProperty('--camera-height',r.height+'px');
+  rail.style.setProperty('--camera-right',r.right+'px');
+  invalidateLayout();
+ });
+ cameraObserver.observe(cameraControls);
  const observer=new ResizeObserver(invalidateLayout);for(const n of [rail,doc.querySelector('.arena-chrome'),card.querySelector('.panel-header'),card.querySelector('.panel-content'),$('minimap'),$('cycles-display'),$('status-button')])observer.observe(n);
  // Content can hide and return to its previous size within one task. In that
  // case ResizeObserver reports no change, although a synchronous overlay read
@@ -591,9 +605,14 @@ export function createShell(doc,camera,arcade,onPick){
   // between the orbit and the editor rail. Reflow the wallet rows instead.
   const sideWidth=landscapeAim&&W<=700&&context==='action'
    ?Math.floor(W/2-Math.ceil(camera.scale/Math.SQRT2+24)-14):360;
-  const railRight=rules20&&!short&&narrow&&['action','inspect'].includes(context)&&getComputedStyle(rail).visibility==='visible'?rail.getBoundingClientRect().right:0;
+  const reading=['roster','status','reservoir-inspect'].includes(context);
+  const horizontalRail=W>=640&&H<520;
+  const railBox=rules20&&getComputedStyle(rail).visibility==='visible'?rail.getBoundingClientRect():null;
+  const railRight=railBox&&!short&&((reading&&!horizontalRail)||(narrow&&['action','inspect'].includes(context)))?railBox.right:0;
   const paneLeft=Math.max(bounds.left+8,railRight+6);
   let cw=Math.max(1,Math.min(compact?264:360,Math.max(224,sideWidth),Math.floor(W-(paneLeft-bounds.left)-8)));
+  const rosterLeft=context==='roster'&&railBox?Math.max(bounds.left+8,horizontalRail?railBox.left:railBox.right+6):null;
+  if(rosterLeft!==null)cw=Math.min(cw,Math.floor(bounds.left+W-8-rosterLeft));
   const reflow=rules20&&landscapeAim&&context==='action'&&!card.hasAttribute('data-unprepared')
    ?{body:96,minWidth:224}:null;
   // Measure the width actually on screen. On reflow the chosen lane writes
@@ -613,9 +632,7 @@ export function createShell(doc,camera,arcade,onPick){
   if(short&&m.cycles.top>bounds.top+H/2)bottom=Math.min(bottom,m.cycles.top-4);
   if(context==='roster'){
    if(rules20){
-    const railRect=rail.getBoundingClientRect();
-    x=Math.max(bounds.left+8,H<520&&W>=640?railRect.left:railRect.right+6);
-    cw=Math.min(cw,Math.floor(bounds.left+W-8-x));
+    x=rosterLeft??paneLeft;
     y=Math.max(bounds.top+8,m.headerBottom+8);
    }else{
     const launcher=home.getBoundingClientRect();
@@ -717,10 +734,12 @@ export function createShell(doc,camera,arcade,onPick){
    (paneCoversAim&&placement.visible>=Math.max(m.headerHeight+96,clearAbove)));
   if(usePlacement){({x,y,bottom,width:cw}=placement);}
   else if(paneCoversAim&&clearAbove>=m.headerHeight+96)bottom=Math.min(bottom,y+clearAbove);
-  if(context==='status'||context==='roster'||context==='reservoir-inspect'){
+  if(reading){
    const right=x+cw;
    for(const r of [m.mini,...compassRects(m),m.buttons,m.rail].filter(Boolean)){
-    if(r.right>x&&r.left<right&&r.bottom>y&&r.top>=y)bottom=Math.min(bottom,r.top-6);
+    if(r.right<=x||r.left>=right||r.bottom<=y)continue;
+    if(r.top<y)y=r.bottom+6;
+    else bottom=Math.min(bottom,r.top-6);
    }
   }
   // One scrollport, sized from content after the final placement has been chosen.
@@ -837,6 +856,6 @@ export function createShell(doc,camera,arcade,onPick){
    }
   },
   update(v,surface){zoomButtons();if(v)lastView=v;if(surface)lastSurface=surface;if(lastView){anchor=anchorCache.resolve(lastView,lastSurface,arcade.account(),arcade.selectedCannon(),{x:camera.x,y:camera.y},{identity:lastIdentity});updateHover();position();map.draw(lastView,lastSurface,arcade.selectedCannon(),arcade.account(),lastPoints.find(b=>b.id===(motion.following?.id??lastSelectedBall())),arcade.moveSelection(),arcade.selectedDeflector?.());drawTrajectory();}},
-  dispose(){audioObserver.disconnect();audioMutation.disconnect();quantityObserver.disconnect();quantityPointers.clear();disposed=true;motion.cancel({follow:true});map.dispose();observer.disconnect();contentObserver.disconnect();cancelAnimationFrame(layoutFrame);clearTimeout(saveTimer);clearHelp();clearTimeout(helpHide);if(!rail.hidden)moveChrome(false);doc.documentElement.classList.remove('cannon-context','quantity-constrained','quantity-rail','rules20-layout');for(const fn of cleanups)fn();pointers.clear();},open:()=>arcade.openAccount()
+  dispose(){cameraObserver.disconnect();audioObserver.disconnect();audioMutation.disconnect();quantityObserver.disconnect();quantityPointers.clear();disposed=true;motion.cancel({follow:true});map.dispose();observer.disconnect();contentObserver.disconnect();cancelAnimationFrame(layoutFrame);clearTimeout(saveTimer);clearHelp();clearTimeout(helpHide);if(!rail.hidden)moveChrome(false);doc.documentElement.classList.remove('cannon-context','quantity-constrained','quantity-rail','rules20-layout');for(const fn of cleanups)fn();pointers.clear();},open:()=>arcade.openAccount()
  };
 }
