@@ -106,3 +106,14 @@ def focus_owned_target(page, account, target):
         expect(page.locator('#reservoir-inspection')).to_have_text(detail)
     expect(page.locator('#account-name')).to_have_text(account)
     return {'title': title, 'label': label}
+
+
+BACKEND = 's5ir5-gqaaa-aaaas-amyna-cai'
+
+
+def matched(sample, reference, account):
+    return bool(sample and sample.get('account') == account
+                and sample.get('network') == reference['network'] == 'ic'
+                and sample.get('canister') == reference['canister'] == BACKEND
+                and sample['head'] == str(number(reference['head']))
+                and all(sample[k] == reference[k] for k in ('root','epoch','source_id','config_hash')))

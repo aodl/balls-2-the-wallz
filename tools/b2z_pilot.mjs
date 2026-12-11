@@ -2,6 +2,9 @@
 /** One bounded approved pilot. Policies get public state and their own history; no controller route. */
 import {readFileSync,writeFileSync,appendFileSync,existsSync,mkdirSync,renameSync,openSync,closeSync,unlinkSync,fsyncSync} from 'node:fs';
 import {join} from 'node:path';
+import {randomBytes} from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
+import {presentationTarget} from '../packages/agents/b2z/presentation.mjs';
 import {encodeWorld} from '../packages/kernels/b2z/world.mjs';
 import {sha256} from '@dtr/timeline-runtime/runtime/seal';
 import {VerifiedObserver,MAINNET} from '../packages/agents/b2z/observer.mjs';
@@ -24,10 +27,56 @@ function totals(){const t=executor.totals();return{...t,remaining_e8s:BigInt(cam
 function remaining(alias){const t=totals();return [executor.playerLimit(alias)-(t.players[alias]??0n),t.remaining_e8s].reduce((a,b)=>a<b?a:b);}
 function status(stage){save('status.json',{stage,at:new Date().toISOString(),expires_ns:approval.expires_ns,budgets:totals(),players:campaign.players.map(p=>({alias:p.alias,remaining_e8s:remaining(p.alias),paused:state.paused_players[p.alias]??null})),reference:observer.current?.reference,operational:observer.current?.operational,observer:observer.metrics,cycles:state.cycles});save('state.json',state);}
 function recordOperational(){const sample=operationalSample(observer.current);if(!sample)return;const previous=state.operational_sample;if(!previous||stringify(previous.values,0)!==stringify(sample.values,0))episode({kind:'operational_change',classification:'Operational query sample; not certified gameplay or a complete historical trace',reference:observer.current.reference,observed_at_ms:sample.observed_at_ms,before:previous?.values??null,after:sample.values,liquid_cycles:observer.current.operational.health?.liquid_cycles??null});state.operational_sample=sample;}
-function signalWitness(plan,r=null){writeFileSync(join(browserDir,'request.json.tmp'),stringify({plan_id:plan.plan_id??plan.id,player:plan.player??plan.plan?.player,account:plan.account??plan.plan?.account,action:plan.action??plan.plan?.action,block_index:r?.block_index??null,receipt:r?.receipt??null,expected_cannon_cell:observer.current?.world.cannons.find(c=>c.id===r?.receipt?.receipt?.cannon)?.cell??null})+'\n');renameSync(join(browserDir,'request.json.tmp'),join(browserDir,'request.json'));}
-async function witness(row,outcome){const plan=row.immutable??executor.row(row.id).immutable;signalWitness({...plan,id:row.id},outcome);const path=join(browserDir,row.id+'.json');let proof=await until(()=>existsSync(path)?parse(readFileSync(path,'utf8')):false,180000);check(proof.status==='PASS','PUBLIC_PRESENTATION_FAILED');check(proof.navigations_after_initial===0&&proof.cannon===outcome.receipt.receipt.cannon,'WITNESS_CANNON');
- if(plan.player===campaign.bootstrap_player&&plan.action.New){await until(async()=>{proof=parse(readFileSync(path,'utf8'));await observer.refresh();const s=observer.current;if(String(s.reference.head)!==String(proof.head)||s.reference.root!==proof.root)return false;executor.confirm_bootstrap_presentation(row.id,{head:proof.head,root:proof.root,navigations_after_initial:0,rendered_logical_time:proof.rendered_logical_time,visible_cannon_ids:[proof.cannon]});return true;},12000);}
- state.witnessed[row.id]=true;episode({kind:'presentation',player:plan.player,plan_id:row.id,witness:proof});}
+function requestPresentation(message){
+ writeFileSync(join(browserDir,'request.json.tmp'),stringify(message)+'\n',{mode:0o600});
+ renameSync(join(browserDir,'request.json.tmp'),join(browserDir,'request.json'));
+ return message;
+}
+async function warmBrowser(player){
+ const nonce=randomBytes(32).toString('hex');
+ const path=join(browserDir,'connected.json');
+ requestPresentation({phase:'warm',plan_id:nonce,account:player.account_identifier,player:player.alias});
+ await until(()=>{
+  canPay();
+  if(!existsSync(path))return false;
+  const sample=parse(readFileSync(path,'utf8'));
+  return sample.plan_id===nonce && sample.account===player.account_identifier &&
+   sample.network===MAINNET.network && sample.canister===MAINNET.canister_id;
+ },120000);
+}
+function signalWitness(plan,r=null){
+ const snapshot=observer.current;
+ const message={
+  plan_id:plan.plan_id??plan.id, player:plan.player, account:plan.account, action:plan.action,
+  phase:r?'after':'before', reference:r?snapshot.reference:plan.identity,
+  block_index:r?.block_index??null, receipt:r?.receipt??null,
+  target:presentationTarget(snapshot,plan.account,r?.receipt?.receipt)
+ };
+ return requestPresentation(message);
+}
+function matchedObservation(sample,plan,reference){
+ return sample.plan_id===plan.id && sample.account===plan.account &&
+  sample.head===String(reference.head) && sample.root===reference.root &&
+  ['network','canister','epoch','source_id','config_hash'].every(k=>sample[k]===reference[k]);
+}
+async function witness(row,outcome){
+ const plan={...row.immutable,id:row.id}, path=join(browserDir,row.id+'.json');
+ const request=signalWitness(plan,outcome);
+ check(request.target,'PRESENTATION_TARGET_NO_LONGER_OWNED_OR_CHANGED');
+ const proof=await until(()=>existsSync(path)?parse(readFileSync(path,'utf8')):false,180000);
+ check(proof.version==='b2z-pilot-browser-4' && proof.status==='PASS' &&
+  proof.navigations_after_initial===0 && proof.page_errors.length===0 &&
+  matchedObservation(proof,plan,request.reference) && isDeepStrictEqual(proof.target,request.target) &&
+  proof.rendered_logical_time>=Number(outcome.receipt.reference.logical_time) &&
+  proof.activity.account===plan.account && proof.activity.stamp.endsWith(' · Block '+outcome.block_index),
+  'PUBLIC_PRESENTATION_FAILED');
+ if(plan.player===campaign.bootstrap_player && plan.action.New){
+  await observer.refresh();
+  executor.confirm_bootstrap_presentation(row.id,proof);
+ }
+ state.witnessed[row.id]=true;
+ episode({kind:'presentation',player:plan.player,plan_id:row.id,witness:proof});
+}
 async function finish(row){const r=await executor.reconcile(row.id);await archiveCombat();if(!state.seen[row.id]&&terminal.has(r.status)){episode({kind:'outcome',player:r.player,plan_id:row.id,outcome:r});state.seen[row.id]=true;if(['game_rejected','ledger_rejected','duplicate'].includes(r.status))state.paused_players[r.player]=r.status;}
  if(['applied','partially_applied'].includes(r.status)&&!state.witnessed[row.id])await witness(executor.row(row.id),r);return r;}
 function canPay(){check(!stop&&!['HOLD','STOP','RESTART'].some(name=>existsSync(join(dir,name))),'PILOT_HELD_OR_STOPPING');}
@@ -40,7 +89,22 @@ async function archiveCombat(){
   rec.last_head=head;
  }
 }
-async function pay(player,action,selection){canPay();const p=await executor.prepare_action(player.alias,action);episode({kind:'prepared',player:player.alias,plan:p,selection});status('prepared');const published=Date.now();signalWitness({id:p.plan_id,...p.plan});await until(()=>{const f=join(browserDir,'ready.json');return existsSync(f)&&parse(readFileSync(f,'utf8')).plan_id===p.plan_id;},15000);check(Date.now()-published<20000,'WITNESS_PREPARATION_TOO_SLOW');canPay();const r=await executor.submit_action(p.plan_id,campaign.id);episode({kind:'submitted',player:player.alias,plan_id:p.plan_id,outcome:r});status('submitted');signalWitness({id:p.plan_id,...p.plan},r);
+async function pay(player,action,selection){
+ canPay();
+ const selectedRoot=observer.current.reference.root;
+ await warmBrowser(player);
+ canPay();
+ await observer.refresh();
+ if(selectedRoot!==observer.current.reference.root){
+  episode({kind:'decision_expired_before_preparation',player:player.alias,selectedRoot});
+  return;
+ }
+ const p=await executor.prepare_action(player.alias,action);
+ check(p.plan.identity.root===selectedRoot,'DECISION_HEAD_CHANGED');
+ episode({kind:'prepared',player:player.alias,plan:p,selection});status('prepared');const published=Date.now();signalWitness({id:p.plan_id,...p.plan});await until(()=>{const f=join(browserDir,'ready.json');if(!existsSync(f))return false;
+ const ready=parse(readFileSync(f,'utf8'));
+ return ready.at_ms>=published && ready.at_ms<=Date.now() && Date.now()-ready.at_ms<5000 &&
+  matchedObservation(ready,{...p.plan,id:p.plan_id},p.plan.identity);},15000);check(Date.now()-published<20000,'WITNESS_PREPARATION_TOO_SLOW');canPay();const r=await executor.submit_action(p.plan_id,campaign.id);episode({kind:'submitted',player:player.alias,plan_id:p.plan_id,outcome:r});status('submitted');signalWitness({id:p.plan_id,...p.plan},r);
  const end=Date.now()+240000;let outcome=r;while(!terminal.has(outcome.status)&&Date.now()<end&&!stop){await sleep(5000);outcome=await finish(executor.row(p.plan_id));signalWitness({id:p.plan_id,...p.plan},outcome);status('reconciling');}if(terminal.has(outcome.status))await finish(executor.row(p.plan_id));else state.paused_players[player.alias]='unresolved; original transaction retained';status('observing');}
 try{
  check(executor.isApproved(),'PILOT_NOT_APPROVED');check(!executor.stopped(),'EMERGENCY_STOP');await observer.refresh();await observer.operational();executor.checkSnapshot(observer.current,{freshMs:300000});check(await ledger.fee()<=BigInt(campaign.max_fee_e8s),'FEE_LIMIT');observer.start();episode({kind:'start',campaign,approval,source_version:POLICY_VERSION,reference:observer.current.reference});status('starting');

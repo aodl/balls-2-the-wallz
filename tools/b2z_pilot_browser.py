@@ -1,48 +1,205 @@
+"""Read-only, per-player browser witness for the bounded B2Z runner."""
+import argparse
+import json
+import os
 from pathlib import Path
-import json,time,re,sys,argparse
-from playwright.sync_api import sync_playwright
-sys.path.insert(0,str(Path('tools').resolve()))
-from browser_observer import wait_until
-from b2z_pilot_receipt import receipt_row_matches
-args=argparse.ArgumentParser(description='Read-only B2Z paid-action browser witness; no signing or controller operations.');args.add_argument('--directory',required=True);args.add_argument('--skip-existing-request',action='store_true');opts=args.parse_args()
-out=Path(opts.directory);out.mkdir(parents=True,exist_ok=True);accounts={p['account_identifier']for p in json.loads(Path('config/agents/players.public.json').read_text())['players']}
-def save(name,v):
- p=out/name;t=p.with_suffix(p.suffix+'.tmp');t.write_text(json.dumps(v,indent=2)+'\n');t.replace(p)
-def number(v):return int(v['$integer'])if isinstance(v,dict)else int(v)
-nav=[];errors=[];current=None;seen={};started=time.monotonic();ignored=json.loads((out/'request.json').read_text())['plan_id'] if opts.skip_existing_request and (out/'request.json').exists() else None
-with sync_playwright()as p:
- b=p.chromium.launch(headless=True,chromium_sandbox=True);c=b.new_context(viewport={'width':1440,'height':900});page=c.new_page();page.on('framenavigated',lambda f:nav.append(f.url)if f==page.main_frame else None);page.on('pageerror',lambda e:errors.append(str(e)))
- try:
-  page.goto('https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/',timeout=60000);wait_until(page,lambda:page.evaluate('Boolean(globalThis.__dtrLive?.connected)'),60000);save('connected.json',{'at_ms':time.time()*1000,'head':page.evaluate('__dtrLive.heads.at(-1)')})
-  while time.monotonic()-started<8*3600+600 and not (out.parent/'browser-stop').exists():
-   request=out/'request.json'
-   if request.exists():
-    r=json.loads(request.read_text());pid=r['plan_id'];assert re.fullmatch('[0-9a-f]{64}',pid);assert r['account']in accounts
-    if pid==ignored:page.wait_for_timeout(500);continue
-    if current!=pid:
-     if page.locator('#play-dialog').evaluate('(e)=>e.open'):page.locator('#play-dialog [data-close]').click()
-     page.locator('#identify-button').click();page.locator('#identify-dialog details').first.evaluate('(e)=>e.open=true');page.locator('#identity-account').fill(r['account']);page.locator('#identity-principal').fill('');page.locator('#identity-save').click();page.locator('#join-action' if 'New' in r['action'] else '#fire-action').click();
-     if 'New' not in r['action']:page.locator('#selected-cannon').select_option(str((r['action'].get('Fire')or r['action'].get('Move'))['cannon']))
-     current=pid;seen.setdefault(pid,{'started_at_ms':time.time()*1000});save('ready.json',{'plan_id':pid,'head':page.evaluate('__dtrLive.heads.at(-1)')})
-    if r.get('block_index')is not None:
-     pos=number(r['block_index']);row=page.locator('#live-receipts tr').filter(has=page.locator('td:first-child',has_text=re.compile('^'+str(pos)+'$')))
-     if row.count():
-      text=row.inner_text();s=seen[pid];s.setdefault('receipt_seen_at_ms',time.time()*1000);s['receipt_text']=text
-      if r.get('receipt')and receipt_row_matches(row.locator('td').all_text_contents(),row.get_attribute('data-reason'),row.get_attribute('data-kind'),r['receipt']['receipt']):
-       rr=r['receipt'];logical=number(rr['reference']['logical_time']);cannon=rr['receipt']['cannon'];live=page.evaluate('({heads:__dtrLive.heads.slice(-1),delivery:{acceptedHeads:__dtrLive.delivery.acceptedHeads.slice(-1),failures:__dtrLive.delivery.failures},playback:__dtrLive.playback,resyncs:__dtrLive.resyncs})');playback=live.get('playback')or{}
-       if playback.get('consumed_ticks',-1)>=logical and page.locator('#selected-cannon option[value="'+str(cannon)+'"]').count():
-        
-        if not s.get('screenshot'):page.locator('#selected-cannon').select_option(str(cannon))
-        if page.locator('#play-dialog').evaluate('(e)=>e.open'):page.locator('#play-dialog [data-close]').click()
-        page.locator('#centre-cannon').click();camera=page.evaluate('({x:__b2zCamera.x,y:__b2zCamera.y})');cell=int(camera['y'])*1000+int(camera['x']);expected=rr['receipt'].get('after',r.get('expected_cannon_cell'))
-        if expected is not None and cell!=number(expected):page.wait_for_timeout(500);continue
-        accepted=live['delivery']['acceptedHeads'][-1];s.setdefault('visible_at_ms',time.time()*1000)
-        witness={'version':'b2z-pilot-browser-3','presentation_cannon_cell':cell,'expected_cannon_cell':expected,'status':'PASS','plan_id':pid,'cannon':cannon,'visible_cannon_ids':[cannon],'rendered_logical_time':playback['consumed_ticks'],'head':live['heads'][-1],'root':accepted['root'],'navigations_after_initial':len(nav)-1,'page_errors':errors,'receipt_text':text,'receipt_seen_at_ms':s['receipt_seen_at_ms'],'visible_at_ms':s['visible_at_ms'],'at_ms':time.time()*1000,'resyncs':live['resyncs'],'delivery_failures':live['delivery']['failures']};assert len(nav)==1;assert not errors;save(pid+'.json',witness)
-        if not s.get('screenshot'):
-         page.screenshot(path=str(out/(pid+'.png')));s['screenshot']=True
-   if int(time.monotonic()-started)%30==0:save('status.json',{'at_ms':time.time()*1000,'head':page.evaluate('__dtrLive.heads.at(-1)'),'navigations':len(nav),'errors':errors})
-   page.wait_for_timeout(500)
- except BaseException as e:
-  save('failure.json',{'error':repr(e),'page_errors':errors,'navigations':nav});page.screenshot(path=str(out/'failure.png'));raise
- finally:
-  save('final.json',{'heads':page.evaluate('globalThis.__dtrLive?.heads'),'page_errors':errors,'navigations':nav,'requests':seen});c.close();b.close()
+import re
+import time
+
+from playwright.sync_api import expect, sync_playwright
+from human_input import explore_arena
+from b2z_pilot_receipt import BACKEND, find_activity_receipt, focus_owned_target, matched, number
+
+ORIGIN = 'https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/'
+
+LIVE = """()=>{
+    const e=globalThis.__b2zExperience, s=e?.session, l=globalThis.__dtrLive;
+    const a=s?.deliveryDiagnostics?.acceptedHeads.at(-1);
+    if(!l?.connected || !s?.ready || s.pendingAuthorityHead!=null || !e.status?.canPrepare ||
+       !a || a.root!==s.sequence.last?.root_hash || a.root!==s.root || document.hidden) return null;
+    return {head:a.head,root:a.root,epoch:a.epoch,network:a.network,canister:a.canister,
+            source_id:a.identity.source_id,config_hash:a.identity.config_hash,
+            account:document.querySelector('#account-name').textContent,
+            rendered_logical_time:l.playback?.consumed_ticks??-1,
+            resyncs:l.resyncs,delivery_failures:l.delivery.failures};
+}"""
+
+
+def write(out, name, data):
+    path = out / name
+    tmp = path.with_suffix(path.suffix+'.tmp')
+    tmp.write_text(json.dumps(data, indent=2)+'\n')
+    tmp.replace(path)
+
+
+def open_player(browser, account, errors, navigation):
+    ctx = browser.new_context(viewport={'width':1440,'height':900}, service_workers='block')
+    def guard(route):
+        request = route.request
+        if request.method in ('GET','HEAD','OPTIONS') or (
+                request.method == 'POST' and request.url.endswith(('/query','/read_state'))):
+            route.continue_()
+        else:
+            errors.append('Unexpected request method or IC endpoint')
+            route.abort()
+    ctx.route('**/*', guard)
+    page = ctx.new_page()
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.on('framenavigated', lambda f: navigation.append(f.url) if f == page.main_frame else None)
+    page.goto(ORIGIN, wait_until='domcontentloaded', timeout=60000)
+    page.wait_for_function('()=>globalThis.__dtrLive?.connected',timeout=90000)
+    explore_arena(page)
+    page.locator('#join-action').click()
+    page.locator('#sending-account').fill(account)
+    page.locator('#identity-save').click()
+    expect(page.locator('#account-name')).to_have_text(account)
+    expect(page.locator('#entry-note')).to_be_hidden(timeout=30000)
+    if page.locator('#workspace').is_visible():
+        page.locator('#close-panel').click()
+    return page
+
+
+def observe_outcome(page, req, out, errors, navigation):
+    pid, account = req['plan_id'], req['account']
+    report = req['receipt']
+    receipt, current = report['receipt'], req['reference']
+    logical = number(report['reference']['logical_time'])
+    target = req['target']
+    if (not target or account != receipt['account'] or
+            number(receipt['position']) != number(req['block_index'])):
+        raise ValueError('Missing or unmatched receipt target')
+    sample = page.evaluate(LIVE)
+    if not matched(sample, current, account) or sample['rendered_logical_time'] < logical:
+        return None
+    page.locator('#identify-button').click()
+    if not page.locator('#arena-activity').evaluate('n=>n.open'):
+        page.locator('#arena-activity summary').click()
+    else:
+        page.locator('#activity-refresh').click()
+    try:
+        end = time.monotonic()+12
+        row = None
+        while time.monotonic()<end:
+            row = find_activity_receipt(page, req['action'], receipt)
+            if row:
+                break
+            page.wait_for_timeout(300)
+        if not row:
+            return None
+    finally:
+        page.locator('#reader-close').click()
+    label = focus_owned_target(page, account, target)
+    try:
+        if target['kind'] != 'reservoirs':
+            page.wait_for_function("""t=>{
+              const view=__b2zExperience.visible;
+              const entity=(t.kind==='cannons'?view.cannons:view.deflectors).get(t.entry);
+              return entity?.cell===t.cell && __b2zCamera.cellPoint(t.cell).visible &&
+                     (t.kind==='cannons'?entity.account===document.querySelector('#account-name').textContent:
+                        entity.orientation===t.orientation)
+            }""",arg=target,timeout=10000)
+        page.screenshot(path=str(out/(pid+'.png')))
+        after = page.evaluate(LIVE)
+        if not matched(after, current, account) or after['rendered_logical_time'] < logical:
+            return None
+        if errors or navigation != [ORIGIN]:
+            raise RuntimeError('Browser navigation or request boundary violated')
+        cannon = target['entry'] if target['kind']=='cannons' else None
+        return {**after,'version':'b2z-pilot-browser-4','plan_id':pid,'status':'PASS',
+                'navigations_after_initial':0,'page_errors':[],'cannon':cannon,
+                'visible_cannon_ids':[cannon] if cannon is not None else [],
+                'target':target,'selection':label,'activity':row,'at_ms':int(time.time()*1000)}
+    finally:
+        page.locator('#close-panel').click()
+
+
+def serve(browser, out, players, ignored, deadline):
+    # Keep only the active player's page alive. Each switch uses a fresh,
+    # isolated context to avoid cross-account state and ten idle pollers.
+    page = active = plan = done = None
+    errors, navigation = [], []
+    request = out/'request.json'
+    last_check = 0
+    try:
+        while time.monotonic() < deadline and not (out.parent/'browser-stop').exists():
+            if not request.exists():
+                time.sleep(.5)
+                continue
+            r = json.loads(request.read_text())
+            pid = r['plan_id']
+            if not re.fullmatch('[0-9a-f]{64}',pid) or players.get(r['player']) != r['account']:
+                raise ValueError('Unregistered player or invalid plan ID')
+            if pid in (ignored, done):
+                if page:
+                    page.context.close()
+                    page = active = None
+                time.sleep(.5)
+                continue
+            if plan != pid and r['phase'] not in ('warm','before'):
+                raise RuntimeError('No continuous pre-dispatch browser witness for this plan')
+            if active != r['account']:
+                if page:
+                    page.context.close()
+                errors, navigation = [], []
+                active = r['account']
+                page = open_player(browser, active, errors, navigation)
+            if errors or navigation != [ORIGIN]:
+                raise RuntimeError('Browser navigation or request boundary violated')
+            sample = page.evaluate(LIVE)
+            if time.monotonic() - last_check >= 30:
+                write(out,'status.json',dict(plan_id=pid,sample=sample,at_ms=int(time.time()*1000)))
+                last_check = time.monotonic()
+            if r['phase'] == 'warm':
+                if sample and sample['account']==active and sample['canister']==BACKEND and sample['network']=='ic':
+                    write(out,'connected.json',dict(plan_id=pid,**sample,at_ms=int(time.time()*1000)))
+                page.wait_for_timeout(500)
+                continue
+            if plan != pid and matched(sample,r['reference'],active):
+                page.screenshot(path=str(out/(pid+'-before.png')))
+                sample = page.evaluate(LIVE)
+                if matched(sample,r['reference'],active) and not errors and navigation == [ORIGIN]:
+                    plan = pid
+                    write(out,'ready.json',dict(plan_id=pid,**sample,at_ms=int(time.time()*1000)))
+            if plan == pid and r.get('receipt') and r.get('target'):
+                proof = observe_outcome(page,r,out,errors,navigation)
+                if proof:
+                    write(out,pid+'.json',proof)
+                    done = pid
+            page.wait_for_timeout(500)
+    except BaseException as error:
+        write(out,'failure.json',dict(plan_id=plan,error=repr(error),page_errors=errors,navigations=len(navigation)))
+        if page and not page.is_closed():
+            page.screenshot(path=str(out/'failure.png'))
+        raise
+    finally:
+        if page:
+            page.context.close()
+        write(out,'final.json',dict(last_plan=plan,last_observed=done,page_errors=errors))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--directory',type=Path,required=True)
+    parser.add_argument('--players',type=Path,default=Path('config/agents/players.public.json'))
+    parser.add_argument('--skip-existing-request',action='store_true')
+    parser.add_argument('--hours',type=int,choices=range(1,169),metavar='1..168',default=8)
+    args = parser.parse_args()
+    os.umask(0o077)
+    args.directory.mkdir(parents=True,exist_ok=True)
+    rows = json.loads(args.players.read_text())['players']
+    players = {r['alias']:r['account_identifier'] for r in rows}
+    if len(players)!=len(rows) or len(set(players.values()))!=len(rows) or not all(
+            re.fullmatch('[0-9a-f]{64}',a) for a in players.values()):
+        raise ValueError('Invalid public player bindings')
+    request = args.directory/'request.json'
+    ignored = json.loads(request.read_text())['plan_id'] if args.skip_existing_request and request.exists() else None
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True,chromium_sandbox=True)
+        try:
+            serve(browser,args.directory,players,ignored,time.monotonic()+args.hours*3600)
+        finally:
+            browser.close()
+
+
+if __name__ == '__main__':
+    main()

@@ -317,13 +317,20 @@ The restricted executor independently fetches/rechecks the actual Ledger fee.
 ### Public browser witness
 
 `tools/b2z_pilot_browser.py --directory <private-pilot-directory>/browser` observes
-one public page and records actual receipt rows, played logical time and selected
-cannon presentation. It never signs or sends a transfer. The runner must see its
-ready marker before submitting. Successful Move receipts display **Accepted**;
-purchase rows display applied/partial quantities. Both must match the exact block,
-account, reason and receipt kind. Move checks also centre the displayed cannon
-through the product control and compare its presentation cell with the canonical
-receipt's destination. No reload/resync is used to make a witness pass.
+one player at a time in a fresh isolated browser context. Pass the verified
+public alias/account inventory using `--players`. The witness restricts IC POSTs
+to query and read_state. It declares a sending account, which supplies no
+signing authority. The runner requires a fresh marker for the exact plan,
+account, verified head, root, epoch, source and configuration before submission.
+
+After reconciliation the Arena activity entry must match the exact actor,
+block, action, applied or partial result and any launch count. The browser
+must play through the receipt's logical time and navigate the owned roster.
+Cannon and Diverter selection check the visible entity at its canonical cell.
+Reservoir selection checks the independently derived component and ownership
+count. A captured or changed target remains unresolved for visual evidence.
+The authenticated receipt and actual liability remain recorded independently.
+No reload is used to make a witness pass.
 
 A browser restart starts a new evidence window. It cannot retroactively establish
 no-refresh presentation for earlier actions. Preserve any missing witness as FAIL

@@ -1,5 +1,5 @@
 import unittest
-from b2z_pilot_receipt import activity_row_matches, receipt_row_matches
+from b2z_pilot_receipt import BACKEND, activity_row_matches, matched, receipt_row_matches
 
 class ReceiptRows(unittest.TestCase):
     def test_move_accepted_is_not_purchase_applied(self):
@@ -42,5 +42,16 @@ class ReceiptRows(unittest.TestCase):
                 for field, value in [("direction","W"), ("quantity",2), ("cell",11), ("id",3), ("cannon",2)]:
                     if fields.get(field) is not None:
                         self.assertFalse(activity_row_matches(row, {key: {**fields, field:value}}, receipt))
+
+    def test_browser_requires_exact_player_and_verified_boundary(self):
+        reference = dict(network='ic',canister=BACKEND,head={'$integer':'9007199254740993'},
+                         root='root',epoch='transition',source_id='source',config_hash='config')
+        sample = {**reference,'account':'player','head':'9007199254740993'}
+        self.assertTrue(matched(sample,reference,'player'))
+        self.assertFalse(matched(None,reference,'player'))
+        for field in sample:
+            with self.subTest(field=field):
+                self.assertFalse(matched({**sample,field:'other'},reference,'player'))
+        self.assertFalse(matched({**sample,'canister':'other'},{**reference,'canister':'other'},'player'))
 
 if __name__ == "__main__": unittest.main()
