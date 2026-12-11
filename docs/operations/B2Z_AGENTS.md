@@ -54,10 +54,27 @@ requires at most 30 seconds of certificate age and an operational sample
 younger than 15 seconds. An unchanged game head can carry a new certificate.
 A successful browser observation never extends either limit.
 
+Payment preparation and receipt presentation use different observations.
+Before dispatch the browser must agree with the executor on the exact
+verified head. After dispatch the Ledger position and authenticated
+receipt identify the action. At capped Trickle, presentation can still
+be behind that action when the next publication arrives. The witness
+can follow a continuous verified history within the same epoch while
+waiting for playback. It must still match the original account, action,
+receipt and resulting target. A gap, timeout or changed target leaves
+the presentation unproved. Never retry a payment to obtain a screenshot.
+
 ### Disposable competition rehearsal
 
 Use the pinned Rules21 installed case of `tools/verify_rules20_installed.py`
-with `--competition`, the locked release build of
+with `--recovery` pointing to the separately frozen, Rules21-compatible
+capped backend. The installed Rules20 module can be restored before
+preparation. Once the transition record is durable, recovery must
+understand that record and preserve the paid world. Exercise both
+prepared and paid states on the disposable host. Never use the failed
+legacy decoder probe on mainnet.
+
+For browser rehearsal also supply `--competition`, the locked release build of
 `native-conformance-v4` and a Python environment with the existing
 sandboxed Chromium witness. This extension runs after the paid-world
 transition and independent replay. The SDK creates ephemeral signers
