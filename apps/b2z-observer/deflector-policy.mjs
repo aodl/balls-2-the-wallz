@@ -13,3 +13,10 @@ export function deflectorSupported(config){
 export function orientationFromDegrees(angle){const n=Number(angle);if(!Number.isFinite(n))throw Error('heading bounds');const target=Math.floor(((n%360+360)%360)/90)*16384+8192;return ORIENTATIONS.find(d=>DEFLECTOR_HEADINGS[d]===target);}
 export const deflectorDegrees=orientation=>{if(!ORIENTATIONS.includes(orientation))throw Error('deflector orientation');return String(DEFLECTOR_HEADINGS[orientation]*360/65536);};
 export const snappedDeflectorDegrees=angle=>deflectorDegrees(orientationFromDegrees(angle));
+
+export function reorientEntryDegrees(current,saved){
+ const index=ORIENTATIONS.indexOf(current);
+ if(index===-1)throw Error('deflector orientation');
+ if(saved!=null&&orientationFromDegrees(saved)!==current)return saved;
+ return deflectorDegrees(ORIENTATIONS[(index+1)%ORIENTATIONS.length]);
+}

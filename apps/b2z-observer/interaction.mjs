@@ -1,7 +1,7 @@
 /** UX-02/12: one cheap displayed-copy resolver for hover and activation. */
 import {aimingArrow} from './guide-clearance.mjs';
 import {heading} from '../../packages/kernels/b2z/math.mjs';
-function segmentDistance(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);}
+export function segmentDistance(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);}
 /** Pointer-down owns the entire gesture. Move never supplies an aim. */
 export function aimingVicinity(camera,aim,p,pointerType='mouse',selection=null,obstacles=[],preferSite=null){
  if(!aim)return false;

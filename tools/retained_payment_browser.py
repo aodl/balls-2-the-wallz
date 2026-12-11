@@ -115,6 +115,8 @@ def retained_draft(page, output, *, baseline=False):
     expect(compass(1)).to_have_attribute('data-compass-slot', '0')
     trace=[]
     port=page.locator('#workspace .panel-scroll')
+    if not baseline:
+        assert port.bounding_box()['height']==112
     port.hover()
     page.mouse.wheel(0,-900)
     wait_layout(page)
@@ -138,10 +140,13 @@ def retained_draft(page, output, *, baseline=False):
             for selector,fields in controls:
                 target=page.locator(selector)
                 page.keyboard.press(direction)
+                immediate=target.evaluate(FOCUS, fields)
                 # Separate settled samples; observing a focus target must never move it.
                 page.wait_for_timeout(180)
                 row=target.evaluate(FOCUS, fields)
-                trace.append(dict(entry=entry,key=direction,control=selector,**row))
+                trace.append(dict(entry=entry,key=direction,control=selector,
+                                  immediateVisible=immediate['visible'],
+                                  immediateMisses=immediate['misses'],**row))
                 if not row['focused']:
                     (output/'native-focus.json').write_text(json.dumps(trace,indent=2)+'\n')
                     raise AssertionError((entry,direction,selector,page.evaluate(

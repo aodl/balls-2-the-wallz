@@ -350,27 +350,36 @@ def verify_million_scene(page,context,out,record,report,save,stop_capture,sustai
         save_boundary_trace(page,out,'browser-boundary-events-after-reconnect.json')
         assert report['million_sustained_analysis']['status']=='PASS',report['million_sustained_analysis']
 
-def copy_verified_memo(page, expected, report, save, errors, *, evidence_key='epoch_move_copy'):
+def copy_verified_memo(page, expected, report, save, errors, *, evidence_key='epoch_move_copy',
+                       observe_authority_boundary=False):
     button=page.locator('[data-copy="text"]')
     byte_values=list(expected.encode('utf-8'))
     button.scroll_into_view_if_needed()
     settled_panel(page)
-    page.evaluate("""async()=>{
+    page.evaluate("""async observeBoundary=>{
      const button=document.querySelector('[data-copy="text"]'),feedback=document.getElementById('copy-feedback');
-     const events=[],attempts=[],controller=new AbortController();
+     const events=[],attempts=[],changes=[],controller=new AbortController();
      const snapshot=()=>{
       const {status,session}=__b2zExperience;
       return {disabled:button.disabled,ready:document.getElementById('transfer-controls').dataset.paymentReady,
        canPrepare:status.canPrepare,status:status.kind,pendingHead:String(session.pendingAuthorityHead??''),
        operationalAge:performance.now()-session.operationalAt,certificateAge:performance.now()-session.certifiedAt,
        memo:document.getElementById('text-memo').textContent,feedback:feedback.textContent,
-       manual:!document.getElementById('manual-copy').hidden,focused:document.hasFocus(),head:String(__dtrLive.heads.at(-1))};
+       manual:!document.getElementById('manual-copy').hidden,focused:document.hasFocus(),head:String(__dtrLive.heads.at(-1)),
+       root:session.sequence.last?.root_hash,certificateWallAge:Date.now()-Math.floor(Number(session.certificateTimeNs)/1e6)};
      };
      for(const type of ['pointerdown','pointerup','click'])document.addEventListener(type,event=>{
       const hit=document.elementFromPoint(event.clientX,event.clientY);
       events.push({type,trusted:event.isTrusted,target:event.target.closest('[data-copy]')?.dataset.copy??event.target.id,
        hit:hit?.closest('[data-copy]')?.dataset.copy??hit?.id,...snapshot()});
      },{capture:true,signal:controller.signal});
+     const observer=new MutationObserver(()=>{
+      if(attempts.length)changes.push(snapshot());
+     });
+     if(observeBoundary){
+      observer.observe(feedback,{childList:true,characterData:true,subtree:true});
+      observer.observe(document.getElementById('transfer-controls'),{attributes:true,attributeFilter:['data-payment-ready']});
+     }
      const original=navigator.clipboard.writeText;
      navigator.clipboard.writeText=async function(text){
       const attempt={bytes:[...new TextEncoder().encode(text)],result:'pending',atStart:snapshot()};attempts.push(attempt);
@@ -378,11 +387,13 @@ def copy_verified_memo(page, expected, report, save, errors, *, evidence_key='ep
       catch(error){attempt.result=error.name;attempt.message=error.message;throw error;}
      };
      const permission=(await navigator.permissions.query({name:'clipboard-write'})).state;
-     window.epochMoveCopy={before:{...snapshot(),permission},events,attempts,snapshot,stop(){controller.abort();navigator.clipboard.writeText=original;}};
-    }""")
+     window.epochMoveCopy={before:{...snapshot(),permission},events,attempts,changes,snapshot,
+      stop(){observer.disconnect();controller.abort();navigator.clipboard.writeText=original;}};
+    }""",observe_authority_boundary)
     fenced=[]
+    outcome=None
     try:
-        deadline=time.monotonic()+15
+        deadline=time.monotonic()+(130 if observe_authority_boundary else 15)
         # A locator's actionability wait can outlast an authorised window.
         # Resolve live readiness and the pointer target in the same frame.
         def remaining():return max(1,int(1000*(deadline-time.monotonic())))
@@ -405,16 +416,31 @@ def copy_verified_memo(page, expected, report, save, errors, *, evidence_key='ep
         wait_until(page,lambda:page.evaluate("epochMoveCopy.attempts.some(a=>a.result==='written')"),5000)
         observed=page.evaluate('epochMoveCopy.attempts.map(({bytes,result})=>({bytes,result}))')
         assert observed==[{'bytes':byte_values,'result':'written'}],observed
+        if observe_authority_boundary:
+            at_start=page.evaluate('epochMoveCopy.attempts[0].atStart')
+            assert at_start['canPrepare'] and at_start['ready']=='true' and not at_start['pendingHead'],at_start
         clicks=[e for e in gesture['events'] if e['type']=='click']
         assert len(clicks)==1 and clicks[0]['target']=='text' and clicks[0]['hit']=='text' and clicks[0]['trusted'] and not clicks[0]['disabled'],clicks
-        wait_until(page,lambda:'copied.' in page.locator('#copy-feedback').text_content().lower(),5000)
+        if observe_authority_boundary:
+            # The packet was authorized when the native write began. A later
+            # authority loss clears its confirmation even if the bytes arrived.
+            outcome=page.wait_for_function("""()=>{
+             const probes=[...epochMoveCopy.changes,epochMoveCopy.snapshot()];
+             if(probes.some(s=>s.feedback.toLowerCase().includes('copied.')))return 'confirmed';
+             if(probes.some(s=>!s.canPrepare&&s.ready==='false'&&!s.feedback&&!s.manual))return 'authority-lost';
+             return null;
+            }""",timeout=5000).json_value()
+            assert page.evaluate('navigator.clipboard.readText()')==expected
+        else:
+            wait_until(page,lambda:'copied.' in page.locator('#copy-feedback').text_content().lower(),5000)
         assert page.locator('#manual-copy').is_hidden()
     finally:
         snapshot=page.evaluate("""()=>{const p=window.epochMoveCopy;
-         const value={before:p.before,events:p.events,attempts:p.attempts,after:p.snapshot()};p.stop();return value;
+         const value={before:p.before,events:p.events,attempts:p.attempts,changes:p.changes,after:p.snapshot()};p.stop();return value;
         }""")
-        report.setdefault(evidence_key,[]).append({**snapshot,'fenced_gestures':fenced,'page_errors':list(errors)})
+        report.setdefault(evidence_key,[]).append({**snapshot,'outcome':outcome,'fenced_gestures':fenced,'page_errors':list(errors)})
         save()
+    return outcome
 
 
 def epoch_reconnect_state(page):

@@ -42,12 +42,14 @@ with sync_playwright() as pw:
  p.wait_for_function('()=>fixture.destinations().ready && fixture.destinations().cell===999')
  save('exhausted_search_and_source_switch',True)
  p.keyboard.press('Escape')
- for direction in ['NE','SE','SW','NW']:
+ clockwise={'NW':('NE','N','E'),'NE':('SE','E','S'),'SE':('SW','S','W'),'SW':('NW','W','N')}
+ for direction,(proposed,current_label,proposed_label) in clockwise.items():
   p.reload();p.wait_for_function('()=>!!window.fixture')
   p.evaluate("d=>{fixture.publish('fieldGuide',d,true);fixture.paymentTestArcade.selectDeflector(1);fixture.pose(fixture.world().deflectors[0].cell,48)}",direction)
-  assert p.evaluate('fixture.proposal().worldAngle') is None and not ready()
   expect(p.locator(f'[data-deflector-orientation="{direction}"]')).to_be_disabled()
-  p.locator('[data-deflector-orientation]:enabled').first.click()
+  expect(p.locator(f'[data-deflector-orientation="{proposed}"]')).to_have_attribute('aria-pressed','true')
+  expect(p.locator('#action-prompt')).to_have_text(f'Current {current_label} · Proposed {proposed_label}')
+  expect(p.locator('#text-memo')).to_have_text(f'DROT 1 {proposed_label}')
   assert ready()
  save('all_four_fresh_reorientations',True)
  p.keyboard.press('Escape')

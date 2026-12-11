@@ -83,14 +83,22 @@ def matrix(browser,url,output):
                 page.locator('#focus-cannon').click()
                 page.wait_for_function("()=>!fixture.shell.controller.active")
             for q in range(4):
+                current=page.evaluate('fixture.camera.quarter')
+                turn=(current-q)%4
+                if turn:
+                    page.locator(f'[data-board-quarter="{turn}"]').click()
+                # Preserve the compass's camera accommodation before testing
+                # headings. Heading edits themselves must leave the pose fixed.
+                page.wait_for_function("""q=>fixture.camera.quarter===q &&
+                  !fixture.shell.controller.active && !fixture.shell.layoutState().pendingFrame""",arg=q)
+                pose=page.evaluate('[fixture.camera.x,fixture.camera.y,fixture.camera.scale]')
                 for heading in range(0,360,45):
-                    page.evaluate("""([q,heading])=>{
-                      fixture.shell.controller.cancel();
-                      fixture.camera.angle=-q*Math.PI/2;
+                    page.evaluate("""heading=>{
                       fixture.paymentTestArcade.setHeading(heading);
                       fixture.draw();
-                    }""",[q,heading])
+                    }""",heading)
                     row=page.evaluate(MEASURE)
+                    assert row['pose'][:3]==pose,(q,heading,pose,row['pose'])
                     rows.append({'size':[width,height],'q':q,'heading':heading,'row':row})
 
             # Add the signed control footprint without authorizing a transfer.
