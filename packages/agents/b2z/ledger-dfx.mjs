@@ -4,12 +4,12 @@ import {execFile} from 'node:child_process';import {promisify} from 'node:util';
 import {Actor,HttpAgent} from '@icp-sdk/core/agent';
 import {accountHistoryActor} from '../../protocol/index-history.mjs';
 import {accountIdentifier,canonicalAccount} from '../../../apps/b2z-observer/identity.mjs';
-import {check} from './common.mjs';
+import {check,playerAliases} from './common.mjs';
 import {MAINNET} from './observer.mjs';
 const exec=promisify(execFile),nat=s=>BigInt(String(s).replaceAll('_',''));
 // Explicit trusted-launch acknowledgement is scoped to each dfx child, never inherited.
 export function playerCommandEnvironment(base,root,alias,network,acknowledged=false){
- check(/^b2z-agent-(expander|defender|raider|adaptive)$/.test(alias),'PLAYER_IDENTITY_ONLY');
+ check(playerAliases.includes(alias),'PLAYER_IDENTITY_ONLY');
  const env={...base,DFX_CONFIG_ROOT:root,DFX_IDENTITY:alias};delete env.DFX_WARNING;delete env.DFX_IDENTITY_PASSPHRASE;
  if(network==='ic'&&acknowledged)env.DFX_WARNING='-mainnet_plaintext_identity';
  return env;
@@ -26,7 +26,7 @@ export class DfxGameLedger{
  async balance(account){canonicalAccount(account);const agent=await this.queryActor(),actor=Actor.createActor(({IDL})=>IDL.Service({account_balance:IDL.Func([IDL.Record({account:IDL.Vec(IDL.Nat8)})],[IDL.Record({e8s:IDL.Nat64})],['query'])}),{agent,canisterId:this.policy.ledger});return(await actor.account_balance({account:Buffer.from(account,'hex')})).e8s;}
  async submit(plan,{canDispatch=()=>false}={}){
   check(this.policy.network!=='ic'||this.liveEnabled,'LIVE_SIGNER_NOT_ENABLED');
-  const p=this.players.get(plan.player);check(p&&/^b2z-agent-(expander|defender|raider|adaptive)$/.test(p.alias),'PLAYER_IDENTITY_ONLY');check(accountIdentifier(p.principal)===plan.account&&p.account_identifier===plan.account,'PLAYER_ACCOUNT_BINDING');check(plan.ledger===this.policy.ledger&&plan.destination===this.policy.recipient,'DESTINATION_BINDING');check(/^[0-9a-f]{16}$/.test(plan.memo_hex),'MEMO_BOUNDS');
+  const p=this.players.get(plan.player);check(p&&playerAliases.includes(p.alias),'PLAYER_IDENTITY_ONLY');check(accountIdentifier(p.principal)===plan.account&&p.account_identifier===plan.account,'PLAYER_ACCOUNT_BINDING');check(plan.ledger===this.policy.ledger&&plan.destination===this.policy.recipient,'DESTINATION_BINDING');check(/^[0-9a-f]{16}$/.test(plan.memo_hex),'MEMO_BOUNDS');
   // The LLM supplies only plan IDs to the executor, never this call's fields.
   const env=playerCommandEnvironment(process.env,this.identityRoot,p.alias,this.policy.network,this.plaintextAcknowledged);
   const principal=(await exec('dfx',['--identity',p.alias,'identity','get-principal'],{env,timeout:15000,maxBuffer:65536})).stdout.trim();check(principal===p.principal,'SIGNER_PRINCIPAL_MISMATCH');

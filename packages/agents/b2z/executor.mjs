@@ -9,7 +9,7 @@ import {
 } from "../../../apps/b2z-observer/identity.mjs";
 import { quoteAction, typedAction, interactionIssue } from "./actions.mjs";
 import { requireCertified } from "./observer.mjs";
-import { check, freeze, parse, stringify } from "./common.mjs";
+import { check, freeze, parse, stringify, playerAliases, money, integer } from "./common.mjs";
 export const policyHash = (p) =>
   createHash("sha256").update(stringify(p, 0)).digest("hex");
 const terminal = new Set([
@@ -31,12 +31,24 @@ export class GameExecutor {
     clock = () => BigInt(Date.now()) * 1000000n,
     localMock = false,
   }) {
+    this.sustained = campaign.schema === "b2z-campaign/2";
+    const count = this.sustained ? 10 : 4;
     check(
-      campaign.schema === "b2z-campaign/1" &&
+      (this.sustained || campaign.schema === "b2z-campaign/1") &&
         /^[a-z0-9-]{1,64}$/.test(campaign.id),
       "CAMPAIGN_SCHEMA",
     );
-    check(campaign.players.length === 4, "FOUR_PLAYERS_REQUIRED");
+    check(campaign.players.length === count, "PLAYER_COUNT");
+    if (this.sustained) {
+      integer(campaign.revision, 1, 10000, "POLICY_REVISION");
+      integer(campaign.duration_seconds, 1, 604800, "TRIAL_DURATION");
+      integer(campaign.proposal_ttl_seconds, 1, 30, "PROPOSAL_TTL");
+      integer(campaign.min_action_interval_seconds, 30, 604800, "ACTION_INTERVAL");
+      integer(campaign.max_outstanding, 1, count, "OUTSTANDING_LIMIT");
+      check(money(campaign.total_max_e8s) <= 100000000n &&
+        money(campaign.per_action_max_e8s) <= 10000000n, "PROGRAMME_CEILING");
+      check(campaign.players.some(p=>p.alias===campaign.bootstrap_player), "BOOTSTRAP_PLAYER");
+    }
     check(
       campaign.allowed_actions.every((t) =>
         ["Fire", "New", "Move"].includes(t),
@@ -45,18 +57,18 @@ export class GameExecutor {
     );
     for (const p of campaign.players) {
       check(
-        /^b2z-agent-(expander|defender|raider|adaptive)$/.test(p.alias),
+        playerAliases.slice(0, count).includes(p.alias),
         "PLAYER_ALIAS",
       );
       check(
         accountIdentifier(p.principal) ===
-          canonicalAccount(p.account_identifier),
+          canonicalAccount(p.account_identifier) && p.account_identifier === p.account_identifier.toLowerCase(),
         "PLAYER_ACCOUNT_BINDING",
       );
     }
     check(
-      new Set(campaign.players.map((p) => p.alias)).size === 4 &&
-        new Set(campaign.players.map((p) => p.account_identifier)).size === 4,
+      new Set(campaign.players.map((p) => p.alias)).size === count &&
+        new Set(campaign.players.map((p) => p.account_identifier)).size === count,
       "DISTINCT_PLAYERS_REQUIRED",
     );
     check(
@@ -66,7 +78,10 @@ export class GameExecutor {
     this.campaign = freeze(structuredClone(campaign));
     this.approval = approval ? freeze(structuredClone(approval)) : null;
     this.hash = policyHash(campaign);
-    for (const p of campaign.players) this.playerLimit(p.alias);
+    for (const p of campaign.players) {
+      const limit = this.playerLimit(p.alias);
+      if (this.sustained) check(limit <= 10000000n, "PLAYER_CEILING");
+    }
     this.observer = observer;
     this.ledger = ledger;
     this.clock = clock;
@@ -77,20 +92,125 @@ export class GameExecutor {
     this.db.exec(
       "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS campaigns(id TEXT PRIMARY KEY, policy_hash TEXT NOT NULL, stopped INTEGER NOT NULL DEFAULT 0); CREATE TABLE IF NOT EXISTS plans(id TEXT PRIMARY KEY,campaign TEXT NOT NULL,player TEXT NOT NULL,status TEXT NOT NULL,plan TEXT NOT NULL,liability TEXT NOT NULL,block_index TEXT,receipt TEXT,submitted_ns TEXT,error TEXT); CREATE TABLE IF NOT EXISTS bootstrap(campaign TEXT PRIMARY KEY, evidence TEXT NOT NULL); CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY,campaign TEXT NOT NULL,plan_id TEXT,at_ns TEXT NOT NULL,kind TEXT NOT NULL,data TEXT NOT NULL);",
     );
-    const row = this.db
-      .prepare("SELECT * FROM campaigns WHERE id=?")
-      .get(campaign.id);
-    if (row) check(row.policy_hash === this.hash, "IMMUTABLE_CAMPAIGN_LIMITS");
-    else
-      this.db
-        .prepare("INSERT INTO campaigns(id,policy_hash) VALUES(?,?)")
-        .run(campaign.id, this.hash);
-    // A crash after dispatch must reserve the original amount, never create a replacement transfer.
-    this.db
-      .prepare(
-        "UPDATE plans SET status='ambiguous',error='process restart during submission' WHERE campaign=? AND status='submitting'",
-      )
-      .run(campaign.id);
+    try {
+      this.tx(() => {
+        this.db.exec(`CREATE TABLE IF NOT EXISTS programme(
+          singleton INTEGER PRIMARY KEY CHECK(singleton=1), campaign TEXT NOT NULL,
+          limits_hash TEXT NOT NULL, revision INTEGER NOT NULL, last_ns TEXT NOT NULL
+        )`);
+        if (this.sustained) this.db.exec(`CREATE TABLE IF NOT EXISTS allocations(
+          player TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE, plan TEXT NOT NULL,
+          block_index TEXT UNIQUE, evidence TEXT
+        )`);
+        const row = this.db.prepare("SELECT * FROM campaigns WHERE id=?").get(campaign.id);
+        const root = this.db.prepare("SELECT * FROM programme").get();
+        if (this.sustained) this.bindProgramme(root, row);
+        else {
+          check(!root, "PROGRAMME_JOURNAL_RESERVED");
+          if (row) check(row.policy_hash === this.hash, "IMMUTABLE_CAMPAIGN_LIMITS");
+        }
+        if (!row) this.db.prepare("INSERT INTO campaigns(id,policy_hash) VALUES(?,?)").run(campaign.id, this.hash);
+        // An interrupted dispatch remains fully reserved against the original player.
+        this.db.prepare(
+          "UPDATE plans SET status='ambiguous',error='process restart during submission' WHERE campaign=? AND status='submitting'",
+        ).run(campaign.id);
+      });
+    } catch (error) {
+      this.db.close();
+      throw error;
+    }
+  }
+  bindProgramme(root, row) {
+    const { identity, revision, ...fixed } = this.campaign;
+    const a = this.approval;
+    check(a && a.campaign === fixed.id && a.limits_hash === this.hash &&
+      typeof a.started_ns === "bigint" && typeof a.expires_ns === "bigint" &&
+      a.started_ns < a.expires_ns && a.expires_ns - a.started_ns <= BigInt(fixed.duration_seconds)*1000000000n &&
+      a.aftermath === "leave_running", "PROGRAMME_APPROVAL");
+    const limits = policyHash({fixed, started_ns:a.started_ns, expires_ns:a.expires_ns});
+    if (!this.localMock && fixed.network === "ic") {
+      check(a.started_ns >= BigInt(Date.parse("2026-12-11T19:53:40Z"))*1000000n &&
+        a.expires_ns <= BigInt(Date.parse("2026-12-25T19:53:40Z"))*1000000n, "PROGRAMME_WINDOW");
+    }
+    if (!root) {
+      check(revision === 1 && !this.db.prepare("SELECT 1 FROM campaigns LIMIT 1").get(), "INITIAL_PROGRAMME_REQUIRED");
+      this.db.prepare("INSERT INTO programme VALUES(1,?,?,?,?)").run(fixed.id, limits, revision, String(this.clock()));
+    } else {
+      check(row && root.campaign === fixed.id && root.limits_hash === limits, "IMMUTABLE_PROGRAMME");
+      if (row.policy_hash === this.hash) {
+        check(root.revision === revision, "POLICY_REVISION");
+        return;
+      }
+      check(revision === root.revision+1 && this.isApproved() && !row.stopped, "POLICY_REVISION");
+      check(this.clock() >= BigInt(root.last_ns), "CLOCK_ROLLBACK");
+      this.db.prepare("UPDATE programme SET revision=?,last_ns=?").run(revision,String(this.clock()));
+      this.db.prepare("UPDATE campaigns SET policy_hash=? WHERE id=?").run(this.hash, fixed.id);
+      this.db.prepare("UPDATE plans SET status='cancelled',error='unsubmitted policy superseded' WHERE campaign=? AND status='prepared'").run(fixed.id);
+    }
+    this.event(null, "policy_bound", {revision, identity, limits, policy_hash:this.hash, approval:a});
+  }
+  // Called inside the reservation and dispatch transactions. Settlement remains
+  // possible after expiry, but an older worker cannot reserve or send again.
+  guardProgramme(now) {
+    if (!this.sustained) return;
+    const root = this.db.prepare("SELECT * FROM programme").get();
+    check(root.revision === this.campaign.revision, "POLICY_SUPERSEDED");
+    check(now >= BigInt(root.last_ns), "CLOCK_ROLLBACK");
+    check(this.isApproved() && !this.stopped(), "PROGRAMME_EXPIRED_OR_STOPPED");
+    this.db.prepare("UPDATE programme SET last_ns=?").run(String(now));
+  }
+  // Trusted broker only. An earmark is immutable even if dispatch is interrupted.
+  // Existing player funds and distribution principal are never added to the cap.
+  reserveAllocation(player, existing, amount, fee) {
+    check(this.sustained, "PROGRAMME_REQUIRED");
+    const p = this.campaign.players.find(p=>p.alias===player);
+    check(p && typeof existing==="bigint" && typeof amount==="bigint" && typeof fee==="bigint", "ALLOCATION_FIELDS");
+    const full = money(existing) + money(amount) + money(fee);
+    check(full <= this.playerLimit(player) && fee <= money(this.campaign.max_fee_e8s) &&
+      (amount > 0n || fee === 0n), "ALLOCATION_LIMIT");
+    return this.tx(()=>{
+      const now=this.clock();
+      this.guardProgramme(now);
+      const current=this.allocations();
+      check(!current.has(player), "ALLOCATION_ALREADY_RESERVED");
+      check([...current.values()].every(row=>row.settled), "DISTRIBUTION_UNRESOLVED");
+      const committed=[...current.values()].reduce((sum,row)=>sum+row.full,0n);
+      check(committed+full <= money(this.campaign.total_max_e8s), "CAMPAIGN_BUDGET");
+      const plan={campaign:this.campaign.id,ledger:this.campaign.ledger,player,
+        from:this.campaign.distribution_account,to:p.account_identifier,existing,amount,fee,created_at_time_ns:now};
+      check(canonicalAccount(plan.from)===plan.from && plan.from!==plan.to, "DISTRIBUTION_SOURCE");
+      const id=policyHash(plan);
+      this.db.prepare("INSERT INTO allocations(player,id,plan) VALUES(?,?,?)").run(player,id,stringify(plan,0));
+      this.event(null,"allocation_reserved",{id,plan});
+      return freeze({id,plan});
+    });
+  }
+  allocations() {
+    check(this.sustained, "PROGRAMME_REQUIRED");
+    const allocations=new Map();
+    for (const row of this.db.prepare("SELECT * FROM allocations").all()) {
+      const plan=parse(row.plan);
+      check(row.id===policyHash(plan) && row.player===plan.player && plan.campaign===this.campaign.id,
+        "ALLOCATION_INTEGRITY");
+      allocations.set(row.player,{id:row.id,plan,settled:plan.amount===0n||row.block_index!==null,
+        full:plan.existing+plan.amount+plan.fee,block_index:row.block_index});
+    }
+    return allocations;
+  }
+  // The host passes the official Index row after reconciling the original transfer.
+  confirmAllocation(id, row) {
+    this.tx(()=>{
+      const allocation=[...this.allocations().values()].find(a=>a.id===id);
+      check(allocation && !allocation.settled, "NO_PENDING_ALLOCATION");
+      const {plan}=allocation, tx=row.transaction, transfer=tx.operation.Transfer;
+      check(typeof row.id==="bigint" && row.id>=0n && transfer?.from===plan.from && transfer.to===plan.to &&
+        transfer.amount.e8s===plan.amount && transfer.fee.e8s===plan.fee && !transfer.spender.length &&
+        tx.memo===BigInt("0x"+id.slice(0,16)) && !tx.icrc1_memo.length &&
+        tx.created_at_time[0]?.timestamp_nanos===plan.created_at_time_ns, "ALLOCATION_EVIDENCE");
+      this.db.prepare("UPDATE allocations SET block_index=?,evidence=? WHERE id=?")
+        .run(String(row.id),stringify(row,0),id);
+      this.event(null,"allocation_settled",{id,position:row.id});
+    });
   }
   tx(fn) {
     this.db.exec("BEGIN IMMEDIATE");
@@ -173,6 +293,7 @@ export class GameExecutor {
       s.reference.network === this.campaign.network &&
         s.reference.canister === this.campaign.backend &&
         s.source.ledger === this.campaign.ledger &&
+        (!this.sustained || s.source.index === this.campaign.index) &&
         s.source.recipient === this.campaign.recipient,
       "VERIFIED_DEPLOYMENT_BINDING",
     );
@@ -184,6 +305,14 @@ export class GameExecutor {
   }
   checkAdmission(s) {
     if (!this.localMock) check(s.operational, "OPERATIONAL_HEALTH_REQUIRED");
+    if (this.sustained && s.operational) {
+      const age = this.clock()-BigInt(s.operational_observed_at_ms)*1000000n;
+      check(age >= 0n && age < 15000000000n, "STALE_OPERATIONAL_SAMPLE");
+      const {source,run}=s.operational;
+      check(source.binding_checked && !run.world_transition && run.last_error.length===0 &&
+        source.pending_records===0 && source.admitted_to_exclusive===s.reference.source_cursor,
+        "AUTHORITY_NOT_SETTLED");
+    }
     if (s.operational)
       check(
         s.operational.run.running &&
@@ -211,7 +340,16 @@ export class GameExecutor {
         total += n;
         by[r.player] = (by[r.player] ?? 0n) + n;
       }
-    return { total_e8s: total, players: by };
+    if (!this.sustained) return { total_e8s: total, players: by };
+    let distribution=0n, fees=0n, committed=0n;
+    for(const [player,{plan,full}] of this.allocations()) {
+      distribution+=plan.amount+plan.fee;
+      fees+=plan.fee;
+      committed+=full;
+      by[player]=(by[player]??0n)+plan.fee;
+    }
+    return { total_e8s:total+fees, players:by, distribution_e8s:distribution,
+      distribution_fees_e8s:fees, earmarked_e8s:committed };
   }
   checkPopulation(world, account, action) {
     const type = Object.keys(action)[0],
@@ -290,6 +428,7 @@ export class GameExecutor {
     });
     const id = policyHash(plan);
     this.tx(() => {
+      this.guardProgramme(n);
       const rows = this.rows();
       for (const r of rows)
         if (r.status === "prepared" && parse(r.plan).expires_ns < n)
@@ -309,6 +448,11 @@ export class GameExecutor {
         "OUTSTANDING_LIMIT",
       );
       const totals = this.totals(active);
+      if (this.sustained) {
+        const allocation=this.allocations().get(player);
+        check(allocation?.settled, "UNFUNDED_PLAYER");
+        check(totals.players[player]+full <= allocation.full, "PLAYER_ALLOCATION");
+      }
       check(
         totals.total_e8s + full <= BigInt(this.campaign.total_max_e8s),
         "CAMPAIGN_BUDGET",
@@ -360,8 +504,13 @@ export class GameExecutor {
     check(!this.stopped(), "EMERGENCY_STOP");
     const row = this.row(planId),
       plan = row.immutable;
+    check(plan.policy_hash === this.hash, "PLAN_POLICY_MISMATCH");
     check(row.status === "prepared", "NO_FRESH_TRANSFER_FOR_EXISTING_PLAN");
     check(this.clock() < plan.expires_ns, "PROPOSAL_EXPIRED");
+    if (this.sustained && !this.db.prepare("SELECT 1 FROM bootstrap WHERE campaign=?").get(this.campaign.id)) {
+      check(plan.action.New && plan.player===this.campaign.bootstrap_player &&
+        !this.rows().some(r=>r.submitted_ns && chargeable(r)), "FIRST_JOIN_WITNESS_REQUIRED");
+    }
     check(
       plan.player === this.campaign.bootstrap_player ||
         this.db
@@ -376,20 +525,30 @@ export class GameExecutor {
     const current = this.observer.current;
     this.checkPopulation(current.world, plan.account, plan.action);
     this.checkInteraction(current, plan);
+    const quote=quoteAction(current, plan.account, plan.action);
     check(
-      quoteAction(current, plan.account, plan.action).amount_e8s ===
-        plan.amount_e8s,
+      quote.amount_e8s === plan.amount_e8s &&
+        quote.memo_hex === plan.memo_hex && quote.text_memo === plan.text_memo,
       "QUOTE_CHANGED_REPREPARE_UNSUBMITTED_ONLY",
     );
     check(
       (await this.ledger.fee()) === plan.fee_e8s,
       "FEE_CHANGED_REPREPARE_UNSUBMITTED_ONLY",
     );
+    if (this.sustained) {
+      check(plan.identity.root===current.reference.root, "HEAD_CHANGED_REPREPARE");
+      const balance = await this.ledger.balance(plan.account);
+      check(typeof balance==="bigint" && balance>=plan.full_cost_e8s, "INSUFFICIENT_PLAYER_FUNDS");
+      this.checkSnapshot(current);
+      this.checkAdmission(current);
+    }
     this.tx(() => {
       check(
         !this.stopped() && this.isApproved(),
         "CAMPAIGN_STOPPED_OR_EXPIRED",
       );
+      this.guardProgramme(this.clock());
+      check(this.clock() < plan.expires_ns, "PROPOSAL_EXPIRED");
       check(this.row(planId).status === "prepared", "ALREADY_SUBMITTED");
       this.db
         .prepare(
@@ -404,6 +563,13 @@ export class GameExecutor {
     try {
       result = await this.ledger.submit(plan, {
         canDispatch: () =>
+          (!this.sustained || this.tx(() => {
+            this.guardProgramme(this.clock());
+            this.checkSnapshot(this.observer.current);
+            this.checkAdmission(this.observer.current);
+            return this.observer.current.reference.root===plan.identity.root &&
+              this.row(planId).status === "submitting";
+          })) &&
           this.isApproved() &&
           !this.stopped() &&
           this.clock() < plan.expires_ns,
@@ -480,6 +646,14 @@ export class GameExecutor {
                     ? "applied"
                     : null;
         check(status, "UNKNOWN_RECEIPT_STATUS");
+        if (this.sustained) {
+          const plan=row.immutable,t=rr.transfer;
+          check(block < this.observer.current.reference.source_cursor &&
+            rr.amount===plan.amount_e8s && t?.to===plan.destination && t.spender===null &&
+            t.fee===plan.fee_e8s && t.created_at_ns===plan.created_at_time_ns &&
+            t.memo===null && t.legacy_memo===BigInt("0x"+plan.memo_hex),
+            "RECEIPT_TRANSFER_MISMATCH");
+        }
         this.tx(() => {
           this.db
             .prepare("UPDATE plans SET status=?,receipt=? WHERE id=?")

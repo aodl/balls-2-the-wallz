@@ -7,7 +7,7 @@ import {ArtifactAssembler,PublicationSequence,verifyCertificatePublication,verif
 import {Actor,HttpAgent} from '@icp-sdk/core/agent';
 import {IDL} from '@icp-sdk/core/candid';
 import {decodeCanonical,encodeCanonical} from '@dtr/timeline-runtime/runtime/canonical';
-import {decodeWorld,PLAYABILITY_IDENTITY,ENTRY_IDENTITY,CLEARANCE_IDENTITY,WAR_CRY_IDENTITY,COMBINED_IDENTITY,DEFLECTOR_IDENTITY,CONTEXT_IDENTITY,SHOUT_IDENTITY,SPACING_IDENTITY,RESERVOIR_IDENTITY,ECONOMY_IDENTITY,DELEGATED_IDENTITY,COMPACT_RESERVOIR_IDENTITY,RECOVERY_IDENTITY,RULES20_IDENTITY} from '../../kernels/b2z/world.mjs';
+import {decodeWorld,PLAYABILITY_IDENTITY,ENTRY_IDENTITY,CLEARANCE_IDENTITY,WAR_CRY_IDENTITY,COMBINED_IDENTITY,DEFLECTOR_IDENTITY,CONTEXT_IDENTITY,SHOUT_IDENTITY,SPACING_IDENTITY,RESERVOIR_IDENTITY,ECONOMY_IDENTITY,DELEGATED_IDENTITY,COMPACT_RESERVOIR_IDENTITY,RECOVERY_IDENTITY,RULES20_IDENTITY,RULES21_IDENTITY} from '../../kernels/b2z/world.mjs';
 import {liveDeliveryDiagnostics,liveDeliveryFailure,liveDeliverySuccess,rememberLiveAcceptance} from '../../../apps/b2z-observer/live-delivery.mjs';
 import {recordedCertificateVerifier} from '../../protocol/recorded-certificate.mjs';
 import {bindOperationalBurn} from '../../../apps/b2z-observer/operational-burn.mjs';
@@ -15,7 +15,7 @@ import {CONFIGURATION_ASSETS} from '../../../apps/b2z-observer/configuration.gen
 import {BoardAnalysis} from './analysis.mjs';
 import {check,freeze,parse,stringify} from './common.mjs';
 const certified=new WeakSet();
-const supportedIdentities=[PLAYABILITY_IDENTITY,ENTRY_IDENTITY,CLEARANCE_IDENTITY,WAR_CRY_IDENTITY,COMBINED_IDENTITY,DEFLECTOR_IDENTITY,CONTEXT_IDENTITY,SHOUT_IDENTITY,SPACING_IDENTITY,RESERVOIR_IDENTITY,ECONOMY_IDENTITY,DELEGATED_IDENTITY,COMPACT_RESERVOIR_IDENTITY,RECOVERY_IDENTITY,RULES20_IDENTITY];
+const supportedIdentities=[PLAYABILITY_IDENTITY,ENTRY_IDENTITY,CLEARANCE_IDENTITY,WAR_CRY_IDENTITY,COMBINED_IDENTITY,DEFLECTOR_IDENTITY,CONTEXT_IDENTITY,SHOUT_IDENTITY,SPACING_IDENTITY,RESERVOIR_IDENTITY,ECONOMY_IDENTITY,DELEGATED_IDENTITY,COMPACT_RESERVOIR_IDENTITY,RECOVERY_IDENTITY,RULES20_IDENTITY,RULES21_IDENTITY];
 class RetiredSnapshot extends Error{constructor(cause){super(cause.message,{cause});}}
 async function durableFile(path,contents){const temp=path+'.tmp',f=await open(temp,'w',0o600);try{await f.write(contents);await f.sync();}finally{await f.close();}await rename(temp,path);const directory=await open(join(path,'..'),'r');try{await directory.sync();}finally{await directory.close();}}
 export function requireCertified(s,{freshMs=300000,nowNs=BigInt(Date.now())*1000000n}={}){check(certified.has(s),'AUTHENTICATED_MIRROR_REQUIRED');check(s.observed_ns<=nowNs+30000000000n&&s.observed_ns+BigInt(freshMs)*1000000n>=nowNs,'STALE_SNAPSHOT');return s;}

@@ -15,3 +15,8 @@ export function money(value,code='MONEY_BOUNDS'){check(typeof value==='bigint'||
 
 /** Operational samples may change while the certified gameplay publication is idle. */
 export function operationalSample(snapshot){const op=snapshot?.operational;if(!op)return null;return{observed_at_ms:snapshot.operational_observed_at_ms??null,values:{running:op.run.running,idle:op.run.idle??false,mode:op.run.pace?.mode??'unknown',nominal_milli:op.run.pace?.nominal_milli??null,admission_open:op.run.pace?.admission_open??false,performance_limited:op.run.pace?.performance_limited??false,source_error:String(op.source?.last_error?.[0]??'').slice(0,160)}};}
+
+// A closed signer namespace. Controller and operator identities are never player aliases.
+const pilotAliases = ['expander', 'defender', 'raider', 'adaptive'];
+export const playerAliases = Object.freeze([...pilotAliases, 'builder', 'engineer',
+  'opportunist', 'sentinel', 'explorer', 'patient'].map(role=>'b2z-agent-'+role));
