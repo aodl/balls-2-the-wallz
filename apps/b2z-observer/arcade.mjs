@@ -307,7 +307,9 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   $('move-action').title=c?.dormant?'Revive the island before moving.':!moveReady?'Checking legal destinations':move===null?(spacingSupported(config)?'No owned destination clears other structures and enemy territory.':successor?'No legal tile near another friendly structure.':'No legal move destination'):'Move';
   $('move-action').setAttribute('aria-description',$('move-action').title);
   $('reorient-action').hidden=!ownDeflector;$('move-action').setAttribute('aria-label',ownDeflector?'Move Diverter':'Move');
-  $('focus-cannon').setAttribute('aria-label',successor?(d?'Focus Diverter':tile?'Focus tile':'Focus cannon'):'Focus cannon');
+  const focusSubject=successor&&d?'Diverter':successor&&tile?'tile':'cannon';
+  $('focus-cannon').setAttribute('aria-label','Focus '+focusSubject);
+  text('locate-context','Locate '+focusSubject);
   $('focus-cannon').title=$('focus-cannon').getAttribute('aria-label');
   text('cannon-life',c?`${own?'Your cannon':declaration?'Opponent cannon':'Player cannon'} #${c.id} · ${c.dormant?'Dormant':`Connected Balls ${c.balls} · ${c.owned_count} tiles`}`:d?`Diverter #${d.id} · ${screenDirection(d.orientation)}`:'Owned territory');
   const reservoirIssue=reservoir?tileBuildIssue('reservoir'):'';

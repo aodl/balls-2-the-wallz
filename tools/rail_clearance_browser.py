@@ -63,6 +63,8 @@ def suite(browser, url, out, baseline):
             targets=controls.evaluate_all('ns=>ns.map('+TARGET+')')
             a,b=[page.locator(s).bounding_box() for s in ('#structure-rail','.camera-controls')]
             gap=max(a['x']-b['x']-b['width'],b['x']-a['x']-a['width'],b['y']-a['y']-a['height'],a['y']-b['y']-b['height'])
+            if width==844 and not font:
+                page.screenshot(path=out/'landscape-camera.jpg',clip={'x':0,'y':int(min(a['y'],b['y']))-5,'width':245,'height':height-int(min(a['y'],b['y']))+5})
             record(f'{size}-camera-{font}',dict(gap=gap,targets=targets),gap>=4 and all(all(t['hits']) for t in targets))
         page.evaluate("document.documentElement.style.fontSize=''")
         for launcher in (*LAUNCHERS,'audio-button'):
@@ -80,6 +82,8 @@ def suite(browser, url, out, baseline):
                     return False
                 return hint.evaluate("""n=>{const r=n.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&getComputedStyle(n).pointerEvents==='none'}""")
             keyboard=bool(visible and revealed())
+            if width==360:
+                page.screenshot(path=out/f'focus-{launcher}.jpg',clip={'x':0,'y':50,'width':260,'height':245})
             page.keyboard.press('Tab')
             button.hover()
             hover=revealed()
@@ -107,10 +111,10 @@ def suite(browser, url, out, baseline):
                 page.evaluate('fixture.draw()')
                 close=page.locator('#close-panel').evaluate(TARGET)
                 box=page.locator('#workspace').bounding_box()
-                content=row.evaluate("""n=>{const r=n.getBoundingClientRect();return [...n.querySelectorAll('strong,span')].map(el=>{
+                content=page.locator('#roster-view button:visible').evaluate_all("""nodes=>nodes.flatMap(n=>{const r=n.getBoundingClientRect();return [...n.querySelectorAll('strong,span')].map(el=>{
                   const range=document.createRange();range.selectNodeContents(el);
                   return {text:el.textContent,visible:[...range.getClientRects()].every(b=>b.left>=r.left&&b.right<=Math.min(innerWidth,r.right)&&b.bottom<=r.bottom)}
-                })}""")
+                })})""")
                 record(f'{size}-{launcher}-{repeat}',dict(box=box,close=close,content=content),
                        box['x']+box['width']<=width and all(close['hits']) and all(t['visible'] for t in content))
             if width in (320,360):
@@ -143,13 +147,14 @@ def suite(browser, url, out, baseline):
             expect(locate).to_be_visible()
             settle(page)
             target=locate.evaluate(TARGET)
+            label=locate.inner_text()
             r=target['rect']
             point=(30,148) if width in (320,360) and r['left']<30<r['right'] and r['top']<148<r['bottom'] else (r['left']+2,r['top']+r['height']/2)
             page.mouse.click(*point)
             settle(page)
             after=snapshot(page)
-            record(f'{size}-locate-{kind}',dict(target=target,point=point,before=before,after=after),
-                   all(target['hits']) and before==after and before['ready']=='true' and before['memo'] and before['handoff'] and before['copyEnabled'] and locate.is_hidden())
+            record(f'{size}-locate-{kind}',dict(target=target,label=label,point=point,before=before,after=after),
+                   label==('Locate cannon' if kind=='cannons' else 'Locate Diverter') and all(target['hits']) and before==after and before['ready']=='true' and before['memo'] and before['handoff'] and before['copyEnabled'] and locate.is_hidden())
             page.keyboard.press('Escape')
         page.close()
     for start,end in [((844,390),(320,640)),((1528,892),(360,640))]:
