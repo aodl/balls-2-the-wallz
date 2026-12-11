@@ -111,9 +111,9 @@ def focus_owned_target(page, account, target):
 BACKEND = 's5ir5-gqaaa-aaaas-amyna-cai'
 
 
-def matched(sample, reference, account):
+def matched(sample, reference, account, *, network='ic', backend=BACKEND):
     return bool(sample and sample.get('account') == account
-                and sample.get('network') == reference['network'] == 'ic'
-                and sample.get('canister') == reference['canister'] == BACKEND
+                and sample.get('network') == reference['network'] == network
+                and sample.get('canister') == reference['canister'] == backend
                 and sample['head'] == str(number(reference['head']))
                 and all(sample[k] == reference[k] for k in ('root','epoch','source_id','config_hash')))

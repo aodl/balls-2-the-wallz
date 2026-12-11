@@ -54,4 +54,12 @@ class ReceiptRows(unittest.TestCase):
                 self.assertFalse(matched({**sample,field:'other'},reference,'player'))
         self.assertFalse(matched({**sample,'canister':'other'},{**reference,'canister':'other'},'player'))
 
+    def test_explicit_pocketic_identity_never_satisfies_production_witness(self):
+        reference = dict(network='pocketic-local', canister='local', head=12,
+                         root='root', epoch='e', source_id='s', config_hash='c')
+        sample = {**reference, 'account':'player', 'head':'12'}
+        self.assertFalse(matched(sample, reference, 'player'))
+        self.assertTrue(matched(sample, reference, 'player', network='pocketic-local', backend='local'))
+        self.assertFalse(matched(sample, reference, 'player', network='pocketic-local', backend='other'))
+
 if __name__ == "__main__": unittest.main()

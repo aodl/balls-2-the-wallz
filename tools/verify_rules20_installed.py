@@ -61,7 +61,11 @@ def main():
     parser.add_argument("--artifacts", type=Path, default=Path.home() / "dtr-s09-artifacts")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--case", choices=(*CASES, SUCCESSOR), action="append")
+    parser.add_argument("--competition", action="store_true",
+                        help="extend the Rules21 case with a valueless real-time browser and Ledger rehearsal")
     args = parser.parse_args()
+    if args.competition and args.case != [SUCCESSOR]:
+        parser.error("competition requires the explicit Rules21 case")
     if {"rules19_recovery_resource_protection", "rules20_paid_interrupted_purchase"}.intersection(args.case or CASES) and not args.protection_probe:
         parser.error("the resource-protection and purchase-interruption cases require --protection-probe")
 
@@ -87,6 +91,7 @@ def main():
         "B2Z_COST_PROFILE_WASM": str(args.profile.resolve()),
         "B2Z_COST_WORLD": str(args.world.resolve()),
     }
+    env["B2Z_COMPETITION_REHEARSAL"] = "1" if args.competition else "0"
     if successor:
         env["B2Z_RULES20_CANDIDATE_WASM"] = str(args.installed.resolve())
         env["B2Z_RULES21_CANDIDATE_WASM"] = str(args.candidate.resolve())
@@ -107,11 +112,11 @@ def main():
     binary = harness(out, env)
     for case in args.case or CASES:
         case_out = out / case
-        server = start_pocketic(env["POCKET_IC_BIN"], case_out, hard_ttl_seconds=1500, idle_ttl_seconds=120)
+        server = start_pocketic(env["POCKET_IC_BIN"], case_out, hard_ttl_seconds=4200 if args.competition else 1500, idle_ttl_seconds=120)
         try:
             result = execute(
                 case, [binary, "--ignored", "--exact", f"rules18_cost::{case}", "--nocapture"],
-                case_out, 1380, {**env, "POCKET_IC_SERVER_URL": server[3],
+                case_out, 4080 if args.competition else 1380, {**env, "POCKET_IC_SERVER_URL": server[3],
                                   "S14_DEPLOYMENT_OUTPUT": str(case_out / "evidence")},
             )
             if result["status"] == "PASS":

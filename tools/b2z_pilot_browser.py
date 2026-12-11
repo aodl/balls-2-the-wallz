@@ -32,7 +32,7 @@ def write(out, name, data):
     tmp.replace(path)
 
 
-def open_player(browser, account, errors, navigation):
+def open_player(browser, account, errors, navigation, origin=ORIGIN):
     ctx = browser.new_context(viewport={'width':1440,'height':900}, service_workers='block')
     def guard(route):
         request = route.request
@@ -46,7 +46,7 @@ def open_player(browser, account, errors, navigation):
     page = ctx.new_page()
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.on('framenavigated', lambda f: navigation.append(f.url) if f == page.main_frame else None)
-    page.goto(ORIGIN, wait_until='domcontentloaded', timeout=60000)
+    page.goto(origin, wait_until='domcontentloaded', timeout=60000)
     page.wait_for_function('()=>globalThis.__dtrLive?.connected',timeout=90000)
     explore_arena(page)
     page.locator('#join-action').click()
@@ -59,7 +59,7 @@ def open_player(browser, account, errors, navigation):
     return page
 
 
-def observe_outcome(page, req, out, errors, navigation):
+def observe_outcome(page, req, out, errors, navigation, origin, matches):
     pid, account = req['plan_id'], req['account']
     report = req['receipt']
     receipt, current = report['receipt'], req['reference']
@@ -69,7 +69,7 @@ def observe_outcome(page, req, out, errors, navigation):
             number(receipt['position']) != number(req['block_index'])):
         raise ValueError('Missing or unmatched receipt target')
     sample = page.evaluate(LIVE)
-    if not matched(sample, current, account) or sample['rendered_logical_time'] < logical:
+    if not matches(sample, current, account) or sample['rendered_logical_time'] < logical:
         return None
     page.locator('#identify-button').click()
     if not page.locator('#arena-activity').evaluate('n=>n.open'):
@@ -100,9 +100,9 @@ def observe_outcome(page, req, out, errors, navigation):
             }""",arg=target,timeout=10000)
         page.screenshot(path=str(out/(pid+'.png')))
         after = page.evaluate(LIVE)
-        if not matched(after, current, account) or after['rendered_logical_time'] < logical:
+        if not matches(after, current, account) or after['rendered_logical_time'] < logical:
             return None
-        if errors or navigation != [ORIGIN]:
+        if errors or navigation != [origin]:
             raise RuntimeError('Browser navigation or request boundary violated')
         cannon = target['entry'] if target['kind']=='cannons' else None
         return {**after,'version':'b2z-pilot-browser-4','plan_id':pid,'status':'PASS',
@@ -113,7 +113,13 @@ def observe_outcome(page, req, out, errors, navigation):
         page.locator('#close-panel').click()
 
 
-def serve(browser, out, players, ignored, deadline):
+def serve(browser, out, players, ignored, deadline, *, origin=ORIGIN, network='ic', backend=BACKEND):
+    if (origin, network, backend) != (ORIGIN, 'ic', BACKEND):
+        if network != 'pocketic-local' or not re.fullmatch(r'http://127[.]0[.]0[.]1:[0-9]+/', origin):
+            raise ValueError('Explicit loopback PocketIC witness required')
+    def matches(sample, reference, account):
+        return matched(sample, reference, account, network=network, backend=backend)
+
     # Keep only the active player's page alive. Each switch uses a fresh,
     # isolated context to avoid cross-account state and ten idle pollers.
     page = active = plan = done = None
@@ -142,26 +148,26 @@ def serve(browser, out, players, ignored, deadline):
                     page.context.close()
                 errors, navigation = [], []
                 active = r['account']
-                page = open_player(browser, active, errors, navigation)
-            if errors or navigation != [ORIGIN]:
+                page = open_player(browser, active, errors, navigation, origin)
+            if errors or navigation != [origin]:
                 raise RuntimeError('Browser navigation or request boundary violated')
             sample = page.evaluate(LIVE)
             if time.monotonic() - last_check >= 30:
                 write(out,'status.json',dict(plan_id=pid,sample=sample,at_ms=int(time.time()*1000)))
                 last_check = time.monotonic()
             if r['phase'] == 'warm':
-                if sample and sample['account']==active and sample['canister']==BACKEND and sample['network']=='ic':
+                if sample and sample['account']==active and sample['canister']==backend and sample['network']==network:
                     write(out,'connected.json',dict(plan_id=pid,**sample,at_ms=int(time.time()*1000)))
                 page.wait_for_timeout(500)
                 continue
-            if plan != pid and matched(sample,r['reference'],active):
+            if plan != pid and matches(sample,r['reference'],active):
                 page.screenshot(path=str(out/(pid+'-before.png')))
                 sample = page.evaluate(LIVE)
-                if matched(sample,r['reference'],active) and not errors and navigation == [ORIGIN]:
+                if matches(sample,r['reference'],active) and not errors and navigation == [origin]:
                     plan = pid
                     write(out,'ready.json',dict(plan_id=pid,**sample,at_ms=int(time.time()*1000)))
             if plan == pid and r.get('receipt') and r.get('target'):
-                proof = observe_outcome(page,r,out,errors,navigation)
+                proof = observe_outcome(page,r,out,errors,navigation,origin,matches)
                 if proof:
                     write(out,pid+'.json',proof)
                     done = pid

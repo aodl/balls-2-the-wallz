@@ -15,13 +15,20 @@ import {actionOptions,consentEvaluation} from '../packages/agents/b2z/actions.mj
 import {evaluateActions,evaluateCompetitiveTurn} from '../packages/agents/b2z/forecast.mjs';
 import {decide,POLICY_VERSION,decideReservoir,competitiveTurns,playerEligibility,RESERVOIR_PROFILES,RESERVOIR_POLICY_VERSION} from '../packages/agents/b2z/policies.mjs';
 import {parse,stringify,check,fractionSub,operationalSample} from '../packages/agents/b2z/common.mjs';
+import {pathToFileURL} from 'node:url';
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
 const args=process.argv.slice(2),get=k=>{const i=args.indexOf(k);return i<0?null:args[i+1];};
 if(args.includes('--help')||!args.length){console.log('B2Z pilot: --campaign public-policy.json --approval operator-approval.json --directory private-output --store private-mirror --browser-directory witness-output --enable-approved-mainnet --ack-player-plaintext-mainnet\nB2Z_PLAYER_DFX_ROOT supplies the protected player-only signer store. No campaign approval, fund transfer destination or controller command can be supplied by a policy.');process.exit(0);}
 const campaign=parse(readFileSync(get('--campaign'),'utf8')),approval=parse(readFileSync(get('--approval'),'utf8')),dir=get('--directory'),browserDir=get('--browser-directory');check(dir&&browserDir&&get('--store'),'PRIVATE_OUTPUT_REQUIRED');mkdirSync(dir,{recursive:true,mode:0o700});mkdirSync(browserDir,{recursive:true,mode:0o700});
+const observer=await VerifiedObserver.connect({policy:MAINNET,store:get('--store'),trackAccounts:campaign.players.map(p=>p.account_identifier)}),ledger=new DfxGameLedger({policy:{...MAINNET,recipient:campaign.recipient},players:campaign.players,identityRoot:process.env.B2Z_PLAYER_DFX_ROOT,allowMainnet:args.includes('--enable-approved-mainnet'),acknowledgePlaintextMainnet:args.includes('--ack-player-plaintext-mainnet')});
+await runPilot({campaign,approval,dir,browserDir,observer,ledger});
+}
+
+export async function runPilot({campaign,approval,dir,browserDir,observer,ledger}){
 // The sustained executor owns this lock itself, including through its stdio route.
-const releaseRunner=campaign.schema==='b2z-campaign/2'?null:acquireRunner(dir);
+const releaseRunner=campaign.schema==='b2z-campaign/2' && campaign.network==='ic'?null:acquireRunner(dir);
 const save=(name,v)=>{const path=join(dir,name);writeFileSync(path+'.tmp',stringify(v)+'\n',{mode:0o600});renameSync(path+'.tmp',path);},episode=v=>appendFileSync(join(dir,'episodes.jsonl'),stringify({at_ns:BigInt(Date.now())*1000000n,phase:campaign.schema==='b2z-campaign/2'?RESERVOIR_POLICY_VERSION:(process.env.B2Z_PILOT_PHASE??'js-reference-1'),...v},0)+'\n',{mode:0o600});
-const observer=await VerifiedObserver.connect({policy:MAINNET,store:get('--store'),trackAccounts:campaign.players.map(p=>p.account_identifier)}),ledger=new DfxGameLedger({policy:{...MAINNET,recipient:campaign.recipient},players:campaign.players,identityRoot:process.env.B2Z_PLAYER_DFX_ROOT,allowMainnet:args.includes('--enable-approved-mainnet'),acknowledgePlaintextMainnet:args.includes('--ack-player-plaintext-mainnet')}),executor=new GameExecutor({campaign,approval,journal:join(dir,'journal.db'),observer,ledger});
+const executor=new GameExecutor({campaign,approval,journal:join(dir,'journal.db'),observer,ledger});
 const state=existsSync(join(dir,'state.json'))?parse(readFileSync(join(dir,'state.json'),'utf8')):{policy_hash:policyHash(campaign),last_decision:{},histories:{},paused_players:{},seen:{},witnessed:{},baselines:{},cycles:0};
 if(state.policy_hash!==executor.hash){
  // The executor already verified the same campaign, fixed budget and exact window
@@ -77,7 +84,7 @@ async function warmBrowser(player){
   if(!existsSync(path))return false;
   const sample=parse(readFileSync(path,'utf8'));
   return sample.plan_id===nonce && sample.account===player.account_identifier &&
-   sample.network===MAINNET.network && sample.canister===MAINNET.canister_id;
+   sample.network===campaign.network && sample.canister===campaign.backend;
  },120000);
 }
 function signalWitness(plan,r=null){
@@ -163,6 +170,7 @@ async function competitiveStep(){
   check(fee<=BigInt(campaign.max_fee_e8s),'FEE_LIMIT');
   const offset=state.heading_cursor?.[alias]??0;
   const accounts=campaign.players.map(p=>p.account_identifier);
+  if(campaign.network==='pocketic-local')accounts.push(...(campaign.controlled_fixture_accounts??[]));
   const options=actionOptions(board,account,{
    budgetE8s:budget,feeE8s:fee,max:9,headingOffset:offset,
    cannonId:summary.cannon_ids[offset%Math.max(1,summary.cannon_ids.length)]??null,
@@ -260,3 +268,4 @@ try{
  }
  completed=true;status(restart?'restarting':stop?'stopped':'expired');if(!restart)executor.emergency_stop();episode({kind:'end',reason:restart?'controlled restart; same approval/budgets required':stop?'stop requested':'campaign expiry',expenditure:totals(),aftermath:approval.aftermath});
 }catch(e){status('failed-safe');episode({kind:'fatal',error:e.message,expenditure:totals()});console.error(e.message);process.exitCode=1;}finally{observer.stop();executor.close();if(!restart)writeFileSync(join(browserDir,'..','browser-stop'),'stopped\n');releaseRunner?.();console.log(stringify({status:completed?(restart?'restart-ready':'complete'):'stopped-safe',directory:dir,aftermath:approval.aftermath}));}
+}

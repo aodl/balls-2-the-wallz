@@ -6577,4 +6577,71 @@ fn rules21_reservoir_epoch() {
         "upgrade_cycles_before":upgrade_start.to_string(),"upgrade_cycles_after":upgrade_end.to_string(),
         "commit_cycles_before":commit_start.to_string(),"commit_cycles_after":commit_end.to_string()
     })).unwrap()).unwrap();
+    if std::env::var("B2Z_COMPETITION_REHEARSAL").as_deref() == Ok("1") {
+        competition_rehearsal(&pic, id, ledger, payer, &out);
+    }
+}
+
+// Extend only the explicit disposable rehearsal, after the epoch and replay checks.
+// Identities live in the SDK child. Only its public distribution principal crosses here.
+fn competition_rehearsal(
+    pic: &PocketIc,
+    id: Principal,
+    ledger: Principal,
+    payer: Principal,
+    out: &Path,
+) {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let log = std::fs::File::create(out.join("competition.log")).unwrap();
+    let mut worker = std::process::Command::new("node")
+        .current_dir(&repo)
+        .arg("tools/test_b2z_competition_installed.mjs")
+        .arg(out)
+        .stdout(log.try_clone().unwrap())
+        .stderr(log)
+        .spawn()
+        .unwrap();
+    let principal = out.join("distribution.principal");
+    for _ in 0..300 {
+        if principal.exists() || worker.try_wait().unwrap().is_some() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let distributor = Principal::from_text(std::fs::read_to_string(principal).unwrap()).unwrap();
+    assert_ne!(distributor, payer);
+    let now = pocket_ic::Time::from(std::time::SystemTime::now());
+    assert!(pic.get_time() < now);
+    pic.set_time(now);
+    let funding = transfer(
+        pic,
+        ledger,
+        payer,
+        AccountIdentifier::new(&distributor, &DEFAULT_SUBACCOUNT),
+        100_000_000,
+        [0; 8],
+    );
+    for _ in 0..20 {
+        pic.tick();
+    }
+    playability_installed::configuration(pic, id, 512);
+    let mut live =
+        PocketIc::new_from_existing_instance(pic.get_server_url(), pic.instance_id(), None);
+    let gateway = live.make_live(None);
+    let root = pic.root_key().unwrap();
+    let config = json!({
+        "network":"pocketic-local", "host":gateway.as_str(), "canister_id":id.to_text(),
+        "ledger":ledger.to_text(), "index":status(pic,id).source.index.to_text(),
+        "recipient":AccountIdentifier::new(&id,&DEFAULT_SUBACCOUNT).to_hex(),
+        "root_key_hex":hex(&root), "fixture_funding":funding,
+        "controlled_fixture_accounts":arena_world(pic,id).cannons.iter().map(|c|c.account.clone()).collect::<Vec<_>>()
+    });
+    std::fs::write(out.join("root-key.der"), root).unwrap();
+    std::fs::write(
+        out.join("metadata.tmp"),
+        serde_json::to_vec_pretty(&config).unwrap(),
+    )
+    .unwrap();
+    std::fs::rename(out.join("metadata.tmp"), out.join("metadata.json")).unwrap();
+    assert!(worker.wait().unwrap().success(), "Inspect competition.log");
 }
