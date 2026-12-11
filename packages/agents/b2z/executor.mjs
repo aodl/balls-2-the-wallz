@@ -173,6 +173,8 @@ export class GameExecutor {
     return this.tx(()=>{
       const now=this.clock();
       this.guardProgramme(now);
+      if (amount>0n && this.db.prepare("SELECT 1 FROM sqlite_master WHERE name='conversions'").get())
+        check(!this.db.prepare("SELECT 1 FROM conversions WHERE stage!='settled'").get(),"CONVERSION_UNRESOLVED");
       const current=this.allocations();
       check(!current.has(player), "ALLOCATION_ALREADY_RESERVED");
       check([...current.values()].every(row=>row.settled), "DISTRIBUTION_UNRESOLVED");

@@ -160,3 +160,21 @@ test('pre-funded ordinary player protects excess and reconciles the exact openin
   assert.equal((await e.submit_action(p.plan_id,s.campaign.id)).status,'ambiguous');
   assert.equal(s.calls,1);
 });
+
+import {operatingJournal} from '../../packages/agents/b2z/operations.mjs';
+test('operations and player distribution cannot race or borrow one another’s reserves',t=>{
+  const s=setup(t),e=s.open();
+  const now=BigInt(Date.parse('2026-12-11T21:00:00Z'))*1000000n;
+  const j=operatingJournal(e.db,s.campaign.distribution_account,()=>now);
+  const sample={target:'s5ir5-gqaaa-aaaas-amyna-cai',cyclesPerIcp:1000000000000n,
+    shortfallCycles:100000000000n,walletBalance:300000000n,gameplayReserve:90000000n,
+    recoveryReserve:0n,fee:10000n,observedNs:now,preflightSha256:'a'.repeat(64)};
+  assert.throws(()=>j.reserve(sample),/SOLVENCY/);
+  e.reserveAllocation(first,89730000n,0n,0n);
+  j.reserve(sample);
+  assert.throws(()=>e.reserveAllocation(second,0n,9990000n,10000n),/CONVERSION_UNRESOLVED/);
+  const other=setup(t),worker=other.open();
+  worker.reserveAllocation(first,0n,9990000n,10000n);
+  const ledger=operatingJournal(worker.db,other.campaign.distribution_account,()=>now);
+  assert.throws(()=>ledger.reserve(sample),/DISTRIBUTION_UNRESOLVED/);
+});
