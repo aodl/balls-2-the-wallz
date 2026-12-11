@@ -15,7 +15,7 @@ import {decodeWorld, encodeWorld, migrateAuthorizationRows, migrateCompactReserv
 import {MAX_COMPACT_RANGES, placeReservoir, removeCapturedReservoirs, reservoirOccupancy,
   reservoirSites, validateReservoirs} from '../../packages/protocol/reservoir.mjs';
 import {quoteV6} from '../../apps/b2z-observer/action-quote-v6.mjs';
-import {B2zView, snapshot} from '../../apps/b2z-observer/model.mjs';
+import {B2zView, snapshot, prepareCheckpoint} from '../../apps/b2z-observer/model.mjs';
 
 const fixture = name => JSON.parse(readFileSync(new URL('../fixtures/' + name + '.json', import.meta.url)));
 const recipient = decodeWorld(Buffer.from(fixture('b2z-delegation-v18').execution.state, 'hex')).authorization.recipient;
@@ -138,4 +138,37 @@ test('Rules21 purchase receipts and final outputs match the shared replay vector
   assert.deepEqual(decodeCanonical(output.events).receipts.map(r => r.reason),
     ['UNDERFUNDED', 'ACCEPTED', 'SITE_OCCUPIED']);
   for (const kind of ['state', 'events', 'scores']) assert.equal(sha256(output[kind]), vector[kind]);
+});
+
+test('Rules21 checkpoint binds the source fence and preserves every paid field', async () => {
+  const old = decodeWorld(gunzipSync(readFileSync(new URL('../fixtures/rules19-paid-world-17529-state.bin.gz', import.meta.url))));
+  const before = migrateAuthorizationRows(migrateCompactReservoirs(old));
+  const initial = encodeWorld(before);
+  const next = migrateCompetitiveReservoirs(before);
+  const source_id = 'ab'.repeat(32), source_anchor = 'cd'.repeat(32);
+  const logical_end = before.time[0], source_cursor = 2n;
+  const prior = {identity:{...RULES20_IDENTITY, source_id}, head:{state_hash:sha256(initial),
+    logical_end, source_to_exclusive:source_cursor, seal:{source_anchor}}};
+  const identity = {...RULES21_IDENTITY, source_id};
+  function verify(world, overrides = {}) {
+    const state = encodeWorld(world);
+    const context = {
+      version:18, migration:'B2Z_RULES_21', old_identity:prior.identity, new_identity:identity,
+      previous_state:prior.head.state_hash, new_state:sha256(state), logical_boundary:before.time,
+      source_cursor, ledger_cutover:source_cursor, account_history_complete_through:source_cursor,
+      index_synced:source_cursor, source_anchor, memo_adapter_before:12, memo_adapter_after:12, ...overrides,
+    };
+    const events = encodeCanonical({version:13, receipts:[], events:[
+      {kind:'rules21_activated', sequence:0, time:before.time, context},
+    ]});
+    const artifacts = {state, events, scores:encodeCanonical({version:13, area_time:[]})};
+    const publication = {version:8, identity, head:{seal:null, logical_end, state_hash:sha256(state)},
+      epoch:{version:2, source_cursor, source_anchor, metadata_hash:sha256(encodeCanonical(context))},
+      artifacts:Object.entries(artifacts).map(([kind, bytes]) => ({kind, sha256:sha256(bytes)}))};
+    return prepareCheckpoint(initial, artifacts, publication, prior);
+  }
+  assert.deepEqual((await verify(next)).final, next);
+  await assert.rejects(verify(next, {index_synced:source_cursor-1n}), /source commitment/);
+  await assert.rejects(verify(next, {memo_adapter_after:11}), /source commitment/);
+  await assert.rejects(verify({...next, reservoir_ranges:[]}), /preserved world/);
 });

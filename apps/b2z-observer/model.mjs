@@ -363,6 +363,26 @@ export async function prepareCheckpoint(initialBytes,artifacts,publication,prior
     check(context.source?.memo_adapter_version===12&&context.source?.recipient===initial.authorization.recipient,'Rules19 recovery source configuration');
     const projected=structuredClone(initial);projected.authorization=authorizationV3FromV2(projected.authorization);
     check(sameCanonical(projected,final),'Rules19 recovery changes authorization representation only');
+  } else if (kind === 'rules21_activated') {
+    check(initial.version === 12 && final.version === 13 && publication.version === 8 &&
+      publication.epoch.version === 2 && events.events.length === 1, 'Rules21 checkpoint format');
+    check(identityMatches(prior.identity, RULES20_IDENTITY) &&
+      identityMatches(publication.identity, RULES21_IDENTITY), 'Rules21 exact identities');
+    const expected = {
+      version:18, migration:'B2Z_RULES_21', old_identity:prior.identity, new_identity:publication.identity,
+      previous_state:prior.head.state_hash, new_state:publication.head.state_hash, logical_boundary:initial.time,
+      source_cursor:prior.head.source_to_exclusive, ledger_cutover:context?.ledger_cutover,
+      account_history_complete_through:context?.ledger_cutover, index_synced:context?.index_synced,
+      source_anchor:prior.head.seal?.source_anchor ?? prior.epoch?.source_anchor,
+      memo_adapter_before:12, memo_adapter_after:12,
+    };
+    check(context && await sha256Web(encodeCanonical(context)) === publication.epoch.metadata_hash &&
+      typeof context.ledger_cutover === 'bigint' && context.ledger_cutover >= expected.source_cursor &&
+      typeof context.index_synced === 'bigint' && context.index_synced >= context.ledger_cutover &&
+      expected.source_cursor === publication.epoch.source_cursor &&
+      expected.source_anchor === publication.epoch.source_anchor && sameCanonical(context, expected),
+      'Rules21 checkpoint source commitment');
+    check(sameCanonical(final, {...initial, version:13}), 'Rules21 checkpoint preserved world');
   }else if(kind==='rules20_activated'){
     check(initial.version===11&&final.version===12&&publication.version===8&&publication.epoch.version===2&&events.events.length===1,'Rules20 checkpoint format');
     check((identityMatches(prior.identity,COMPACT_RESERVOIR_IDENTITY)||identityMatches(prior.identity,RECOVERY_IDENTITY))&&identityMatches(publication.identity,RULES20_IDENTITY),'Rules20 exact identities');

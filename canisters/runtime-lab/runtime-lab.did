@@ -350,6 +350,7 @@ service : (blob, nat64, IndexConfig) -> {
   // Paused and drained Rules19→20 commit; the caller supplies only the
   // expected predecessor manifest, never replacement state or tariff data.
   commit_rules20_transition : (text) -> (Result_2);
+  commit_rules21_transition : (text) -> (Result_2);
   commit_shout_transition : (text) -> (Result_2);
   commit_spacing_transition : (text) -> (Result_2);
   // Derive the new world from the actual durable committed state, once. Expected
@@ -403,6 +404,7 @@ service : (blob, nat64, IndexConfig) -> {
   prepare_reservoir_transition : () -> (Result_2);
   prepare_rules19_recovery : () -> (Result_2);
   prepare_rules20_transition : () -> (Result_2);
+  prepare_rules21_transition : () -> (Result_2);
   prepare_shout_transition : () -> (Result_2);
   prepare_spacing_transition : () -> (Result_2);
   // Begins only the reviewed v3→v4 cutover. Never accepts state, identities or a
@@ -415,6 +417,7 @@ service : (blob, nat64, IndexConfig) -> {
   retention_status : () -> (Result_14) query;
   rules19_recovery_status : () -> (Result_2) query;
   rules20_transition_status : () -> (Result_2) query;
+  rules21_transition_status : () -> (Result_2) query;
   runtime_health : () -> (Health) query;
   set_funding_paused : (bool) -> (Result_4);
   shout_transition_status : () -> (Result_2) query;
