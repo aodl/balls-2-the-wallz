@@ -350,8 +350,7 @@ def verify_million_scene(page,context,out,record,report,save,stop_capture,sustai
         save_boundary_trace(page,out,'browser-boundary-events-after-reconnect.json')
         assert report['million_sustained_analysis']['status']=='PASS',report['million_sustained_analysis']
 
-def copy_verified_memo(page, expected, report, save, errors, *, evidence_key='epoch_move_copy',
-                       observe_authority_boundary=False):
+def copy_verified_memo(page, expected, report, save, errors, *, evidence_key, read_clipboard):
     button=page.locator('[data-copy="text"]')
     byte_values=list(expected.encode('utf-8'))
     button.scroll_into_view_if_needed()
@@ -363,6 +362,7 @@ def copy_verified_memo(page, expected, report, save, errors, *, evidence_key='ep
       const {status,session}=__b2zExperience;
       return {disabled:button.disabled,ready:document.getElementById('transfer-controls').dataset.paymentReady,
        canPrepare:status.canPrepare,status:status.kind,pendingHead:String(session.pendingAuthorityHead??''),
+       generation:session.lifecycleGeneration??0,visibility:document.visibilityState,
        operationalAge:performance.now()-session.operationalAt,certificateAge:performance.now()-session.certifiedAt,
        memo:document.getElementById('text-memo').textContent,feedback:feedback.textContent,
        manual:!document.getElementById('manual-copy').hidden,focused:document.hasFocus(),head:String(__dtrLive.heads.at(-1)),
@@ -391,7 +391,7 @@ def copy_verified_memo(page, expected, report, save, errors, *, evidence_key='ep
     fenced=[]
     outcome=None
     try:
-        deadline=time.monotonic()+(130 if observe_authority_boundary else 15)
+        deadline=time.monotonic()+(130 if read_clipboard else 15)
         # A locator's actionability wait can outlast an authorised window.
         # Resolve live readiness and the pointer target in the same frame.
         def remaining():return max(1,int(1000*(deadline-time.monotonic())))
@@ -414,29 +414,20 @@ def copy_verified_memo(page, expected, report, save, errors, *, evidence_key='ep
         wait_until(page,lambda:page.evaluate("epochMoveCopy.attempts.some(a=>a.result==='written')"),5000)
         observed=page.evaluate('epochMoveCopy.attempts.map(({bytes,result})=>({bytes,result}))')
         assert observed==[{'bytes':byte_values,'result':'written'}],observed
-        if observe_authority_boundary:
-            at_start=page.evaluate('epochMoveCopy.attempts[0].atStart')
-            assert at_start['canPrepare'] and at_start['ready']=='true' and not at_start['pendingHead'],at_start
+        at_start=page.evaluate('epochMoveCopy.attempts[0].atStart')
+        assert at_start['memo']==expected and at_start['canPrepare'] and at_start['ready']=='true' and not at_start['pendingHead'],at_start
         clicks=[e for e in gesture['events'] if e['type']=='click']
         assert len(clicks)==1 and clicks[0]['target']=='text' and clicks[0]['hit']=='text' and clicks[0]['trusted'] and not clicks[0]['disabled'],clicks
-        if observe_authority_boundary:
-            # The packet was authorized when the native write began. A later
-            # authority loss clears its confirmation even if the bytes arrived.
-            outcome=page.wait_for_function("""()=>{
-             const probes=[...epochMoveCopy.changes,epochMoveCopy.snapshot()];
-             if(probes.some(s=>s.feedback.toLowerCase().includes('copied.')))return 'confirmed';
-             if(probes.some(s=>!s.canPrepare&&s.ready==='false'&&!s.feedback&&!s.manual))return 'authority-lost';
-             return null;
-            }""",timeout=5000).json_value()
+        outcome=page.wait_for_function("""memo=>{
+         const {changes}=epochMoveCopy;
+         if(changes.some(s=>s.memo===memo && s.ready==='true' && s.canPrepare && !s.pendingHead &&
+              !s.manual && s.feedback.startsWith('Memo copied.')))return 'confirmed';
+         if(changes.some(s=>s.memo===memo && !s.canPrepare && s.ready==='false' && !s.feedback && !s.manual))
+          return 'authority-lost';
+         return null;
+        }""",arg=expected,timeout=5000).json_value()
+        if read_clipboard:
             assert page.evaluate('navigator.clipboard.readText()')==expected
-        else:
-            # An advancing verified head can clear a valid confirmation between
-            # Python polls. Require the actual ready memo and its DOM feedback
-            # in the same observed state, even when that state was brief.
-            page.wait_for_function("""memo=>epochMoveCopy.changes.some(s=>
-             s.memo===memo && s.ready==='true' && s.canPrepare && !s.pendingHead &&
-             !s.manual && s.feedback.startsWith('Memo copied.'))""",arg=expected,timeout=5000)
-            outcome='confirmed'
         assert page.locator('#manual-copy').is_hidden()
     finally:
         snapshot=page.evaluate("""()=>{const p=window.epochMoveCopy;
@@ -445,6 +436,19 @@ def copy_verified_memo(page, expected, report, save, errors, *, evidence_key='ep
         report.setdefault(evidence_key,[]).append({**snapshot,'outcome':outcome,'fenced_gestures':fenced,'page_errors':list(errors)})
         save()
     return outcome
+
+
+def require_confirmed_copy(page, expected, report, save, errors, *,
+                           evidence_key='epoch_move_copy', read_clipboard=False):
+    # A fenced write supplies evidence of the boundary. A new trusted gesture
+    # must confirm the exact packet in a fresh authority window.
+    for _ in range(2):
+        outcome=copy_verified_memo(page,expected,report,save,errors,
+                                   evidence_key=evidence_key,read_clipboard=read_clipboard)
+        if outcome=='confirmed':
+            return
+        assert outcome=='authority-lost',outcome
+    raise AssertionError('Exact native Copy was fenced twice before confirmation')
 
 
 def epoch_reconnect_state(page):
@@ -540,7 +544,7 @@ def verify_epoch_transition(page,context,out,record,report,save,errors):
     old_cell=different_owned_cell(page);choose_action(page,'move');choose_cell(page,str(old_cell));wait_until(page,lambda:page.locator('[data-copy="text"]').is_enabled(),15000)
     assert page.locator('#text-memo').inner_text()==f'MOVE {old_cell}'
     assert source_value(page,'recipient')==report['receiving_account'];assert page.locator('#full-recipient').text_content()==source_value(page,'owner');assert not page.locator('#payment-address,#hex-memo').count()
-    copy_verified_memo(page,f'MOVE {old_cell}',report,save,errors)
+    require_confirmed_copy(page,f'MOVE {old_cell}',report,save,errors)
     # Keep this packet active across the epoch. Escape now explicitly cancels
     # a local action; historical instructions remain separately in Activity.
     reconnect=context.new_page()
@@ -577,7 +581,7 @@ def verify_epoch_transition(page,context,out,record,report,save,errors):
     choose_cell(page,str(mapped));review_instructions(page);wait_until(page,lambda:not page.locator('[data-copy=text]').is_disabled(),30000);wait_until(page,lambda:page.locator('[data-copy="text"]').is_enabled(),15000)
     progress('new-epoch-packet-verified');assert page.locator('#text-memo').inner_text()==f'MOVE {mapped}'
     assert page.locator('#transfer-amount').inner_text()=='0.0001 ICP'
-    copy_verified_memo(page,f'MOVE {mapped}',report,save,errors)
+    require_confirmed_copy(page,f'MOVE {mapped}',report,save,errors)
     assert page.locator('[data-copy="hex"],[data-copy="recipient"]').count()==0
     page.keyboard.press('Escape');page.screenshot(path=str(out/'transition-desktop.png'))
     for w,h in[(768,1024),(390,844)]:
