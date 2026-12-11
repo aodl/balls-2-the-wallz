@@ -23,6 +23,14 @@ def verify(browser, origin, out):
                    dict(kind='reservoirs', entry=998000, owned=4, total=4)]:
         focus_owned_target(page, account, target)
         page.locator('#close-panel').click()
+    page.evaluate("fixture.render('competition','retired')")
+    expect(page.locator('#centre-cannon')).to_have_accessible_name('My cannon')
+    selected = focus_owned_target(page, account, dict(kind='cannons', entry=1))
+    assert selected == {'title':'Cannon #1', 'label':'My cannon'}
+    page.screenshot(path=out/'single-cannon.png')
+    page.locator('#close-panel').click()
+    page.evaluate("fixture.render('competition','initial')")
+    expect(page.locator('#centre-cannon')).to_have_accessible_name('My cannons')
     chip = page.locator('#standing-chip')
     menu = page.locator('#identify-button')
     expect(page.locator('#standing-count')).to_have_text('4')
