@@ -30,6 +30,15 @@ A partial calculation yields Wait. The public planning interface retains
 its five-second limit. Slow ticks, changes beyond the horizon and actual
 opponent decisions remain sources of uncertainty.
 
+The journal of observations includes every recovered Rules21 publication,
+including quiet ticks. Compare the selected scenario rows only to the
+matching logical endpoint in the same epoch. Record actual elapsed time
+and admission delay separately. A missing endpoint stays unknown. For
+consecutive publications, destruction across the board equals the prior
+excavation count plus applied builds minus the current count. This includes
+neutral tiles. A player's change in holdings alone cannot identify
+destruction or attribute a capture.
+
 ### Restart and financial authority
 
 The sustained mainnet pilot and the restricted executor share one private

@@ -8,6 +8,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {presentationTarget,presentationBoundary} from '../packages/agents/b2z/presentation.mjs';
 import {encodeWorld} from '../packages/kernels/b2z/world.mjs';
 import {sha256} from '@dtr/timeline-runtime/runtime/seal';
+import {BoardAnalysis} from '../packages/agents/b2z/analysis.mjs';
 import {VerifiedObserver,MAINNET} from '../packages/agents/b2z/observer.mjs';
 import {GameExecutor,policyHash} from '../packages/agents/b2z/executor.mjs';
 import {DfxGameLedger} from '../packages/agents/b2z/ledger-dfx.mjs';
@@ -146,6 +147,12 @@ async function archiveCombat(){
  const history=observer.history,first=history[0];if(!first)return;const rec=state.combat_recording??={last_head:first.reference.head-1n,bytes:0,publications:0};
  if(!rec.started){episode({kind:'combat_recording_started',from_head:first.reference.head,missing_before:true,scope:'Certified combat/lifecycle/payment entity events only; ordinary cell captures and motion are not archived here.'});rec.started=true;}
  for(const s of history){const head=s.reference.head;if(head<=rec.last_head)continue;if(head>rec.last_head+1n)episode({kind:'canonical_history_gap',from:rec.last_head+1n,to:head-1n,reason:'Outside retained shared observer history; events not invented.'});
+  if(executor.sustained && s.world.version===13){
+   // Include quiet ticks. A later player decision is not an exact horizon.
+   const measured=new BoardAnalysis(s).competitionObservation(campaign.players);
+   episode({kind:'competition_observation',reference:s.reference,authenticated_at_ns:s.observed_ns,
+     ...measured});
+  }
   const events=(s.events.events??[]).filter(e=>['ball_spawned','cannon_spawned','cannon_moved','cannon_expired'].includes(e.kind)||e.pairs?.length||e.dormant?.length||e.reactivated_cannons?.length);
   if(events.length){const proof=await observer.eventProof(s.reference.root),stateBytes=encodeWorld(s.world);check(sha256(stateBytes)===s.reference.state,'COMBAT_STATE_COMMITMENT');const row={kind:'verified_combat_events',key:s.reference.root,reference:s.reference,authenticated_at_ns:s.observed_ns,state_hex:Buffer.from(stateBytes).toString('hex'),events,proof},bytes=Buffer.byteLength(stringify(row,0));check(rec.publications<1024&&rec.bytes+bytes<=64*1024*1024,'COMBAT_ARCHIVE_LIMIT');episode(row);const fd=openSync(join(dir,'episodes.jsonl'),'a',0o600);try{fsyncSync(fd);}finally{closeSync(fd);}rec.bytes+=bytes;rec.publications++;}
   rec.last_head=head;

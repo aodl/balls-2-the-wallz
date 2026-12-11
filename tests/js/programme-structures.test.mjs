@@ -140,3 +140,27 @@ test('delayed playback can reach a receipt after another verified publication wi
   assert.equal(match(original,{...newer,world:{...world,cannons:[]}}),null);
   assert.equal(presentationBoundary([original,newer],report,'alien'),null);
 });
+
+test('per-head results include new and absent accounts without revealing policy or wallet state',()=>{
+  const players=[{alias:'joined',account_identifier:account,strategy:'private',unspent:1n},
+                 {alias:'absent',account_identifier:'ff'.repeat(32)}];
+  const view=new BoardAnalysis({...snapshot,events:{receipts:[
+    {kind:'reservoir_built',status:'applied',account},
+    {kind:'reservoir_built',status:'rejected',account},
+    {kind:'reservoir_built',status:'applied',account:'unrelated'},
+  ]}});
+  const report=view.competitionObservation(players);
+  assert.equal(report.built,2);
+  assert.equal(report.reservoir_tiles,world.reservoir_ranges.reduce((n,[a,b])=>n+b-a,0));
+  const [joined,absent]=report.players;
+  const mine=view.playerSummary(account);
+  assert.equal(joined.built,1);
+  assert.equal(joined.territory,mine.cells);
+  assert.equal(joined.holdings,mine.reservoirs.holdings);
+  assert.equal(joined.rank,mine.reservoirs.rank);
+  assert.deepEqual(joined.cannons,mine.cannon_ids);
+  assert.equal(joined.balls,mine.balls);
+  assert.deepEqual(absent,{alias:'absent',holdings:0,rank:null,built:0,
+    territory:0,cannons:[],balls:0,dormant_cannons:0,diverters:0});
+  assert.ok(!('strategy' in joined || 'unspent' in joined || 'account' in joined));
+});

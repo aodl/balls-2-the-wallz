@@ -10,7 +10,7 @@ import {
   Q,
 } from "../../kernels/b2z/world.mjs";
 import { tariffs20,priceAtTariff } from "../../kernels/b2z/economy20.mjs";
-import { reservoirStandings } from "../../protocol/reservoir.mjs";
+import { reservoirOccupancy, reservoirSites, reservoirStandings } from "../../protocol/reservoir.mjs";
 import { contextSites } from "../../../apps/b2z-observer/context-sites.mjs";
 import { ballPrice, cannonPrice } from "../../kernels/b2z/pricing-v6.mjs";
 import {
@@ -353,6 +353,34 @@ export class BoardAnalysis {
         status: "not configured; no spending authority",
       },
     });
+  }
+  // Retain terminal measurements for exact logical-horizon comparisons.
+  // This is public board state. No other player's decisions or budget enter it.
+  competitionObservation(players) {
+    const w=this.world;
+    check(w.version===13, "COMPETITIVE_RULES_REQUIRED");
+    const built=(this.snapshot.events.receipts??[]).filter(r=>
+      r.kind==="reservoir_built" && r.status==="applied");
+    const occupied=reservoirOccupancy(w);
+    let tiles=0;
+    if(Array.isArray(occupied)){
+      for(const [lo,hi] of occupied)tiles+=hi-lo;
+    } else {
+      for(const _ of reservoirSites(occupied))tiles++;
+    }
+    return {
+      elapsed_ns:w.playability.elapsed_ns,
+      reservoir_tiles:tiles, built:built.length,
+      players:players.map(({alias,account_identifier:account})=>{
+        const own=this.playerSummary(account);
+        return {alias,holdings:own.reservoirs.holdings,rank:own.reservoirs.rank,
+          built:built.filter(r=>r.account===account).length,
+          territory:own.cells,cannons:own.cannon_ids,balls:own.balls,
+          dormant_cannons:w.playability.lifecycle.filter(l=>
+            l.player===own.player_id && l.deadline_ns!==undefined).length,
+          diverters:own.diverters.length};
+      }),
+    };
   }
   playerSummary(account) {
     const w = this.world,
