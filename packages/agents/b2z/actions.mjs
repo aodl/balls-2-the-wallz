@@ -463,6 +463,15 @@ export function consentEvaluation(
         });
         return false;
       }
+      if (same.reservoirs_after || row.reservoirs_after) {
+        const remaining = new Map((row.rival_reservoirs_after??[]).map(r=>[r.account,r.holdings]));
+        if (!Array.isArray(same.rival_reservoirs_after) || !Array.isArray(row.rival_reservoirs_after) ||
+          same.rival_reservoirs_after.some(r=>!approved.has(r.account) &&
+            (remaining.get(r.account)??0)<r.holdings)) {
+          blocked.push({candidate:c.id,reason:"PREDICTED_OUTSIDE_RESERVOIR_LOSS"});
+          return false;
+        }
+      }
       const identity = (b) =>
           b.counterfactual_key && b.counterfactual_death_key
             ? b.counterfactual_key + ":" + b.counterfactual_death_key

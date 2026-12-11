@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {decideReservoir,RESERVOIR_PROFILES} from '../../packages/agents/b2z/policies.mjs';
+import {consentEvaluation} from '../../packages/agents/b2z/actions.mjs';
+
+const evaluate=()=>{
+  const candidates=[
+    {id:'wait',action:{Wait:{}}},
+    {id:'build',action:{BuildReservoir:{cell:1}},quote:{amount_e8s:10000n},full_cost_e8s:20000n},
+    {id:'fire',action:{Fire:{cannon:1,angle:0,quantity:1}},quote:{amount_e8s:40000n},full_cost_e8s:50000n},
+  ];
+  const forecasts=candidates.flatMap(c=>['immediate','delayed','late'].map(scenario=>({
+    scenario,candidate:c.id,status:'complete',logical_ticks_completed:4,elapsed_window_ns:400000000000n,
+    casualty_attribution_complete:true,lifecycle_complete:true,action_admitted_within_horizon:c.id!=='wait',
+    opposing_ball_losses:[],territory_after:c.id==='fire'?50:30,dormant_cannons:0,own_balls_lost:0,
+    reservoirs_after:{holdings:c.id==='build'?4:3},rival_holdings_after:5,
+    rival_reservoirs_after:[{account:'other',holdings:5}],
+    receipt_outcomes:c.id==='wait'?[]:[{status:'applied',amount:c.quote.amount_e8s,remainder:0n}],
+  })));
+  return {candidates,forecasts,status:'complete'};
+};
+const decide=(p,e,ownHistory=[])=>decideReservoir(p,consentEvaluation(e,['ours']),{ownHistory}).candidate;
+test('ten profiles compare three matched scenarios against Wait with independent preferences',()=>{
+  assert.equal(Object.keys(RESERVOIR_PROFILES).length,10);
+  const e=evaluate();
+  for(const p of Object.keys(RESERVOIR_PROFILES))assert.ok(['fire','build'].includes(decide(p,e)));
+  assert.equal(decide('reservoir-builder',e),'build');
+  assert.equal(decide('frontier-explorer',e),'fire');
+  assert.equal(decide('adaptive-allocator',e),'build');
+  assert.equal(decide('adaptive-allocator',e,Array(6).fill({holdings_delta:0})),'fire');
+  assert.equal(decideReservoir('frontier-explorer',e).candidate,'wait');
+});
+test('no paid proposal on incomplete, rejected or unassessed outcomes',()=>{
+  const e=evaluate();
+  for(const r of e.forecasts) if(r.scenario==='late' && r.candidate!=='wait')r.receipt_outcomes[0].status='rejected';
+  assert.equal(decide('anchor-defender',e),'wait');
+  assert.equal(decide('anchor-defender',{...evaluate(),status:'bounded_partial'}),'wait');
+  const incomplete=evaluate();
+  incomplete.forecasts.pop();
+  assert.equal(decide('frontier-explorer',incomplete),'build');
+});
+test('only a consenting rival can be considered for Reservoir denial',()=>{
+  const e=evaluate();
+  for(const r of e.forecasts) if(r.candidate==='fire'){
+    r.rival_holdings_after=3;
+    r.rival_reservoirs_after[0].holdings=3;
+  }
+  assert.equal(decide('attrition-raider',e),'build');
+  const screened=consentEvaluation(e,['ours']);
+  assert.equal(screened.consent_screen.blocked[0].reason,'PREDICTED_OUTSIDE_RESERVOIR_LOSS');
+  assert.equal(decideReservoir('attrition-raider',consentEvaluation(e,['ours','other'])).candidate,'fire');
+});

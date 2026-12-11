@@ -169,9 +169,13 @@ parentPort.on(
         worker_ms: performance.now() - started,
       });
     }
-    const standing = (world) =>
-      reservoirStandings(world, ownerAt).find((r) => r.account === account) ??
-      { holdings: 0, rank: null };
+    const standing = (world) => {
+      const rows = reservoirStandings(world, ownerAt);
+      return {
+        own:rows.find(r=>r.account===account)??{holdings:0,rank:null},
+        rivals:rows.filter(r=>r.account!==account&&r.holdings>0),
+      };
+    };
     const initialStanding = snapshot.world.version === 13 ? standing(snapshot.world) : null;
     for (const choice of choices)
       for (const scenario of scenarios) {
@@ -334,6 +338,7 @@ parentPort.on(
             )?.id,
             oursBefore = before.balls.filter((b) => b.owner === id),
             oursAfter = w.balls.filter((b) => b.owner === pid);
+          const finalStanding = initialStanding && standing(w);
           const result = {
             planned_transfer_e8s: choice.quote.amount_e8s,
             candidate: choice.id,
@@ -353,8 +358,10 @@ parentPort.on(
               score(before, account),
             ),
             ...(initialStanding && {
-              reservoirs_before: initialStanding,
-              reservoirs_after: standing(w),
+              reservoirs_before: initialStanding.own,
+              reservoirs_after: finalStanding.own,
+              rival_reservoirs_after: finalStanding.rivals,
+              rival_holdings_after: finalStanding.rivals.reduce((n,r)=>n+r.holdings,0),
             }),
             territory_before: cells(before, id),
             territory_after: cells(w, pid),
