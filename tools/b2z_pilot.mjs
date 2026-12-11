@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {acquireRunner} from '../packages/agents/b2z/runner-lock.mjs';
 import {randomBytes} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
-import {presentationTarget} from '../packages/agents/b2z/presentation.mjs';
+import {presentationTarget,presentationBoundary} from '../packages/agents/b2z/presentation.mjs';
 import {encodeWorld} from '../packages/kernels/b2z/world.mjs';
 import {sha256} from '@dtr/timeline-runtime/runtime/seal';
 import {VerifiedObserver,MAINNET} from '../packages/agents/b2z/observer.mjs';
@@ -105,9 +105,27 @@ function matchedObservation(sample,plan,reference){
 }
 async function witness(row,outcome){
  const plan={...row.immutable,id:row.id}, path=join(browserDir,row.id+'.json');
- const request=signalWitness(plan,outcome);
- check(request.target,'PRESENTATION_TARGET_NO_LONGER_OWNED_OR_CHANGED');
- const proof=await until(()=>existsSync(path)?parse(readFileSync(path,'utf8')):false,180000);
+ // Presentation deliberately trails financial authority. Keep the exact receipt
+ // while matching the browser to the latest independently verified world.
+ let request,heartbeat=0;
+ const pace=observer.current.operational?.run?.pace?.nominal_milli;
+ const waitMs=pace>0?Math.min(480000,Math.max(180000,4e6/pace)):180000;
+ const proof=await until(()=>{
+  if(observer.fatalError)throw observer.fatalError;
+  if(existsSync(join(browserDir,'failure.json')))throw Error('BROWSER_WITNESS_FAILED');
+  if(request && existsSync(path))return parse(readFileSync(path,'utf8'));
+  if(request?.reference.root!==observer.current.reference.root){
+   const boundary=presentationBoundary(observer.history,outcome.receipt,plan.account);
+   check(boundary && boundary.reference.root===observer.current.reference.root,
+     'PRESENTATION_HISTORY_OR_OWNERSHIP_LOST');
+   request=signalWitness(plan,outcome);
+   check(isDeepStrictEqual(request.target,boundary.target),'PRESENTATION_TARGET_CHANGED');
+   episode({kind:'presentation_boundary',plan_id:row.id,receipt:outcome.receipt.reference,
+    observed:request.reference,target:request.target});
+  }
+  if(Date.now()-heartbeat>=15000){status('awaiting-presentation');heartbeat=Date.now();}
+  return false;
+ },waitMs);
  check(proof.version==='b2z-pilot-browser-4' && proof.status==='PASS' &&
   proof.navigations_after_initial===0 && proof.page_errors.length===0 &&
   matchedObservation(proof,plan,request.reference) && isDeepStrictEqual(proof.target,request.target) &&

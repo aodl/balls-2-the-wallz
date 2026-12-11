@@ -117,3 +117,26 @@ test('supervised comparison preserves public bounds and requires competitive rul
   assert.equal(result.bounds.hard_wall_ms,15300);
   assert.equal(result.bounds.horizon,8);
 });
+
+import {presentationBoundary} from '../../packages/agents/b2z/presentation.mjs';
+
+test('delayed playback can reach a receipt after another verified publication without losing its identity',()=>{
+  const ref={network:'pocketic-local',canister:'host',source_id:'ledger',epoch:'epoch',
+    rules_hash:'rules',config_hash:'config',schema_hash:'schema',head:12n,root:'receipt',logical_time:17523n,source_cursor:17n};
+  const receipt={account,kind:'purchase_completed',status:'applied',reason:'ACCEPTED',cannon:1,position:16n};
+  const original={...snapshot,reference:ref,events:{receipts:[receipt]}};
+  const report={reference:ref,receipt};
+  const newer={...original,reference:{...ref,head:13n,root:'later',logical_time:17524n}};
+  const match=(...history)=>presentationBoundary(history,report,account);
+  assert.equal(match(original).reference.root,'receipt');
+  assert.equal(match(original,newer).reference.root,'later');
+  assert.equal(match(original,newer).target.entry,1);
+  assert.equal(match(newer),null);
+  assert.equal(match({...original,events:{receipts:[{...receipt,position:15n}]}},newer),null);
+  for(const patch of [{head:14n},{epoch:'other'},{source_id:'other'},{config_hash:'other'},
+    {logical_time:17522n},{source_cursor:16n},{network:'ic'}])
+    assert.equal(match(original,{...newer,reference:{...newer.reference,...patch}}),null);
+  assert.equal(match(original,{...newer,gaps:[{from:12n}]}),null);
+  assert.equal(match(original,{...newer,world:{...world,cannons:[]}}),null);
+  assert.equal(presentationBoundary([original,newer],report,'alien'),null);
+});

@@ -78,10 +78,10 @@ const campaign={...parse(readFileSync('config/agents/pilot.proposed.json','utf8'
   recipient:config.recipient,controlled_fixture_accounts:config.controlled_fixture_accounts,
   identity:{...RULES21_IDENTITY,epoch:reference.epoch},distribution_account:accountIdentifier(funding.getPrincipal().toText()),
   max_quantity:1,allowed_actions:['New'],min_action_interval_seconds:30,
-  per_player_max_e8s:'10000000',per_action_max_e8s:'10000000',total_max_e8s:'100000000',duration_seconds:3300};
+  per_player_max_e8s:'10000000',per_action_max_e8s:'10000000',total_max_e8s:'100000000',duration_seconds:5400};
 const started_ns=BigInt(Date.now())*1000000n;
 const approval={campaign:campaign.id,limits_hash:policyHash(campaign),started_ns,
-  expires_ns:started_ns+3300000000000n,aftermath:'leave_running'};
+  expires_ns:started_ns+5400000000000n,aftermath:'leave_running'};
 
 // Only this local test uses in-memory SDK signers. The production DFX adapter is never enabled.
 async function sender(identity){

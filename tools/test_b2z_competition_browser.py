@@ -36,7 +36,7 @@ def main(out):
                 browser = pw.chromium.launch(headless=True, chromium_sandbox=True)
                 try:
                     serve(browser, out/'browser', {p['alias']:p['account_identifier'] for p in players},
-                          None, time.monotonic()+3200, origin=origin+'/', network=config['network'],
+                          None, time.monotonic()+5400, origin=origin+'/', network=config['network'],
                           backend=config['canister_id'])
                 finally:
                     browser.close()

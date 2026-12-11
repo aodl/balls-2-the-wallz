@@ -116,11 +116,11 @@ def main():
     binary = harness(out, env)
     for case in args.case or CASES:
         case_out = out / case
-        server = start_pocketic(env["POCKET_IC_BIN"], case_out, hard_ttl_seconds=4200 if args.competition else 1500, idle_ttl_seconds=120)
+        server = start_pocketic(env["POCKET_IC_BIN"], case_out, hard_ttl_seconds=6900 if args.competition else 1500, idle_ttl_seconds=120)
         try:
             result = execute(
                 case, [binary, "--ignored", "--exact", f"rules18_cost::{case}", "--nocapture"],
-                case_out, 4080 if args.competition else 1380, {**env, "POCKET_IC_SERVER_URL": server[3],
+                case_out, 6780 if args.competition else 1380, {**env, "POCKET_IC_SERVER_URL": server[3],
                                   "S14_DEPLOYMENT_OUTPUT": str(case_out / "evidence")},
             )
             if result["status"] == "PASS":

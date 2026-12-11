@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 import {contextSites} from '../../../apps/b2z-observer/context-sites.mjs';
 import {ownedReservoirs} from '../../../apps/b2z-observer/owned-reservoirs.mjs';
 
@@ -28,4 +29,29 @@ export function presentationTarget(snapshot, account, receipt) {
                        owned:group.owned, total:group.tiles.length};
   }
   return null;
+}
+
+// A receipt is historical. Follow only a continuous, verified history while
+// waiting for the browser to render that exact receipt and its owned target.
+export function presentationBoundary(history,report,account){
+  const anchor=report.reference;
+  const start=history.findIndex(s=>s.reference.root===anchor.root);
+  if(start<0 || report.receipt.account!==account ||
+     !history[start].events.receipts?.some(r=>isDeepStrictEqual(r,report.receipt)))return null;
+  let head=anchor.head,logical=anchor.logical_time;
+  const fields=['network','canister','source_id','epoch','rules_hash','config_hash','schema_hash'];
+  let target=null;
+  for(const s of history.slice(start)){
+    const r=s.reference;
+    if(r.head!==head || r.logical_time<logical || r.source_cursor<=report.receipt.position ||
+       fields.some(k=>r[k]!==anchor[k]) || (target && s.gaps?.length))return null;
+    if(!target && r.logical_time!==logical)return null;
+    const next=presentationTarget(s,account,report.receipt);
+    if(!next || (target && (target.kind!==next.kind || target.entry!==next.entry ||
+       target.cell!==next.cell)))return null;
+    target=next;
+    logical=r.logical_time;
+    head++;
+  }
+  return {reference:history.at(-1).reference,target};
 }
