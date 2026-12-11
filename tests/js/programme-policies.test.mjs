@@ -115,3 +115,32 @@ test('restart cannot repeat bootstrap, reuse unresolved funds or replace a misse
   assert.equal(eligible('applied').blocked,'UNWITNESSED_OUTCOME');
   assert.equal(eligible('applied',{paid:true}).firstEntry,false);
 });
+
+import {comparisonWindow,measuredCapacity} from '../../packages/agents/b2z/forecast.mjs';
+
+test('a timeout buys nothing and sizes only the next independent comparison',()=>{
+  const e=evaluate();
+  const interrupted={...e,status:'hard_timeout',bounds:{horizon:8},
+    measurements:{elapsed_ms:15339,total_work:79465},
+    forecasts:[...e.forecasts,...e.forecasts.slice(0,2)]};
+  const cap=measuredCapacity(interrupted);
+  assert.deepEqual(cap,{capacity:19});
+  assert.equal(decide('reservoir-builder',{...e,status:'hard_timeout'}),'wait');
+  assert.equal(decide('reservoir-builder',{...e,status:'bounded_partial'}),'wait');
+  assert.equal(decide('reservoir-builder',e),'build');
+  assert.deepEqual(comparisonWindow(e.candidates,cap,0),
+    {choices:e.candidates.slice(0,2),omitted:['fire'],horizon:8});
+  assert.deepEqual(comparisonWindow(e.candidates,cap,1),
+    {choices:[e.candidates[0],e.candidates[2]],omitted:['build'],horizon:8});
+  assert.deepEqual(comparisonWindow(e.candidates,undefined,1),
+    {choices:e.candidates,omitted:[],horizon:8});
+  assert.throws(()=>comparisonWindow(e.candidates.slice(1),cap,0),/WAIT_REQUIRED/);
+  assert.equal(measuredCapacity({...interrupted,cache_hit:true},cap),cap);
+  const minimum=measuredCapacity({...interrupted,forecasts:[]});
+  assert.deepEqual(comparisonWindow(e.candidates,minimum,2),
+    {choices:e.candidates.slice(0,2),omitted:['fire'],horizon:4});
+  const restored=measuredCapacity({...e,bounds:{horizon:4},
+    measurements:{elapsed_ms:1000,total_work:10000}});
+  assert.deepEqual(comparisonWindow(e.candidates,restored,3),
+    {choices:e.candidates,omitted:[],horizon:8});
+});

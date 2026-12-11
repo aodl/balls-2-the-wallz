@@ -13,7 +13,7 @@ import {VerifiedObserver,MAINNET} from '../packages/agents/b2z/observer.mjs';
 import {GameExecutor,policyHash} from '../packages/agents/b2z/executor.mjs';
 import {DfxGameLedger} from '../packages/agents/b2z/ledger-dfx.mjs';
 import {actionOptions,consentEvaluation} from '../packages/agents/b2z/actions.mjs';
-import {evaluateActions,evaluateCompetitiveTurn} from '../packages/agents/b2z/forecast.mjs';
+import {evaluateActions,evaluateCompetitiveTurn,comparisonWindow,measuredCapacity} from '../packages/agents/b2z/forecast.mjs';
 import {decide,POLICY_VERSION,decideReservoir,competitiveTurns,playerEligibility,RESERVOIR_PROFILES,RESERVOIR_POLICY_VERSION} from '../packages/agents/b2z/policies.mjs';
 import {parse,stringify,check,fractionSub,operationalSample} from '../packages/agents/b2z/common.mjs';
 import {pathToFileURL} from 'node:url';
@@ -219,10 +219,16 @@ async function competitiveStep(){
   state.heading_cursor??={};
   state.heading_cursor[alias]=(offset+1)%65536;
   save('state.json',state);
-  const evaluation=consentEvaluation(await evaluateCompetitiveTurn(board,account,options.candidates,fee),accounts);
+  state.forecast_capacity??={};
+  const priorCapacity=state.forecast_capacity[alias];
+  const window=comparisonWindow(options.candidates,priorCapacity,offset);
+  const raw=await evaluateCompetitiveTurn(board,account,window.choices,fee,window.horizon);
+  state.forecast_capacity[alias]=measuredCapacity(raw,priorCapacity);
+  save('state.json',state);
+  const evaluation=consentEvaluation(raw,accounts);
   const decision=decideReservoir(player.strategy,evaluation,{ownHistory:history,firstEntry});
   episode({kind:'decision',player:alias,policy:player.strategy,firstEntry,reference:board.snapshot.reference,
-   budget_e8s:budget,decision,options,forecasts:evaluation});
+   budget_e8s:budget,decision,options,omitted:window.omitted,forecasts:evaluation});
   const choice=evaluation.candidates.find(c=>c.id===decision.candidate);
   if(choice&&!choice.action.Wait){
    try{
