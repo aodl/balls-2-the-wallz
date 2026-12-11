@@ -1584,7 +1584,10 @@ details distinguish management total, approximate certified net-balance burn, fr
 and authoritative driver operation. The reading pane clears the actual compass and
 minimap hit targets. The HUD and structure rosters participate in measured placement.
 The complete roster row and Close target fit after repeated layout passes. Game
-status leaves the rail accessible throughout reading and disclosure changes.
+status and Inspect ownership leave the rail accessible throughout reading and
+disclosure changes. On short screens the ownership text scrolls above the
+compass. A tap on an exposed tile replaces the previous inspected object
+with that tile and its displayed owner without preparing a payment.
 An off-screen source has its own reachable recovery control. Recovery retains
 the source and its draft. Short landscape leaves a measured gap between the
 rail and the camera controls as text size changes. Keyboard focus, hover and

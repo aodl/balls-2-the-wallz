@@ -605,7 +605,7 @@ export function createShell(doc,camera,arcade,onPick){
   // between the orbit and the editor rail. Reflow the wallet rows instead.
   const sideWidth=landscapeAim&&W<=700&&context==='action'
    ?Math.floor(W/2-Math.ceil(camera.scale/Math.SQRT2+24)-14):360;
-  const reading=['roster','status','reservoir-inspect'].includes(context);
+  const reading=['roster','status','reservoir-inspect','ownership'].includes(context);
   const horizontalRail=W>=640&&H<520;
   const railBox=rules20&&getComputedStyle(rail).visibility==='visible'?rail.getBoundingClientRect():null;
   const railRight=railBox&&!short&&((reading&&!horizontalRail)||(narrow&&['action','inspect'].includes(context)))?railBox.right:0;
@@ -743,7 +743,9 @@ export function createShell(doc,camera,arcade,onPick){
    }
   }
   // One scrollport, sized from content after the final placement has been chosen.
-  const minimum=usePlacement||movement?0:quantityReserved?Math.min(96,Math.max(0,bottom-top-m.headerHeight)):96,room=Math.floor(Math.max(minimum,bottom-y-m.headerHeight)),bodyHeight=context==='inspect'?0:Math.min(room,Math.max(0,m.desired-m.headerHeight)),next=[Math.round(x),Math.round(y),Math.round(cw),Math.round(room),Math.ceil(bodyHeight)].join('/');
+  // A reading pane can scroll within the space above the compass. Reserving
+  // the wallet minimum here would put the last lines underneath its buttons.
+  const minimum=usePlacement||movement?0:reading?44:quantityReserved?Math.min(96,Math.max(0,bottom-top-m.headerHeight)):96,room=Math.floor(Math.max(minimum,bottom-y-m.headerHeight)),bodyHeight=context==='inspect'?0:Math.min(room,Math.max(0,m.desired-m.headerHeight)),next=[Math.round(x),Math.round(y),Math.round(cw),Math.round(room),Math.ceil(bodyHeight)].join('/');
   if(next!==positionKey){audioMask=null;positionKey=next;card.style.left=`${Math.round(x)}px`;card.style.top=`${Math.round(y)}px`;card.style.width=`${cw}px`;card.style.maxHeight='none';card.style.setProperty('--body-space',`${Math.floor(room)}px`);card.style.setProperty('--body-height',`${Math.ceil(bodyHeight)}px`);}
   cardBounds={left:x,right:x+cw,top:y,bottom:y+m.headerHeight+bodyHeight,viewport:viewportKey,context};
   // Keep provenance legible when a neighbouring structure sits next to the

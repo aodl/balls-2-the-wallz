@@ -407,6 +407,8 @@ jobs:
             .work/ci-wire-capture/**
             .work/ci-graphite-models/**
             .work/ci-reservoir-controls/**
+            .work/ci-visual-refinement/*.json
+            .work/ci-visual-refinement/*.png
             .work/ci-economy-controls/*.png
             .work/ci-economy-controls/results.json
             .work/ci-reservoir-renderer/results.json

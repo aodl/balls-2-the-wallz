@@ -779,6 +779,17 @@ def ownership_inspection(browser):
         if width < 700 and height >= 640:
             # Touch selects a canonical tile without arming a build or a payment.
             page.locator("#ownership-details summary").click()
+            page.evaluate("""()=>{
+                window.ownershipPointers=[];
+                for(const type of ['pointerdown','pointerup','pointercancel']){
+                    document.addEventListener(type, e => ownershipPointers.push({
+                        type, pointer:e.pointerType, target:e.target.id || e.target.tagName,
+                        trusted:e.isTrusted, x:e.clientX, y:e.clientY,
+                        tile:fixture.camera.cellPoint(4005),
+                        pane:document.querySelector('#workspace').getBoundingClientRect().toJSON()
+                    }), {capture:true, passive:true});
+                }
+            }""")
             for fraction in (.48, .56, .64, .72):
                 scene(page, 4005, 70, width*.56, height*fraction)
                 at = point(page, 4005)
@@ -787,9 +798,28 @@ def ownership_inspection(browser):
                     break
             else:
                 raise AssertionError(("no unobstructed ownership target", width,height))
-            expect(result).to_contain_text("Tile 4005 · Player #")
+            try:
+                expect(result).to_contain_text("Tile 4005 · Player #")
+                expect(result).to_contain_text("Your account")
+            finally:
+                events = page.evaluate("ownershipPointers")
+                trace = dict(viewport=[width,height], point=at, events=events, result=result.text_content())
+                (out/f"ownership-{width}-{height}.json").write_text(json.dumps(trace, indent=2))
+                screen(page, f"ownership-touch-{width}-{height}")
+            assert [e["type"] for e in events] == ["pointerdown", "pointerup"], trace
+            assert all(e["trusted"] and e["pointer"] == "touch" and e["target"] == "board"
+                       for e in events), trace
         assert page.locator("#prepared-card").is_hidden()
         assert page.evaluate("fixture.proposal().cell") is None
+        pane = page.locator("#workspace").bounding_box()
+        obstacles = page.locator("#structure-rail, #board-compass button, #minimap, .camera-controls")
+        expect(page.locator("#structure-rail")).to_be_visible()
+        for obstacle in obstacles.all():
+            box = obstacle.bounding_box()
+            if box and obstacle.is_visible():
+                assert (pane["x"] >= box["x"] + box["width"] or box["x"] >= pane["x"] + pane["width"] or
+                        pane["y"] >= box["y"] + box["height"] or box["y"] >= pane["y"] + pane["height"]), (
+                            width, height, pane, box)
         screen(page, f"exact-owner-{width}-{height}")
         page.keyboard.press("Escape")
         expect(page.locator("#workspace")).to_be_hidden()
