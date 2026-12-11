@@ -174,8 +174,9 @@ with (out/"server.log").open("w") as log:
                 evidence = {}
                 def save_copy_evidence():
                     (out/f"{width}-reorient-copy.json").write_text(json.dumps(evidence,indent=2)+"\n")
-                require_confirmed_copy(page,expected,evidence,save_copy_evidence,errors,
-                                       evidence_key="reorient_copy",read_clipboard=True)
+                copy_outcome = require_confirmed_copy(
+                    page, expected, evidence, save_copy_evidence, errors,
+                    evidence_key="reorient_copy", read_clipboard=True)
                 assert page.evaluate("copied.at(-1)") == expected
                 assert page.evaluate("navigator.clipboard.readText()") == expected
                 capture("deflector-reorient-payment")

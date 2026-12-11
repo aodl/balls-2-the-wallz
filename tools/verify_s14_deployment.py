@@ -446,7 +446,7 @@ def require_confirmed_copy(page, expected, report, save, errors, *,
         outcome=copy_verified_memo(page,expected,report,save,errors,
                                    evidence_key=evidence_key,read_clipboard=read_clipboard)
         if outcome=='confirmed':
-            return
+            return outcome
         assert outcome=='authority-lost',outcome
     raise AssertionError('Exact native Copy was fenced twice before confirmation')
 
