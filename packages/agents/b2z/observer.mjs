@@ -41,7 +41,13 @@ export class VerifiedObserver{
  }
  passiveCadence(){const pace=this.current?.operational?.run?.pace?.nominal_milli;return Math.max(this.minRefreshMs,this.backgroundIntervalMs??5000,pace!==undefined&&pace<=50?15000:pace!==undefined&&pace<=100?10000:0);}
  async refresh({idle=false}={}){if(this.fatalError)throw this.fatalError;if(this.current&&Date.now()-this.lastRefreshAt<(idle?this.passiveCadence():this.minRefreshMs))return{status:'cached',snapshot:this.current};if(this.busy)return this.busy;this.busy=(async()=>{for(let attempt=0;attempt<3;attempt++){try{return await this.refreshOnce();}catch(e){if(!(e instanceof RetiredSnapshot))throw e;this.metrics.moving_snapshot_retries++;if(attempt===2)throw e.cause;}}})();try{const r=await this.busy;this.lastRefreshAt=Date.now();return r;}finally{this.busy=null;}}
- async refreshOnce(){const started=performance.now(),raw=await this.connection.client.observation();this.metrics.queries++;const ticket=await this.verify(raw),prior=this.sequence.last;this.metrics.refreshes++;
+ async refreshOnce(){
+  // Match the browser's observation path. Fetch artifacts on advancement only,
+  // keeping atomic delivery for startup and recovery after a retired bundle.
+  const lean=Boolean(this.current)&&!this.snapshotRequired;
+  const started=performance.now(),raw=await this.connection.client.observation({lean});
+  this.metrics.queries++;
+  const ticket=await this.verify(raw),prior=this.sequence.last;this.metrics.refreshes++;
   if(prior&&ticket.publication.head.segment_id<=prior.publication.head.segment_id){try{this.sequence.accept(ticket);}catch(error){liveDeliveryFailure(this.delivery,error,ticket,prior,performance.now());if(this.delivery.deliveryDiagnostics.active.kind!=='stale-certified-observation')throw error;this.metrics.stale_responses++;return{status:'stale_discarded',snapshot:this.current};}
    if(this.current){this.current=freeze({...this.current,observed_ns:ticket.certificate_time_ns});certified.add(this.current);this.history[this.history.length-1]=this.current;liveDeliverySuccess(this.delivery,ticket,performance.now());return{status:'unchanged',snapshot:this.current};}
   }

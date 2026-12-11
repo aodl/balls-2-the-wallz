@@ -84,3 +84,21 @@ test('a browser-ready plan cannot cross the thirty-second certificate boundary b
  broker.checkSnapshot(o.current);
  assert.equal(submissions,0);
 });
+
+test('polls request only the certificate and publication until advancement, then recover atomically on retirement',async t=>{
+ const s=make(t),client=s.o.connection.client,requests=[];
+ const observation=client.observation.bind(client);
+ client.observation=async options=>{
+  requests.push(options.lean);
+  return observation(options);
+ };
+ await s.o.refresh();
+ await s.o.refresh();
+ assert.deepEqual(requests,[false,true]);
+ assert.equal(s.calls.bundles,1);
+ s.advance();
+ s.retired=1;
+ assert.equal((await s.o.refresh()).status,'resynchronised');
+ assert.deepEqual(requests,[false,true,true,false]);
+ assert.equal(s.o.current.reference.head,BigInt(b.head));
+});
