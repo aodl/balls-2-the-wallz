@@ -74,7 +74,7 @@ def find_activity_receipt(page, action, receipt):
 
 
 def focus_owned_target(page, account, target):
-    """Navigate the declared account's roster without preparing or copying a payment."""
+    """Navigate the declared account's roster without copying or sending a payment."""
     from playwright.sync_api import expect
     expect(page.locator('#account-name')).to_have_text(account)
     kind = target['kind']
@@ -85,21 +85,29 @@ def focus_owned_target(page, account, target):
         'reservoirs': ('reservoir-launcher', 'Reservoir near tile '),
     }[kind]
     title = f'{prefix}{entry}'
-    page.locator('#'+launcher).click()
-    row = page.locator(f'#own-{kind} button[data-entry="{entry}"]')
-    expect(row).to_be_visible()
-    if kind == 'reservoirs':
-        owned, total = target['owned'], target['total']
-        detail = (f"{owned} owned tile{'s' if owned != 1 else ''}" if owned == total
-                  else f'You own {owned} of {total} tiles')
-        expect(row).to_have_accessible_name(f'{title} · {detail}')
-    elif kind == 'diverters':
-        direction = {'NW':'N', 'NE':'E', 'SE':'S', 'SW':'W'}[target['orientation']]
-        expect(row).to_have_accessible_name(f'{title} · Facing {direction}')
+    button = page.locator('#'+launcher)
+    # Only a single owned Cannon has direct navigation. Never infer that
+    # shortcut from a missing roster or from a timed-out row assertion.
+    direct = kind == 'cannons' and button.get_attribute('aria-label') == 'My cannon'
+    button.click()
+    if direct:
+        label = 'My cannon'
+        expect(page.locator('#own-cannons')).to_be_hidden()
     else:
-        expect(row.locator('strong')).to_have_text(f'#{entry}')
-    label = row.get_attribute('aria-label')
-    row.click()
+        row = page.locator(f'#own-{kind} button[data-entry="{entry}"]')
+        expect(row).to_be_visible()
+        if kind == 'reservoirs':
+            owned, total = target['owned'], target['total']
+            detail = (f"{owned} owned tile{'s' if owned != 1 else ''}" if owned == total
+                      else f'You own {owned} of {total} tiles')
+            expect(row).to_have_accessible_name(f'{title} · {detail}')
+        elif kind == 'diverters':
+            direction = {'NW':'N', 'NE':'E', 'SE':'S', 'SW':'W'}[target['orientation']]
+            expect(row).to_have_accessible_name(f'{title} · Facing {direction}')
+        else:
+            expect(row.locator('strong')).to_have_text(f'#{entry}')
+        label = row.get_attribute('aria-label')
+        row.click()
     expect(page.locator('#panel-title')).to_have_text(title)
     expect(page.locator('#panel-title')).to_be_visible()
     if kind == 'reservoirs':

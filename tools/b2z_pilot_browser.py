@@ -25,6 +25,25 @@ LIVE = """()=>{
 }"""
 
 
+# Observe the reason for a null sample in the same JS turn. The diagnostic
+# has no authority and is never used for ready.json or a receipt witness.
+OBSERVE = """()=>{
+    const sample=(""" + LIVE + """)();
+    const e=globalThis.__b2zExperience, s=e?.session, l=globalThis.__dtrLive;
+    const a=s?.deliveryDiagnostics?.acceptedHeads.at(-1), now=performance.now();
+    return {sample,diagnostic:{
+        visible:!document.hidden,connected:!!l?.connected,ready:!!s?.ready,
+        kind:e?.status?.kind,can_prepare:!!e?.status?.canPrepare,
+        head:a?.head,root:a?.root,sequence_root:s?.sequence?.last?.root_hash,
+        freshness_root:s?.freshnessRoot,certificate_ns:s?.certificateTimeNs,
+        certified_elapsed_ms:Number.isFinite(s?.certifiedAt)?now-s.certifiedAt:null,initial_age_ms:s?.certificateAgeMs,
+        operational_age_ms:Number.isFinite(s?.operationalAt)?now-s.operationalAt:null,pending:s?.pendingAuthorityHead?.toString(),
+        delivery_failures:l?.delivery?.failures,resyncs:l?.resyncs,
+        rendered_logical_time:l?.playback?.consumed_ticks,at_ms:Date.now()
+    }};
+}"""
+
+
 def write(out, name, data):
     path = out / name
     tmp = path.with_suffix(path.suffix+'.tmp')
@@ -125,7 +144,7 @@ def serve(browser, out, players, ignored, deadline, *, origin=ORIGIN, network='i
     page = active = plan = done = None
     errors, navigation = [], []
     request = out/'request.json'
-    last_check = 0
+    last_check, last_key = 0, None
     try:
         while time.monotonic() < deadline and not (out.parent/'browser-stop').exists():
             if not request.exists():
@@ -151,10 +170,15 @@ def serve(browser, out, players, ignored, deadline, *, origin=ORIGIN, network='i
                 page = open_player(browser, active, errors, navigation, origin)
             if errors or navigation != [origin]:
                 raise RuntimeError('Browser navigation or request boundary violated')
-            sample = page.evaluate(LIVE)
-            if time.monotonic() - last_check >= 30:
-                write(out,'status.json',dict(plan_id=pid,sample=sample,at_ms=int(time.time()*1000)))
-                last_check = time.monotonic()
+            observation = page.evaluate(OBSERVE)
+            sample = observation['sample']
+            diag = observation['diagnostic']
+            key = (pid, r['phase'], bool(sample), diag.get('head'), diag.get('kind'), diag.get('pending'))
+            if key != last_key or time.monotonic() - last_check >= 30:
+                write(out,'status.json',dict(plan_id=pid,**observation,at_ms=diag['at_ms']))
+                with (out/'observations.jsonl').open('a') as trace:
+                    print(json.dumps(dict(plan_id=pid,phase=r['phase'],**diag), allow_nan=False), file=trace)
+                last_check, last_key = time.monotonic(), key
             if r['phase'] == 'warm':
                 if sample and sample['account']==active and sample['canister']==backend and sample['network']==network:
                     write(out,'connected.json',dict(plan_id=pid,**sample,at_ms=int(time.time()*1000)))
