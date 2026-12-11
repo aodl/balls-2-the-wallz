@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /** One bounded approved pilot. Policies get public state and their own history; no controller route. */
-import {readFileSync,writeFileSync,appendFileSync,existsSync,mkdirSync,renameSync,openSync,closeSync,unlinkSync,fsyncSync} from 'node:fs';
+import {readFileSync,writeFileSync,appendFileSync,existsSync,mkdirSync,renameSync,openSync,closeSync,fsyncSync} from 'node:fs';
 import {join} from 'node:path';
+import {acquireRunner} from '../packages/agents/b2z/runner-lock.mjs';
 import {randomBytes} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {presentationTarget} from '../packages/agents/b2z/presentation.mjs';
@@ -17,20 +18,49 @@ import {parse,stringify,check,fractionSub,operationalSample} from '../packages/a
 const args=process.argv.slice(2),get=k=>{const i=args.indexOf(k);return i<0?null:args[i+1];};
 if(args.includes('--help')||!args.length){console.log('B2Z pilot: --campaign public-policy.json --approval operator-approval.json --directory private-output --store private-mirror --browser-directory witness-output --enable-approved-mainnet --ack-player-plaintext-mainnet\nB2Z_PLAYER_DFX_ROOT supplies the protected player-only signer store. No campaign approval, fund transfer destination or controller command can be supplied by a policy.');process.exit(0);}
 const campaign=parse(readFileSync(get('--campaign'),'utf8')),approval=parse(readFileSync(get('--approval'),'utf8')),dir=get('--directory'),browserDir=get('--browser-directory');check(dir&&browserDir&&get('--store'),'PRIVATE_OUTPUT_REQUIRED');mkdirSync(dir,{recursive:true,mode:0o700});mkdirSync(browserDir,{recursive:true,mode:0o700});
-const lock=join(dir,'runner.lock'),fd=openSync(lock,'wx',0o600);writeFileSync(fd,String(process.pid));closeSync(fd);
-const save=(name,v)=>{const path=join(dir,name);writeFileSync(path+'.tmp',stringify(v)+'\n',{mode:0o600});renameSync(path+'.tmp',path);},episode=v=>appendFileSync(join(dir,'episodes.jsonl'),stringify({at_ns:BigInt(Date.now())*1000000n,phase:process.env.B2Z_PILOT_PHASE??'js-reference-1',...v},0)+'\n',{mode:0o600});
+const releaseRunner=acquireRunner(dir);
+const save=(name,v)=>{const path=join(dir,name);writeFileSync(path+'.tmp',stringify(v)+'\n',{mode:0o600});renameSync(path+'.tmp',path);},episode=v=>appendFileSync(join(dir,'episodes.jsonl'),stringify({at_ns:BigInt(Date.now())*1000000n,phase:campaign.schema==='b2z-campaign/2'?RESERVOIR_POLICY_VERSION:(process.env.B2Z_PILOT_PHASE??'js-reference-1'),...v},0)+'\n',{mode:0o600});
 const observer=await VerifiedObserver.connect({policy:MAINNET,store:get('--store'),trackAccounts:campaign.players.map(p=>p.account_identifier)}),ledger=new DfxGameLedger({policy:{...MAINNET,recipient:campaign.recipient},players:campaign.players,identityRoot:process.env.B2Z_PLAYER_DFX_ROOT,allowMainnet:args.includes('--enable-approved-mainnet'),acknowledgePlaintextMainnet:args.includes('--ack-player-plaintext-mainnet')}),executor=new GameExecutor({campaign,approval,journal:join(dir,'journal.db'),observer,ledger});
-const state=existsSync(join(dir,'state.json'))?parse(readFileSync(join(dir,'state.json'),'utf8')):{policy_hash:policyHash(campaign),last_decision:{},histories:{},paused_players:{},seen:{},witnessed:{},baselines:{},cycles:0};check(state.policy_hash===policyHash(campaign),'PILOT_POLICY_CHANGED');const phase=process.env.B2Z_PILOT_PHASE??'js-reference-1';if(state.policy_phase!==phase){episode({kind:'experiment_phase',before:state.policy_phase??'initial-js-reference',after:phase,prior_policy_state:{histories:state.histories,baselines:state.baselines,heading_cursor:state.heading_cursor??{}},note:'Planning/measurement phase changed; frozen budget, expiry, journal and private past episodes retained.'});state.policy_phase=phase;state.histories={};state.baselines={};state.heading_cursor={};}let stop=false,completed=false,restart=false;process.on('SIGTERM',()=>{stop=true;});process.on('SIGINT',()=>{stop=true;});
+const state=existsSync(join(dir,'state.json'))?parse(readFileSync(join(dir,'state.json'),'utf8')):{policy_hash:policyHash(campaign),last_decision:{},histories:{},paused_players:{},seen:{},witnessed:{},baselines:{},cycles:0};
+if(state.policy_hash!==executor.hash){
+ // The executor already verified the same campaign, fixed budget and exact window
+ // against the durable root. Carry per-player observations across revisions.
+ check(executor.sustained && state.campaign===campaign.id &&
+  state.revision<campaign.revision && executor.isApproved(),'PILOT_POLICY_CHANGED');
+ episode({kind:'policy_revision',prior:state.policy_hash,current:executor.hash});
+ state.policy_hash=executor.hash;
+}
+state.campaign=campaign.id;
+state.revision=campaign.revision;
+const phase=executor.sustained?RESERVOIR_POLICY_VERSION:(process.env.B2Z_PILOT_PHASE??'js-reference-1');if(state.policy_phase!==phase){episode({kind:'experiment_phase',before:state.policy_phase??'initial-js-reference',after:phase,prior_policy_state:{histories:state.histories,baselines:state.baselines,heading_cursor:state.heading_cursor??{}},note:'Planning/measurement phase changed; frozen budget, expiry, journal and private past episodes retained.'});state.policy_phase=phase;if(!executor.sustained){state.histories={};state.baselines={};state.heading_cursor={};}}let stop=false,completed=false,restart=false;process.on('SIGTERM',()=>{stop=true;});process.on('SIGINT',()=>{stop=true;});
 const terminal=new Set(['applied','partially_applied','game_rejected','duplicate','ledger_rejected','cancelled']);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),until=async(fn,ms)=>{const end=Date.now()+ms;while(Date.now()<end&&!stop){const r=await fn();if(r)return r;await sleep(1000);}throw Error('BOUNDED_WITNESS_WAIT');};
-function totals(){const t=executor.totals();return{...t,remaining_e8s:BigInt(campaign.total_max_e8s)-t.total_e8s};}
-function remaining(alias){
- const t=totals();
- const limit=executor.sustained?(executor.allocations().get(alias)?.full??0n):executor.playerLimit(alias);
+function totals(rows){const t=executor.totals(rows);return{...t,remaining_e8s:BigInt(campaign.total_max_e8s)-t.total_e8s};}
+function remaining(alias,t=totals(),allocations=executor.sustained?executor.allocations():null){
+ const limit=allocations?(allocations.get(alias)?.full??0n):executor.playerLimit(alias);
  const left=limit-(t.players[alias]??0n);
  return left<t.remaining_e8s?left:t.remaining_e8s;
 }
-function status(stage){save('status.json',{stage,at:new Date().toISOString(),expires_ns:approval.expires_ns,budgets:totals(),players:campaign.players.map(p=>({alias:p.alias,remaining_e8s:remaining(p.alias),paused:state.paused_players[p.alias]??null})),reference:observer.current?.reference,operational:observer.current?.operational,observer:observer.metrics,cycles:state.cycles});save('state.json',state);}
+function status(stage){
+ const now=Date.now(), rows=executor.rows(), pending=rows.filter(r=>!terminal.has(r.status));
+ const budgets=totals(rows), allocations=executor.sustained?executor.allocations():null;
+ const interval=Math.max(campaign.decision_interval_seconds??60,campaign.min_action_interval_seconds)*1000;
+ const players=campaign.players.map(p=>{
+  const last=state.last_decision[p.alias];
+  return {alias:p.alias,remaining_e8s:remaining(p.alias,budgets,allocations),paused:state.paused_players[p.alias]??null,
+   next_eligible_ms:last===undefined?now:last+interval,
+   last_decision_root:state.baselines[p.alias]?.root??null,
+   pending_ids:pending.filter(r=>r.player===p.alias).map(r=>r.id)};
+ });
+ save('status.json',{stage,at:new Date(now).toISOString(),pid:process.pid,
+  campaign:campaign.id,revision:campaign.revision,policy_hash:executor.hash,
+  started_ns:approval.started_ns,expires_ns:approval.expires_ns,
+  stopped:executor.stopped(),bootstrap_confirmed:executor.bootstrapConfirmed(),
+  budgets,players,last_slot:state.last_slot??null,
+  reference:observer.current?.reference,operational:observer.current?.operational,
+  observer:observer.metrics,cycles:state.cycles});
+ save('state.json',state);
+}
 function recordOperational(){const sample=operationalSample(observer.current);if(!sample)return;const previous=state.operational_sample;if(!previous||stringify(previous.values,0)!==stringify(sample.values,0))episode({kind:'operational_change',classification:'Operational query sample; not certified gameplay or a complete historical trace',reference:observer.current.reference,observed_at_ms:sample.observed_at_ms,before:previous?.values??null,after:sample.values,liquid_cycles:observer.current.operational.health?.liquid_cycles??null});state.operational_sample=sample;}
 function requestPresentation(message){
  writeFileSync(join(browserDir,'request.json.tmp'),stringify(message)+'\n',{mode:0o600});
@@ -115,14 +145,14 @@ async function competitiveStep(){
  const now=Date.now(), snapshot=observer.current;
  executor.expireUnsubmitted();
  const rows=executor.rows();
- const allocations=executor.allocations();
+ const allocations=executor.allocations(), budgets=totals(rows);
  const turns=competitiveTurns(campaign,state,{bootstrap:executor.bootstrapConfirmed(),now,root:snapshot.reference.root});
  for(const player of turns){
   const alias=player.alias, account=player.account_identifier;
   const allocation=allocations.get(alias);
   const gate=playerEligibility(alias,rows,allocation,state.witnessed);
   if(gate.blocked)continue;
-  const budget=remaining(alias);
+  const budget=remaining(alias,budgets,allocations);
   if(budget<=BigInt(campaign.max_fee_e8s))continue;
   const board=observer.analysis({budget_e8s:budget});
   const summary=board.playerSummary(account);
@@ -228,4 +258,4 @@ try{
   status('running');await sleep(5000);
  }
  completed=true;status(restart?'restarting':stop?'stopped':'expired');if(!restart)executor.emergency_stop();episode({kind:'end',reason:restart?'controlled restart; same approval/budgets required':stop?'stop requested':'campaign expiry',expenditure:totals(),aftermath:approval.aftermath});
-}catch(e){status('failed-safe');episode({kind:'fatal',error:e.message,expenditure:totals()});console.error(e.message);process.exitCode=1;}finally{observer.stop();executor.close();if(!restart)writeFileSync(join(browserDir,'..','browser-stop'),'stopped\n');unlinkSync(lock);console.log(stringify({status:completed?(restart?'restart-ready':'complete'):'stopped-safe',directory:dir,aftermath:approval.aftermath}));}
+}catch(e){status('failed-safe');episode({kind:'fatal',error:e.message,expenditure:totals()});console.error(e.message);process.exitCode=1;}finally{observer.stop();executor.close();if(!restart)writeFileSync(join(browserDir,'..','browser-stop'),'stopped\n');releaseRunner();console.log(stringify({status:completed?(restart?'restart-ready':'complete'):'stopped-safe',directory:dir,aftermath:approval.aftermath}));}
