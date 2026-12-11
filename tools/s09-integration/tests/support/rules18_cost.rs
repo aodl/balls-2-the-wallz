@@ -6579,6 +6579,8 @@ fn rules21_reservoir_epoch() {
     })).unwrap()).unwrap();
     if std::env::var("B2Z_COMPETITION_REHEARSAL").as_deref() == Ok("1") {
         competition_rehearsal(&pic, id, ledger, payer, &out);
+    } else if std::env::var("B2Z_COMPETITION_PROFILE").as_deref() == Ok("1") {
+        profile_competition(&pic, id, &out);
     }
 }
 
@@ -6644,4 +6646,46 @@ fn competition_rehearsal(
     .unwrap();
     std::fs::rename(out.join("metadata.tmp"), out.join("metadata.json")).unwrap();
     assert!(worker.wait().unwrap().success(), "Inspect competition.log");
+}
+
+// Profile only after the release module has passed the actual transition and replay.
+// This instrumented build is confined to the disposable fixture.
+fn profile_competition(pic: &PocketIc, id: Principal, out: &Path) {
+    let instrumented = bytes("B2Z_COST_PROFILE_WASM");
+    let prior = arena_world(pic, id);
+    upgrade_during_recovery(pic, id, &instrumented).unwrap();
+    assert_eq!(arena_world(pic, id), prior);
+    playability_installed::configuration(pic, id, 512);
+    let first = status(pic, id).run.completed_segments;
+    let mut rows = Vec::new();
+    for _ in 0..800 {
+        advance(pic, 250);
+        let state = status(pic, id);
+        assert!(state.run.last_error.is_none(), "{:?}", state.run.last_error);
+        let done = state.run.completed_segments - first;
+        if done <= rows.len() as u64 {
+            continue;
+        }
+        assert_eq!(done, rows.len() as u64 + 1);
+        let (obs, publication) = capture(pic, id, out, done + 2);
+        rows.push(json!({
+            "head":publication.head.segment_id, "publication":dtr_wire::hash(&obs.publication),
+            "artifacts":publication.artifacts, "work":state.run.last_segment_work,
+            "callbacks":state.run.callback_count, "cycles":pic.cycle_balance(id).to_string(),
+            "time_ns":pic.get_time().as_nanos_since_unix_epoch().to_string(),
+            "counters": profile(pic,id,true)
+        }));
+        if done == 6 {
+            break;
+        }
+    }
+    assert_eq!(rows.len(), 6);
+    std::fs::write(
+        out.join("checkpoint-profile.json"),
+        serde_json::to_vec_pretty(&json!({
+            "instrumented_sha256":dtr_wire::hash(&instrumented), "checkpoints":rows
+        }))
+        .unwrap(),
+    )
+    .unwrap();
 }
