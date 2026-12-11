@@ -12,6 +12,11 @@ INSTALLED = "b19e4ba3a11339b71dc20134bcfac525f63530461f11a593d7d880eb86b5bc90"
 COMPACT = "b258ec234b9abd7db9e7b170c14e432b4d1ef2d9b2545632bddb58668a6095de"
 RULES20 = "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d"
 SUCCESSOR = "rules21_reservoir_epoch"
+# Disposable state preparation only. Never install these as release modules.
+SUCCESSOR_PROFILES = {
+    "c192dec15c8d5cc77f469c82d350d39851a91f1dd58ca394bde76fbd6c0cb859",  # retained profile
+    "cc2daaeefee806d384ba5d6762611cfd40fc3159a31581bd0f1a9b2a88fc575d",  # remapped locked build
+}
 CASES = (
     "rules19_digit_leading_grant_wire_boundary",
     "rules19_multi_pending_recovery",
@@ -64,7 +69,7 @@ def main():
     if successor and args.case != [SUCCESSOR]:
         parser.error("Rules21 requires the Rules20 installed module in its own invocation")
     installed = RULES20 if successor else INSTALLED
-    if successor and (sha256(args.profile) != "c192dec15c8d5cc77f469c82d350d39851a91f1dd58ca394bde76fbd6c0cb859"
+    if successor and (sha256(args.profile) not in SUCCESSOR_PROFILES
                       or sha256(args.world) != "25c2bb87e0ebeabd2f93bd4295e3296fb2e7ffba26b6a2c5cd3dc420f1bf3f10"):
         parser.error("Rules21 requires the pinned pre-cutover profile and paid-world fixture")
     out = args.output.resolve()
@@ -94,6 +99,9 @@ def main():
         "source": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         "candidate_sha256": sha256(args.candidate),
         "installed_sha256": installed,
+        "profile_sha256": sha256(args.profile),
+        "compact_sha256": sha256(args.compact),
+        "world_sha256": sha256(args.world),
         "checks": [],
     }
     binary = harness(out, env)
