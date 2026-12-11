@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the exact installed Rules19/Rules20 cases on disposable PocketIC."""
+"""Run the exact installed Rules19 through Rules21 cases on disposable PocketIC."""
 import argparse
 import json
 from pathlib import Path
@@ -10,6 +10,8 @@ from verify_s09_local import execute, sha256, start_pocketic, stop_pocketic
 
 INSTALLED = "b19e4ba3a11339b71dc20134bcfac525f63530461f11a593d7d880eb86b5bc90"
 COMPACT = "b258ec234b9abd7db9e7b170c14e432b4d1ef2d9b2545632bddb58668a6095de"
+RULES20 = "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d"
+SUCCESSOR = "rules21_reservoir_epoch"
 CASES = (
     "rules19_digit_leading_grant_wire_boundary",
     "rules19_multi_pending_recovery",
@@ -53,15 +55,22 @@ def main():
     parser.add_argument("--world", type=Path, required=True)
     parser.add_argument("--artifacts", type=Path, default=Path.home() / "dtr-s09-artifacts")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--case", choices=CASES, action="append")
+    parser.add_argument("--case", choices=(*CASES, SUCCESSOR), action="append")
     args = parser.parse_args()
     if {"rules19_recovery_resource_protection", "rules20_paid_interrupted_purchase"}.intersection(args.case or CASES) and not args.protection_probe:
         parser.error("the resource-protection and purchase-interruption cases require --protection-probe")
 
+    successor = SUCCESSOR in (args.case or [])
+    if successor and args.case != [SUCCESSOR]:
+        parser.error("Rules21 requires the Rules20 installed module in its own invocation")
+    installed = RULES20 if successor else INSTALLED
+    if successor and (sha256(args.profile) != "c192dec15c8d5cc77f469c82d350d39851a91f1dd58ca394bde76fbd6c0cb859"
+                      or sha256(args.world) != "25c2bb87e0ebeabd2f93bd4295e3296fb2e7ffba26b6a2c5cd3dc420f1bf3f10"):
+        parser.error("Rules21 requires the pinned pre-cutover profile and paid-world fixture")
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    if sha256(args.installed) != INSTALLED or sha256(args.compact) != COMPACT:
-        raise ValueError("exact Rules19 installed and prelaunch-predecessor hashes required")
+    if sha256(args.installed) != installed or sha256(args.compact) != COMPACT:
+        raise ValueError("exact installed and prelaunch-predecessor hashes required")
     env = {
         **checked_artifacts(args.artifacts),
         "DFX_IDENTITY": "codex_local",
@@ -69,18 +78,22 @@ def main():
         # deadlines. Advance across UTC only in the individual test.
         "B2Z_PROFILE_FIXED_TIME_NS": "1795543283000000000",
         "B2Z_PROFILE_FIDUCIARY": "0",
-        "B2Z_RULES20_INSTALLED_WASM": str(args.installed.resolve()),
         "B2Z_COST_COMPACT_WASM": str(args.compact.resolve()),
         "B2Z_COST_PROFILE_WASM": str(args.profile.resolve()),
-        "B2Z_RULES20_CANDIDATE_WASM": str(args.candidate.resolve()),
         "B2Z_COST_WORLD": str(args.world.resolve()),
     }
+    if successor:
+        env["B2Z_RULES20_CANDIDATE_WASM"] = str(args.installed.resolve())
+        env["B2Z_RULES21_CANDIDATE_WASM"] = str(args.candidate.resolve())
+    else:
+        env["B2Z_RULES20_INSTALLED_WASM"] = str(args.installed.resolve())
+        env["B2Z_RULES20_CANDIDATE_WASM"] = str(args.candidate.resolve())
     if args.protection_probe:
         env["B2Z_RULES20_PROTECTION_PROBE_WASM"] = str(args.protection_probe.resolve())
     report = {
         "source": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         "candidate_sha256": sha256(args.candidate),
-        "installed_sha256": INSTALLED,
+        "installed_sha256": installed,
         "checks": [],
     }
     binary = harness(out, env)
