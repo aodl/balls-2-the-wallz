@@ -319,6 +319,7 @@ jobs:
           python -B tools/gameplay_composition_browser.py .work/ci-arena-clarity .work/ci-arena-clarity/gameplay-composition.json
           python -B tools/landscape_aim_browser.py .work/ci-arena-clarity .work/ci-landscape-aim
           python -B tools/payment_pane_browser.py .work/ci-arena-clarity .work/ci-payment-pane
+          python -B tools/rail_clearance_browser.py .work/ci-arena-clarity .work/ci-rail-clearance
           python -B tools/owned_navigation_browser.py .work/ci-arena-clarity .work/ci-owned-navigation
           python -B tools/edge_review_browser.py .work/ci-arena-clarity .work/ci-arena-clarity/edge-transitions.json
       - name: Tactical projection, interaction and GPU seam regressions
@@ -388,6 +389,7 @@ jobs:
           path: |
             .work/ci-payment-pane/**
             .work/ci-owned-navigation/**
+            .work/ci-rail-clearance/**
             .work/ci-landscape-aim/**
             .work/ci-isometric-orbit
             .work/ci-branding/**

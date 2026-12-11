@@ -569,9 +569,9 @@ canvas[data-cursor=tile],canvas[data-cursor=deflector]{cursor:pointer}
 .cannon-symbol{fill:#26363c;stroke:currentColor;stroke-width:1.15;stroke-linejoin:round;flex:none}
 .cannon-row{display:grid;margin:7px 0;grid-template-columns:24px auto 1fr;align-items:center;gap:.6em;width:100%;text-align:left}
 .cannon-row span{text-align:end;font-variant-numeric:tabular-nums}
-#cannon-hint{visibility:hidden;position:fixed;z-index:12;pointer-events:none;background:#152329;color:white;padding:4px 8px;border-radius:4px;max-width:calc(100vw - 8px);overflow-wrap:anywhere}
-#centre-cannon:is(:focus-visible,:hover,[data-explained]) #cannon-hint{visibility:visible}
-body:has(#workspace:not([hidden]) #roster-view:not([hidden])) #cannon-hint{visibility:hidden}
+.launcher-hint{visibility:hidden;position:fixed;white-space:normal;width:max-content;font:normal .85rem/1.3 system-ui;z-index:12;pointer-events:none;background:#152329;color:white;padding:4px 8px;border-radius:4px;max-width:calc(100vw - 8px);overflow-wrap:anywhere}
+button:is(:focus-visible,:hover,[data-explained]) > .launcher-hint{visibility:visible}
+body:has(#workspace:not([hidden]) #roster-view:not([hidden])) .launcher-hint{visibility:hidden}
 #ball-mode{display:flex;align-items:center;gap:.5em;background:var(--graphite-rail);border-radius:4px;padding-left:.5em;font-size:.85rem}
 #ball-exit,#locate-destination{pointer-events:auto}
 .payment-grid .payment-price{flex-direction:column;justify-content:center;align-items:start;gap:1px}
@@ -653,14 +653,14 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) #cannon-hint{visib
 .arena-chrome:has(.player-controls > :not([hidden])) ~ #structure-rail {top:calc(max(12px,env(safe-area-inset-top)) + 104px)}
 @media (min-width:640px) and (max-height:519px){
  #structure-rail,.arena-chrome:has(.player-controls > :not([hidden])) ~ #structure-rail {
-  top:auto;bottom:max(10px,env(safe-area-inset-bottom));inset-inline-start:max(169px,env(safe-area-inset-left));
+  top:auto;bottom:max(10px,env(safe-area-inset-bottom));inset-inline-start:max(169px,calc(var(--camera-right,156px) + 8px));
   display:flex;align-items:center
  }
  #structure-rail .audio-controls {margin-top:0;margin-inline-start:5px}
 }
 @media (min-width:701px) and (max-height:519px){
  #structure-rail,.arena-chrome:has(.player-controls > :not([hidden])) ~ #structure-rail {
-  bottom:max(64px,calc(env(safe-area-inset-bottom) + 48px));inset-inline-start:max(16px,env(safe-area-inset-left))
+  bottom:calc(max(16px,env(safe-area-inset-bottom)) + var(--camera-height,44px) + 6px);inset-inline-start:max(16px,env(safe-area-inset-left))
  }
 }
 
@@ -671,3 +671,15 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) #cannon-hint{visib
 }
 
 :root:not(.rules20-layout).cannon-context #centre-cannon{visibility:hidden;pointer-events:none}
+
+/* Keep the recovery action in the vertical rail's flow. In the horizontal
+   arrangement its own lane begins immediately below the upper HUD. */
+#structure-rail #locate-context{position:static;width:max-content;height:auto;padding:8px 12px}
+@media(min-width:640px) and (max-height:519px){
+ #structure-rail #locate-context{position:fixed;left:max(10px,env(safe-area-inset-left));top:var(--chrome-bottom)}
+}
+#own-reservoirs .cannon-row,#own-diverters .cannon-row{grid-template-columns:24px minmax(0,1fr);row-gap:2px}
+:is(#own-reservoirs,#own-diverters) .cannon-row span{grid-column:2;text-align:start;overflow-wrap:anywhere}
+@media(max-width:390px){
+ .rules20-layout .camera-controls button{padding:4px 8px;min-width:44px}
+}
