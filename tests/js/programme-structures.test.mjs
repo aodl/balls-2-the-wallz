@@ -118,7 +118,7 @@ test('supervised comparison preserves public bounds and requires competitive rul
   assert.equal(result.bounds.horizon,8);
 });
 
-import {presentationBoundary} from '../../packages/agents/b2z/presentation.mjs';
+import {presentationBoundary,presentationWindow} from '../../packages/agents/b2z/presentation.mjs';
 
 test('delayed playback can reach a receipt after another verified publication without losing its identity',()=>{
   const ref={network:'pocketic-local',canister:'host',source_id:'ledger',epoch:'epoch',
@@ -163,4 +163,15 @@ test('per-head results include new and absent accounts without revealing policy 
   assert.deepEqual(absent,{alias:'absent',holdings:0,rank:null,built:0,
     territory:0,cannons:[],balls:0,dormant_cannons:0,diverters:0});
   assert.ok(!('strategy' in joined || 'unspent' in joined || 'account' in joined));
+});
+
+test('receipt playback after a head advance reads pace before applying its bounded deadline',async()=>{
+  const observer={current:{operational:null},operational:async()=>snapshot.operational};
+  assert.deepEqual(await presentationWindow(observer),{nominal_milli:10,waitMs:400000});
+  for(const [pace,wait] of [[1,480000],[200,180000],[0,180000],[null,180000]]){
+    observer.operational=async()=>pace===null?null:{run:{pace:{nominal_milli:pace}}};
+    assert.equal((await presentationWindow(observer)).waitMs,wait);
+  }
+  observer.operational=async()=>{throw Error('status unavailable');};
+  await assert.rejects(presentationWindow(observer),/status unavailable/);
 });

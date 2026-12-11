@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {acquireRunner} from '../packages/agents/b2z/runner-lock.mjs';
 import {randomBytes} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
-import {presentationTarget,presentationBoundary} from '../packages/agents/b2z/presentation.mjs';
+import {presentationTarget,presentationBoundary,presentationWindow} from '../packages/agents/b2z/presentation.mjs';
 import {encodeWorld} from '../packages/kernels/b2z/world.mjs';
 import {sha256} from '@dtr/timeline-runtime/runtime/seal';
 import {BoardAnalysis} from '../packages/agents/b2z/analysis.mjs';
@@ -109,9 +109,9 @@ async function witness(row,outcome){
  // Presentation deliberately trails financial authority. Keep the exact receipt
  // while matching the browser to the latest independently verified world.
  let request,heartbeat=0;
- const pace=observer.current.operational?.run?.pace?.nominal_milli;
- const waitMs=pace>0?Math.min(480000,Math.max(180000,4e6/pace)):180000;
- const proof=await until(()=>{
+ const window=await presentationWindow(observer);
+ episode({kind:'presentation_wait',plan_id:row.id,...window});
+ const proof=await until(async()=>{
   if(observer.fatalError)throw observer.fatalError;
   if(existsSync(join(browserDir,'failure.json')))throw Error('BROWSER_WITNESS_FAILED');
   if(request && existsSync(path))return parse(readFileSync(path,'utf8'));
@@ -123,10 +123,11 @@ async function witness(row,outcome){
    check(isDeepStrictEqual(request.target,boundary.target),'PRESENTATION_TARGET_CHANGED');
    episode({kind:'presentation_boundary',plan_id:row.id,receipt:outcome.receipt.reference,
     observed:request.reference,target:request.target});
+   await archiveCombat();
   }
   if(Date.now()-heartbeat>=15000){status('awaiting-presentation');heartbeat=Date.now();}
   return false;
- },waitMs);
+ },window.waitMs);
  check(proof.version==='b2z-pilot-browser-4' && proof.status==='PASS' &&
   proof.navigations_after_initial===0 && proof.page_errors.length===0 &&
   matchedObservation(proof,plan,request.reference) && isDeepStrictEqual(proof.target,request.target) &&

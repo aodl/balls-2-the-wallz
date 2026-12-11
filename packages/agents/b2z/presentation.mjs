@@ -2,6 +2,16 @@ import {isDeepStrictEqual} from 'node:util';
 import {contextSites} from '../../../apps/b2z-observer/context-sites.mjs';
 import {ownedReservoirs} from '../../../apps/b2z-observer/owned-reservoirs.mjs';
 
+// A newly verified head deliberately starts with no operational sample.
+// Ask the observer for its bounded status reading before timing playback.
+// This controls the wait for an already applied receipt only.
+export async function presentationWindow(observer) {
+  const status = await observer.operational();
+  const pace = status?.run?.pace?.nominal_milli;
+  const waitMs = pace > 0 ? Math.min(480000, Math.max(180000, 4000000 / pace)) : 180000;
+  return {nominal_milli: pace ?? null, waitMs};
+}
+
 // Only navigate to a structure still owned at the independently verified head.
 // A successful historical receipt need not describe the current board.
 export function presentationTarget(snapshot, account, receipt) {
