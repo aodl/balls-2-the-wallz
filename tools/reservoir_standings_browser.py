@@ -7,7 +7,7 @@ from pathlib import Path
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
-from b2z_pilot_receipt import find_activity_receipt
+from b2z_pilot_receipt import find_activity_receipt, focus_owned_target
 from rail_clearance_browser import SIZES, TARGET, declare, settle
 
 
@@ -16,6 +16,13 @@ def verify(browser, origin, out):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     declare(page, origin+'/?case=competition&rules21')
+    account = page.evaluate('fixture.world().cannons[0].account')
+    diverter = page.evaluate('fixture.world().deflectors[0]')
+    for target in [dict(kind='cannons', entry=1),
+                   dict(kind='diverters', entry=diverter['id'], orientation=diverter['orientation']),
+                   dict(kind='reservoirs', entry=998000, owned=4, total=4)]:
+        focus_owned_target(page, account, target)
+        page.locator('#close-panel').click()
     chip = page.locator('#standing-chip')
     menu = page.locator('#identify-button')
     expect(page.locator('#standing-count')).to_have_text('4')

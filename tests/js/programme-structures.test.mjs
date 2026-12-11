@@ -78,3 +78,29 @@ test('Rules21 analysis samples legal non-adjacent sites, current prices and all 
   assert.equal(candidates.find(c=>c.action.Fire).quote.amount_e8s,summary.islands[0].next_ball_e8s);
   assert.equal(candidates.find(c=>c.action.BuildReservoir).full_cost_e8s,20000n);
 });
+
+import {presentationTarget} from '../../packages/agents/b2z/presentation.mjs';
+import {placeReservoir} from '../../packages/protocol/reservoir.mjs';
+
+test('browser targets require a current owned structure and select the actual Reservoir component',()=>{
+  const receipt={status:'applied',reason:'ACCEPTED',account};
+  const board=structuredClone(world);
+  const current={...snapshot,world:board};
+  const target=fields=>presentationTarget(current,account,{...receipt,...fields});
+  const cannon={kind:'purchase_completed',cannon:1};
+  assert.deepEqual(target(cannon),{kind:'cannons',entry:1,cell:board.cannons[0].cell});
+  assert.equal(target({...cannon,account:'other'}),null);
+  assert.equal(target({...cannon,kind:'cannon_moved',after:99}),null);
+  const structure={id:1,owner:1,cell:4008,orientation:'SE'};
+  board.deflectors=[structure];
+  const turn={kind:'deflector_reoriented',structure};
+  assert.deepEqual(target(turn),{kind:'diverters',entry:1,cell:4008,orientation:'SE'});
+  assert.equal(target({...turn,structure:{...structure,orientation:'NE'}}),null);
+  const built={kind:'reservoir_built',cell:4003};
+  assert.equal(target(built),null);
+  const updated=structuredClone(board);
+  placeReservoir(updated,4002);
+  placeReservoir(updated,4003);
+  assert.deepEqual(presentationTarget({...snapshot,world:updated},account,{...receipt,...built}),
+    {kind:'reservoirs',entry:4002,cell:4003,owned:2,total:2});
+});
