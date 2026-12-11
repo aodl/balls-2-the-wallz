@@ -5,7 +5,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {accountIdentifier} from '../../apps/b2z-observer/identity.mjs';
-import {cmcRoute,initializeOperations,operatingJournal} from '../../packages/agents/b2z/operations.mjs';
+import {cmcRoute,initializeOperations,provisionJournal,operatingJournal} from '../../packages/agents/b2z/operations.mjs';
 
 const wallet=accountIdentifier('aaaaa-aa');
 const backend='s5ir5-gqaaa-aaaas-amyna-cai';
@@ -114,4 +114,23 @@ test('opening a journal cannot initialize or replace a grant or lost conversion 
   assert.throws(open,/no such table/);
   assert.throws(()=>initializeOperations(db,wallet,start),/already exists/);
   assert.throws(()=>requireGrant(db,wallet),/no such table/);
+});
+
+test('private journal provisioning refuses a partial or repeated initialization',t=>{
+  const base=mkdtempSync(join(tmpdir(),'provision-'));
+  t.after(()=>rmSync(base,{recursive:true,force:true}));
+  const path=join(base,'grant','journal.db');
+  assert.throws(()=>provisionJournal(path,wallet,0n),/EXPIRED/);
+  provisionJournal(path,wallet,start);
+  checkJournalFiles(path);
+  assert.throws(()=>provisionJournal(path,wallet,start),/EEXIST/);
+  const db=new DatabaseSync(path);
+  try{
+    const j=operatingJournal(db,wallet,()=>start);
+    j.reserve(sample);
+    assert.equal(j.inventory().committed,50010001n);
+  }finally{db.close();}
+  unlinkSync(path);
+  assert.throws(()=>provisionJournal(path,wallet,start),/EEXIST/);
+  assert.throws(()=>checkJournalFiles(path),/PRIVATE_PROGRAMME_JOURNAL/);
 });

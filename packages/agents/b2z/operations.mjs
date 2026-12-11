@@ -1,8 +1,12 @@
 /** Trusted operator accounting only. No signer, player RPC or transfer method. */
+import {closeSync,mkdirSync,openSync,realpathSync} from 'node:fs';
+import {dirname} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
+import {acquireRunner} from './runner-lock.mjs';
 import {Principal} from '@icp-sdk/core/principal';
 import {accountIdentifier} from '../../../apps/b2z-observer/identity.mjs';
 import {check,money,parse,stringify} from './common.mjs';
-import {policyHash,grantBinding,requireGrant,start,expiry,operationsCap} from './grant.mjs';
+import {policyHash,grantBinding,requireGrant,programmeJournal,checkJournalFiles,start,expiry,operationsCap} from './grant.mjs';
 
 const CMC='rkp4c-7iaaa-aaaaa-aaaca-cai';
 const beneficiaries=['s5ir5-gqaaa-aaaas-amyna-cai','s2jxj-liaaa-aaaas-amynq-cai'];
@@ -34,6 +38,31 @@ export function initializeOperations(db,wallet,now){
     db.prepare('INSERT INTO operator_grant VALUES(1,?,?)').run(binding,String(now));
     db.exec('COMMIT');
   }catch(error){db.exec('ROLLBACK');throw error;}
+}
+
+// Only an operator can provision the fixed directory. Even an interrupted
+// attempt leaves the directory in place for manual reconciliation.
+export function provisionJournal(path,wallet,now){
+  const dir=dirname(path);
+  grantBinding(wallet);
+  check(typeof now==='bigint'&&now>=start&&now<expiry,'OPERATING_GRANT_EXPIRED');
+  check(realpathSync(dirname(dir))===dirname(dir),'PRIVATE_PROGRAMME_DIRECTORY');
+  mkdirSync(dir,{mode:0o700});
+  closeSync(openSync(path,'wx',0o600));
+  checkJournalFiles(path);
+  const db=new DatabaseSync(path);
+  try{initializeOperations(db,wallet,now);}finally{db.close();}
+}
+
+// The operator and live executor share the same lock, including while a
+// transfer response or notification is pending. A crash releases only the lock.
+export async function withOperations(wallet,clock,run){
+  checkJournalFiles(programmeJournal);
+  const release=acquireRunner(dirname(programmeJournal));
+  try{
+    const db=new DatabaseSync(programmeJournal);
+    try{return await run(operatingJournal(db,wallet,clock));}finally{db.close();}
+  }finally{release();}
 }
 
 export function operatingJournal(db, wallet, clock){
