@@ -624,8 +624,8 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) .launcher-hint{vis
  position:static;display:flex;width:auto;min-width:44px;height:44px;padding:5px 8px;
  margin-inline-start:auto;white-space:nowrap;opacity:1;
 }
-.arena-header #cycles-balance:not(:empty) + #cycles-burn {display:none}
 .arena-header #cycle-values {min-width:0;white-space:normal;overflow-wrap:anywhere}
+.arena-header #cycles-burn {white-space:nowrap}
 .arena-header #cycle-unavailable {max-width:8em;white-space:normal;line-height:1.1}
 .rules20-layout .arena-header #status-button {flex:0 1 170px;margin-inline-start:0}
 #structure-rail {
@@ -648,6 +648,7 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) .launcher-hint{vis
  .rules20-layout .arena-header #status-button {flex:1 1 96px;min-width:76px}
  .rules20-layout .arena-header #identify-button {padding-inline:6px}
  .arena-header #cycles-display {padding-inline:4px;font-size:10px}
+ .arena-header #cycles-balance:not(:empty) + #cycles-burn {display:block}
 }
 
 .arena-chrome:has(.player-controls > :not([hidden])) ~ #structure-rail {top:calc(max(12px,env(safe-area-inset-top)) + 104px)}

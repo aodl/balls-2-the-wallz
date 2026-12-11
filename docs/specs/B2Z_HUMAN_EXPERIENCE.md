@@ -78,7 +78,11 @@ corresponding regressions. A screenshot is not behaviour evidence.
 
 The screen contains the arena, B2Z / quiet “on ICP”, one status button, account chip,
 contextual Join or My cannons, a small camera group (Widest arena view, Zoom out/in),
-a persistent bottom-right world map and a one-line Cycles control.
+a persistent bottom-right world map and a compact Cycles control next to game pace.
+When available, show the management balance and the certified estimate of settled net
+cycle decline together. On narrow displays the two values can occupy separate lines
+within the same target. Burn-only, stale and unavailable observations retain their
+own meaning and do not affect gameplay admission or payment preparation (UX-06/11/13).
 Help is an entry in the secondary Account panel menu; it requires no declaration. No unavailable network selector, permanent action rail,
 onboarding modal, live pause/restart/download controls or payment-report workflow.
 
