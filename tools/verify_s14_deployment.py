@@ -356,7 +356,7 @@ def copy_verified_memo(page, expected, report, save, errors, *, evidence_key='ep
     byte_values=list(expected.encode('utf-8'))
     button.scroll_into_view_if_needed()
     settled_panel(page)
-    page.evaluate("""async observeBoundary=>{
+    page.evaluate("""async ()=>{
      const button=document.querySelector('[data-copy="text"]'),feedback=document.getElementById('copy-feedback');
      const events=[],attempts=[],changes=[],controller=new AbortController();
      const snapshot=()=>{
@@ -376,10 +376,8 @@ def copy_verified_memo(page, expected, report, save, errors, *, evidence_key='ep
      const observer=new MutationObserver(()=>{
       if(attempts.length)changes.push(snapshot());
      });
-     if(observeBoundary){
-      observer.observe(feedback,{childList:true,characterData:true,subtree:true});
-      observer.observe(document.getElementById('transfer-controls'),{attributes:true,attributeFilter:['data-payment-ready']});
-     }
+     observer.observe(feedback,{childList:true,characterData:true,subtree:true});
+     observer.observe(document.getElementById('transfer-controls'),{attributes:true,attributeFilter:['data-payment-ready']});
      const original=navigator.clipboard.writeText;
      navigator.clipboard.writeText=async function(text){
       const attempt={bytes:[...new TextEncoder().encode(text)],result:'pending',atStart:snapshot()};attempts.push(attempt);
@@ -389,7 +387,7 @@ def copy_verified_memo(page, expected, report, save, errors, *, evidence_key='ep
      const permission=(await navigator.permissions.query({name:'clipboard-write'})).state;
      window.epochMoveCopy={before:{...snapshot(),permission},events,attempts,changes,snapshot,
       stop(){observer.disconnect();controller.abort();navigator.clipboard.writeText=original;}};
-    }""",observe_authority_boundary)
+    }""")
     fenced=[]
     outcome=None
     try:
@@ -432,7 +430,13 @@ def copy_verified_memo(page, expected, report, save, errors, *, evidence_key='ep
             }""",timeout=5000).json_value()
             assert page.evaluate('navigator.clipboard.readText()')==expected
         else:
-            wait_until(page,lambda:'copied.' in page.locator('#copy-feedback').text_content().lower(),5000)
+            # An advancing verified head can clear a valid confirmation between
+            # Python polls. Require the actual ready memo and its DOM feedback
+            # in the same observed state, even when that state was brief.
+            page.wait_for_function("""memo=>epochMoveCopy.changes.some(s=>
+             s.memo===memo && s.ready==='true' && s.canPrepare && !s.pendingHead &&
+             !s.manual && s.feedback.startsWith('Memo copied.'))""",arg=expected,timeout=5000)
+            outcome='confirmed'
         assert page.locator('#manual-copy').is_hidden()
     finally:
         snapshot=page.evaluate("""()=>{const p=window.epochMoveCopy;
