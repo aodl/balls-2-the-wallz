@@ -54,6 +54,7 @@ def main():
     parser.add_argument("--installed", type=Path, required=True)
     parser.add_argument("--compact", type=Path, required=True)
     parser.add_argument("--profile", type=Path, required=True)
+    parser.add_argument("--recovery", type=Path, help="same-epoch capped recovery Wasm for Rules21")
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--protection-probe", type=Path,
                         help="same-source disposable test-hooks module for resource-protection and purchase-interruption cases")
@@ -75,6 +76,8 @@ def main():
     successor = SUCCESSOR in (args.case or [])
     if successor and args.case != [SUCCESSOR]:
         parser.error("Rules21 requires the Rules20 installed module in its own invocation")
+    if successor and (not args.recovery or sha256(args.recovery) in {RULES20, sha256(args.candidate), sha256(args.profile)}):
+        parser.error("Rules21 requires a distinct compatible recovery module")
     installed = RULES20 if successor else INSTALLED
     if successor and (sha256(args.profile) not in SUCCESSOR_PROFILES
                       or sha256(args.world) != "25c2bb87e0ebeabd2f93bd4295e3296fb2e7ffba26b6a2c5cd3dc420f1bf3f10"):
@@ -98,6 +101,7 @@ def main():
     env["B2Z_COMPETITION_REHEARSAL"] = "1" if args.competition else "0"
     if successor:
         env["B2Z_RULES20_CANDIDATE_WASM"] = str(args.installed.resolve())
+        env["B2Z_RULES21_RECOVERY_WASM"] = str(args.recovery.resolve())
         env["B2Z_RULES21_CANDIDATE_WASM"] = str(args.candidate.resolve())
     else:
         env["B2Z_RULES20_INSTALLED_WASM"] = str(args.installed.resolve())
@@ -108,6 +112,7 @@ def main():
         "source": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         "candidate_sha256": sha256(args.candidate),
         "installed_sha256": installed,
+        "recovery_sha256": sha256(args.recovery) if successor else None,
         "profile_sha256": sha256(args.profile),
         "compact_sha256": sha256(args.compact),
         "world_sha256": sha256(args.world),

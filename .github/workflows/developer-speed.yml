@@ -218,7 +218,7 @@ jobs:
           printf '%s  %s\n' e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d .work/rules20-installed-pair/rules20-combined-capped-trickle-backend.wasm | sha256sum --check
           ln .work/rules20-installed-frontend/{rules20-compact-actions-developer-frontend.wasm,frontend.wasm}
           export CARGO_TARGET_DIR="$PWD/.work/dev-target"
-          python -B tools/verify_rules20_installed.py --case rules21_reservoir_epoch \
+          python -B tools/verify_rules20_installed.py --case rules21_reservoir_epoch --recovery .work/prelaunch-trickle.wasm \
             --installed .work/rules20-installed-pair/rules20-combined-capped-trickle-backend.wasm \
             --compact .work/rules19-production.wasm --profile .work/rules19-profile.wasm \
             --candidate .work/combined-prelaunch.wasm --world .work/rules19-paid-world.bin \

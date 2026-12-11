@@ -6404,6 +6404,8 @@ fn rules21_reservoir_epoch() {
         "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d"
     );
     let candidate = bytes("B2Z_RULES21_CANDIDATE_WASM");
+    let recovery = bytes("B2Z_RULES21_RECOVERY_WASM");
+    assert_ne!(dtr_wire::hash(&recovery), dtr_wire::hash(&candidate));
     let payer = Principal::self_authenticating([9; 32]);
     let account = AccountIdentifier::new(&payer, &DEFAULT_SUBACCOUNT).to_hex();
     // Bind the disposable fixture's broad active island to its funded test principal.
@@ -6427,6 +6429,28 @@ fn rules21_reservoir_epoch() {
         true,
     );
     assert_eq!(actual_payer, payer);
+    let installed = || {
+        hex(&pic
+            .canister_status(id, Some(controller()))
+            .unwrap()
+            .module_hash
+            .unwrap())
+    };
+    let recover = || {
+        let prior = observe(&pic, id).0.publication;
+        let state = arena_world(&pic, id);
+        let retained = retained_bytes(&pic, id);
+        let balance = pic.cycle_balance(id);
+        upgrade_during_recovery(&pic, id, &recovery).unwrap();
+        let debit = balance - pic.cycle_balance(id);
+        assert_eq!(installed(), dtr_wire::hash(&recovery));
+        assert_eq!(observe(&pic, id).0.publication, prior);
+        assert_eq!(arena_world(&pic, id), state);
+        assert_eq!(retained_bytes(&pic, id), retained);
+        assert!(transition_drained(&pic, id));
+        assert!(!status(&pic, id).run.running);
+        debit
+    };
     let compact = PathBuf::from(std::env::var_os("B2Z_COST_COMPACT_WASM").unwrap());
     compact_cutover(&pic, id, ledger, &compact, &out);
     playability_installed::one_tick(&pic, id);
@@ -6487,6 +6511,31 @@ fn rules21_reservoir_epoch() {
     assert!(transition_drained(&pic, id));
     let (old, predecessor) = capture(&pic, id, &out, 0);
     assert_eq!(old.publication, original.publication);
+    let prepared_recovery_debit = recover();
+    let raw: Vec<u8> = get_query(
+        &pic,
+        id,
+        "rules21_transition_status",
+        encode_args(()).unwrap(),
+    );
+    assert_eq!(
+        decode::<Value>(&raw).unwrap()["transition"]["phase"],
+        "ready"
+    );
+    let denied = pic
+        .update_call(
+            id,
+            payer,
+            "commit_rules21_transition",
+            candid::encode_one(predecessor.head.manifest_hash.clone()).unwrap(),
+        )
+        .unwrap();
+    assert_eq!(
+        decode_one::<Result<Vec<u8>, String>>(&denied)
+            .unwrap()
+            .unwrap_err(),
+        "controller only"
+    );
     let wrong = pic
         .update_call(
             id,
@@ -6525,7 +6574,12 @@ fn rules21_reservoir_epoch() {
     );
     commit();
     assert_eq!(observe(&pic, id).0.publication, new.publication);
-    assert!(upgrade_during_recovery(&pic, id, &incumbent).is_err());
+    let rejected = upgrade_during_recovery(&pic, id, &incumbent).unwrap_err();
+    assert!(
+        rejected.reject_message.contains("rules21_transition"),
+        "{rejected:?}"
+    );
+    assert_eq!(installed(), dtr_wire::hash(&candidate));
     assert_eq!(observe(&pic, id).0.publication, new.publication);
     upgrade_during_recovery(&pic, id, &candidate).unwrap();
     assert_eq!(observe(&pic, id).0.publication, new.publication);
@@ -6571,8 +6625,17 @@ fn rules21_reservoir_epoch() {
         "{}",
         String::from_utf8_lossy(&replay.stderr)
     );
+    let paid_recovery_debit = recover();
+    commit();
+    assert_eq!(arena_world(&pic, id), paid);
+    upgrade_during_recovery(&pic, id, &candidate).unwrap();
+    assert_eq!(installed(), dtr_wire::hash(&candidate));
+    assert_eq!(arena_world(&pic, id), paid);
+    assert!(transition_drained(&pic, id));
     std::fs::write(out.join("cutover-result.json"),serde_json::to_vec_pretty(&json!({
         "candidate":dtr_wire::hash(&candidate),"incumbent":dtr_wire::hash(&incumbent),
+        "recovery":dtr_wire::hash(&recovery),"prepared_recovery_debit":prepared_recovery_debit.to_string(),
+        "paid_recovery_debit":paid_recovery_debit.to_string(),"downgrade_rejection":rejected.reject_message,
         "cell":cell,"prior":prior,"positions":positions,"receipt_reasons":receipts.iter().map(|r|&r["reason"]).collect::<Vec<_>>(),
         "upgrade_cycles_before":upgrade_start.to_string(),"upgrade_cycles_after":upgrade_end.to_string(),
         "commit_cycles_before":commit_start.to_string(),"commit_cycles_after":commit_end.to_string()
