@@ -34,7 +34,7 @@ function setup(t) {
     receipts:[],async refresh(){return this.current;}};
   let calls=0,now=1000000000000n;
   const started_ns=now,expires_ns=now+604800000000000n;
-  const ledger={async fee(){return 10000n;},async balance(){return 9990000n;},
+  const ledger={async fee(){return 10000n;},async balance(){return 9000000n;},
     async submit(plan,{canDispatch}){assert.ok(canDispatch());calls++;throw Error('uncertain after signing');},
     async find(){return {status:'not_found_in_bounded_history'};}};
   function open(c=campaign,override={}){
@@ -138,4 +138,25 @@ test('a mismatched transfer cannot clear a liability even at the expected positi
   receipt.transfer.legacy_memo=BigInt('0x'+plan.memo_hex);
   assert.equal((await e.reconcile(plan_id)).status,'game_rejected');
   assert.equal(e.totals().total_e8s,plan.full_cost_e8s);
+});
+
+test('pre-funded ordinary player protects excess and reconciles the exact opening balance',async t=>{
+  const s=setup(t),e=s.open();
+  const opening=89730000n;
+  assert.throws(()=>e.reserveAllocation(first,opening,1n,10000n),/ALLOCATION_LIMIT/);
+  const {plan}=e.reserveAllocation(first,opening,0n,0n);
+  assert.equal(plan.existing,opening);
+  assert.equal(plan.earmark,10000000n);
+  assert.equal(e.allocations().get(first).protected,79730000n);
+  assert.equal(e.totals().distribution_e8s,0n);
+  assert.equal(e.totals().earmarked_e8s,10000000n);
+  const p=await e.prepare_action(first,joinAction);
+  for(const delta of [-1n,1n]){
+    s.ledger.balance=async()=>opening+delta;
+    await assert.rejects(e.submit_action(p.plan_id,s.campaign.id),/PLAYER_BALANCE_RECONCILIATION/);
+  }
+  assert.equal(s.calls,0);
+  s.ledger.balance=async()=>opening;
+  assert.equal((await e.submit_action(p.plan_id,s.campaign.id)).status,'ambiguous');
+  assert.equal(s.calls,1);
 });

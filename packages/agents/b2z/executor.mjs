@@ -165,7 +165,9 @@ export class GameExecutor {
     check(this.sustained, "PROGRAMME_REQUIRED");
     const p = this.campaign.players.find(p=>p.alias===player);
     check(p && typeof existing==="bigint" && typeof amount==="bigint" && typeof fee==="bigint", "ALLOCATION_FIELDS");
-    const full = money(existing) + money(amount) + money(fee);
+    const opening=money(existing), limit=this.playerLimit(player);
+    const earmark=opening>limit?limit:opening;
+    const full = earmark + money(amount) + money(fee);
     check(full <= this.playerLimit(player) && fee <= money(this.campaign.max_fee_e8s) &&
       (amount > 0n || fee === 0n), "ALLOCATION_LIMIT");
     return this.tx(()=>{
@@ -177,7 +179,7 @@ export class GameExecutor {
       const committed=[...current.values()].reduce((sum,row)=>sum+row.full,0n);
       check(committed+full <= money(this.campaign.total_max_e8s), "CAMPAIGN_BUDGET");
       const plan={campaign:this.campaign.id,ledger:this.campaign.ledger,player,
-        from:this.campaign.distribution_account,to:p.account_identifier,existing,amount,fee,created_at_time_ns:now};
+        from:this.campaign.distribution_account,to:p.account_identifier,existing,earmark,amount,fee,created_at_time_ns:now};
       check(canonicalAccount(plan.from)===plan.from && plan.from!==plan.to, "DISTRIBUTION_SOURCE");
       const id=policyHash(plan);
       this.db.prepare("INSERT INTO allocations(player,id,plan) VALUES(?,?,?)").run(player,id,stringify(plan,0));
@@ -193,7 +195,8 @@ export class GameExecutor {
       check(row.id===policyHash(plan) && row.player===plan.player && plan.campaign===this.campaign.id,
         "ALLOCATION_INTEGRITY");
       allocations.set(row.player,{id:row.id,plan,settled:plan.amount===0n||row.block_index!==null,
-        full:plan.existing+plan.amount+plan.fee,block_index:row.block_index});
+        full:(plan.earmark??plan.existing)+plan.amount+plan.fee,
+        protected:plan.existing-(plan.earmark??plan.existing),block_index:row.block_index});
     }
     return allocations;
   }
@@ -540,6 +543,10 @@ export class GameExecutor {
       check(plan.identity.root===current.reference.root, "HEAD_CHANGED_REPREPARE");
       const balance = await this.ledger.balance(plan.account);
       check(typeof balance==="bigint" && balance>=plan.full_cost_e8s, "INSUFFICIENT_PLAYER_FUNDS");
+      const allocation=this.allocations().get(plan.player);
+      const debits=this.totals().players[plan.player]-plan.full_cost_e8s;
+      check(allocation?.settled && balance===allocation.protected+allocation.full-debits &&
+        balance-plan.full_cost_e8s>=allocation.protected, "PLAYER_BALANCE_RECONCILIATION");
       this.checkSnapshot(current);
       this.checkAdmission(current);
     }
