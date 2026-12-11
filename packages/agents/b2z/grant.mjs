@@ -36,4 +36,5 @@ export function checkJournalFiles(path){
 export function requireGrant(db,wallet){
   const grant=db.prepare('SELECT binding FROM operator_grant WHERE singleton=1').get();
   check(grant?.binding===grantBinding(wallet),'IMMUTABLE_OPERATING_GRANT');
+  db.prepare('SELECT id,plan,stage FROM conversions LIMIT 0').get();
 }

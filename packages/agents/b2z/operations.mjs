@@ -2,7 +2,7 @@
 import {Principal} from '@icp-sdk/core/principal';
 import {accountIdentifier} from '../../../apps/b2z-observer/identity.mjs';
 import {check,money,parse,stringify} from './common.mjs';
-import {policyHash,grantBinding,start,expiry,operationsCap} from './grant.mjs';
+import {policyHash,grantBinding,requireGrant,start,expiry,operationsCap} from './grant.mjs';
 
 const CMC='rkp4c-7iaaa-aaaaa-aaaca-cai';
 const beneficiaries=['s5ir5-gqaaa-aaaas-amyna-cai','s2jxj-liaaa-aaaas-amynq-cai'];
@@ -17,19 +17,34 @@ export function cmcRoute(target){
 
 // Reuse the existing private WAL journal. Operations span the whole grant,
 // including preparation before the first player joins and post-play recovery.
-export function operatingJournal(db, wallet, clock){
+const configure='PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=5000;';
+
+// Explicit one-time operator step. Never repair a missing grant or recreate
+// conversion history on the worker or reconciliation path.
+export function initializeOperations(db,wallet,now){
+  check(typeof now==='bigint'&&now>=start&&now<expiry,'OPERATING_GRANT_EXPIRED');
   const binding=grantBinding(wallet);
-  db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=5000;
-    CREATE TABLE IF NOT EXISTS operator_grant (
+  db.exec(configure+' BEGIN IMMEDIATE');
+  try{
+    db.exec(`CREATE TABLE operator_grant (
       singleton INTEGER PRIMARY KEY CHECK(singleton=1), binding TEXT NOT NULL,last_ns TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS conversions (
+      CREATE TABLE conversions (
       id TEXT PRIMARY KEY, preflight TEXT NOT NULL UNIQUE, plan TEXT NOT NULL, stage TEXT NOT NULL,
       block TEXT UNIQUE, burn TEXT UNIQUE, transfer TEXT, credit TEXT, settlement TEXT);`);
+    db.prepare('INSERT INTO operator_grant VALUES(1,?,?)').run(binding,String(now));
+    db.exec('COMMIT');
+  }catch(error){db.exec('ROLLBACK');throw error;}
+}
+
+export function operatingJournal(db, wallet, clock){
+  requireGrant(db,wallet);
+  const binding=grantBinding(wallet);
+  db.exec(configure);
   function atomic(fn){
     db.exec('BEGIN IMMEDIATE');
     try{
       const grant=db.prepare('SELECT * FROM operator_grant').get();
-      check(!grant||grant.binding===binding,'IMMUTABLE_OPERATING_GRANT');
+      check(grant?.binding===binding,'IMMUTABLE_OPERATING_GRANT');
       const now=clock();
       check(typeof now==='bigint','OPERATOR_CLOCK');
       const answer=fn(now,grant);
@@ -42,9 +57,6 @@ export function operatingJournal(db, wallet, clock){
     check(now>=BigInt(grant.last_ns),'OPERATOR_CLOCK_ROLLBACK');
     db.prepare('UPDATE operator_grant SET last_ns=?').run(String(now));
   }
-  atomic((now,grant)=>{
-    if(!grant)db.prepare('INSERT INTO operator_grant VALUES(1,?,?)').run(binding,String(now));
-  });
   function inventory(){
     let committed=0n,pending=null;
     for(const row of db.prepare('SELECT * FROM conversions').all()){

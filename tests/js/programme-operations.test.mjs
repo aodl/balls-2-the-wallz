@@ -5,7 +5,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {accountIdentifier} from '../../apps/b2z-observer/identity.mjs';
-import {cmcRoute,operatingJournal} from '../../packages/agents/b2z/operations.mjs';
+import {cmcRoute,initializeOperations,operatingJournal} from '../../packages/agents/b2z/operations.mjs';
 
 const wallet=accountIdentifier('aaaaa-aa');
 const backend='s5ir5-gqaaa-aaaas-amyna-cai';
@@ -20,6 +20,7 @@ function setup(t){
   t.after(()=>{dbs.forEach(db=>db.close());rmSync(dir,{recursive:true,force:true});});
   return {advance:n=>now+=n,open:(payer=wallet)=>{
     const db=new DatabaseSync(join(dir,'journal.db'));dbs.push(db);
+    if(dbs.length===1)initializeOperations(db,wallet,now);
     return operatingJournal(db,payer,()=>now);
   }};
 }
@@ -92,9 +93,25 @@ test('worker requires the operator’s existing charter and distribution account
   const db=new DatabaseSync(':memory:');
   t.after(()=>db.close());
   assert.throws(()=>requireGrant(db,wallet),/no such table/);
-  operatingJournal(db,wallet,()=>start);
+  initializeOperations(db,wallet,start);
   requireGrant(db,wallet);
   assert.throws(()=>requireGrant(db,accountIdentifier(backend)),/IMMUTABLE_OPERATING_GRANT/);
   db.exec("UPDATE operator_grant SET binding='different-grant'");
   assert.throws(()=>requireGrant(db,wallet),/IMMUTABLE_OPERATING_GRANT/);
+});
+
+test('opening a journal cannot initialize or replace a grant or lost conversion history',t=>{
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  const open=()=>operatingJournal(db,wallet,()=>start);
+  assert.throws(open,/no such table/);
+  assert.throws(()=>initializeOperations(db,wallet,0n),/EXPIRED/);
+  initializeOperations(db,wallet,start);
+  const j=open(), {id}=j.reserve(sample);
+  assert.throws(()=>initializeOperations(db,wallet,start),/already exists/);
+  assert.equal(open().inventory().pending.id,id);
+  db.exec('DROP TABLE conversions');
+  assert.throws(open,/no such table/);
+  assert.throws(()=>initializeOperations(db,wallet,start),/already exists/);
+  assert.throws(()=>requireGrant(db,wallet),/no such table/);
 });
