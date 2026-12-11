@@ -1,0 +1,278 @@
+{
+  "accepted": true,
+  "source": "f3755a65a345cda2e19053235b9994bb30c46c14",
+  "tree": "90ce998fee5a61a5d35d7a7423bb0c0a7a171979",
+  "integration": "aca1063a44babf8b6143f5d547e77206a66167f4",
+  "application": "4618dd12cc38944cb9f8ebe9ca0b593a445c370040d83db36b1c89389047e17a",
+  "current": "4618dd12cc38944cb9f8ebe9ca0b593a445c370040d83db36b1c89389047e17a",
+  "compatible_rollback": "30808e938a01a811a91cbda9fa40c25ca1ff39c4d7477d9caeb0338a7c137c5b",
+  "observed_at": "2026-12-11T09:55:42.354Z",
+  "lease": [
+    {
+      "application": "30808e938a01a811a91cbda9fa40c25ca1ff39c4d7477d9caeb0338a7c137c5b",
+      "until": "2026-12-12T09:50:07.402000+00:00"
+    }
+  ],
+  "frontend": {
+    "id": "s2jxj-liaaa-aaaas-amynq-cai",
+    "module_sha256": "d394ab3baaa9d6c89189c90802a77574f4147fb8f5bec0291cea3d60bf617f3b",
+    "module_certificate_verified": true,
+    "status": {
+      "running": null
+    },
+    "cycles": "725951950849",
+    "settings": {
+      "freezing_threshold": "2592000"
+    },
+    "idle_cycles_burned_per_day": "3613893346",
+    "reserved_cycles": "0"
+  },
+  "backend": {
+    "id": "s5ir5-gqaaa-aaaas-amyna-cai",
+    "module_sha256": "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d",
+    "module_certificate_verified": true,
+    "status": {
+      "running": null
+    },
+    "cycles": "1638008259934",
+    "settings": {
+      "freezing_threshold": "2592000"
+    },
+    "idle_cycles_burned_per_day": "2177818782",
+    "reserved_cycles": "0"
+  },
+  "backend_liquid": 1572673696474,
+  "pace": {
+    "nominal_milli": 10,
+    "supported_milli": 10,
+    "mode": "Trickle",
+    "admission_open": true,
+    "performance_limited": false
+  },
+  "backend_head": "28619",
+  "backend_source_cursor": "40647923",
+  "credited_cycles": 734456034888,
+  "total_e8s": 64233158,
+  "transfer_block": 41046330,
+  "cmc_burn_block": 41046331,
+  "conservative_runway_hours": "8.963055555555555555555555556",
+  "conservative_cycles_per_second": 10000000,
+  "treasury_gate": "FAIL",
+  "stock_digest": "bff54fa89f895243843ebb10e98c3b2dc5357e2c061127633c6d753410b15767",
+  "incremental_representations": [
+    {
+      "path": "/app.mjs",
+      "encoding": "identity",
+      "before": "b4dec3afbf58b2f03166379f6604687b90ccfe2572bc8bcea8c347d96e9e9db2",
+      "after": "3b11f82c1d42ee1f26341e449619a4890474cda644b9151de7e1aeae9a4ee2e2",
+      "bytes": 1379031,
+      "file": "app.mjs"
+    },
+    {
+      "path": "/app.mjs",
+      "encoding": "gzip",
+      "before": "f50dce4cc4df554de7d5ef7a449d881c4e8f9846828514095f941b194bbd92c6",
+      "after": "8a16786bda3a76bbc513588b16c483d7e50d4f3381964f95fb9218213e36f537",
+      "bytes": 400094,
+      "file": "app.mjs.gz"
+    },
+    {
+      "path": "/index.html",
+      "encoding": "identity",
+      "before": "7ef9c51cc4f9ba6105385659868c37a2deeceff819166135d2c919968f94466c",
+      "after": "bdc1eb86d0ee4e3d94ad60eb78b9503df5f84a9168215a0099d7e7705e0056c4",
+      "bytes": 32554,
+      "file": "index.html"
+    },
+    {
+      "path": "/index.html",
+      "encoding": "gzip",
+      "before": "373175c95480dbc959104c6a027c536049b227d1d5dcd1cb759b8176f5534ec6",
+      "after": "7d74b36863193aff1935371ad2aecfaff08fc2361ce98dc2f44c295bd4416c4d",
+      "bytes": 9751,
+      "file": "index.html.gz"
+    },
+    {
+      "path": "/style.css",
+      "encoding": "identity",
+      "before": "dd382536c318b6e888c625d06f7150033ca2556f3aabacab4e1d56f6d85bed12",
+      "after": "ce5cf72218602e9daafde2a37032b98b92f770e3b581c3142fc72e5b46ad737c",
+      "bytes": 55883,
+      "file": "style.css"
+    },
+    {
+      "path": "/style.css",
+      "encoding": "gzip",
+      "before": "34abda2be606560dc0ec598fc2ccd8cbb82d71ab583324516c5705b0f54877e1",
+      "after": "5219390fce04e1c1fb4c066a5eb0b507eb2847d3274c9e1fa4d893a6aeed55b4",
+      "bytes": 13485,
+      "file": "style.css.gz"
+    }
+  ],
+  "classifications": {
+    "FAIL": [
+      "R08",
+      "Historical integrated audio P09",
+      "Headless-shell delayed paste"
+    ],
+    "OPEN": [
+      "Connected Edge owner review",
+      "Physical devices",
+      "Hardware pacing",
+      "Listening",
+      "Colour usability",
+      "Owner authentication",
+      "Paid lifecycle",
+      "Newcomer acceptance"
+    ]
+  },
+  "live_acceptance": {
+    "reorient": {
+      "cannon_link": {
+        "cell": 0,
+        "delta": 6.662536848951514e-05,
+        "required": 33.92,
+        "clearance": 181.02108923850824,
+        "pointer": "none",
+        "pose": [
+          2.5,
+          2.5,
+          64,
+          0
+        ]
+      },
+      "default": "DROT 1 E",
+      "diverter_link": {
+        "cell": 996000,
+        "delta": 7.359482667657527e-05,
+        "required": 33.92,
+        "clearance": 68.57791740070353,
+        "pointer": "none",
+        "pose": [
+          2.5,
+          2.5,
+          64,
+          0
+        ]
+      },
+      "pointer": "DROT 1 S",
+      "pointer_rotations": [
+        {
+          "quarter": 0,
+          "memo": "DROT 1 S"
+        },
+        {
+          "quarter": 3,
+          "memo": "DROT 1 S"
+        },
+        {
+          "quarter": 2,
+          "memo": "DROT 1 S"
+        },
+        {
+          "quarter": 1,
+          "memo": "DROT 1 S"
+        }
+      ],
+      "button": "DROT 1 W",
+      "button_rotations": [
+        {
+          "quarter": 0,
+          "memo": "DROT 1 W"
+        },
+        {
+          "quarter": 3,
+          "memo": "DROT 1 W"
+        },
+        {
+          "quarter": 2,
+          "memo": "DROT 1 W"
+        },
+        {
+          "quarter": 1,
+          "memo": "DROT 1 W"
+        }
+      ],
+      "keyboard": "DROT 1 S",
+      "keyboard_rotations": [
+        {
+          "quarter": 0,
+          "memo": "DROT 1 S"
+        },
+        {
+          "quarter": 3,
+          "memo": "DROT 1 S"
+        },
+        {
+          "quarter": 2,
+          "memo": "DROT 1 S"
+        },
+        {
+          "quarter": 1,
+          "memo": "DROT 1 S"
+        }
+      ],
+      "cannon_restored": "FIRE 1 37.5 1|EDGE REVIEW"
+    },
+    "owned_reservoir": {
+      "tiles": [
+        998000,
+        998001,
+        999000,
+        999001
+      ],
+      "connected": 4,
+      "seam": false,
+      "pose": [
+        0.43310506909801916,
+        998.7719270684165,
+        96
+      ],
+      "allFramed": true
+    },
+    "ownership_touch": {
+      "inputs": [
+        {
+          "event": "pointerdown",
+          "target": "board",
+          "modality": "touch",
+          "trusted": true,
+          "cell": 4005
+        },
+        {
+          "event": "pointerup",
+          "target": "board",
+          "modality": "touch",
+          "trusted": true,
+          "cell": 4005
+        }
+      ],
+      "result": "Tile 4005 \u00b7 Player #1 \u00b7 Your account"
+    },
+    "status_viewports": [
+      1528,
+      1280
+    ],
+    "sound": {
+      "before": "true",
+      "changed": "false",
+      "restored": "true",
+      "state": "starting",
+      "box": {
+        "x": 10,
+        "y": 214,
+        "width": 44,
+        "height": 44
+      }
+    },
+    "retained_focus": 30,
+    "retained_hit_samples": 450,
+    "native_immediate_max_px": 0,
+    "natural_verification_interruption": true,
+    "retained_client_dependencies": 92,
+    "http_gets": 211,
+    "http_heads": 193,
+    "staging_empty": true,
+    "canister_chunk_and_snapshot_inventories_empty": true
+  }
+}

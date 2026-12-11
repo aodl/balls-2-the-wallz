@@ -1,5 +1,9 @@
 # European executable retention
 
+Frozen PR #73 HUD and structure navigation is live for controlled European owner review. Its certified application is `4618dd12cc38944cb9f8ebe9ca0b593a445c370040d83db36b1c89389047e17a` and compatible alias rollback is `30808e938a01a811a91cbda9fa40c25ca1ff39c4d7477d9caeb0338a7c137c5b`. The installed stock frontend and Rules20 backend module certificates are recorded in the production inventory. [Current production inventory](../../evidence/B2Z/development-programme/hud-structure-navigation-production-2026-12-11.json) · [Production acceptance](../../evidence/B2Z/development-programme/RULES20_HUD_STRUCTURE_NAVIGATION_PRODUCTION_2026-12-11.md) · [Immutable evidence](https://github.com/aodl/balls-2-the-wallz/releases/tag/production/europe-rules20-hud-structure-navigation-2026-12-11)
+
+## Previous retained-payment production record
+
 The permanent European frontend `s2jxj-liaaa-aaaas-amynq-cai` serves
 the frozen PR #71 retained-payment correction through the normal stock certified-assets module.
 The backend `s5ir5-gqaaa-aaaas-amyna-cai` runs the combined Rules20
