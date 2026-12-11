@@ -7,6 +7,7 @@ from pathlib import Path
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
+from b2z_pilot_receipt import find_activity_receipt
 from rail_clearance_browser import SIZES, TARGET, declare, settle
 
 
@@ -82,6 +83,14 @@ def verify(browser, origin, out):
     expect(feed).to_contain_text('Partially applied · 1 launched')
     expect(feed.locator('blockquote')).to_have_text('<img src=x>')
     expect(feed.locator('img')).to_have_count(0)
+    action = {'Fire': {'cannon': 1, 'quantity': 3, 'angle': 0}}
+    receipt = dict(position=42, account=page.evaluate('fixture.world().cannons[0].account'),
+                   kind='purchase_completed', reason='ACCEPTED', status='partially_applied',
+                   actual_quantity=1, requested_quantity=3, cannon=1)
+    assert find_activity_receipt(page, action, receipt)
+    for mismatch in [dict(position=2), dict(account='other'), dict(status='applied'),
+                     dict(cannon=2), dict(actual_quantity=2)]:
+        assert not find_activity_receipt(page, action, {**receipt, **mismatch})
     for width,height in [(1528,892),(320,640),(667,375)]:
         page.set_viewport_size(dict(width=width,height=height))
         feed.scroll_into_view_if_needed()
@@ -90,6 +99,7 @@ def verify(browser, origin, out):
     assert page.evaluate('activityReads')==1
     page.evaluate('activityFresh(false)')
     expect(feed.locator('li')).to_have_count(0)
+    assert not find_activity_receipt(page, action, receipt)
     expect(page.locator('#activity-refresh')).to_be_disabled()
     page.evaluate('activityFresh(true)')
     page.locator('#activity-refresh').click()

@@ -14,3 +14,60 @@ def receipt_row_matches(columns, reason, kind, receipt):
         expected = receipt["status"].replace("_", " ")
         return text.startswith(expected + " · ") and f'{receipt["actual_quantity"]}/{receipt["requested_quantity"]} balls' in text
     return receipt["reason"] == "ACCEPTED" and text == "Accepted"
+
+
+def activity_row_matches(row, action, receipt):
+    """Match the public request and rendered outcome to an independent receipt."""
+    if len(action) != 1 or receipt.get('reason') != 'ACCEPTED':
+        return False
+    key, fields = next(iter(action.items()))
+    expected = {
+        'New': ('purchase_completed', 'Build Cannon'),
+        'Fire': ('purchase_completed', f"Fire Cannon #{fields.get('cannon')}"),
+        'Move': ('cannon_moved', f"Move Cannon #{fields.get('cannon')}"),
+        'BuildDiverter': ('deflector_built', 'Build Diverter'),
+        'MoveDiverter': ('deflector_moved', f"Move Diverter #{fields.get('id')}"),
+        'ReorientDiverter': ('deflector_reoriented', f"Turn Diverter #{fields.get('id')} {fields.get('direction')}"),
+        'BuildReservoir': ('reservoir_built', 'Build Reservoir'),
+    }.get(key)
+    if not expected or receipt.get('kind') != expected[0]:
+        return False
+    if 'cannon' in fields and receipt.get('cannon') != fields['cannon']:
+        return False
+    if 'id' in fields and receipt.get('structure', {}).get('id') != fields['id']:
+        return False
+    if key == 'BuildReservoir' and receipt.get('cell') != fields['cell']:
+        return False
+    if key == 'Move' and receipt.get('after') != fields['cell']:
+        return False
+    if key in ('MoveDiverter', 'BuildDiverter') and receipt.get('structure', {}).get('cell') != fields['cell']:
+        return False
+    if 'direction' in fields:
+        orientation = {'N': 'NW', 'E': 'NE', 'S': 'SE', 'W': 'SW'}.get(fields['direction'])
+        if not orientation or receipt.get('structure', {}).get('orientation') != orientation:
+            return False
+    account = receipt['account']
+    status = {'applied': 'Applied', 'partially_applied': 'Partially applied'}.get(receipt.get('status'))
+    if not status:
+        return False
+    if key in ('New', 'Fire'):
+        if fields.get('quantity') != receipt.get('requested_quantity') or not receipt.get('actual_quantity'):
+            return False
+        status += f" · {receipt['actual_quantity']} launched"
+    return (row.get('account') == account
+            and row.get('label') == f'{account[:6]}…{account[-6:]} · {expected[1]}'
+            and row.get('stamp', '').endswith(f" · Block {number(receipt['position'])}")
+            and row.get('outcome') == status)
+
+
+def find_activity_receipt(page, action, receipt):
+    rows = page.locator('#activity-list li').evaluate_all("""nodes=>nodes.map(n=>({
+        stamp:n.querySelector('small')?.textContent,
+        account:n.querySelector('strong')?.title,
+        label:n.querySelector('strong')?.textContent,
+        outcome:n.querySelector('span')?.textContent,
+    }))""")
+    found = [row for row in rows if activity_row_matches(row, action, receipt)]
+    if len(found) > 1:
+        raise ValueError('Duplicate rendered receipt')
+    return found[0] if found else None

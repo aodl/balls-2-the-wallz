@@ -1,5 +1,5 @@
 import unittest
-from b2z_pilot_receipt import receipt_row_matches
+from b2z_pilot_receipt import activity_row_matches, receipt_row_matches
 
 class ReceiptRows(unittest.TestCase):
     def test_move_accepted_is_not_purchase_applied(self):
@@ -16,5 +16,31 @@ class ReceiptRows(unittest.TestCase):
         self.assertTrue(receipt_row_matches(row,"ACCEPTED","purchase_completed",r))
         self.assertFalse(receipt_row_matches([*row[:2],"applied · 2/2 balls",row[3]],"ACCEPTED","purchase_completed",r))
         self.assertFalse(receipt_row_matches([row[0],"other",*row[2:]],"ACCEPTED","purchase_completed",r))
+
+    def test_activity_matches_block_actor_action_and_result(self):
+        purchase = dict(requested_quantity=3, actual_quantity=2, status="partially_applied")
+        structure = dict(id=2, cell=10, orientation="SE")
+        cases = [
+            ("New", dict(quantity=3, angle=40, cell=None), "Build Cannon", "purchase_completed", purchase),
+            ("Fire", dict(quantity=3, angle=40, cannon=1), "Fire Cannon #1", "purchase_completed", dict(purchase, cannon=1)),
+            ("Move", dict(cannon=1, cell=10), "Move Cannon #1", "cannon_moved", dict(cannon=1, after=10)),
+            ("BuildDiverter", dict(cell=10, direction="S"), "Build Diverter", "deflector_built", dict(structure=structure)),
+            ("MoveDiverter", dict(cell=10, id=2), "Move Diverter #2", "deflector_moved", dict(structure=structure)),
+            ("ReorientDiverter", dict(id=2, direction="S"), "Turn Diverter #2 S", "deflector_reoriented", dict(structure=structure)),
+            ("BuildReservoir", dict(cell=10), "Build Reservoir", "reservoir_built", dict(cell=10)),
+        ]
+        for key, fields, label, kind, extra in cases:
+            with self.subTest(key=key):
+                receipt = dict(position={"$integer":"88"}, account="abcdef000000123456",
+                               kind=kind, reason="ACCEPTED", status="applied")
+                receipt.update(extra)
+                row = dict(account=receipt["account"], label="abcdef…123456 · "+label,
+                           stamp="Today · Block 88", outcome="Partially applied · 2 launched" if "quantity" in fields else "Applied")
+                self.assertTrue(activity_row_matches(row, {key: fields}, receipt))
+                for changed in (dict(account="other"), dict(stamp="Today · Block 89"), dict(outcome="Pending")):
+                    self.assertFalse(activity_row_matches({**row, **changed}, {key: fields}, receipt))
+                for field, value in [("direction","W"), ("quantity",2), ("cell",11), ("id",3), ("cannon",2)]:
+                    if fields.get(field) is not None:
+                        self.assertFalse(activity_row_matches(row, {key: {**fields, field:value}}, receipt))
 
 if __name__ == "__main__": unittest.main()
