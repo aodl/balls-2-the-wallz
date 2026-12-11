@@ -1,5 +1,6 @@
 """Serve the real loopback-only local build and use the normal pilot witness."""
 import json
+import os
 from pathlib import Path
 import socket
 import subprocess
@@ -36,7 +37,7 @@ def main(out):
                 browser = pw.chromium.launch(headless=True, chromium_sandbox=True)
                 try:
                     serve(browser, out/'browser', {p['alias']:p['account_identifier'] for p in players},
-                          None, time.monotonic()+5400, origin=origin+'/', network=config['network'],
+                          None, time.monotonic()+int(os.environ["B2Z_REHEARSAL_SECONDS"]), origin=origin+'/', network=config['network'],
                           backend=config['canister_id'])
                 finally:
                     browser.close()

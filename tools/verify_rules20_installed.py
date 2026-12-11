@@ -67,8 +67,14 @@ def main():
                       help="measure early, retained and protected Rules21 costs after successful cutover")
     mode.add_argument("--competition", action="store_true",
                         help="extend the Rules21 case with a valueless real-time browser and Ledger rehearsal")
+    mode.add_argument("--competition-builds", action="store_true",
+                      help="exercise valueless entry and Reservoir payments with fee-limited allocations")
     args = parser.parse_args()
-    if (args.competition or args.profile_checkpoints) and args.case != [SUCCESSOR]:
+    competition = args.competition or args.competition_builds
+    # Preserve the original nine minutes per witnessed action, plus the
+    # same fixed allowance for the installed upgrade and recovery checks.
+    play_seconds = 540 * (20 if args.competition_builds else 10) if competition else 0
+    if (competition or args.profile_checkpoints) and args.case != [SUCCESSOR]:
         parser.error("competition requires the explicit Rules21 case")
     if {"rules19_recovery_resource_protection", "rules20_paid_interrupted_purchase"}.intersection(args.case or CASES) and not args.protection_probe:
         parser.error("the resource-protection and purchase-interruption cases require --protection-probe")
@@ -98,7 +104,9 @@ def main():
         "B2Z_COST_WORLD": str(args.world.resolve()),
     }
     env["B2Z_COMPETITION_PROFILE"] = "1" if args.profile_checkpoints else "0"
-    env["B2Z_COMPETITION_REHEARSAL"] = "1" if args.competition else "0"
+    env["B2Z_COMPETITION_REHEARSAL"] = "1" if competition else "0"
+    env["B2Z_COMPETITION_BUILDS"] = "1" if args.competition_builds else "0"
+    env["B2Z_REHEARSAL_SECONDS"] = str(play_seconds)
     if successor:
         env["B2Z_RULES20_CANDIDATE_WASM"] = str(args.installed.resolve())
         env["B2Z_RULES21_RECOVERY_WASM"] = str(args.recovery.resolve())
@@ -121,11 +129,11 @@ def main():
     binary = harness(out, env)
     for case in args.case or CASES:
         case_out = out / case
-        server = start_pocketic(env["POCKET_IC_BIN"], case_out, hard_ttl_seconds=6900 if args.competition else 1500, idle_ttl_seconds=120)
+        server = start_pocketic(env["POCKET_IC_BIN"], case_out, hard_ttl_seconds=1500 + play_seconds, idle_ttl_seconds=120)
         try:
             result = execute(
                 case, [binary, "--ignored", "--exact", f"rules18_cost::{case}", "--nocapture"],
-                case_out, 6780 if args.competition else 1380, {**env, "POCKET_IC_SERVER_URL": server[3],
+                case_out, 1380 + play_seconds, {**env, "POCKET_IC_SERVER_URL": server[3],
                                   "S14_DEPLOYMENT_OUTPUT": str(case_out / "evidence")},
             )
             if result["status"] == "PASS":

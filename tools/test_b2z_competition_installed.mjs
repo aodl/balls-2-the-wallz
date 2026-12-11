@@ -7,6 +7,7 @@ import {existsSync,readFileSync,writeFileSync,renameSync,mkdirSync} from 'node:f
 import {join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {Actor,HttpAgent} from '@icp-sdk/core/agent';
+import {Principal} from '@icp-sdk/core/principal';
 import {Ed25519KeyIdentity} from '@icp-sdk/core/identity';
 import {accountIdentifier} from '../apps/b2z-observer/identity.mjs';
 import {accountHistoryActor} from '../packages/protocol/index-history.mjs';
@@ -72,16 +73,22 @@ await observer.operational();
 const {reference,operational}=observer.current;
 for(const key of ['rules_hash','config_hash','schema_hash'])assert.equal(reference[key],RULES21_IDENTITY[key]);
 save('first-observation.json',{reference,operational});
+// The optional low-balance case leaves exactly one Reservoir plus fee
+// after each valueless entry. Policy and eligibility still decide each turn.
+const buildTrial=process.env.B2Z_COMPETITION_BUILDS==='1';
+const perPlayer=buildTrial?1040000n:10000000n;
+const expected=players.length*(buildTrial?2:1);
 const campaign={...parse(readFileSync('config/agents/pilot.proposed.json','utf8')),
   id:'disposable-rules21',schema:'b2z-campaign/2',revision:1,players,
   network:config.network,backend:config.canister_id,ledger:config.ledger,index:config.index,
   recipient:config.recipient,controlled_fixture_accounts:config.controlled_fixture_accounts,
   identity:{...RULES21_IDENTITY,epoch:reference.epoch},distribution_account:accountIdentifier(funding.getPrincipal().toText()),
-  max_quantity:1,allowed_actions:['New'],min_action_interval_seconds:30,
-  per_player_max_e8s:'10000000',per_action_max_e8s:'10000000',total_max_e8s:'100000000',duration_seconds:5400};
+  max_quantity:1,allowed_actions:buildTrial?['New','BuildReservoir']:['New'],min_action_interval_seconds:30,
+  per_player_max_e8s:'10000000',per_action_max_e8s:'10000000',total_max_e8s:'100000000',duration_seconds:Number(process.env.B2Z_REHEARSAL_SECONDS)};
+assert.equal(campaign.duration_seconds,540*expected);
 const started_ns=BigInt(Date.now())*1000000n;
 const approval={campaign:campaign.id,limits_hash:policyHash(campaign),started_ns,
-  expires_ns:started_ns+5400000000000n,aftermath:'leave_running'};
+  expires_ns:started_ns+BigInt(campaign.duration_seconds)*1000000000n,aftermath:'leave_running'};
 
 // Only this local test uses in-memory SDK signers. The production DFX adapter is never enabled.
 async function sender(identity){
@@ -91,7 +98,13 @@ async function sender(identity){
     const tokens=IDL.Record({e8s:IDL.Nat64});
     const args=IDL.Record({memo:IDL.Nat64,amount:tokens,fee:tokens,from_subaccount:IDL.Opt(IDL.Vec(IDL.Nat8)),
       to:IDL.Vec(IDL.Nat8),created_at_time:IDL.Opt(IDL.Record({timestamp_nanos:IDL.Nat64}))});
-    return IDL.Service({transfer:IDL.Func([args],[IDL.Variant({Ok:IDL.Nat64,Err:IDL.Reserved})],[])});
+    const blob=IDL.Vec(IDL.Nat8);
+    const payment=IDL.Record({memo:IDL.Opt(blob),amount:IDL.Nat,fee:IDL.Opt(IDL.Nat),
+      from_subaccount:IDL.Opt(blob),created_at_time:IDL.Opt(IDL.Nat64),
+      to:IDL.Record({owner:IDL.Principal,subaccount:IDL.Opt(blob)})});
+    return IDL.Service({
+      icrc1_transfer:IDL.Func([payment],[IDL.Variant({Ok:IDL.Nat,Err:IDL.Reserved})],[]),
+      transfer:IDL.Func([args],[IDL.Variant({Ok:IDL.Nat64,Err:IDL.Reserved})],[])});
   },{agent,canisterId:policy.ledger});
 }
 async function send(actor,to,amount,fee,memo,time){
@@ -104,14 +117,28 @@ const ledger=new DfxGameLedger({policy,players,identityRoot:dir});
 let lost=false;
 const attempted=new Set();
 ledger.submit=async(plan,{canDispatch})=>{
-  assert.equal(gameTransfer(plan,policy).method,'transfer');
+  const build=plan.action.BuildReservoir;
+  assert((buildTrial && build) || plan.action.New);
+  assert.equal(gameTransfer(plan,policy).method,build?'icrc1_transfer':'transfer');
+  const attempt=plan.player+'/'+(build?'build':'entry');
   const identity=identities.get(plan.player);
   assert.equal(accountIdentifier(identity.getPrincipal().toText()),plan.account);
   const actor=await sender(identity);
   assert(canDispatch());
-  assert(!attempted.has(plan.player));
-  attempted.add(plan.player);
-  const block_index=await send(actor,plan.destination,plan.amount_e8s,plan.fee_e8s,
+  assert(!attempted.has(attempt));
+  attempted.add(attempt);
+  let block_index;
+  if(build){
+    assert.equal(plan.amount_e8s,10000n);
+    assert.equal(plan.fee_e8s,10000n);
+    assert.equal(plan.text_memo,'RESERVOIR '+build.cell);
+    const result=await actor.icrc1_transfer({
+      to:{owner:Principal.fromText(policy.canister_id),subaccount:[]},
+      fee:[plan.fee_e8s],amount:plan.amount_e8s,memo:[Buffer.from(plan.memo_hex,'hex')],
+      created_at_time:[plan.created_at_time_ns],from_subaccount:[]});
+    assert.equal(typeof result.Ok,'bigint','Local Ledger did not accept Reservoir payment');
+    block_index=result.Ok;
+  }else block_index=await send(actor,plan.destination,plan.amount_e8s,plan.fee_e8s,
     BigInt('0x'+plan.memo_hex),plan.created_at_time_ns);
   console.log('Ledger accepted',plan.player,String(block_index));
   if(!lost){
@@ -130,7 +157,7 @@ assert.equal(fee,10000n);
 for(const p of players){
   const existing=await ledger.balance(p.account_identifier);
   assert.equal(existing,0n);
-  const {id,plan}=executor.reserveAllocation(p.alias,existing,10000000n-fee,fee);
+  const {id,plan}=executor.reserveAllocation(p.alias,existing,perPlayer-fee,fee);
   const block=await send(broker,plan.to,plan.amount,fee,BigInt('0x'+id.slice(0,16)),plan.created_at_time_ns);
   const row=await until(async function indexed(){
     const result=await index.get_account_identifier_transactions({account_identifier:plan.to,start:[],max_results:4n});
@@ -140,35 +167,67 @@ for(const p of players){
   assert.equal(await ledger.balance(plan.to),plan.amount);
   console.log('Allocated',p.alias,String(block));
 }
-assert.equal(await ledger.balance(campaign.distribution_account),0n);
+assert.equal(await ledger.balance(campaign.distribution_account),100000000n-BigInt(players.length)*perPlayer);
 assert.equal(executor.totals().total_e8s,10n*fee);
 executor.close();
 const browser=spawn('python3',['-B','tools/test_b2z_competition_browser.py',dir],{stdio:'inherit'});
 const monitor=setInterval(()=>{
   if(browser.exitCode!==null || existsSync(path('browser/failure.json')))writeFileSync(path('STOP'),'witness ended');
-  if(existsSync(path('state.json'))&&Object.keys(read('state.json').witnessed).length===10)
-    writeFileSync(path('STOP'),'ten observed');
+  if(existsSync(path('state.json'))&&Object.keys(read('state.json').witnessed).length===expected)
+    writeFileSync(path('STOP'),'all observed');
 },1000);
 try{
   await runPilot({campaign,approval,dir,browserDir,observer,ledger});
   const state=read('state.json');
-  assert.equal(Object.keys(state.witnessed).length,10);
+  assert.equal(Object.keys(state.witnessed).length,expected);
   const reopened=new GameExecutor({campaign,approval,journal,observer,ledger});
-  const rows=reopened.rows();
-  assert.equal(rows.length,10);
+  const journalRows=reopened.rows();
+  // A verification fence can expire an unsigned proposal. Prove it never
+  // reached the Ledger before counting the separately prepared purchases.
+  const expired=journalRows.filter(r=>r.status==='cancelled');
+  for(const row of expired){
+    assert.equal(row.error,'unsubmitted proposal expired');
+    assert.equal(row.submitted_ns,null);
+    assert.equal(row.block_index,null);
+    assert.equal(row.receipt,null);
+    assert(!state.witnessed[row.id]);
+    const history=await ledger.find(reopened.row(row.id).immutable);
+    assert.equal(history.status,'not_found_in_bounded_history');
+    assert.equal(history.scanned,buildTrial?3:2);
+  }
+  const rows=journalRows.filter(r=>r.status!=='cancelled');
+  assert.equal(rows.length,expected);
+  assert.equal(attempted.size,expected);
+  assert.equal(new Set(rows.map(r=>r.block_index)).size,expected);
+  const spent=new Map();
   assert.equal(new Set(rows.map(r=>r.player)).size,10);
   for(const row of rows){
     assert.equal(row.status,'applied');
     const plan=reopened.row(row.id).immutable;
     const found=await ledger.find(plan);
     assert.equal(found.status,'found');
+    assert.equal(found.scanned,buildTrial?3:2);
     assert.equal(String(found.block_index),row.block_index);
-    assert.equal(await ledger.balance(plan.account),10000000n-fee-plan.full_cost_e8s);
-    assert.equal(read('browser/'+row.id+'.json').status,'PASS');
+    spent.set(plan.account,(spent.get(plan.account)??0n)+plan.full_cost_e8s);
+    const proof=read('browser/'+row.id+'.json');
+    assert.equal(proof.status,'PASS');
+    assert.equal(proof.plan_id,row.id);
+    assert.equal(proof.activity.account,plan.account);
+    assert(proof.activity.stamp.endsWith(' · Block '+row.block_index));
+  }
+  const totals=reopened.totals();
+  assert.equal(totals.total_e8s,totals.distribution_fees_e8s+[...spent.values()].reduce((a,b)=>a+b,0n));
+  assert.equal(totals.earmarked_e8s,perPlayer*BigInt(players.length));
+  for(const p of players){
+    assert.equal(totals.players[p.alias],fee+spent.get(p.account_identifier));
+    const remainder=perPlayer-fee-spent.get(p.account_identifier);
+    assert.equal(await ledger.balance(p.account_identifier),remainder);
+    if(buildTrial)assert.equal(remainder,0n);
   }
   assert(lost);
   save('competition-result.json',{status:'PASS',network:config.network,reference:observer.current.reference,
-    players:rows.map(r=>({alias:r.player,plan:r.id,block:r.block_index,status:r.status})),totals:reopened.totals()});
+    expired_unsigned:expired.map(r=>r.id),
+    players:rows.map(r=>({alias:r.player,plan:r.id,block:r.block_index,status:r.status})),totals});
   reopened.close();
 }finally{
   clearInterval(monitor);
