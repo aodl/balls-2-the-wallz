@@ -43,3 +43,12 @@ decompressed SHA-256
 `d336165b2f81ca4e587ed5e749dbda69717c941c33c3c1086f667f3d706f7cb5`.
 Hosted Rust path remapping changes the fixture bytes, so this test uses
 the retained artifact. The production build does not use this fixture.
+
+The disposable Rules21 epoch test uses a fixed pre-cutover world and
+`rules21-profile-cc2daaee.wasm.gz` to prepare it. Its decompressed SHA-256 is
+`cc2daaeefee806d384ba5d6762611cfd40fc3159a31581bd0f1a9b2a88fc575d`.
+This is the retained locked runtime-lab build with `developer-speed,cost-profile`
+and source path remapping used in the original Rules21 rehearsal. Rebuilding
+under different checkout paths produced different bytes. The verifier checks
+the fixture digest before setup. The installed predecessor, candidate and
+recovery modules are separate. Never deploy the profile module.

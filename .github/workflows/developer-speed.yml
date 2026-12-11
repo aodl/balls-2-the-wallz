@@ -218,9 +218,10 @@ jobs:
           printf '%s  %s\n' e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d .work/rules20-installed-pair/rules20-combined-capped-trickle-backend.wasm | sha256sum --check
           ln .work/rules20-installed-frontend/{rules20-compact-actions-developer-frontend.wasm,frontend.wasm}
           export CARGO_TARGET_DIR="$PWD/.work/dev-target"
+          gzip -dc vendor/b2z/rules21-profile-cc2daaee.wasm.gz > .work/rules21-fixture-profile.wasm
           python -B tools/verify_rules20_installed.py --case rules21_reservoir_epoch --recovery .work/prelaunch-trickle.wasm \
             --installed .work/rules20-installed-pair/rules20-combined-capped-trickle-backend.wasm \
-            --compact .work/rules19-production.wasm --profile .work/rules19-profile.wasm \
+            --compact .work/rules19-production.wasm --profile .work/rules21-fixture-profile.wasm \
             --candidate .work/combined-prelaunch.wasm --world .work/rules19-paid-world.bin \
             --artifacts /home/runner/dtr-s09-artifacts --output .work/ci-rules21-installed
           export B2Z_DEV_SPEED_FRONTEND="$PWD/.work/qualified-dev-frontend/ci-dev-a/release"
