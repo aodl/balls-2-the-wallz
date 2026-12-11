@@ -6,8 +6,6 @@ import subprocess
 import sys
 import time
 from urllib.parse import urlsplit
-from playwright.sync_api import sync_playwright
-from b2z_pilot_browser import serve
 
 
 def main(out):
@@ -16,6 +14,8 @@ def main(out):
     if (config['network'] != 'pocketic-local' or gateway.scheme != 'http'
             or gateway.hostname not in ('127.0.0.1', 'localhost')):
         raise ValueError('Disposable gateway required')
+    from playwright.sync_api import sync_playwright
+    from b2z_pilot_browser import serve
     players = json.loads((out/'players.json').read_text())['players']
     with socket.socket() as sock:
         sock.bind(('127.0.0.1', 0))
