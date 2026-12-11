@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gunzipSync} from 'node:zlib';
 import {decodeDelegatedPayment, encodeDelegatedPayment} from '../../packages/protocol/delegation.mjs';
+import {projectAnimationEvents} from '../../packages/kernels/b2z/animation-projection.mjs';
 import {B2zKernel} from '../../packages/kernels/b2z/kernel.mjs';
 import {readFileSync} from 'node:fs';
 import {sha256} from '@dtr/timeline-runtime/runtime/seal';
@@ -135,6 +136,11 @@ test('Rules21 purchase receipts and final outputs match the shared replay vector
   for (let step = 0; !cursor.step(127).complete; step++) assert.ok(step < 20000);
   cursor.finalizeElapsed(BigInt(vector.elapsed));
   const output = cursor.result();
+  const projected = projectAnimationEvents(world, output.events);
+  assert.deepEqual(projected.receipts, decodeCanonical(output.events).receipts);
+  assert.equal(projected.events.filter(e=>e.kind==='reservoir_built').length, 1);
+  assert.throws(()=>projectAnimationEvents({...world,version:12}, output.events), /source version/);
+  assert.throws(()=>projectAnimationEvents({...world,version:14}, output.events), /initial state/);
   assert.deepEqual(decodeCanonical(output.events).receipts.map(r => r.reason),
     ['UNDERFUNDED', 'ACCEPTED', 'SITE_OCCUPIED']);
   for (const kind of ['state', 'events', 'scores']) assert.equal(sha256(output[kind]), vector[kind]);
