@@ -30,6 +30,51 @@ A partial calculation yields Wait. The public planning interface retains
 its five-second limit. Slow ticks, changes beyond the horizon and actual
 opponent decisions remain sources of uncertainty.
 
+### Restart and financial authority
+
+The sustained mainnet pilot and the restricted executor share one private
+journal in the operator's home directory at
+`.local/share/b2z-goal-20261211/journal.db`. The operator initializes
+the programme once. A worker requires the existing grant bound to the
+charter, fixed window, operating ceiling and distribution account. A missing
+database, mismatched wallet, linked file or loose directory permissions
+blocks startup. Keep this database, its SQLite sidecars, browser requests,
+approvals and unreviewed evidence outside version control.
+
+A Linux advisory lock on `runner.lock` protects the worker for its lifetime.
+Never remove the lock file to start a second writer. Read `status.json`
+for the last observed certificate time, operational observation, decision
+slot, remaining budget and pending IDs. The journal determines liabilities.
+On restart reconcile unresolved submissions by their original identities.
+An interrupted browser observation requires investigation even if the
+payment subsequently reconciles.
+
+Monitoring can accept a certificate up to five minutes old. Payment
+requires at most 30 seconds of certificate age and an operational sample
+younger than 15 seconds. An unchanged game head can carry a new certificate.
+A successful browser observation never extends either limit.
+
+### Disposable competition rehearsal
+
+Use the pinned Rules21 installed case of `tools/verify_rules20_installed.py`
+with `--competition`, the locked release build of
+`native-conformance-v4` and a Python environment with the existing
+sandboxed Chromium witness. This extension runs after the paid-world
+transition and independent replay. The SDK creates ephemeral signers
+for ten distinct players and a distributor. All funds are valueless.
+The rehearsal uses the local Ledger and Index, the normal supervised
+pilot, one-Ball entries, a deliberately lost first response, and matching
+browser evidence. It exercises a journal reopen with the same signers.
+Mainnet identity persistence and sustained competitive play require
+separate evidence.
+
+Use `--profile-checkpoints` in a separate invocation to measure the
+instrumented backend after the exact transition. The first two of six
+checkpoints allow warm-up. Compare deltas between consecutive settled
+samples, retaining the publication and artifact hashes. Do not extrapolate
+developer-speed costs to production without matching the workload and
+accounting for Index, treasury, timers, retention and system costs.
+
 The historical pilot instructions below describe earlier authorizations.
 They cannot activate the ten-player programme.
 
