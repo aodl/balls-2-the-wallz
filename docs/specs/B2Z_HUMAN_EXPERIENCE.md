@@ -1630,7 +1630,10 @@ Arena activity opens from Menu. One read of up to 32 records uses the Index
 and receiving account from the verified source. Refresh repeats that read.
 An open, visible list follows advances of the verified source cursor, with
 one read at a time. Quiet checkpoints require no query. On wide screens,
-Keep on board moves that same collapsible list beside the arena. Return to
+Keep on board moves that same collapsible list beside the arena. Reserve
+the entire compass hit area plus the overview gap even when the list fills
+its scrollport. Any enabled upper button must remain usable after rotation.
+Return to
 Menu on smaller screens. Show player numbers and account colours alongside
 the sending account. Find a Cannon or Diverter only when the exact applied
 receipt identifies it and its owner and location agree in the latest
