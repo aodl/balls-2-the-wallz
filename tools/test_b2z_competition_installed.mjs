@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {existsSync,readFileSync,writeFileSync,renameSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
-import {Actor,HttpAgent} from '@icp-sdk/core/agent';
+import {Actor,HttpAgent,HttpFetchErrorCode,TransportError} from '@icp-sdk/core/agent';
 import {Principal} from '@icp-sdk/core/principal';
 import {Ed25519KeyIdentity} from '@icp-sdk/core/identity';
 import {accountIdentifier} from '../apps/b2z-observer/identity.mjs';
@@ -189,6 +189,25 @@ for(const p of players){
 assert.equal(await ledger.balance(campaign.distribution_account),100000000n-BigInt(players.length)*perPlayer);
 assert.equal(executor.totals().total_e8s,10n*fee);
 executor.close();
+let retried=false;
+if(match){
+  // Inject one delivery failure before the first supervised read. The retry
+  // must still traverse the real pinned replica and certificate verifier.
+  const transport=observer.connection.client;
+  let first=true;
+  observer.connection.client={...transport,async observation(options){
+    if(first){
+      first=false;
+      console.log('Controlled observation deadline before bootstrap');
+      throw TransportError.fromCode(new HttpFetchErrorCode(new DOMException('controlled','TimeoutError')));
+    }
+    observer.connection.client=transport;
+    assert(readFileSync(path('episodes.jsonl'),'utf8').split('\n').filter(Boolean)
+      .map(line=>parse(line)).some(event=>event.kind==='query_timeout'&&event.attempt===1));
+    retried=true;
+    return transport.observation(options);
+  }};
+}
 const browser=spawn('python3',['-B','tools/test_b2z_competition_browser.py',dir],{stdio:'inherit'});
 const monitor=setInterval(()=>{
   if(match && BigInt(Date.now())*1000000n>=approval.expires_ns-600000000000n &&
@@ -208,6 +227,7 @@ try{
   if(match){
     assert(BigInt(Date.now())*1000000n>=approval.expires_ns);
     assert(existsSync(path('HOLD')));
+    assert(retried);
     assert(!existsSync(path('browser/failure.json')),'Inspect retained browser failure');
     assert(state.verified_samples>0,'No verified routine visual sample');
   }

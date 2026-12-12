@@ -98,6 +98,7 @@ export async function runPilot({campaign,approval,dir,browserDir,observer,ledger
 // The sustained executor owns this lock itself, including through its stdio route.
 const releaseRunner=campaign.schema==='b2z-campaign/2' && campaign.network==='ic'?null:acquireRunner(dir);
 const save=(name,v)=>{const path=join(dir,name);writeFileSync(path+'.tmp',stringify(v)+'\n',{mode:0o600});renameSync(path+'.tmp',path);},episode=v=>appendEpisode(dir,stringify({at_ns:BigInt(Date.now())*1000000n,phase:campaign.schema==='b2z-campaign/2'?RESERVOIR_POLICY_VERSION:(process.env.B2Z_PILOT_PHASE??'js-reference-1'),...v},0)+'\n');
+observer.onQueryTimeout=event=>episode({kind:'query_timeout',...event});
 const executor=new GameExecutor({campaign,approval,journal:join(dir,'journal.db'),observer,ledger});
 const state=existsSync(join(dir,'state.json'))?parse(readFileSync(join(dir,'state.json'),'utf8')):{policy_hash:policyHash(campaign),last_decision:{},histories:{},paused_players:{},seen:{},witnessed:{},baselines:{},cycles:0};
 if(state.policy_hash!==executor.hash){

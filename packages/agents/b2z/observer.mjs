@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import {mainnetConnection,artifactBundleClient,verifiedSourceDescriptor,operationalReader} from '../../../apps/b2z-observer/mainnet.mjs';
 import {certificateVerifier,liveClient} from '@dtr/timeline-runtime/client/ic-certificate';
 import {ArtifactAssembler,PublicationSequence,verifyCertificatePublication,verifyRetainedPredecessor,sha256Web} from '@dtr/timeline-runtime/client/verification';
-import {Actor,HttpAgent} from '@icp-sdk/core/agent';
+import {Actor,HttpAgent,HttpFetchErrorCode,TransportError} from '@icp-sdk/core/agent';
 import {IDL} from '@icp-sdk/core/candid';
 import {decodeCanonical,encodeCanonical} from '@dtr/timeline-runtime/runtime/canonical';
 import {decodeWorld,PLAYABILITY_IDENTITY,ENTRY_IDENTITY,CLEARANCE_IDENTITY,WAR_CRY_IDENTITY,COMBINED_IDENTITY,DEFLECTOR_IDENTITY,CONTEXT_IDENTITY,SHOUT_IDENTITY,SPACING_IDENTITY,RESERVOIR_IDENTITY,ECONOMY_IDENTITY,DELEGATED_IDENTITY,COMPACT_RESERVOIR_IDENTITY,RECOVERY_IDENTITY,RULES20_IDENTITY,RULES21_IDENTITY} from '../../kernels/b2z/world.mjs';
@@ -78,10 +78,23 @@ export class VerifiedObserver{
   try{const r=await this.busy;this.lastRefreshAt=Date.now();return r;}
   finally{this.busy=null;}
  }
+ // Retry only the same read-only transport call. Certificate, sequence,
+ // artifact and payment checks stay outside this boundary.
+ async #readQuery(operation,read){
+  for(let attempt=1;;attempt++){
+   this.metrics.queries++;
+   try{return await read();}
+   catch(error){
+    if(!(error instanceof TransportError && error.code instanceof HttpFetchErrorCode &&
+         error.code.error instanceof DOMException && error.code.error.name==='TimeoutError'))throw error;
+    this.onQueryTimeout?.({operation,attempt,head:this.current?.reference.head});
+    if(attempt>=2)throw error;
+   }
+  }
+ }
  async refreshOnce({atomic=false}={}){
   const lean=Boolean(this.current)&&!this.snapshotRequired&&!atomic;
-  const started=performance.now(),raw=await this.connection.client.observation({lean});
-  this.metrics.queries++;
+  const started=performance.now(),raw=await this.#readQuery(lean?'lean':'snapshot',()=>this.connection.client.observation({lean}));
   const ticket=await this.verify(raw),prior=this.sequence.last;this.metrics.refreshes++;
   // A replica may return an older certificate for the identical publication.
   // Keep the newer signed time without renewing it on receipt or changing the sequence floor.
@@ -110,7 +123,7 @@ export class VerifiedObserver{
   else{for(const t of chain.reverse()){const candidate=new PublicationSequence();candidate.last=this.sequence.last;candidate.accept(t);await this.load(t,{tip:ticket,chain:chain.slice(chain.indexOf(t))},[]);this.sequence.accept(t);rememberLiveAcceptance(this.delivery,t);}}
   rememberLiveAcceptance(this.delivery,ticket);liveDeliverySuccess(this.delivery,ticket,performance.now());await this.persistFloor(ticket,raw);this.metrics.last_refresh_ms=performance.now()-started;return{status:gap||handoff?'resynchronised':'advanced',snapshot:this.current,gap};
  }
- async load(ticket,proof,gaps){let bundles;this.metrics.queries++;try{bundles=await this.connection.client.bundle(Number(ticket.publication.head.segment_id),ticket.root_hash);}catch(error){
+ async load(ticket,proof,gaps){let bundles;try{bundles=await this.#readQuery('bundle',()=>this.connection.client.bundle(Number(ticket.publication.head.segment_id),ticket.root_hash));}catch(error){
    // This catch surrounds transport only. Verifier/artifact errors below never enter it.
    if(error?.message==='publication unavailable: snapshot resync required'&&this.sequence.last){liveDeliveryFailure(this.delivery,error,ticket,this.sequence.last,performance.now());if(this.delivery.deliveryDiagnostics.active.kind==='retained-publication-unavailable'){this.snapshotRequired=true;throw new RetiredSnapshot(error);}}throw error;
   }const artifacts={};
@@ -130,6 +143,6 @@ export class VerifiedObserver{
  async persistFloor(ticket,raw){if(!this.store)return;await mkdir(this.store,{recursive:true,mode:0o700});await durableFile(join(this.store,'floor.json'),stringify({policy:{network:this.policy.network,canister_id:this.policy.canister_id},publication_hex:Buffer.from(raw.publication).toString('hex'),certificate_hex:Buffer.from(raw.certificate).toString('hex'),...(raw.operationalBurn?{operational_burn_hex:Buffer.from(raw.operationalBurn).toString('hex')}:{}),certificate_ns:ticket.certificate_time_ns}));}
  start(intervalMs=5000){check(intervalMs>=1000&&intervalMs<=15000,'OBSERVER_POLL_BOUND');if(this.timer)return;this.backgroundIntervalMs=intervalMs;this.timer=setInterval(()=>{this.refresh({idle:true}).then(()=>this.operational()).catch(e=>{this.fatalError=e;this.stop();});},intervalMs);}
  stop(){if(this.timer){clearInterval(this.timer);this.timer=null;}}
- async operational(){if(this.connection.readStatus){let operational=this.operCache?.value;if(!operational||Date.now()-this.operCache.at>=15000){this.metrics.queries++;operational=await this.connection.readStatus();this.operCache={at:Date.now(),value:operational};}if(this.current){this.current=freeze({...this.current,operational,operational_observed_at_ms:this.operCache.at});certified.add(this.current);this.history[this.history.length-1]=this.current;}return operational;}return null;}
+ async operational(){if(this.connection.readStatus){let operational=this.operCache?.value;if(!operational||Date.now()-this.operCache.at>=15000){operational=await this.#readQuery('status',()=>this.connection.readStatus());this.operCache={at:Date.now(),value:operational};}if(this.current){this.current=freeze({...this.current,operational,operational_observed_at_ms:this.operCache.at});certified.add(this.current);this.history[this.history.length-1]=this.current;}return operational;}return null;}
  analysis(local=null){check(this.current,'FRESH_OBSERVATION_REQUIRED');return new BoardAnalysis(this.current,{history:this.history,receipts:this.receipts,local});}
 }

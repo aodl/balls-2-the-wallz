@@ -221,3 +221,33 @@ test('restart refuses the entire receipt list if a referenced proof is missing',
  assert.deepEqual(restart.receipts,[]);
  assert.equal(restart.current,null);
 });
+
+import {TransportError,HttpFetchErrorCode} from '@icp-sdk/core/agent';
+const deadline=()=>TransportError.fromCode(new HttpFetchErrorCode(new DOMException('deadline','TimeoutError')));
+test('one typed query timeout can recover before validation, without carrying authority across a failed read',async t=>{
+ const {o,advance,calls}=make(t),timeouts=[];
+ o.onQueryTimeout=e=>timeouts.push(e);
+ await o.refresh();
+ const prior=o.current;
+ advance();
+ const client=o.connection.client, bundle=client.bundle;
+ let attempts=0;
+ client.bundle=async(...args)=>{
+  if(++attempts===1)throw deadline();
+  if(attempts===2)assert.equal(o.current,prior);
+  return bundle(...args);
+ };
+ await o.refresh();
+ assert.ok(o.current.reference.head>prior.reference.head);
+ assert.equal(attempts,calls.bundles);
+ assert.deepEqual(timeouts.map(e=>[e.operation,e.attempt]),[['bundle',1]]);
+ const verified=o.current;
+ let queries=0;
+ client.observation=async()=>{queries++;throw deadline();};
+ await assert.rejects(o.refresh(),TransportError);
+ assert.equal(queries,2);
+ assert.equal(o.current,verified);
+ client.observation=async()=>{queries++;throw Error('TimeoutError');};
+ await assert.rejects(o.refresh(),/TimeoutError/);
+ assert.equal(queries,3);
+});
