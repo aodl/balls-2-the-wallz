@@ -790,10 +790,14 @@ def ownership_inspection(browser):
                     }), {capture:true, passive:true});
                 }
             }""")
+            # Closing details changes the panel height. A centre hit during
+            # reflow can still land on the panel when native touch arrives.
+            settled_panel(page)
             for fraction in (.48, .56, .64, .72):
                 scene(page, 4005, 70, width*.56, height*fraction)
                 at = point(page, 4005)
-                if page.evaluate("([x,y])=>document.elementFromPoint(x,y)?.id==='board'", at):
+                if page.evaluate("""([x,y])=>[0,-12,12].every(dx=>[0,-12,12].every(dy=>
+                        document.elementFromPoint(x+dx,y+dy)?.id==='board'))""", at):
                     page.touchscreen.tap(*at)
                     break
             else:
