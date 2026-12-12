@@ -1,6 +1,7 @@
 import {isometricBasis} from './isometric-projection.mjs';
 /** Local presentation in cell coordinates. No simulation or network authority. */
-export const wrap=(n,size)=>((n%size)+size)%size;
+// Adding a period to a canonical fraction can round it on the next frame.
+export const wrap=(n,size)=>n>0&&n<size?n:((n%size)+size)%size;
 // The viewport, inverse projected to the ground, clipped to a canonical world.
 export function clipPolygon(points,left,top,right,bottom){
   let p=points;
