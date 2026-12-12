@@ -196,6 +196,18 @@ def verify(browser, origin, out):
     assert page.evaluate('activityReads')==5
     assert feed.locator('b').evaluate_all("nodes=>new Set(nodes.map(n=>getComputedStyle(n).color)).size===2")
     page.screenshot(path=out/'rivals.png')
+    assert page.locator('#activity-dock').evaluate('''dock=>{
+      const r=dock.getBoundingClientRect(), {masks,canvas}=fixture.audioProbe();
+      return masks.some(m=>m.left===r.left-canvas.left && m.right===r.right-canvas.left &&
+        m.top===r.top-canvas.top && m.bottom===r.bottom-canvas.top);
+    }'''), 'The dock must mask covered game cues'
+    assert page.locator('#activity-dock').evaluate('''dock=>{
+      const r=dock.getBoundingClientRect();
+      return [...document.querySelectorAll('#minimap,.camera-controls,.arena-chrome')].every(n=>{
+        const c=n.getBoundingClientRect();
+        return r.bottom<=c.top || c.bottom<=r.top || r.right<=c.left || c.right<=r.left;
+      });
+    }'''), 'The dock must leave the navigation controls clear'
     page.set_viewport_size(dict(width=320,height=640))
     expect(page.locator('#activity-dock')).to_be_hidden()
     menu.click()
