@@ -69,3 +69,31 @@ fn exact_boundary_public_outputs_and_recovery() {
         }
     }
 }
+
+#[test]
+fn unit_denominator_matches_reduction_and_keeps_trajectory_bounds() {
+    use b2z_native::deflector_boundary::Trajectory;
+    const LIMIT: i64 = 6_553_600_000_000_000_000;
+    for (x, y) in [(0, 0), (-17, 23), (LIMIT, -LIMIT), (0, LIMIT)] {
+        let make = |scale: i128| {
+            Trajectory::new(
+                (i128::from(x) * scale).into(),
+                (i128::from(y) * scale).into(),
+                scale.into(),
+                22627,
+                -22627,
+            )
+        };
+        let plain = make(1).unwrap();
+        assert_eq!(plain.den, 1);
+        assert_eq!(plain, make(65536).unwrap());
+    }
+    for (x, y, vx, vy) in [
+        (LIMIT + 1, 0, 1, 0),
+        (0, -LIMIT - 1, 1, 0),
+        (0, 0, 0, 0),
+        (0, 0, 65537, 0),
+    ] {
+        assert!(Trajectory::new(x.into(), y.into(), 1.into(), vx, vy).is_err());
+    }
+}
