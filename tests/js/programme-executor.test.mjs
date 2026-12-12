@@ -334,3 +334,48 @@ test('operator distributes only against a fresh reservation and never repeats a 
   await assert.rejects(allocatePlayer(s.open(),operator,second,0n,9990000n,10000n),/ALREADY_RESERVED/);
   assert.equal(sends,1);
 });
+
+test('operational freshness lost inside the final permission check leaves no uncertain dispatch',async t=>{
+  const s=setup(t),e=s.open(),world=s.observer.current;
+  e.reserveAllocation(first,9000000n,0n,0n);
+  world.operational={run:{running:true,pace:{admission_open:true},last_error:[],world_transition:false},
+    source:{binding_checked:true,last_error:[],pending_records:0,admitted_to_exclusive:0n}};
+  world.operational_observed_at_ms=1000000;
+  const p=await e.prepare_action(first,joinAction);
+  s.advance(14);
+  let dispatches=0;
+  s.ledger.submit=async(plan,{canDispatch})=>{
+    s.advance(1);
+    if(canDispatch())dispatches++;
+    throw Error('unexpected return from final gate');
+  };
+  const result=await e.submit_action(p.plan_id,s.campaign.id);
+  assert.equal(dispatches,0);
+  assert.equal(result.status,'cancelled');
+  assert.equal(result.error,'STALE_OPERATIONAL_SAMPLE');
+  assert.equal(e.row(p.plan_id).submitted_ns,'1014000000000');
+  assert.equal(result.reserved_or_spent_e8s,0n);
+  const restarted=s.open();
+  assert.equal(restarted.action_status(p.plan_id).status,'cancelled');
+  assert.deepEqual(restarted.db.prepare('SELECT kind FROM events WHERE plan_id=? ORDER BY seq')
+    .all(p.plan_id).map(r=>r.kind),['prepared','submitting','dispatch_denied']);
+  await assert.rejects(restarted.submit_action(p.plan_id,s.campaign.id),/NO_FRESH_TRANSFER/);
+});
+
+test('a signer cannot turn an uncertain dispatch into a cancellation by echoing a guard error',async t=>{
+  const s=setup(t),e=s.open();
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const p=await e.prepare_action(first,joinAction);
+  let calls=0;
+  s.ledger.submit=async(plan,{canDispatch})=>{
+    assert.ok(canDispatch());
+    calls++;
+    assert.throws(canDispatch,/DISPATCH_ALREADY_CHECKED/);
+    throw Error('STALE_OPERATIONAL_SAMPLE');
+  };
+  const result=await e.submit_action(p.plan_id,s.campaign.id);
+  assert.equal(calls,1);
+  assert.equal(result.status,'ambiguous');
+  assert.equal(result.reserved_or_spent_e8s,p.plan.full_cost_e8s);
+  assert.equal((await s.open().reconcile(p.plan_id)).status,'ambiguous');
+});

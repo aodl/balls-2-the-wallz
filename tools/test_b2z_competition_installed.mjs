@@ -232,12 +232,18 @@ try{
     assert(state.verified_samples>0,'No verified routine visual sample');
   }
   const journalRows=reopened.rows();
-  // A verification fence can expire an unsigned proposal. Prove it never
-  // reached the Ledger before counting the separately prepared purchases.
-  const expired=journalRows.filter(r=>r.status==='cancelled');
-  for(const row of expired){
-    assert.equal(row.error,'unsubmitted proposal expired');
-    assert.equal(row.submitted_ns,null);
+  // Check both unsigned paths against the durable trace, bounded Index
+  // history, exact adapter call count and final balances below.
+  const unsigned=journalRows.filter(r=>r.status==='cancelled');
+  for(const row of unsigned){
+    if(row.submitted_ns===null){
+      assert.equal(row.error,'unsubmitted proposal expired');
+    }else{
+      const trace=reopened.db.prepare('SELECT kind,data FROM events WHERE plan_id=? ORDER BY seq').all(row.id);
+      assert.deepEqual(trace.map(e=>e.kind),['prepared','submitting','dispatch_denied']);
+      assert.equal(parse(trace.at(-1).data).reason,row.error);
+      assert(!attempted.has(row.id));
+    }
     assert.equal(row.block_index,null);
     assert.equal(row.receipt,null);
     assert(!state.witnessed[row.id]);
@@ -288,7 +294,8 @@ try{
   assert(lost);
   save('competition-result.json',{status:'PASS',network:config.network,reference:observer.current.reference,
     mode:match?'open-match':'continuous-witness',
-    expired_unsigned:expired.map(r=>r.id),
+    expired_unsigned:unsigned.filter(r=>r.submitted_ns===null).map(r=>r.id),
+    denied_before_signing:unsigned.filter(r=>r.submitted_ns!==null).map(r=>r.id),
     players:rows.map(r=>({alias:r.player,plan:r.id,block:r.block_index,status:r.status})),totals});
   reopened.close();
 }finally{

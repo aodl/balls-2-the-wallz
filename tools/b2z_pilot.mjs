@@ -317,6 +317,10 @@ async function pay(player,action,selection,selectedRoot=observer.current.referen
  }
  canPay();
  const r=await executor.submit_action(p.plan_id,campaign.id,{dispatchAllowed});
+ if(r.status==='cancelled'){
+  episode({kind:'dispatch_denied',player:player.alias,plan_id:p.plan_id,outcome:r});
+  return;
+ }
  episode({kind:'submitted',player:player.alias,plan_id:p.plan_id,outcome:r});
  status('submitted');
  if(!continuous){

@@ -602,22 +602,46 @@ export class GameExecutor {
         created_at_time_ns: plan.created_at_time_ns,
       });
     });
-    let result;
+    // Permit at most one handoff. Only our own pre-signing freshness
+    // exception can prove cancellation. A signer error with the same text
+    // or a lost reply after permission remains ambiguous.
+    let checked = false, denied, result;
+    const canDispatch = () => {
+      check(!checked, "DISPATCH_ALREADY_CHECKED");
+      checked = true;
+      if (this.sustained && !this.tx(() => {
+        this.guardProgramme(this.clock());
+        try {
+          this.checkSnapshot(this.observer.current);
+          this.checkAdmission(this.observer.current);
+        } catch (error) {
+          if (["STALE_SNAPSHOT","STALE_OPERATIONAL_SAMPLE","AUTHORITY_NOT_SETTLED",
+              "GAME_ADMISSION_CLOSED"].includes(error.message)) denied = error;
+          throw error;
+        }
+        return this.observer.current.reference.root === plan.identity.root &&
+          this.row(planId).status === "submitting";
+      })) return false;
+      return this.isApproved() && !this.stopped() &&
+        this.clock() < plan.expires_ns && dispatchAllowed();
+    };
     try {
-      result = await this.ledger.submit(plan, {
-        canDispatch: () =>
-          (!this.sustained || this.tx(() => {
-            this.guardProgramme(this.clock());
-            this.checkSnapshot(this.observer.current);
-            this.checkAdmission(this.observer.current);
-            return this.observer.current.reference.root===plan.identity.root &&
-              this.row(planId).status === "submitting";
-          })) &&
-          this.isApproved() &&
-          !this.stopped() &&
-          this.clock() < plan.expires_ns && dispatchAllowed(),
-      });
-    } catch {
+      result = await this.ledger.submit(plan, {canDispatch});
+    } catch (error) {
+      if (denied && error === denied) {
+        this.tx(() => {
+          const change = this.db.prepare(
+            "UPDATE plans SET status='cancelled',error=? WHERE id=? AND status='submitting' AND block_index IS NULL"
+          ).run(denied.message, planId);
+          check(change.changes === 1, "DISPATCH_STATE_CHANGED");
+          this.event(planId, "dispatch_denied", {
+            reason: denied.message,
+            certificate_ns: this.observer.current.observed_ns,
+            operational_ms: this.observer.current.operational_observed_at_ms,
+          });
+        });
+        return this.action_status(planId);
+      }
       result = {
         status: "ambiguous",
         reason: "Submission threw; original transaction identity retained",

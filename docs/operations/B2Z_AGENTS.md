@@ -45,6 +45,16 @@ and unassessed scenarios. Repeated observations of that head do not trigger
 another decision for the same player. An advancing head invalidates an
 unsubmitted choice.
 
+The executor journals the reservation before it calls the restricted signer.
+The signer must obtain permission once immediately before dispatch. If the
+executor itself rejects freshness or admission in that check, and the same
+exception returns without permission, the executor records `dispatch_denied`
+and cancels the unsigned plan. The submission attempt and original timestamp
+remain auditable. A subsequent decision needs a new plan. An unknown error,
+a signer failure after permission, a restart during submission or a missing
+Index match cannot establish cancellation. Keep the liability until reconciled.
+Never use this distinction to reclassify an earlier ambiguous row.
+
 First participation uses an affordable, single-Ball initial Cannon. The
 three scenarios must each show complete application and surviving active
 territory, a Cannon and a Ball. The recorded short-horizon utility can be
