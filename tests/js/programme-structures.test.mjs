@@ -118,7 +118,7 @@ test('supervised comparison preserves public bounds and requires competitive rul
   assert.equal(result.bounds.horizon,8);
 });
 
-import {presentationBoundary,presentationWindow,unsignedWitnessInterruption} from '../../packages/agents/b2z/presentation.mjs';
+import {presentationBoundary,presentationWindow,matchedReceiptFrame,unsignedWitnessInterruption} from '../../packages/agents/b2z/presentation.mjs';
 
 test('delayed playback can reach a receipt after another verified publication without losing its identity',()=>{
   const ref={network:'pocketic-local',canister:'host',source_id:'ledger',epoch:'epoch',
@@ -245,4 +245,22 @@ test('losing freshness during unsigned capture withholds the plan on the same ve
   for(const patch of [{root:'other'},{head:48n},{epoch:'next'}]){
     assert.equal(classify(frame,{...identity,...patch}),null);
   }
+});
+
+test('writing the receipt proof across a publication preserves the exact requested frame',()=>{
+  const plan={id:'paid',account};
+  const target={kind:'cannons',entry:10,cell:250002};
+  const reference={head:37n,root:'captured',network:'pocketic-local',canister:'ic',
+    epoch:'rules21',source_id:'ledger',config_hash:'configuration'};
+  const proof={...reference,head:'37',target,plan_id:plan.id,account};
+  const requested=new Map([[reference.root,{reference,target}]]);
+  const matches=frame=>matchedReceiptFrame(frame,plan,requested);
+  assert(matches(proof));
+  requested.set('later',{reference:{...reference,root:'later',head:38n},target});
+  assert(matches(proof));
+  for(const patch of [{plan_id:'other'},{account:'other'},{root:'later'},{head:'38'},
+      {epoch:'other'},{canister:'other'},{target:{...target,cell:99}}])
+    assert(!matches({...proof,...patch}));
+  requested.delete(reference.root);
+  assert(!matches(proof));
 });

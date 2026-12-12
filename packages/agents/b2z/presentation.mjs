@@ -91,3 +91,9 @@ export function unsignedWitnessInterruption(plan,status,current,published,now){
     return 'browser_authority_unavailable';
   return null;
 }
+
+export function matchedReceiptFrame(proof,plan,requested){
+  const request=requested.get(proof.root);
+  return !!request && matchedObservation(proof,plan,request.reference) &&
+    isDeepStrictEqual(proof.target,request.target);
+}

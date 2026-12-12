@@ -152,7 +152,11 @@ After dispatch the Ledger position and authenticated
 receipt identify the action. At capped Trickle, presentation can still
 be behind that action when the next publication arrives. The witness
 can follow a continuous verified history within the same epoch while
-waiting for playback. It must still match the original account, action,
+waiting for playback. Match a delivered frame to the exact verified
+boundary requested for that capture. A newer request during file delivery
+must not invalidate the earlier frame. Recheck continuity and ownership
+through the current head. Bootstrap confirmation still requires the current
+verified head. The frame must still match the original account, action,
 receipt and resulting target. A gap, timeout or changed target leaves
 the presentation unproved. Never retry a payment to obtain a screenshot.
 

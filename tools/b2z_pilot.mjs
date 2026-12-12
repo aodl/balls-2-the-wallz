@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {acquireRunner} from '../packages/agents/b2z/runner-lock.mjs';
 import {randomBytes} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
-import {presentationTarget,presentationBoundary,presentationWindow,matchedObservation,unsignedWitnessInterruption} from '../packages/agents/b2z/presentation.mjs';
+import {presentationTarget,presentationBoundary,presentationWindow,matchedReceiptFrame,matchedObservation,unsignedWitnessInterruption} from '../packages/agents/b2z/presentation.mjs';
 import {encodeWorld} from '../packages/kernels/b2z/world.mjs';
 import {sha256} from '@dtr/timeline-runtime/runtime/seal';
 import {BoardAnalysis} from '../packages/agents/b2z/analysis.mjs';
@@ -170,21 +170,24 @@ function signalWitness(plan,r=null){
 }
 async function witness(row,outcome){
  const plan={...row.immutable,id:row.id}, path=join(browserDir,row.id+'.json');
- // Presentation deliberately trails financial authority. Keep the exact receipt
- // while matching the browser to the latest independently verified world.
- let request,heartbeat=0;
+ // The browser pins a request across capture. Another publication can
+ // arrive before proof delivery. Retain only the verified boundaries
+ // actually requested during this receipt's bounded wait.
+ const requested=new Map();
+ let heartbeat=0;
  const window=await presentationWindow(observer);
  episode({kind:'presentation_wait',plan_id:row.id,...window});
  const proof=await until(async()=>{
   if(observer.fatalError)throw observer.fatalError;
   if(existsSync(join(browserDir,'failure.json')))throw Error('BROWSER_WITNESS_FAILED');
-  if(request && existsSync(path))return parse(readFileSync(path,'utf8'));
-  if(request?.reference.root!==observer.current.reference.root){
+  if(requested.size && existsSync(path))return parse(readFileSync(path,'utf8'));
+  if(!requested.has(observer.current.reference.root)){
    const boundary=presentationBoundary(observer.history,outcome.receipt,plan.account);
    check(boundary && boundary.reference.root===observer.current.reference.root,
      'PRESENTATION_HISTORY_OR_OWNERSHIP_LOST');
-   request=signalWitness(plan,outcome);
+   const request=signalWitness(plan,outcome);
    check(isDeepStrictEqual(request.target,boundary.target),'PRESENTATION_TARGET_CHANGED');
+   requested.set(boundary.reference.root,boundary);
    episode({kind:'presentation_boundary',plan_id:row.id,receipt:outcome.receipt.reference,
     observed:request.reference,target:request.target});
    await archiveCombat();
@@ -194,7 +197,8 @@ async function witness(row,outcome){
  },window.waitMs);
  check(proof.version==='b2z-pilot-browser-4' && proof.status==='PASS' &&
   proof.navigations_after_initial===0 && proof.page_errors.length===0 &&
-  matchedObservation(proof,plan,request.reference) && isDeepStrictEqual(proof.target,request.target) &&
+  matchedReceiptFrame(proof,plan,requested) &&
+  presentationBoundary(observer.history,outcome.receipt,plan.account)?.reference.root===observer.current.reference.root &&
   proof.rendered_logical_time>=Number(outcome.receipt.reference.logical_time) &&
   proof.activity.account===plan.account && proof.activity.stamp.endsWith(' · Block '+outcome.block_index),
   'PUBLIC_PRESENTATION_FAILED');
