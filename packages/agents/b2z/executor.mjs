@@ -12,6 +12,7 @@ import { quoteAction, typedAction, structureAction, interactionIssue } from "./a
 import { requireCertified } from "./observer.mjs";
 import { check, freeze, parse, stringify, playerAliases, money, integer } from "./common.mjs";
 export { policyHash };
+const PLAN_LIMIT = 16384;
 const terminal = new Set([
   "applied",
   "partially_applied",
@@ -256,7 +257,7 @@ export class GameExecutor {
     const rows = this.db
       .prepare("SELECT * FROM plans WHERE campaign=? ORDER BY rowid")
       .all(this.campaign.id);
-    check(rows.length <= 4096, "JOURNAL_PLAN_BOUND");
+    check(rows.length <= PLAN_LIMIT, "JOURNAL_PLAN_BOUND");
     for (const r of rows) {
       const p = parse(r.plan);
       check(
@@ -473,6 +474,8 @@ export class GameExecutor {
       if (expectedRoot!==undefined) check(this.observer.current.reference.root===expectedRoot,"DECISION_HEAD_CHANGED");
       this.cancelExpiredProposals(n);
       const active = this.rows();
+      // Never insert the first row that restart would refuse to reconcile.
+      check(active.length < PLAN_LIMIT, "JOURNAL_PLAN_BOUND");
       check(
         !active.some((r) => r.player === player && !terminal.has(r.status)),
         "PLAYER_UNRESOLVED_ACTION",
@@ -533,7 +536,7 @@ export class GameExecutor {
     check(this.row(planId).player === caller, "PLAYER_SCOPE");
     return this.submit_action(planId, campaignId);
   }
-  async submit_action(planId, campaignId) {
+  async submit_action(planId, campaignId, {dispatchAllowed=()=>true}={}) {
     check(campaignId === this.campaign.id, "CAMPAIGN_ID");
     check(this.isApproved(), "CAMPAIGN_NOT_APPROVED");
     check(!this.stopped(), "EMERGENCY_STOP");
@@ -589,6 +592,7 @@ export class GameExecutor {
       this.guardProgramme(this.clock());
       check(this.clock() < plan.expires_ns, "PROPOSAL_EXPIRED");
       check(this.row(planId).status === "prepared", "ALREADY_SUBMITTED");
+      check(dispatchAllowed(), "PILOT_HELD_OR_STOPPING");
       this.db
         .prepare(
           "UPDATE plans SET status='submitting',submitted_ns=? WHERE id=?",
@@ -611,7 +615,7 @@ export class GameExecutor {
           })) &&
           this.isApproved() &&
           !this.stopped() &&
-          this.clock() < plan.expires_ns,
+          this.clock() < plan.expires_ns && dispatchAllowed(),
       });
     } catch {
       result = {

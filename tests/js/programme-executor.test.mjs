@@ -218,3 +218,34 @@ test('mainnet executor cannot select a replacement journal or disguise the netwo
   assert.throws(()=>new GameExecutor(config),/LEDGER_NETWORK/);
   assert.throws(()=>new GameExecutor({...config,campaign:{...campaign,network:'ic'}}),/FIXED_PROGRAMME_JOURNAL/);
 });
+
+test('runner suspension during approval and immediately before signing can only deny dispatch',async t=>{
+ const s=setup(t),e=s.open();
+ e.reserveAllocation(first,9000000n,0n,0n);
+ const p=await e.prepare_action(first,joinAction);
+ let allowed=false;
+ const dispatchAllowed=()=>allowed;
+ await assert.rejects(e.submit_action(p.plan_id,s.campaign.id,{dispatchAllowed}),/PILOT_HELD_OR_STOPPING/);
+ assert.equal(e.row(p.plan_id).status,'prepared');
+ assert.equal(s.calls,0);
+ allowed=true;
+ let denied=false;
+ s.ledger.submit=async(plan,{canDispatch})=>{
+  allowed=false;
+  denied=!canDispatch();
+  return {status:'rejected',error:'Cancelled before dispatch'};
+ };
+ assert.equal((await e.submit_action(p.plan_id,s.campaign.id,{dispatchAllowed})).status,'ledger_rejected');
+ assert.equal(denied,true);
+ assert.equal(e.totals().total_e8s,0n);
+});
+
+test('plan capacity is checked before insertion and leaves the journal readable',async t=>{
+ const s=setup(t),e=s.open();
+ e.reserveAllocation(first,9000000n,0n,0n);
+ const rows=e.rows.bind(e);
+ e.rows=()=>Array(16384).fill({status:'cancelled'});
+ await assert.rejects(e.prepare_action(first,joinAction),/JOURNAL_PLAN_BOUND/);
+ assert.equal(rows().length,0);
+ assert.equal(s.open().rows().length,0);
+});

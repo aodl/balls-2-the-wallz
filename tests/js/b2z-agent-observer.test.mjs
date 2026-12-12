@@ -208,3 +208,16 @@ test('advancement in the preflight bundle changes the decision root',async t=>{
  assert.notEqual(o.current.reference.root,selected.reference.root);
  assert.equal(s.calls.observations,3);
 });
+
+test('restart refuses the entire receipt list if a referenced proof is missing',async t=>{
+ const {writeFileSync}=await import('node:fs');
+ const dir=mkdtempSync(join(tmpdir(),'b2z-proof-')),s=make(t,{store:dir});
+ await s.o.refresh();
+ const missing={reference:{root:'0'.repeat(64)},receipt:{position:1}};
+ writeFileSync(join(dir,'receipts.jsonl'),JSON.stringify(missing)+'\n');
+ const restart=make(t).o;
+ restart.store=dir;
+ await assert.rejects(restart.restoreFloor(),{code:'ENOENT'});
+ assert.deepEqual(restart.receipts,[]);
+ assert.equal(restart.current,null);
+});

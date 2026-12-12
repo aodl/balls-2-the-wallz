@@ -19,6 +19,9 @@ const supportedIdentities=[PLAYABILITY_IDENTITY,ENTRY_IDENTITY,CLEARANCE_IDENTIT
 class RetiredSnapshot extends Error{constructor(cause){super(cause.message,{cause});}}
 async function durableFile(path,contents){const temp=path+'.tmp',f=await open(temp,'w',0o600);try{await f.write(contents);await f.sync();}finally{await f.close();}await rename(temp,path);const directory=await open(join(path,'..'),'r');try{await directory.sync();}finally{await directory.close();}}
 export function requireCertified(s,{freshMs=300000,nowNs=BigInt(Date.now())*1000000n}={}){check(certified.has(s),'AUTHENTICATED_MIRROR_REQUIRED');check(s.observed_ns<=nowNs+30000000000n&&s.observed_ns+BigInt(freshMs)*1000000n>=nowNs,'STALE_SNAPSHOT');return s;}
+// At a fee of 10,000 e8s the entire 1 ICP pool funds fewer than
+// 10,000 transfers. Leave room for historical receipts on restart.
+const RECEIPT_LIMIT=16384;
 export const MAINNET=Object.freeze({network:'ic',host:'https://icp-api.io',canister_id:'s5ir5-gqaaa-aaaas-amyna-cai',ledger:'ryjl3-tyaaa-aaaaa-aaaba-cai',index:'qhbym-qaaaa-aaaaa-aaafq-cai'});
 export class VerifiedObserver{
  constructor({policy=MAINNET,connection,store=null,trackAccounts=[],maxHistory=32,minRefreshMs=1000,clock=()=>BigInt(Date.now())*1000000n}={}){this.minRefreshMs=minRefreshMs;this.lastRefreshAt=0;this.clock=clock;this.policy=policy;this.connection=connection;this.store=store;this.trackAccounts=new Set(trackAccounts);check(maxHistory>=2&&maxHistory<=64,'HISTORY_BOUND');this.maxHistory=maxHistory;this.sequence=new PublicationSequence();this.history=[];this.receipts=[];this.current=null;this.delivery={sequence:this.sequence,resyncs:0,retryFailures:0,deliveryDiagnostics:liveDeliveryDiagnostics()};this.proofs=new Map();this.raw=new Map();this.metrics={queries:0,artifact_bytes:0,refreshes:0,stale_responses:0,resyncs:0,moving_snapshot_retries:0};this.busy=null;}
@@ -37,7 +40,16 @@ export class VerifiedObserver{
   check(data.policy.network===this.policy.network&&data.policy.canister_id===this.policy.canister_id,'CACHE_DEPLOYMENT_MISMATCH');const raw={publication:Buffer.from(data.publication_hex,'hex'),certificate:Buffer.from(data.certificate_hex,'hex'),operationalBurn:data.operational_burn_hex?Buffer.from(data.operational_burn_hex,'hex'):null},ticket=await this.verify(raw,{historicalNs:BigInt(data.certificate_ns)});check(ticket.certificate_time_ns===BigInt(data.certificate_ns),'CACHE_CERTIFICATE_TIME');this.sequence.accept(ticket);rememberLiveAcceptance(this.delivery,ticket);
   // Historical authentication restores only the anti-rollback floor. No cached state is current until fresh observation.
   this.raw.set(ticket.root_hash,raw);this.metrics.restored_floor=String(ticket.publication.head.segment_id);
-  try{const lines=(await readFile(join(this.store,'receipts.jsonl'),'utf8')).trim().split('\n').filter(Boolean);check(lines.length<=4096,'RECEIPT_ARCHIVE_BOUND');this.receipts=lines.map(parse);for(const row of this.receipts)await this.verifyArchivedReceipt(row);}catch(e){if(e.code!=='ENOENT')throw e;}
+  // The first receipt may not exist yet. A missing referenced proof is
+  // always a verification failure. Expose no rows until all have passed.
+  let text;
+  try{text=await readFile(join(this.store,'receipts.jsonl'),'utf8');}
+  catch(e){if(e.code==='ENOENT')return;throw e;}
+  const lines=text.trim().split('\n').filter(Boolean);
+  check(lines.length<=RECEIPT_LIMIT,'RECEIPT_ARCHIVE_BOUND');
+  const receipts=lines.map(parse);
+  for(const row of receipts)await this.verifyArchivedReceipt(row);
+  this.receipts=receipts;
  }
  passiveCadence(){const pace=this.current?.operational?.run?.pace?.nominal_milli;return Math.max(this.minRefreshMs,this.backgroundIntervalMs??5000,pace!==undefined&&pace<=50?15000:pace!==undefined&&pace<=100?10000:0);}
  async refresh({idle=false,preparing=false}={}){
@@ -109,7 +121,7 @@ export class VerifiedObserver{
   const world=decodeWorld(artifacts.state),events=decodeCanonical(artifacts.events);check(events.version===world.version,'EVENT_VERSION');
   const s=freeze({trust:'certificate-verifier',reference,observed_ns:ticket.certificate_time_ns,world,events,scores:decodeCanonical(artifacts.scores),configuration:decodeCanonical(configBytes),source,gaps,operational:null});
   this.proofs.set(ticket.root_hash,proof);if(this.proofs.size>this.maxHistory)this.proofs.delete(this.proofs.keys().next().value);
-  for(const receipt of events.receipts??[]){if(this.trackAccounts.size&&!this.trackAccounts.has(receipt.account))continue;const key=reference.source_id+':'+receipt.position;if(this.receipts.some(r=>r.key===key))continue;check(this.receipts.length<4096,'RECEIPT_ARCHIVE_FULL');const row={key,reference,receipt,authenticated_at_ns:ticket.certificate_time_ns};if(this.store){await mkdir(this.store,{recursive:true,mode:0o700});const archive=join(this.store,'proofs');await mkdir(archive,{mode:0o700,recursive:true});const file=join(archive,ticket.root_hash+'.json');await durableFile(file,stringify(await this.eventProof(ticket.root_hash,artifacts.events)));const f=await open(join(this.store,'receipts.jsonl'),'a',0o600);try{await f.write(stringify(row,0)+'\n');await f.sync();}finally{await f.close();}}this.receipts.push(row);}
+  for(const receipt of events.receipts??[]){if(this.trackAccounts.size&&!this.trackAccounts.has(receipt.account))continue;const key=reference.source_id+':'+receipt.position;if(this.receipts.some(r=>r.key===key))continue;check(this.receipts.length<RECEIPT_LIMIT,'RECEIPT_ARCHIVE_FULL');const row={key,reference,receipt,authenticated_at_ns:ticket.certificate_time_ns};if(this.store){await mkdir(this.store,{recursive:true,mode:0o700});const archive=join(this.store,'proofs');await mkdir(archive,{mode:0o700,recursive:true});const file=join(archive,ticket.root_hash+'.json');await durableFile(file,stringify(await this.eventProof(ticket.root_hash,artifacts.events)));const f=await open(join(this.store,'receipts.jsonl'),'a',0o600);try{await f.write(stringify(row,0)+'\n');await f.sync();}finally{await f.close();}}this.receipts.push(row);}
   certified.add(s);this.current=s;this.history.push(s);if(this.history.length>this.maxHistory)this.history.shift();
   while(this.raw.size>this.maxHistory+17)this.raw.delete(this.raw.keys().next().value);
  }
