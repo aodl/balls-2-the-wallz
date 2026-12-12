@@ -135,3 +135,76 @@ test('an older certificate for the same root cannot lower or renew the agent fre
  await o.refresh();
  assert.equal(o.current.reference.head,BigInt(b.head));
 });
+
+test('preparation can obtain an independent bundle while normal polls stay lean',async t=>{
+ const s=make(t),o=s.o,requests=[];
+ const read=o.connection.client.observation;
+ o.connection.client.observation=async options=>{
+  requests.push(options.lean);
+  return read(options);
+ };
+ await o.refresh();
+ const issued=o.current.observed_ns;
+ o.clock=()=>issued+10_000_000_000n;
+ await o.refresh({preparing:true});
+ o.clock=()=>issued+11_000_000_000n;
+ await o.refresh({preparing:true});
+ await o.refresh();
+ assert.deepEqual(requests,[false,true,true,false,true]);
+ assert.equal(s.calls.bundles,1);
+ const floor=o.current;
+ assert.throws(()=>requireCertified(floor,{freshMs:30000,nowNs:floor.observed_ns+31_000_000_000n}),/STALE_SNAPSHOT/);
+ s.invalidCertificate=true;
+ await assert.rejects(o.refresh({preparing:true}));
+ assert.equal(o.current,floor);
+ assert.deepEqual(requests,[false,true,true,false,true,true]);
+});
+
+test('the preflight bundle can improve a signed time but cannot regress it or rescue invalid signatures',async t=>{
+ const s=make(t),o=s.o,requests=[];
+ const read=o.connection.client.observation,verify=o.connection.verifyCertificate;
+ let lean=false,lag=32n,broken=false;
+ o.connection.client.observation=async options=>{
+  lean=options.lean;
+  requests.push(lean);
+  s.invalidCertificate=broken&&!lean;
+  return read(options);
+ };
+ o.connection.verifyCertificate=async(...args)=>{
+  const claim=await verify(...args);
+  return {...claim,certificate_time_ns:claim.certificate_time_ns-(lean?32n:lag)*1_000_000_000n};
+ };
+ await o.refresh();
+ const nowNs=o.current.observed_ns+32_000_000_000n;
+ o.clock=()=>nowNs;
+ const check=()=>requireCertified(o.current,{freshMs:30000,nowNs});
+ assert.throws(check,/STALE_SNAPSHOT/);
+ lag=50n;
+ assert.equal((await o.refresh({preparing:true})).status,'stale_discarded');
+ assert.throws(check,/STALE_SNAPSHOT/);
+ broken=true;
+ await assert.rejects(o.refresh({preparing:true}));
+ assert.throws(check,/STALE_SNAPSHOT/);
+ broken=false;
+ lag=11n;
+ await o.refresh({preparing:true});
+ assert.equal(check().observed_ns,nowNs-11_000_000_000n);
+ assert.deepEqual(requests,[false,true,false,true,false,true,false]);
+});
+
+test('advancement in the preflight bundle changes the decision root',async t=>{
+ const s=make(t),o=s.o;
+ await o.refresh();
+ const selected=o.current;
+ o.clock=()=>selected.observed_ns+12_000_000_000n;
+ const read=o.connection.client.observation;
+ o.connection.client.observation=async options=>{
+  if(!options.lean)s.advance();
+  return read(options);
+ };
+ const result=await o.refresh({preparing:true});
+ assert.equal(result.status,'advanced');
+ assert.equal(o.current.reference.head,BigInt(b.head));
+ assert.notEqual(o.current.reference.root,selected.reference.root);
+ assert.equal(s.calls.observations,3);
+});

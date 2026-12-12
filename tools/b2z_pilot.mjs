@@ -164,7 +164,7 @@ async function pay(player,action,selection,selectedRoot=observer.current.referen
  if(selectedRoot!==observer.current.reference.root)return;
  await warmBrowser(player);
  canPay();
- await observer.refresh();
+ await observer.refresh({preparing:true});
  if(selectedRoot!==observer.current.reference.root){
   episode({kind:'decision_expired_before_preparation',player:player.alias,selectedRoot});
   return;

@@ -62,8 +62,9 @@ const observer=await VerifiedObserver.connect({policy,store:path('mirror'),
   trackAccounts:players.map(p=>p.account_identifier)});
 // Capture real certificate progression independently of changes to the game root.
 const refreshOnce=observer.refreshOnce.bind(observer);
-observer.refreshOnce=async()=>{
-  const r=await refreshOnce();
+observer.refreshOnce=async options=>{
+  if(options?.atomic)console.log('Preflight atomic observation requested');
+  const r=await refreshOnce(options);
   console.log('Observed',r.status,String(r.snapshot.reference.head),String(r.snapshot.observed_ns),
     'age_ms',Date.now()-Number(r.snapshot.observed_ns/1000000n));
   return r;

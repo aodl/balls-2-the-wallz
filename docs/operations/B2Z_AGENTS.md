@@ -61,7 +61,14 @@ payment subsequently reconciles.
 Monitoring can accept a certificate up to five minutes old. Payment
 requires at most 30 seconds of certificate age and an operational sample
 younger than 15 seconds. An unchanged game head can carry a new certificate.
-A successful browser observation never extends either limit.
+A successful browser observation never extends either limit. A verified
+older certificate for the identical root cannot replace or renew the
+newer signed time. After browser startup, the pilot checks the publication
+again. If that query confirms an unchanged head with less than the 20-second
+browser confirmation window left, the observer requests one atomic bundle.
+Both paths use the same verifier. A new root invalidates the decision and
+a stale observation still blocks payment. This read precedes preparation
+and cannot retry a transfer.
 
 Payment preparation and receipt presentation use different observations.
 Before dispatch the browser must agree with the executor on the exact
