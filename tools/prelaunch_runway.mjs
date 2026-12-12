@@ -17,6 +17,7 @@ export function prelaunchRunway(before,after){
  const frontendFreeze=freezingEstimate(after.frontend);
  const backendFreeze=freezingEstimate(after.backend);
  const report={
+  observed_pace:after.signed_status.run.pace.mode,
   backend_freezing_estimate_cycles:String(backendFreeze),
   frontend_freezing_estimate_cycles:String(frontendFreeze),
   frontend_install_recovery_headroom_cycles:String(frontendCycles-frontendFreeze-FRONTEND_INSTALL_RECOVERY),
@@ -44,5 +45,6 @@ export function prelaunchRunway(before,after){
   elapsed_ns:String(elapsedNs),elapsed_seconds:Number(elapsedNs/BILLION),
   liquid_decline_cycles:String(delta),net_cycles_per_day:String(delta*DAY_NS/elapsedNs),
   publication_delta:String(BigInt(after.publication.head)-BigInt(before.publication.head)),
-  seconds_to_reserve_protection:remaining(RESERVE_FLOOR),seconds_to_full_speed_floor:remaining(FULL_SPEED_FLOOR)};
+  // Callback-time liquid can fall below this floor before settled samples do.
+  seconds_to_settled_reserve_floor:remaining(RESERVE_FLOOR),seconds_to_full_speed_floor:remaining(FULL_SPEED_FLOOR)};
 }
