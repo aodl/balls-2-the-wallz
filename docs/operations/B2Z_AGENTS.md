@@ -30,6 +30,10 @@ consent checks, pooled limits, bootstrap and release witnesses, and visual
 feedback for developers. Keep those responsibilities with the campaign.
 Controller operations and operating funds stay outside the player path.
 
+### History and evidence
+
+Use the [History coverage rules](../specs/B2Z_HISTORY.md#agent-evidence) before replacing derived state with references. Keep decisions, observed information, financial records and browser evidence independently recoverable across rotation. Replay can show what happened in the game. It cannot establish what a player saw, why a strategy acted or whether a transfer remains outstanding.
+
 ## Reservoir competition
 
 The sustained runner uses the existing observer, journal and player broker.
