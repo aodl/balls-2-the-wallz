@@ -136,8 +136,11 @@ export function activityDrawer(doc) {
       panel.open=false;panel.hidden=!session;list.replaceChildren();
     }
     if (!session) return;
-    if (lastRoot===session.root && usable===fresh) return;
-    lastRoot=session.root;usable=fresh;
-    if (panel.open) render();
+    const current=fresh && session.pendingAuthorityHead===undefined && session.statusFailureKind!=='verification';
+    if (lastRoot===session.root && usable===current) return;
+    lastRoot=session.root;usable=current;
+    // A closed details element retains its children. Clear stale outcomes
+    // now, before reopening can expose them without an eligible Index read.
+    if (panel.open || !usable) render();
   };
 }

@@ -96,6 +96,7 @@ def verify(browser, origin, out):
         }
       };
       window.activityReads=0;
+      window.activitySession=session;
       window.activityFresh=fixture.activitySession(session);
     }""")
     menu.click()
@@ -125,6 +126,25 @@ def verify(browser, origin, out):
     page.evaluate('activityFresh(true)')
     page.locator('#activity-refresh').click()
     expect(feed).to_contain_text('Partially applied')
+    assert page.evaluate('activityReads')==2
+    toggle=page.locator('#arena-activity summary')
+    toggle.click()
+    expect(feed).to_be_hidden()
+    page.evaluate('activityFresh(false)')
+    expect(feed.locator('li')).to_have_count(0)
+    toggle.click()
+    expect(page.locator('#activity-note')).to_have_text('Waiting for fresh verification.')
+    expect(page.locator('#activity-refresh')).to_be_disabled()
+    assert not find_activity_receipt(page, action, receipt)
+    page.screenshot(path=out/'activity-reopened-stale.png')
+    page.evaluate('activityFresh(true)')
+    expect(feed).to_contain_text('Partially applied · 1 launched')
+    for field,value in [('pendingAuthorityHead','44n'),('statusFailureKind',"'verification'")]:
+        page.evaluate(f"()=>{{activitySession.{field}={value};activityFresh(true)}}")
+        expect(feed.locator('li')).to_have_count(0)
+        expect(page.locator('#activity-refresh')).to_be_disabled()
+        page.evaluate(f"()=>{{delete activitySession.{field};activityFresh(true)}}")
+        expect(feed).to_contain_text('Partially applied · 1 launched')
     assert page.evaluate('activityReads')==2
     assert not page.evaluate('fixture.records().length')
     page.goto(origin+'/?case=fieldGuide&rules20')
