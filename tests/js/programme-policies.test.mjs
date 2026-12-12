@@ -103,17 +103,18 @@ test('first participation requires affordable, complete one-ball entries with a 
 });
 
 import {playerEligibility} from '../../packages/agents/b2z/policies.mjs';
-test('restart cannot repeat bootstrap, reuse unresolved funds or replace a missed browser witness',()=>{
-  const plan={player:'A',id:'paid',expires_ns:10000000n};
-  const eligible=(status,witnessed={})=>playerEligibility('A',
-    [{...plan,status},{player:'B',status:'ambiguous'}],{settled:true},witnessed);
-  assert.equal(playerEligibility('A',[],null,{}).blocked,'ALLOCATION_UNSETTLED');
+test('financial eligibility survives missing visual samples and reconciled gameplay rejection',()=>{
+  const eligible=(...statuses)=>playerEligibility('A',
+    [...statuses.map(status=>({player:'A',status})),{player:'B',status:'ambiguous'}],{settled:true});
+  assert.equal(playerEligibility('A',[],null).blocked,'ALLOCATION_UNSETTLED');
   assert.equal(eligible('prepared').blocked,'PENDING_PROPOSAL');
   assert.equal(eligible('cancelled').firstEntry,true);
   for(const status of ['submitting','ambiguous','ledger_accepted','duplicate','awaiting_game',
-      'game_rejected','ledger_rejected','outcome_unavailable'])assert.equal(eligible(status).blocked,status);
-  assert.equal(eligible('applied').blocked,'UNWITNESSED_OUTCOME');
-  assert.equal(eligible('applied',{paid:true}).firstEntry,false);
+      'ledger_rejected','outcome_unavailable','unknown'])assert.equal(eligible(status).blocked,status);
+  for(const status of ['applied','partially_applied','game_rejected']){
+    assert.deepEqual(eligible(status),{firstEntry:false});
+    assert.equal(eligible(status,'ambiguous').blocked,'ambiguous');
+  }
 });
 
 import {comparisonWindow,measuredCapacity} from '../../packages/agents/b2z/forecast.mjs';

@@ -144,13 +144,13 @@ def serve(browser, out, players, ignored, deadline, *, origin=ORIGIN, network='i
             pid = r['plan_id']
             if not re.fullmatch('[0-9a-f]{64}',pid) or players.get(r['player']) != r['account']:
                 raise ValueError('Unregistered player or invalid plan ID')
-            if pid in (ignored, done):
+            if pid in (ignored, done) or (r['phase']=='sample' and time.time()*1000 >= r['until']):
                 if page:
                     page.context.close()
                     page = active = None
                 time.sleep(.5)
                 continue
-            if plan != pid and r['phase'] not in ('warm','before'):
+            if plan != pid and r['phase'] not in ('warm','before','sample'):
                 raise RuntimeError('No continuous pre-dispatch browser witness for this plan')
             if active != r['account']:
                 if page:
@@ -169,6 +169,18 @@ def serve(browser, out, players, ignored, deadline, *, origin=ORIGIN, network='i
                 with (out/'observations.jsonl').open('a') as trace:
                     print(json.dumps(dict(plan_id=pid,phase=r['phase'],**diag), allow_nan=False), file=trace)
                 last_check, last_key = time.monotonic(), key
+            if r['phase'] == 'sample':
+                # The observer cross-checks this frame against its verified
+                # history. The frame never enters the payment handshake.
+                if sample and sample['account']==active and sample['network']==network and sample['canister']==backend:
+                    frame = capture_attempt(out, pid, lambda: page.evaluate(OBSERVE),
+                        page.screenshot, lambda s: matches(s,sample,active))
+                    if frame and not errors and navigation == [origin]:
+                        write(out,pid+'.json',dict(kind='board_sample',plan_id=pid,
+                              **frame,at_ms=int(time.time()*1000)))
+                        done = pid
+                page.wait_for_timeout(500)
+                continue
             if r['phase'] == 'warm':
                 if sample and sample['account']==active and sample['canister']==backend and sample['network']==network:
                     write(out,'connected.json',dict(plan_id=pid,**sample,at_ms=int(time.time()*1000)))

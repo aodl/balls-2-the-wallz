@@ -565,17 +565,17 @@ export function competitiveTurns(campaign, state, {bootstrap, now, root}) {
     (state.last_decision[alias]===undefined || now-state.last_decision[alias]>=interval));
 }
 
-// A recorded paid result without a continuous browser witness requires
-// investigation. A restart cannot recreate the missing visual evidence.
-export function playerEligibility(alias, rows, allocation, witnessed) {
+// Eligibility uses the restricted executor’s durable payment outcomes.
+export function playerEligibility(alias, rows, allocation) {
   if (!allocation?.settled) return {blocked:"ALLOCATION_UNSETTLED"};
   let firstEntry=true;
   for (const row of rows) {
     if (row.player!==alias || row.status==="cancelled") continue;
     if (row.status==="prepared") return {blocked:"PENDING_PROPOSAL"};
     firstEntry=false;
-    if (!["applied","partially_applied"].includes(row.status)) return {blocked:row.status};
-    if (!witnessed[row.id]) return {blocked:"UNWITNESSED_OUTCOME"};
+    // A certified rejection spends the price and fee. It never restores
+    // the initial entry exception. The executor separately gates bootstrap.
+    if (!["applied","partially_applied","game_rejected"].includes(row.status)) return {blocked:row.status};
   }
   return {firstEntry};
 }

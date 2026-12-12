@@ -71,12 +71,16 @@ def main():
                       help="exercise valueless entry and Reservoir payments with fee-limited allocations")
     mode.add_argument("--competition-repeat", action="store_true",
                       help="allow three independent valueless Reservoir purchases after each entry")
+    mode.add_argument("--competition-match", action="store_true",
+                      help="three-hour disposable match with the full player action set")
     args = parser.parse_args()
     builds = 3 if args.competition_repeat else int(args.competition_builds)
-    competition = args.competition or builds > 0
+    competition = args.competition or builds > 0 or args.competition_match
     # Preserve the original nine minutes per witnessed action, plus the
     # same fixed allowance for the installed upgrade and recovery checks.
     play_seconds = 540 * 10 * (1 + builds) if competition else 0
+    if args.competition_match:
+        play_seconds = 3 * 3600
     if (competition or args.profile_checkpoints) and args.case != [SUCCESSOR]:
         parser.error("competition requires the explicit Rules21 case")
     if {"rules19_recovery_resource_protection", "rules20_paid_interrupted_purchase"}.intersection(args.case or CASES) and not args.protection_probe:
@@ -108,6 +112,7 @@ def main():
     }
     env["B2Z_COMPETITION_PROFILE"] = "1" if args.profile_checkpoints else "0"
     env["B2Z_COMPETITION_REHEARSAL"] = "1" if competition else "0"
+    env["B2Z_COMPETITION_MATCH"] = "1" if args.competition_match else "0"
     env["B2Z_COMPETITION_BUILDS"] = str(builds)
     env["B2Z_REHEARSAL_SECONDS"] = str(play_seconds)
     if successor:

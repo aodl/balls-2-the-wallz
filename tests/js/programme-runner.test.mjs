@@ -42,3 +42,23 @@ test('an unrelated lock file cannot be selected by symlink',t=>{
   symlinkSync(target,join(dir,'runner.lock'));
   assert.throws(()=>acquireRunner(dir),/ELOOP/);
 });
+
+import {appendEpisode} from '../../tools/b2z_pilot.mjs';
+import {readFileSync,readdirSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+
+test('rotation keeps ordered failures and recovers interruption after sealed segment',t=>{
+ const dir=directory(t),file=join(dir,'episodes.jsonl');
+ const first='{"error":"missing frame"}\n', next='{"receipt":12}\n';
+ appendEpisode(dir,first,32);
+ appendEpisode(dir,next,32);
+ const part=join(dir,'episodes.0001.jsonl.gz');
+ assert.equal(gunzipSync(readFileSync(part)).toString(),first);
+ assert.equal(readFileSync(file,'utf8'),next);
+ writeFileSync(file,first);
+ appendEpisode(dir,next,32);
+ assert.equal(readdirSync(dir).length,2);
+ assert.equal(readFileSync(file,'utf8'),next);
+ assert.throws(()=>appendEpisode(dir,'x'.repeat(33),32),/EPISODE_TOO_LARGE/);
+ assert.equal(gunzipSync(readFileSync(part)).toString(),first);
+});

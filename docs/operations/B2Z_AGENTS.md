@@ -20,8 +20,11 @@ three scenarios must each show complete application and surviving active
 territory, a Cannon and a Ball. The recorded short-horizon utility can be
 negative because entry is a separate programme objective. This exception
 never applies to buying another Cannon. Later actions must improve on Wait.
-No player can borrow another's allocation. Missing receipt or presentation
-evidence stops further purchases for the affected player.
+No player can borrow another's allocation. A missing receipt blocks that
+player. A certified game rejection remains charged and allows a later
+independent decision without renewing the first-entry exception. An
+ambiguous transfer, duplicate or Ledger failure requires reconciliation
+or investigation. Never retry a transfer to improve visual evidence.
 
 The supervised comparison covers eight ticks, up to nine alternatives
 including Wait, and the three existing arrival scenarios. It has a
@@ -63,7 +66,7 @@ requires at most 30 seconds of certificate age and an operational sample
 younger than 15 seconds. An unchanged game head can carry a new certificate.
 A successful browser observation never extends either limit. A verified
 older certificate for the identical root cannot replace or renew the
-newer signed time. After browser startup, the pilot checks the publication
+newer signed time. During continuous browser qualification the pilot checks the publication
 again. If that query confirms an unchanged head with less than the 20-second
 browser confirmation window left, the observer requests one atomic bundle.
 Both paths use the same verifier. A new root invalidates the decision and
@@ -71,7 +74,7 @@ a stale observation still blocks payment. This read precedes preparation
 and cannot retry a transfer.
 
 Payment preparation and receipt presentation use different observations.
-Before dispatch the browser must agree with the executor on the exact
+For bootstrap and exhaustive qualification, the browser must agree on the exact
 verified head. If the unsigned capture times out, the sustained runner
 checks whether the browser and a separate verified observation now agree
 on a later head in the same epoch for that plan and account. Agreement
@@ -86,6 +89,23 @@ can follow a continuous verified history within the same epoch while
 waiting for playback. It must still match the original account, action,
 receipt and resulting target. A gap, timeout or changed target leaves
 the presentation unproved. Never retry a payment to obtain a screenshot.
+
+### Ordinary turns after bootstrap
+
+Each submission uses the same restricted executor and fresh authority gates.
+The runner continues to other eligible players while each submitted action
+reconciles. The shared browser samples a player's board after decisions and
+outcomes, at most once a minute and once per player and reason in 15 minutes.
+A sample must match the verified history. Its screenshot documents playback
+at that moment and cannot attest to a particular transaction. Inspect
+`visual_request`, `visual_result` and `visual_missing` records separately
+from the journal. Missing imagery cannot change financial outcomes.
+
+Use `--competition-match` with the installed Rules21 case for three hours
+of disposable play. The final ten minutes hold new decisions for settlement.
+All seven purchase types are available under ordinary prices. The full
+entry and build qualification modes still require continuous browser
+coverage for every action.
 
 ### Opening decisions
 
@@ -468,7 +488,7 @@ The restricted executor independently fetches/rechecks the actual Ledger fee.
 one player at a time in a fresh isolated browser context. Pass the verified
 public alias/account inventory using `--players`. The witness restricts IC POSTs
 to query and read_state. It declares a sending account, which supplies no
-signing authority. The runner requires a fresh marker for the exact plan,
+signing authority. Continuous qualification requires a fresh marker for the exact plan,
 account, verified head, root, epoch, source and configuration before submission.
 
 After reconciliation the Arena activity entry must match the exact actor,
@@ -484,7 +504,7 @@ A browser restart starts a new evidence window. It cannot retroactively establis
 no-refresh presentation for earlier actions. Preserve any missing witness as FAIL
 or unavailable even if the authenticated financial receipt is applied. A trusted
 `--skip-existing-request` excludes that prior request after such a restart;
-subsequent actions still require a new ready marker and full assertions. `HOLD`
+each further continuous witness requires a new ready marker. `HOLD`
 is checked before each proposal and again immediately before submission; a
 transfer already submitted must still be reconciled with its original identity.
 
@@ -539,10 +559,17 @@ It also saves the compact canonical final state and verifies its committed hash.
 Proof construction is shared with the existing durable payment-receipt archive;
 there is no second certificate verifier or new on-chain query method.
 
-Recording is bounded to 1,024 significant publications and 64 MiB per pilot.
-Exhausting that limit stops the runner safely; it cannot spend beyond the existing
-campaign limits. Ordinary motion and cell-by-cell captures are not a permanent
-archive. Introduction of recording, missed heads and retention gaps are explicitly
+The historical pilot stops at 1,024 significant publications or 64 MiB.
+The sustained runner rotates all episode records in 16 MiB segments.
+Read the numbered `episodes.NNNN.jsonl.gz` files in order, then
+`episodes.jsonl`. Preserve every segment. At 256 sealed segments the next
+rotation stops safely. Check free space before starting or resuming.
+The separate payment journal and authenticated receipt archive each
+retain up to 16,384 rows. At a fee of 10,000 e8s the entire gameplay
+pool could pay fewer than 10,000 transfers. Count unsigned proposals
+and pre-existing receipts separately when checking remaining capacity.
+A missing proof for any archived receipt blocks restoration.
+Ordinary motion and individual cell captures are outside this archive. Introduction of recording, missed heads and retention gaps are explicitly
 logged. Earlier expired combat cannot be reconstructed from entity counts.
 Phase changes preserve prior adaptive histories/baselines in the private episode
 journal before resetting the comparison phase. Player policies still receive only

@@ -15,6 +15,7 @@ import {playerAliases,parse,stringify} from '../packages/agents/b2z/common.mjs';
 import {GameExecutor,policyHash} from '../packages/agents/b2z/executor.mjs';
 import {VerifiedObserver} from '../packages/agents/b2z/observer.mjs';
 import {DfxGameLedger,gameTransfer} from '../packages/agents/b2z/ledger-dfx.mjs';
+import {structureAction} from '../packages/agents/b2z/actions.mjs';
 import {RESERVOIR_PROFILES} from '../packages/agents/b2z/policies.mjs';
 import {RULES21_IDENTITY} from '../packages/kernels/b2z/world.mjs';
 import {deploymentPolicy} from './fixtures/s14-local-deployment.mjs';
@@ -79,6 +80,8 @@ save('first-observation.json',{reference,operational});
 const builds=Number(process.env.B2Z_COMPETITION_BUILDS??0);
 assert([0,1,3].includes(builds));
 const buildTrial=builds>0;
+const match=process.env.B2Z_COMPETITION_MATCH==='1';
+assert(!match||!buildTrial);
 const perPlayer=buildTrial?1020000n+BigInt(builds)*20000n:10000000n;
 const expected=players.length*(1+builds);
 const campaign={...parse(readFileSync('config/agents/pilot.proposed.json','utf8')),
@@ -87,8 +90,10 @@ const campaign={...parse(readFileSync('config/agents/pilot.proposed.json','utf8'
   recipient:config.recipient,controlled_fixture_accounts:config.controlled_fixture_accounts,
   identity:{...RULES21_IDENTITY,epoch:reference.epoch},distribution_account:accountIdentifier(funding.getPrincipal().toText()),
   max_quantity:1,allowed_actions:buildTrial?['New','BuildReservoir']:['New'],min_action_interval_seconds:30,
+  ...(match?{max_cannons_per_player:128,max_balls_per_player:64,max_quantity:64,
+    allowed_actions:['New','Fire','Move','BuildReservoir','BuildDiverter','MoveDiverter','ReorientDiverter']}:{}),
   per_player_max_e8s:'10000000',per_action_max_e8s:'10000000',total_max_e8s:'100000000',duration_seconds:Number(process.env.B2Z_REHEARSAL_SECONDS)};
-assert.equal(campaign.duration_seconds,540*expected);
+assert.equal(campaign.duration_seconds,match?10800:540*expected);
 const started_ns=BigInt(Date.now())*1000000n;
 const approval={campaign:campaign.id,limits_hash:policyHash(campaign),started_ns,
   expires_ns:started_ns+BigInt(campaign.duration_seconds)*1000000000n,aftermath:'leave_running'};
@@ -121,29 +126,33 @@ let lost=false;
 const attempted=new Set();
 ledger.submit=async(plan,{canDispatch})=>{
   const build=plan.action.BuildReservoir;
-  assert((buildTrial && build) || plan.action.New);
-  assert.equal(gameTransfer(plan,policy).method,build?'icrc1_transfer':'transfer');
-  const attempt=plan.player+'/'+(build?'build-'+build.cell:'entry');
+  const type=Object.keys(plan.action)[0];
+  assert(campaign.allowed_actions.includes(type));
+  if(!match)assert((buildTrial && build) || plan.action.New);
+  assert.equal(gameTransfer(plan,policy).method,structureAction(type)?'icrc1_transfer':'transfer');
+  const attempt=match?policyHash(plan):plan.player+'/'+(build?'build-'+build.cell:'entry');
   const identity=identities.get(plan.player);
   assert.equal(accountIdentifier(identity.getPrincipal().toText()),plan.account);
   const actor=await sender(identity);
   assert(canDispatch());
-  if(build){
+  if(!match && build){
     assert(attempted.has(plan.player+'/entry'));
     assert([...attempted].filter(a=>a.startsWith(plan.player+'/build-')).length<builds);
   }
   assert(!attempted.has(attempt));
   attempted.add(attempt);
   let block_index;
-  if(build){
-    assert.equal(plan.amount_e8s,10000n);
-    assert.equal(plan.fee_e8s,10000n);
-    assert.equal(plan.text_memo,'RESERVOIR '+build.cell);
+  assert.equal(plan.fee_e8s,10000n);
+  if(structureAction(type)){
+    if(build){
+      assert.equal(plan.amount_e8s,10000n);
+      assert.equal(plan.text_memo,'RESERVOIR '+build.cell);
+    }
     const result=await actor.icrc1_transfer({
       to:{owner:Principal.fromText(policy.canister_id),subaccount:[]},
       fee:[plan.fee_e8s],amount:plan.amount_e8s,memo:[Buffer.from(plan.memo_hex,'hex')],
       created_at_time:[plan.created_at_time_ns],from_subaccount:[]});
-    assert.equal(typeof result.Ok,'bigint','Local Ledger did not accept Reservoir payment');
+    assert.equal(typeof result.Ok,'bigint','Local Ledger did not accept structure payment');
     block_index=result.Ok;
   }else block_index=await send(actor,plan.destination,plan.amount_e8s,plan.fee_e8s,
     BigInt('0x'+plan.memo_hex),plan.created_at_time_ns);
@@ -179,15 +188,26 @@ assert.equal(executor.totals().total_e8s,10n*fee);
 executor.close();
 const browser=spawn('python3',['-B','tools/test_b2z_competition_browser.py',dir],{stdio:'inherit'});
 const monitor=setInterval(()=>{
-  if(browser.exitCode!==null || existsSync(path('browser/failure.json')))writeFileSync(path('STOP'),'witness ended');
-  if(existsSync(path('state.json'))&&Object.keys(read('state.json').witnessed).length===expected)
+  if(match && BigInt(Date.now())*1000000n>=approval.expires_ns-600000000000n &&
+      !existsSync(path('HOLD')))writeFileSync(path('HOLD'),'final reconciliation');
+  if((!match || !existsSync(path('state.json')) || !Object.keys(read('state.json').witnessed).length) &&
+      (browser.exitCode!==null || existsSync(path('browser/failure.json'))))writeFileSync(path('STOP'),'witness ended');
+  if(!match && existsSync(path('state.json'))&&Object.keys(read('state.json').witnessed).length===expected)
     writeFileSync(path('STOP'),'all observed');
 },1000);
 try{
-  await runPilot({campaign,approval,dir,browserDir,observer,ledger});
+  await runPilot({campaign,approval,dir,browserDir,observer,ledger,qualifyEveryAction:!match});
   const state=read('state.json');
-  assert.equal(Object.keys(state.witnessed).length,expected);
+  assert.equal(Object.keys(state.witnessed).length,match?1:expected);
   const reopened=new GameExecutor({campaign,approval,journal,observer,ledger});
+  assert(reopened.bootstrapConfirmed());
+  assert(reopened.stopped());
+  if(match){
+    assert(BigInt(Date.now())*1000000n>=approval.expires_ns);
+    assert(existsSync(path('HOLD')));
+    assert(!existsSync(path('browser/failure.json')),'Inspect retained browser failure');
+    assert(state.verified_samples>0,'No verified routine visual sample');
+  }
   const journalRows=reopened.rows();
   // A verification fence can expire an unsigned proposal. Prove it never
   // reached the Ledger before counting the separately prepared purchases.
@@ -200,22 +220,27 @@ try{
     assert(!state.witnessed[row.id]);
     const history=await ledger.find(reopened.row(row.id).immutable);
     assert.equal(history.status,'not_found_in_bounded_history');
-    assert.equal(history.scanned,2+builds);
+    if(!match)assert.equal(history.scanned,2+builds);
   }
   const rows=journalRows.filter(r=>r.status!=='cancelled');
-  assert.equal(rows.length,expected);
-  assert.equal(attempted.size,expected);
-  assert.equal(new Set(rows.map(r=>r.block_index)).size,expected);
+  if(!match)assert.equal(rows.length,expected);
+  else assert(rows.length>players.length,'No post-entry competition');
+  assert.equal(attempted.size,rows.length);
+  assert.equal(new Set(rows.map(r=>r.block_index)).size,rows.length);
   const spent=new Map();
   assert.equal(new Set(rows.map(r=>r.player)).size,10);
   for(const row of rows){
-    assert.equal(row.status,'applied');
+    if(match){
+      assert(['applied','partially_applied','game_rejected'].includes(row.status));
+      assert.equal(parse(row.receipt).receipt.position,BigInt(row.block_index));
+    }else assert.equal(row.status,'applied');
     const plan=reopened.row(row.id).immutable;
     const found=await ledger.find(plan);
     assert.equal(found.status,'found');
-    assert.equal(found.scanned,2+builds);
+    if(!match)assert.equal(found.scanned,2+builds);
     assert.equal(String(found.block_index),row.block_index);
     spent.set(plan.account,(spent.get(plan.account)??0n)+plan.full_cost_e8s);
+    if(match && !state.witnessed[row.id])continue;
     const proof=read('browser/'+row.id+'.json');
     assert.equal(proof.status,'PASS');
     assert.equal(proof.plan_id,row.id);
@@ -227,8 +252,11 @@ try{
   assert.equal(totals.earmarked_e8s,perPlayer*BigInt(players.length));
   for(const p of players){
     const actions=rows.filter(r=>r.player===p.alias).map(r=>reopened.row(r.id).immutable.action);
-    assert.equal(actions.filter(a=>a.New).length,1);
-    assert.equal(actions.filter(a=>a.BuildReservoir).length,builds);
+    if(match)assert(actions[0].New);
+    else{
+      assert.equal(actions.filter(a=>a.New).length,1);
+      assert.equal(actions.filter(a=>a.BuildReservoir).length,builds);
+    }
     assert.equal(totals.players[p.alias],fee+spent.get(p.account_identifier));
     const remainder=perPlayer-fee-spent.get(p.account_identifier);
     assert.equal(await ledger.balance(p.account_identifier),remainder);
@@ -236,6 +264,7 @@ try{
   }
   assert(lost);
   save('competition-result.json',{status:'PASS',network:config.network,reference:observer.current.reference,
+    mode:match?'open-match':'continuous-witness',
     expired_unsigned:expired.map(r=>r.id),
     players:rows.map(r=>({alias:r.player,plan:r.id,block:r.block_index,status:r.status})),totals});
   reopened.close();
