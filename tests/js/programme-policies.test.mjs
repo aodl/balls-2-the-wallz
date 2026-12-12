@@ -190,3 +190,27 @@ test('two paid slots retain a strategic reference and rotate every alternative w
       comparisonWindow(choices,budget,offset));
   }
 });
+
+test('bounded comparisons cover all eight coarse headings in every stable paid slot',()=>{
+  const [wait,build]=evaluate().candidates;
+  for(const keepBuild of [false,true]){
+    for(let size=2;size<=(keepBuild?7:8);size++){
+      const slots=Array.from({length:size},(_,i)=>({id:'slot-'+i,action:{Fire:{cannon:i+1}}}));
+      const seen=slots.map(()=>new Set()),last=slots.map(()=>-1);
+      for(let turn=0;turn<16*size;turn++){
+        const heading=(turn%8)*8192;
+        const paid=slots.map(c=>({...c,action:{Fire:{...c.action.Fire,angle:heading,quantity:1}}}));
+        const fixed=keepBuild?[wait,build]:[wait];
+        const result=comparisonWindow([...fixed,...paid],{capacity:keepBuild?24:16},turn,build.id);
+        assert.deepEqual(result.choices.slice(0,-1),fixed);
+        assert.equal(result.omitted.length,size-1);
+        const fire=result.choices.at(-1).action.Fire;
+        const slot=fire.cannon-1;
+        assert(turn-last[slot]<=size+1);
+        last[slot]=turn;
+        if(turn<8*size)seen[slot].add(fire.angle);
+      }
+      for(const headings of seen)assert.equal(headings.size,8,'rotating pool size '+size);
+    }
+  }
+});

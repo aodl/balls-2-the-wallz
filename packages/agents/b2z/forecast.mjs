@@ -53,7 +53,11 @@ export function comparisonWindow(choices, previous, offset, referenceId = null) 
   // rotate everything so the preference cannot exclude a whole action.
   const reference = count > 1 && paid.find(c => c.id === referenceId);
   const pool = reference ? paid.filter(c => c !== reference) : paid;
-  const start = offset % pool.length;
+  // A heading recurs every eight turns. In an even pool that would
+  // keep assigning it to the same subset of slots. Repeat one slot per
+  // cycle so each heading advances by seven, coprime to 2, 4, 6 and 8.
+  const repeats = pool.length % 2 === 0 ? Math.floor(offset / 8) : 0;
+  const start = (offset - repeats) % pool.length;
   const rotated = [...pool.slice(start), ...pool.slice(0,start)];
   if (reference) rotated.unshift(reference);
   return {choices:[wait,...rotated.slice(0,count)], horizon,

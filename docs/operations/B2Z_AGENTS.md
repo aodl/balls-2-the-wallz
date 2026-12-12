@@ -182,7 +182,7 @@ coverage for every action.
 
 ### Opening decisions
 
-In `b2z-reservoir-policies-3`, first entry still requires a one-Ball
+In `b2z-reservoir-policies-4`, first entry still requires a one-Ball
 purchase with an active Cannon, surviving Ball and territory in every
 assessed scenario. Among eligible openings with exactly equal best
 forecast value and lowest fee-inclusive cost, the player selects by the
@@ -192,6 +192,14 @@ stable across restarts without coordinating players. Read the selected
 `candidate` field in the decision record. The ranking preserves the
 original order of equally scored rows. Subsequent turns still compare
 each purchase against Wait.
+
+When the forecast budget requires a shortlist, policy 4 repeats one slot
+every eight turns for even-sized pools. Odd-sized pools keep the original
+rotation. With a fixed pool and a repeating eight-heading sequence, each
+position gets every heading within eight passes through the pool. A changing
+Cannon, heading order, shortlist or budget can interrupt this cycle.
+Selection for comparison guarantees neither a complete forecast nor a
+purchase. The player uses the existing persisted turn counter.
 
 For Reservoir construction, try the eight rings around the selected Cannon
 first. If they yield no legal site, use the same player's turn offset to
