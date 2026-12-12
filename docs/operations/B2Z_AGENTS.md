@@ -129,6 +129,16 @@ browser evidence. It exercises a journal reopen with the same signers.
 Mainnet identity persistence and sustained competitive play require
 separate evidence.
 
+For successive decisions, replace `--competition` with
+`--competition-builds` for one Reservoir per entrant or
+`--competition-repeat` for three. A disposable allocation of 1,040,000
+or 1,080,000 e8s respectively covers distribution, entry and builds
+including fees. Each site needs an independent decision and a distinct
+receipt and browser observation. Wait remains available. The case is
+incomplete if any player falls short before expiry. These restricted
+choices test construction and observation, including changes to connected
+groups. They cannot establish competitive strength against unrestricted play.
+
 Use `--profile-checkpoints` in a separate invocation to measure the
 instrumented backend after the exact transition. The first two checkpoints
 allow warm-up. Compare checkpoints 3–6 with 18–21 after the 16-slot

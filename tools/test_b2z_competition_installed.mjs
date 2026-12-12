@@ -74,11 +74,13 @@ await observer.operational();
 const {reference,operational}=observer.current;
 for(const key of ['rules_hash','config_hash','schema_hash'])assert.equal(reference[key],RULES21_IDENTITY[key]);
 save('first-observation.json',{reference,operational});
-// The optional low-balance case leaves exactly one Reservoir plus fee
-// after each valueless entry. Policy and eligibility still decide each turn.
-const buildTrial=process.env.B2Z_COMPETITION_BUILDS==='1';
-const perPlayer=buildTrial?1040000n:10000000n;
-const expected=players.length*(buildTrial?2:1);
+// Fixed disposable allowances cover distribution, entry and the requested
+// number of builds including fees. Each decision still competes with Wait.
+const builds=Number(process.env.B2Z_COMPETITION_BUILDS??0);
+assert([0,1,3].includes(builds));
+const buildTrial=builds>0;
+const perPlayer=buildTrial?1020000n+BigInt(builds)*20000n:10000000n;
+const expected=players.length*(1+builds);
 const campaign={...parse(readFileSync('config/agents/pilot.proposed.json','utf8')),
   id:'disposable-rules21',schema:'b2z-campaign/2',revision:1,players,
   network:config.network,backend:config.canister_id,ledger:config.ledger,index:config.index,
@@ -121,11 +123,15 @@ ledger.submit=async(plan,{canDispatch})=>{
   const build=plan.action.BuildReservoir;
   assert((buildTrial && build) || plan.action.New);
   assert.equal(gameTransfer(plan,policy).method,build?'icrc1_transfer':'transfer');
-  const attempt=plan.player+'/'+(build?'build':'entry');
+  const attempt=plan.player+'/'+(build?'build-'+build.cell:'entry');
   const identity=identities.get(plan.player);
   assert.equal(accountIdentifier(identity.getPrincipal().toText()),plan.account);
   const actor=await sender(identity);
   assert(canDispatch());
+  if(build){
+    assert(attempted.has(plan.player+'/entry'));
+    assert([...attempted].filter(a=>a.startsWith(plan.player+'/build-')).length<builds);
+  }
   assert(!attempted.has(attempt));
   attempted.add(attempt);
   let block_index;
@@ -194,7 +200,7 @@ try{
     assert(!state.witnessed[row.id]);
     const history=await ledger.find(reopened.row(row.id).immutable);
     assert.equal(history.status,'not_found_in_bounded_history');
-    assert.equal(history.scanned,buildTrial?3:2);
+    assert.equal(history.scanned,2+builds);
   }
   const rows=journalRows.filter(r=>r.status!=='cancelled');
   assert.equal(rows.length,expected);
@@ -207,7 +213,7 @@ try{
     const plan=reopened.row(row.id).immutable;
     const found=await ledger.find(plan);
     assert.equal(found.status,'found');
-    assert.equal(found.scanned,buildTrial?3:2);
+    assert.equal(found.scanned,2+builds);
     assert.equal(String(found.block_index),row.block_index);
     spent.set(plan.account,(spent.get(plan.account)??0n)+plan.full_cost_e8s);
     const proof=read('browser/'+row.id+'.json');
@@ -220,6 +226,9 @@ try{
   assert.equal(totals.total_e8s,totals.distribution_fees_e8s+[...spent.values()].reduce((a,b)=>a+b,0n));
   assert.equal(totals.earmarked_e8s,perPlayer*BigInt(players.length));
   for(const p of players){
+    const actions=rows.filter(r=>r.player===p.alias).map(r=>reopened.row(r.id).immutable.action);
+    assert.equal(actions.filter(a=>a.New).length,1);
+    assert.equal(actions.filter(a=>a.BuildReservoir).length,builds);
     assert.equal(totals.players[p.alias],fee+spent.get(p.account_identifier));
     const remainder=perPlayer-fee-spent.get(p.account_identifier);
     assert.equal(await ledger.balance(p.account_identifier),remainder);
