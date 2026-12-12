@@ -82,55 +82,44 @@ pub fn next_crossing_rational(
     if denominator == 0 || denominator > 65536 {
         return Err("trajectory denominator".into());
     }
-    let d = BigInt::from(denominator);
     let xwall = (b.cell % width + usize::from(b.vx > 0)) as i64 * Q;
     let ywall = (b.cell / width + usize::from(b.vy > 0)) as i64 * Q;
-    let tx = if b.vx == 0 {
-        None
-    } else {
-        Some(Rat::new(
-            (if denominator == 1 {
-                BigInt::from(xwall)
-            } else {
-                BigInt::from(xwall) * &d
-            }) - &b.x0.0,
-            if denominator == 1 {
-                BigInt::from(b.vx)
-            } else {
-                BigInt::from(b.vx) * &d
-            },
-        )?)
+    // Signed distance along the trajectory, in units of 1/denominator.
+    let distance = |wall: i64, origin: &BigInt, velocity: i32| {
+        let wall = BigInt::from(wall) * denominator;
+        if velocity < 0 {
+            origin - wall
+        } else {
+            wall - origin
+        }
     };
-    let ty = if b.vy == 0 {
-        None
-    } else {
-        Some(Rat::new(
-            (if denominator == 1 {
-                BigInt::from(ywall)
-            } else {
-                BigInt::from(ywall) * &d
-            }) - &b.y0.0,
-            if denominator == 1 {
-                BigInt::from(b.vy)
-            } else {
-                BigInt::from(b.vy) * &d
-            },
-        )?)
+    let dx = || distance(xwall, &b.x0.0, b.vx);
+    let dy = || distance(ywall, &b.y0.0, b.vy);
+    let (sx, sy) = (b.vx.unsigned_abs(), b.vy.unsigned_abs());
+    // Compare exact times before reducing just the first one. Both axes
+    // share the trajectory denominator. Equality crosses both walls.
+    let (n, speed, x, y) = match (sx, sy) {
+        (0, 0) => return Err("stationary trajectory".into()),
+        (_, 0) => (dx(), sx, true, false),
+        (0, _) => (dy(), sy, false, true),
+        _ => {
+            let (dx, dy) = (dx(), dy());
+            match (&dx * sy).cmp(&(&dy * sx)) {
+                std::cmp::Ordering::Less => (dx, sx, true, false),
+                std::cmp::Ordering::Equal => (dx, sx, true, true),
+                std::cmp::Ordering::Greater => (dy, sy, false, true),
+            }
+        }
     };
-    if tx.as_ref().is_some_and(|t| t < now) || ty.as_ref().is_some_and(|t| t < now) {
+    let time = Rat::new(n, BigInt::from(u64::from(speed) * u64::from(denominator)))?;
+    if &time < now {
         return Err("invalid sided trajectory".into());
     }
-    let time = match (&tx, &ty) {
-        (Some(x), Some(y)) => x.min(y).clone(),
-        (Some(x), None) => x.clone(),
-        (None, Some(y)) => y.clone(),
-        _ => return Err("stationary trajectory".into()),
-    };
     Ok(Crossing {
         ball: b.id,
-        x: tx.as_ref() == Some(&time),
-        y: ty.as_ref() == Some(&time),
         time,
+        x,
+        y,
         xwall,
         ywall,
     })

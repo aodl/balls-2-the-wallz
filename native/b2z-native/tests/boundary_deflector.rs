@@ -97,3 +97,61 @@ fn unit_denominator_matches_reduction_and_keeps_trajectory_bounds() {
         assert!(Trajectory::new(x.into(), y.into(), 1.into(), vx, vy).is_err());
     }
 }
+
+#[test]
+fn first_wall_agrees_with_independently_reduced_axis_times() {
+    use b2z_native::{
+        geometry::next_crossing_rational,
+        world::{Ball, Q},
+    };
+    use dtr_wire::{Int, Rat};
+    use num_bigint::BigInt;
+    for d in [1u32, 3, 65536] {
+        for vx in [-22627i32, 0, 32000] {
+            for vy in [-32000i32, 0, 22627] {
+                // Start at a corner crossing at t=1 and perturb each intercept
+                // by one trajectory unit. Cell (0,0) has walls at 0 and Q.
+                for (a, b) in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)] {
+                    let origin = |v: i32, delta: i64| {
+                        let wall = if v > 0 { Q } else { 0 };
+                        Int(((wall - i64::from(v)) * i64::from(d) + delta).into())
+                    };
+                    let ball = Ball {
+                        id: 1,
+                        owner: 1,
+                        cell: 0,
+                        vx,
+                        vy,
+                        x0: origin(vx, a),
+                        y0: origin(vy, b),
+                        den: Some(Int(d.into())),
+                        deflector_rearm: None,
+                    };
+                    let axis = |v: i32, delta: i64| {
+                        let divisor = BigInt::from(v) * d;
+                        (v != 0).then(|| Rat::new(&divisor - delta, divisor).unwrap())
+                    };
+                    let (tx, ty) = (axis(vx, a), axis(vy, b));
+                    let first = tx.iter().chain(ty.iter()).min();
+                    for now in [Rat::integer(0), Rat::integer(1)] {
+                        let result = next_crossing_rational(&ball, 1000, &now, d);
+                        match first {
+                            None => assert_eq!(result.unwrap_err(), "stationary trajectory"),
+                            Some(t) if t < &now => {
+                                assert_eq!(result.unwrap_err(), "invalid sided trajectory")
+                            }
+                            Some(t) => {
+                                let hit = result.unwrap();
+                                assert_eq!(&hit.time, t);
+                                assert_eq!(
+                                    (hit.x, hit.y),
+                                    (tx.as_ref() == first, ty.as_ref() == first)
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
