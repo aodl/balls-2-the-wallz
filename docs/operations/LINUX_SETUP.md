@@ -8,6 +8,8 @@ Install the lockfile-pinned JavaScript dependencies before running source checks
 npm ci --ignore-scripts
 ```
 
+Run this command separately in each worktree. Linking another checkout’s `node_modules` changes the module paths embedded by esbuild and the resulting application digest. The release builder rejects that layout.
+
 ## Python
 
 Use an existing Python 3.11+ interpreter when available. One reviewed user-scoped option is:

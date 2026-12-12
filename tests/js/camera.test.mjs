@@ -102,3 +102,16 @@ test('compass moves North to the clicked position from every settled pose',()=>{
   assert.deepEqual([c.x,c.y,c.scale],pose);
  }
 });
+
+test('redrawing a constrained torus pose preserves exact landscape coordinates',()=>{
+ const c=new Camera();
+ c.configure(1000,1000,667,375,true);
+ const x=997.867029251125, y=999.3696311611466;
+ c.scale=64;
+ c.centre(x-1000,y-1000);
+ assert.deepEqual([c.x,c.y,c.scale],[x,y,64]);
+ for(let frame=0;frame<4;frame++){
+  c.configure(1000,1000,667,375,true);
+  assert.deepEqual([c.x,c.y,c.scale],[x,y,64]);
+ }
+});
