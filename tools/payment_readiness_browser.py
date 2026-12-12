@@ -88,6 +88,27 @@ def readiness_interruptions(page, output, *, baseline=False):
         box = locator.bounding_box()
         page.mouse.click(box['x'] + box['width']/2, box['y'] + box['height']/2)
 
+    # A current, authenticated world can have closed admission. Retain
+    # the exact draft while explaining the operational pause.
+    unavailable = page.locator('#transfer-unavailable')
+    page.evaluate("""() => fixture.status({phase:'PLAYING', live:true,
+      verified:true, fresh:true, operationalFresh:true, healthy:true,
+      operational:{run:{running:true, last_error:[],
+        pace:{mode:'ReserveProtection', admission_open:false, nominal_milli:0, supported_milli:0}},
+        source:{binding_checked:true, last_error:[]}}})""")
+    expect(page.locator('#arena-note')).to_have_text('Game paused · low energy')
+    expect(unavailable).to_have_text('Game paused · low energy')
+    expect(unavailable).to_be_visible()
+    expect(memo).to_have_text(MEMO)
+    assert page.evaluate(packet_now) is None
+    assert page.locator('[data-copy]:enabled').count() == 0
+    blocked_clipboard()
+    toggle(False)
+    expect(unavailable).to_have_text('Waiting for verification')
+    toggle(True)
+    expect(unavailable).to_be_hidden()
+    assert page.evaluate(packet_now) == packet
+
     tab_to(page, PAYER)
     page.keyboard.press('Tab')
     observe('forward arrival', OWNER, ready=True)

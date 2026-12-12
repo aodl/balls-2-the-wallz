@@ -29,6 +29,15 @@ controller, use the [command-scoped DFX acknowledgement and principal checks](RU
 
 ### Resource requirements by operation
 
+Use the current signed driver pace and admission for availability.
+The observation tool reports `observed_pace` separately from
+`seconds_to_settled_reserve_floor`. The latter projects settled liquid
+cycles to 1.000T at the observed net rate. The driver samples liquid
+cycles during execution, when reservations can reduce the available
+balance. Reserve Protection can therefore be active with a positive
+settled projection. Start a fresh comparable window after any pace
+change and use the exact re-entry trials before planning a return.
+
 - **Frontend-only maintenance.** Keep the frontend freezing requirement and
   full 450B installation and recovery allowance. With healthy source binding,
   open admission and capped Trickle, keep settled backend liquid cycles above
