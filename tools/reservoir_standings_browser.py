@@ -153,11 +153,22 @@ def verify(browser, origin, out):
     expect(feed).to_contain_text('Partially applied')
     assert page.evaluate('activityReads')==2
     toggle=page.locator('#arena-activity summary')
-    toggle.click()
+
+    def toggle_activity():
+        # Closed details retain the previous receipt text. Wait for the native
+        # toggle handler before sampling reads or changing verification state.
+        toggle.evaluate('''summary=>{
+          window.activityToggled=new Promise(resolve=>
+            summary.parentElement.addEventListener('toggle',()=>resolve(true),{once:true}));
+        }''')
+        toggle.click()
+        page.wait_for_function('()=>activityToggled',timeout=5000)
+
+    toggle_activity()
     expect(feed).to_be_hidden()
     page.evaluate('activityFresh(false)')
     expect(feed.locator('li')).to_have_count(0)
-    toggle.click()
+    toggle_activity()
     expect(page.locator('#activity-note')).to_have_text('Waiting for fresh verification.')
     expect(page.locator('#activity-refresh')).to_be_disabled()
     assert not find_activity_receipt(page, action, receipt)
@@ -193,11 +204,11 @@ def verify(browser, origin, out):
     expect(page.locator('#board')).to_be_focused()
     expect(feed).to_be_visible()
     assert not page.evaluate('fixture.records().length')
-    toggle.click()
+    toggle_activity()
     expect(feed).to_be_hidden()
     page.evaluate("()=>{activitySession.sequence.last.publication.head.source_to_exclusive++;activitySession.root='closed';activityFresh(true)}")
     assert page.evaluate('activityReads')==3
-    toggle.click()
+    toggle_activity()
     expect(feed).to_contain_text('Partially applied · 1 launched')
     assert page.evaluate('activityReads')==4
     page.evaluate("""()=>{
