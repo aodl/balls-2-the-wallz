@@ -1,4 +1,27 @@
 """Compare an actual public receipt row with an independently authenticated receipt."""
+
+LIVE = """()=>{
+    const e=globalThis.__b2zExperience, s=e?.session, l=globalThis.__dtrLive;
+    const a=s?.deliveryDiagnostics?.acceptedHeads.at(-1);
+    if(!l?.connected || !s?.ready || s.pendingAuthorityHead!=null || !e.status?.canPrepare ||
+       !a || a.root!==s.sequence.last?.root_hash || a.root!==s.root || document.hidden) return null;
+    // Rendered status describes the last frame. Recheck both clocks at the
+    // actual sample, including warm-up and both sides of a screenshot.
+    const now=performance.now();
+    if(s.error || s.statusFailureKind==='verification' || s.freshnessRoot!==a.root ||
+       !Number.isFinite(s.operationalAt) || now<s.operationalAt || now-s.operationalAt>=15000 ||
+       !Number.isFinite(s.certifiedAt) || now<s.certifiedAt || !Number.isFinite(s.certificateAgeMs) ||
+       typeof s.certificateTimeNs!=='string' || !/^[0-9]{1,20}$/.test(s.certificateTimeNs)) return null;
+    const wallAge=Date.now()-Number(BigInt(s.certificateTimeNs)/1000000n);
+    if(Math.max(wallAge,now-s.certifiedAt+Math.max(0,s.certificateAgeMs))>=30000) return null;
+    return {head:a.head,root:a.root,epoch:a.epoch,network:a.network,canister:a.canister,
+            source_id:a.identity.source_id,config_hash:a.identity.config_hash,
+            account:document.querySelector('#account-name').textContent,
+            rendered_logical_time:l.playback?.consumed_ticks??-1,
+            resyncs:l.resyncs,delivery_failures:l.delivery.failures};
+}"""
+
+
 def number(v):
     return int(v["$integer"]) if isinstance(v, dict) else int(v)
 

@@ -1,6 +1,48 @@
 import unittest
 from b2z_pilot_receipt import BACKEND, activity_row_matches, matched, receipt_row_matches
 
+class LiveWitness(unittest.TestCase):
+    def test_rendered_ready_between_frames_is_insufficient(self):
+        from pathlib import Path
+        import subprocess
+        from b2z_pilot_receipt import LIVE
+
+        # Execute the same synchronous predicate used before and after a capture.
+        subprocess.run(["node", "--input-type=module"], check=True, text=True,
+            cwd=Path(__file__).resolve().parents[1], input="""
+import assert from 'node:assert/strict';
+import {freshObservation} from './apps/b2z-observer/warm-return.mjs';
+const document={hidden:false,querySelector:()=>({textContent:'player'})};
+const live=""" + LIVE + """;
+const s={ready:true,root:'root',freshnessRoot:'root',sequence:{last:{root_hash:'root'}},
+  deliveryDiagnostics:{acceptedHeads:[{root:'root',head:'15',identity:{}}]},
+  certificateTimeNs:'1797031429274521474',certificateAgeMs:25626,certifiedAt:0,operationalAt:3000};
+globalThis.__b2zExperience={session:s,status:{canPrepare:true}};
+globalThis.__dtrLive={connected:true,delivery:{}};
+let now=4373, wall=1797031459273;
+globalThis.performance={now:()=>now};
+Date.now=()=>wall;
+function check(expected){
+  assert.equal(freshObservation(s,now,wall),expected);
+  assert.equal(Boolean(live()),expected);
+}
+check(true);
+now=4374;check(false);
+now=4373;wall++;check(false);
+now=4463.1;wall=1797031459363;check(false);
+now=4373;wall=1797031459273;check(true);
+for (const changes of [{pendingAuthorityHead:16n},{freshnessRoot:'other'},
+  {certificateTimeNs:undefined},{certifiedAt:now+1},{operationalAt:now-15000},
+  {operationalAt:undefined},{operationalAt:now+1},{statusFailureKind:'verification'}]){
+  globalThis.__b2zExperience.session={...s,...changes};
+  assert.equal(live(),null,JSON.stringify(changes,(_,v)=>String(v)));
+}
+globalThis.__b2zExperience.session=s;
+globalThis.__b2zExperience.status.canPrepare=false;
+assert.equal(live(),null);
+""")
+
+
 class ReceiptRows(unittest.TestCase):
     def test_move_accepted_is_not_purchase_applied(self):
         r={"position":{"$integer":"123"},"account":"fixture","kind":"cannon_moved","reason":"ACCEPTED","status":"applied"}

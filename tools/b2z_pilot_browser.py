@@ -8,22 +8,9 @@ import time
 
 from playwright.sync_api import expect, sync_playwright
 from human_input import explore_arena
-from b2z_pilot_receipt import BACKEND, capture_attempt, capture_reference, find_activity_receipt, focus_owned_target, matched, number
+from b2z_pilot_receipt import BACKEND, LIVE, capture_attempt, capture_reference, find_activity_receipt, focus_owned_target, matched, number
 
 ORIGIN = 'https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/'
-
-LIVE = """()=>{
-    const e=globalThis.__b2zExperience, s=e?.session, l=globalThis.__dtrLive;
-    const a=s?.deliveryDiagnostics?.acceptedHeads.at(-1);
-    if(!l?.connected || !s?.ready || s.pendingAuthorityHead!=null || !e.status?.canPrepare ||
-       !a || a.root!==s.sequence.last?.root_hash || a.root!==s.root || document.hidden) return null;
-    return {head:a.head,root:a.root,epoch:a.epoch,network:a.network,canister:a.canister,
-            source_id:a.identity.source_id,config_hash:a.identity.config_hash,
-            account:document.querySelector('#account-name').textContent,
-            rendered_logical_time:l.playback?.consumed_ticks??-1,
-            resyncs:l.resyncs,delivery_failures:l.delivery.failures};
-}"""
-
 
 # Observe the reason for a null sample in the same JS turn. The diagnostic
 # has no authority and is never used for ready.json or a receipt witness.
