@@ -70,6 +70,17 @@ conversion before resuming, then remove `RESTART`, restart with the original
 approval and confirm the hold, identities, balances and liabilities before
 removing `HOLD`. Neither marker changes the expiry. `STOP` ends authority.
 
+Keep programme distribution and CMC conversion in the trusted launcher.
+Use `tools/b2z_funding.mjs` under the same lock with the verified operator
+account. Supply authenticated Ledger and Index access. For conversion use
+`withOperations`, a fresh reconciled preflight, the specific CMC top-up
+method and independent burn, balance and settled credit observations.
+Only newly reserved plans reach transfer. A missing response or mismatched
+record leaves the reservation outstanding. Inspect the original plan and
+reconcile its exact evidence through the journal. Never repeat a transfer
+or notification to obtain a missing response. These functions supply no
+signer, player command or authority to spend.
+
 Monitoring can accept a certificate up to five minutes old. Payment
 requires at most 30 seconds of certificate age and an operational sample
 younger than 15 seconds. An unchanged game head can carry a new certificate.

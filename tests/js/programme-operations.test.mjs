@@ -134,3 +134,53 @@ test('private journal provisioning refuses a partial or repeated initialization'
   assert.throws(()=>provisionJournal(path,wallet,start),/EEXIST/);
   assert.throws(()=>checkJournalFiles(path),/PRIVATE_PROGRAMME_JOURNAL/);
 });
+
+import {fundCanister} from '../../tools/b2z_funding.mjs';
+
+for(const fault of ['transfer','index','notification','credit',null]){
+  test('operator conversion preserves the last committed stage after '+(fault??'settlement'),async t=>{
+    const s=setup(t),j=s.open();
+    let sent,notifications=0,transfers=0;
+    const operator={account:wallet,
+      async transfer(args){
+        transfers++;
+        assert.equal(j.inventory().pending.stage,'transfer_pending');
+        assert.equal(args.memo,1347768404n);
+        assert.equal(args.to.toString('hex'),cmcRoute(backend));
+        assert.equal(args.amount.e8s,50000001n);
+        assert.deepEqual(args.from_subaccount,[]);
+        sent=args;
+        if(fault==='transfer')throw Error('response lost');
+        return 100n;
+      },
+      async indexed(to,id){
+        assert.equal(to,sent.to.toString('hex'));
+        return {id:fault==='index'?99n:id,transaction:{memo:sent.memo,icrc1_memo:[],
+          created_at_time:sent.created_at_time,operation:{Transfer:{from:wallet,to,
+            fee:sent.fee,amount:sent.amount,spender:[]}}}};
+      },
+      async notifyTopUp(request){
+        notifications++;
+        assert.deepEqual(request,{canister_id:backend,block_index:100n});
+        assert.equal(j.inventory().pending.stage,'notify_pending');
+        if(fault==='notification')throw Error('response lost');
+        return 500000010000n;
+      },
+      async reconcileCredit(plan,block){
+        return {burn:{id:101n,transaction:{operation:{Burn:{from:plan.to,amount:sent.amount}}}},
+          walletAfter:249989999n,creditEvidence:{target:backend,block,settled:true,
+            observedCredit:fault==='credit'?1n:500000010000n,sha256:'b'.repeat(64)}};
+      }};
+    const result=fundCanister(j,operator,sample);
+    if(fault)await assert.rejects(result,/response lost|BLOCK_MISMATCH|SETTLEMENT/);
+    else assert.equal((await result).block,100n);
+    const reopened=s.open();
+    assert.equal(reopened.inventory().committed,50010001n);
+    const notified=!['transfer','index'].includes(fault);
+    assert.equal(reopened.inventory().pending?.stage,
+      fault?(notified?'notify_pending':'transfer_pending'):undefined);
+    await assert.rejects(fundCanister(reopened,operator,sample),/UNRESOLVED|ALREADY_USED/);
+    assert.equal(transfers,1);
+    assert.equal(notifications,Number(notified));
+  });
+}

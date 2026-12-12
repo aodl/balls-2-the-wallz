@@ -105,6 +105,7 @@ export function operatingJournal(db, wallet, clock){
     return row;
   }
   return {
+    account:wallet,
     inventory,
     // Reserve before an external transfer. This journal cannot itself
     // authenticate a preflight, authorize a signer or prove nonexecution.

@@ -311,3 +311,26 @@ test('one journal survives suspension, operating credit, resumption and post-exp
     assert.equal(operatingJournal(end.db,wallet,()=>start).inventory().committed,10010000n);
   }finally{resume();}
 });
+
+import {allocatePlayer} from '../../tools/b2z_funding.mjs';
+
+test('operator distributes only against a fresh reservation and never repeats a lost transfer',async t=>{
+  const s=setup(t),e=s.open();
+  let sends=0;
+  const operator={account:s.campaign.distribution_account,async transfer(args){
+    sends++;
+    const a=e.allocations().get(second);
+    assert.equal(a.settled,false);
+    assert.equal(args.to.toString('hex'),players[1].account_identifier);
+    assert.equal(args.amount.e8s,9990000n);
+    assert.equal(args.fee.e8s,10000n);
+    assert.equal(args.memo,BigInt('0x'+a.id.slice(0,16)));
+    assert.equal(args.created_at_time[0].timestamp_nanos,a.plan.created_at_time_ns);
+    throw Error('response lost');
+  }};
+  assert.equal(await allocatePlayer(e,operator,first,11000000n,0n,0n),null);
+  await assert.rejects(allocatePlayer(e,operator,second,0n,9990000n,10000n),/response lost/);
+  e.close();
+  await assert.rejects(allocatePlayer(s.open(),operator,second,0n,9990000n,10000n),/ALREADY_RESERVED/);
+  assert.equal(sends,1);
+});

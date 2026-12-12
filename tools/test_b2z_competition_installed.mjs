@@ -12,6 +12,7 @@ import {Ed25519KeyIdentity} from '@icp-sdk/core/identity';
 import {accountIdentifier} from '../apps/b2z-observer/identity.mjs';
 import {accountHistoryActor} from '../packages/protocol/index-history.mjs';
 import {playerAliases,parse,stringify} from '../packages/agents/b2z/common.mjs';
+import {allocatePlayer} from './b2z_funding.mjs';
 import {GameExecutor,policyHash} from '../packages/agents/b2z/executor.mjs';
 import {VerifiedObserver} from '../packages/agents/b2z/observer.mjs';
 import {DfxGameLedger,gameTransfer} from '../packages/agents/b2z/ledger-dfx.mjs';
@@ -170,17 +171,19 @@ const executor=new GameExecutor({campaign,approval,journal,observer,ledger});
 assert.equal(await ledger.balance(campaign.distribution_account),100000000n);
 const fee=await ledger.fee();
 assert.equal(fee,10000n);
+const operator={
+  account:campaign.distribution_account,
+  transfer:async args=>(await broker.transfer(args)).Ok,
+  indexed:(account_identifier,block)=>until(async function indexed(){
+    const result=await index.get_account_identifier_transactions({account_identifier,start:[],max_results:4n});
+    return result.Ok.transactions.find(r=>r.id===block);
+  },60000)
+};
 for(const p of players){
   const existing=await ledger.balance(p.account_identifier);
   assert.equal(existing,0n);
-  const {id,plan}=executor.reserveAllocation(p.alias,existing,perPlayer-fee,fee);
-  const block=await send(broker,plan.to,plan.amount,fee,BigInt('0x'+id.slice(0,16)),plan.created_at_time_ns);
-  const row=await until(async function indexed(){
-    const result=await index.get_account_identifier_transactions({account_identifier:plan.to,start:[],max_results:4n});
-    return result.Ok.transactions.find(r=>r.id===block);
-  },60000);
-  executor.confirmAllocation(id,row);
-  assert.equal(await ledger.balance(plan.to),plan.amount);
+  const block=await allocatePlayer(executor,operator,p.alias,existing,perPlayer-fee,fee);
+  assert.equal(await ledger.balance(p.account_identifier),perPlayer-fee);
   console.log('Allocated',p.alias,String(block));
 }
 assert.equal(await ledger.balance(campaign.distribution_account),100000000n-BigInt(players.length)*perPlayer);
