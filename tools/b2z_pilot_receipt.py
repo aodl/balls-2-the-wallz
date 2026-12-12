@@ -127,6 +127,23 @@ def matched(sample, reference, account, *, network='ic', backend=BACKEND):
                 and all(sample[k] == reference[k] for k in ('root','epoch','source_id','config_hash')))
 
 
+def capture_reference(request, latest):
+    """Follow only the runner's verified advances for this same receipt and target."""
+    old, new = request['reference'], latest['reference']
+    if request['phase'] != 'after' or {**latest, 'reference': old} != request:
+        raise ValueError('Presentation request changed during navigation')
+    if new == old:
+        return old
+    fixed = ('network', 'canister', 'epoch', 'epoch_index', 'source_id',
+             'config_hash', 'rules_hash', 'schema_hash')
+    if (any(new[k] != old[k] for k in fixed)
+            or number(new['head']) <= number(old['head'])
+            or number(new['logical_time']) < number(old['logical_time'])
+            or number(new['source_cursor']) < number(old['source_cursor'])):
+        raise ValueError('Conflicting presentation boundary')
+    return new
+
+
 def capture_attempt(out, name, observe, screenshot, accepts):
     """Keep failed browser observations separate from publishable witness images."""
     import json

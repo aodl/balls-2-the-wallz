@@ -62,6 +62,33 @@ class ReceiptRows(unittest.TestCase):
         self.assertTrue(matched(sample, reference, 'player', network='pocketic-local', backend='local'))
         self.assertFalse(matched(sample, reference, 'player', network='pocketic-local', backend='other'))
 
+    def test_reader_may_span_verified_advance_for_same_receipt_only(self):
+        from b2z_pilot_receipt import capture_reference
+        old = dict(network='ic', canister=BACKEND, epoch='e', epoch_index=5,
+                   source_id='s', config_hash='c', rules_hash='r', schema_hash='v',
+                   head=22, root='old', logical_time=17533, source_cursor=20)
+        new = dict(old, head={'$integer': '23'}, root='new', logical_time=17534)
+        request = dict(phase='after', reference=old, plan_id='plan', account='a',
+                       player='p', block_index=19, action={'New': {}},
+                       receipt={'position': 19}, target={'entry': 6})
+        latest = dict(request, reference=new)
+        self.assertEqual(capture_reference(request, request), old)
+        self.assertEqual(capture_reference(request, latest), new)
+        for field in request.keys() - {'reference'}:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                capture_reference(request, {**latest, field: None})
+        before = dict(request, phase='before')
+        with self.assertRaises(ValueError):
+            capture_reference(before, before)
+        for field, value in dict(network='other', canister='other', epoch='other',
+                                 epoch_index=6, source_id='other', config_hash='other',
+                                 rules_hash='other', schema_hash='other', head=22,
+                                 logical_time=17532, source_cursor=19).items():
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                capture_reference(request, dict(latest, reference={**new, field:value}))
+        with self.assertRaises(ValueError):
+            capture_reference(latest, request)
+
     def test_capture_preserves_interrupted_attempts_before_and_after_the_frame(self):
         import json
         from pathlib import Path

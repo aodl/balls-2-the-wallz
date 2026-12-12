@@ -8,7 +8,7 @@ import time
 
 from playwright.sync_api import expect, sync_playwright
 from human_input import explore_arena
-from b2z_pilot_receipt import BACKEND, capture_attempt, find_activity_receipt, focus_owned_target, matched, number
+from b2z_pilot_receipt import BACKEND, capture_attempt, capture_reference, find_activity_receipt, focus_owned_target, matched, number
 
 ORIGIN = 'https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/'
 
@@ -117,6 +117,9 @@ def observe_outcome(page, req, out, errors, navigation, origin, matches):
                      (t.kind==='cannons'?entity.account===document.querySelector('#account-name').textContent:
                         entity.orientation===t.orientation)
             }""",arg=target,timeout=10000)
+        # The runner can publish a later authenticated boundary while the
+        # activity reader is open. Pin it once for both sides of this frame.
+        current = capture_reference(req, json.loads((out/'request.json').read_text()))
         after = capture_attempt(out, pid, lambda: page.evaluate(OBSERVE), page.screenshot,
             lambda s: matches(s, current, account) and s['rendered_logical_time'] >= logical)
         if not after:
