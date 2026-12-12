@@ -72,7 +72,14 @@ and cannot retry a transfer.
 
 Payment preparation and receipt presentation use different observations.
 Before dispatch the browser must agree with the executor on the exact
-verified head. After dispatch the Ledger position and authenticated
+verified head. If the unsigned capture times out, the sustained runner
+checks whether the browser and a separate verified observation now agree
+on a later head in the same epoch for that plan and account. Agreement
+can only disqualify the proposal. The runner records the interruption,
+retains the reservation until normal expiry and requires a new decision.
+An unexplained timeout still stops the run.
+
+After dispatch the Ledger position and authenticated
 receipt identify the action. At capped Trickle, presentation can still
 be behind that action when the next publication arrives. The witness
 can follow a continuous verified history within the same epoch while

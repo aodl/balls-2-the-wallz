@@ -65,3 +65,21 @@ export function presentationBoundary(history,report,account){
   }
   return {reference:history.at(-1).reference,target};
 }
+
+const deploymentFields=['network','canister','epoch','source_id','config_hash'];
+export function matchedObservation(sample,plan,reference){
+ return sample.plan_id===plan.id && sample.account===plan.account &&
+  sample.head===String(reference.head) && sample.root===reference.root &&
+  deploymentFields.every(k=>sample[k]===reference[k]);
+}
+
+// A later sample is evidence against dispatch only. Never use it as the
+// original plan's ready frame or as permission to retarget a payment.
+export function supersededWitness(plan,status,current,published,now){
+  const prior=plan.identity;
+  return !!status?.sample && status.plan_id===plan.id &&
+    Number.isSafeInteger(status.at_ms) && status.at_ms>=published && status.at_ms<=now &&
+    current.head>prior.head && current.root!==prior.root &&
+    deploymentFields.every(k=>current[k]===prior[k]) &&
+    matchedObservation({...status.sample,plan_id:status.plan_id},plan,current);
+}

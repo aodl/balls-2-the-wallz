@@ -118,7 +118,7 @@ test('supervised comparison preserves public bounds and requires competitive rul
   assert.equal(result.bounds.horizon,8);
 });
 
-import {presentationBoundary,presentationWindow} from '../../packages/agents/b2z/presentation.mjs';
+import {presentationBoundary,presentationWindow,supersededWitness} from '../../packages/agents/b2z/presentation.mjs';
 
 test('delayed playback can reach a receipt after another verified publication without losing its identity',()=>{
   const ref={network:'pocketic-local',canister:'host',source_id:'ledger',epoch:'epoch',
@@ -174,4 +174,24 @@ test('receipt playback after a head advance reads pace before applying its bound
   }
   observer.operational=async()=>{throw Error('status unavailable');};
   await assert.rejects(presentationWindow(observer),/status unavailable/);
+});
+
+test('an unsigned frame overtaken by the next verified head can only expire',()=>{
+  const identity={head:33n,root:'old',network:'pocketic-local',canister:'ic',epoch:'rules21',source_id:'index',config_hash:'configuration'};
+  const plan={id:'unsigned',account,identity};
+  const current={...identity,head:34n,root:'new'};
+  const sample={...current,head:'34',account};
+  const frame={plan_id:plan.id,at_ms:2749,sample};
+  const changed=(status,head=current)=>supersededWitness(plan,status,head,1000,16000);
+  assert.equal(changed(frame),true);
+  for(const patch of [{plan_id:'other'},{at_ms:999},{at_ms:16001},{sample:null},
+    ...['account','root','network','canister','source_id','config_hash','head','epoch']
+      .map(k=>({sample:{...sample,[k]:'other'}}))]){
+    assert.equal(changed({...frame,...patch}),false);
+  }
+  assert.equal(changed(frame,identity),false);
+  for(const patch of [{head:33n},{head:32n},{root:'old'},{epoch:'next'}]){
+    const head={...current,...patch};
+    assert.equal(changed({...frame,sample:{...head,head:String(head.head),account}},head),false);
+  }
 });
