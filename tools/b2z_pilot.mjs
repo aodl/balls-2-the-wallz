@@ -365,7 +365,8 @@ async function competitiveStep(){
   save('state.json',state);
   state.forecast_capacity??={};
   const priorCapacity=state.forecast_capacity[alias];
-  const window=comparisonWindow(options.candidates,priorCapacity,offset);
+  const objective=options.candidates.find(c=>c.action.BuildReservoir);
+  const window=comparisonWindow(options.candidates,priorCapacity,offset,objective?.id);
   const raw=await evaluateCompetitiveTurn(board,account,window.choices,fee,window.horizon);
   state.forecast_capacity[alias]=measuredCapacity(raw,priorCapacity);
   save('state.json',state);

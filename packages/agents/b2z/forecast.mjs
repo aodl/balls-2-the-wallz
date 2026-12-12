@@ -39,7 +39,7 @@ export async function evaluateActions(board, account, options) {
 // Keep the three public scenarios together for every candidate, including Wait.
 // Size the next comparison from this player's own completed scenario throughput.
 // Aim for ten seconds inside the 15s limit, allowing for worker setup and load.
-export function comparisonWindow(choices, previous, offset) {
+export function comparisonWindow(choices, previous, offset, referenceId = null) {
   const wait = choices.find(c => c.action.Wait);
   check(wait && choices.length <= 9, "WAIT_REQUIRED");
   const paid = choices.filter(c => !c.action.Wait);
@@ -49,8 +49,13 @@ export function comparisonWindow(choices, previous, offset) {
   const horizon = capacity >= 16 ? 8 : 4;
   const count = Math.max(1, Math.floor(capacity / horizon) - 1);
   if (count >= paid.length) return {choices, horizon, omitted:[]};
-  const start = offset % paid.length;
-  const rotated = [...paid.slice(start), ...paid.slice(0,start)];
+  // A reference occupies at most one paid slot. With only one slot,
+  // rotate everything so the preference cannot exclude a whole action.
+  const reference = count > 1 && paid.find(c => c.id === referenceId);
+  const pool = reference ? paid.filter(c => c !== reference) : paid;
+  const start = offset % pool.length;
+  const rotated = [...pool.slice(start), ...pool.slice(0,start)];
+  if (reference) rotated.unshift(reference);
   return {choices:[wait,...rotated.slice(0,count)], horizon,
     omitted:rotated.slice(count).map(c=>c.id)};
 }

@@ -175,3 +175,18 @@ test('equivalent openings use a repeatable player preference only after value an
   arrivals[0].balls_after=0;
   assert.deepEqual(new Set(picks()),new Set([join.id]));
 });
+
+test('two paid slots retain a strategic reference and rotate every alternative without forcing a purchase',()=>{
+  const [wait,build,fire]=evaluate().candidates;
+  const move={id:'move',action:{Move:{cannon:1,cell:2}}};
+  const choices=[wait,fire,build,move],budget={capacity:24};
+  for(let offset=0;offset<6;offset++){
+    const [next,other]=offset%2?[move,fire]:[fire,move];
+    assert.deepEqual(comparisonWindow(choices,budget,offset,build.id),
+      {choices:[wait,build,next],horizon:8,omitted:[other.id]});
+    assert.deepEqual(comparisonWindow(choices,{capacity:16},offset,build.id).choices,
+      [wait,choices[1+offset%3]]);
+    assert.deepEqual(comparisonWindow(choices,budget,offset,'unavailable'),
+      comparisonWindow(choices,budget,offset));
+  }
+});

@@ -26,8 +26,12 @@ independent decision without renewing the first-entry exception. An
 ambiguous transfer, duplicate or Ledger failure requires reconciliation
 or investigation. Never retry a transfer to improve visual evidence.
 
-The supervised comparison covers eight ticks, up to nine alternatives
-including Wait, and the three existing arrival scenarios. It has a
+The supervised comparison covers four or eight ticks, up to nine alternatives
+including Wait, and the three existing arrival scenarios. It sizes the next
+comparison from that player's measured throughput. When there is room for
+two or more paid alternatives, include one available Reservoir build and
+rotate the rest. A single paid slot rotates across all options. Evaluation
+still determines whether a purchase improves on Wait. The comparison has a
 300,000-work limit and a 15-second worker limit plus 300 ms for termination.
 A partial calculation yields Wait. The public planning interface retains
 its five-second limit. Slow ticks, changes beyond the horizon and actual
