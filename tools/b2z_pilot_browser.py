@@ -6,7 +6,6 @@ from pathlib import Path
 import re
 import time
 
-from playwright.sync_api import expect, sync_playwright
 from human_input import explore_arena
 from b2z_pilot_receipt import BACKEND, LIVE, capture_attempt, capture_reference, find_activity_receipt, focus_owned_target, matched, number
 
@@ -31,6 +30,20 @@ OBSERVE = """()=>{
 }"""
 
 
+# Only periodic visual samples include the camera. Account readiness may
+# precede the end of the return-to-territory animation by several frames.
+BOARD = """()=>{
+    const observation=(""" + OBSERVE + """)(), sample=observation.sample;
+    const camera=globalThis.__b2zCamera, view=globalThis.__b2zExperience?.visible;
+    if(sample && camera && view){
+        sample.pose=[camera.x,camera.y,camera.scale,camera.angle];
+        sample.displayed_cannons=[...view.cannons.values()].filter(c=>c.account===sample.account)
+            .map(c=>{const {sx,sy,visible}=camera.cellPoint(c.cell);return {id:c.id,cell:c.cell,sx,sy,visible};});
+    }
+    return observation;
+}"""
+
+
 def write(out, name, data):
     path = out / name
     tmp = path.with_suffix(path.suffix+'.tmp')
@@ -39,6 +52,7 @@ def write(out, name, data):
 
 
 def open_player(browser, account, errors, navigation, origin=ORIGIN):
+    from playwright.sync_api import expect
     ctx = browser.new_context(viewport={'width':1440,'height':900}, service_workers='block')
     def guard(route):
         request = route.request
@@ -131,7 +145,7 @@ def serve(browser, out, players, ignored, deadline, *, origin=ORIGIN, network='i
 
     # Keep only the active player's page alive. Each switch uses a fresh,
     # isolated context to avoid cross-account state and ten idle pollers.
-    page = active = plan = done = None
+    page = active = plan = done = last_pose = None
     errors, navigation = [], []
     request = out/'request.json'
     last_check, last_key = 0, None
@@ -160,7 +174,7 @@ def serve(browser, out, players, ignored, deadline, *, origin=ORIGIN, network='i
                 page = open_player(browser, active, errors, navigation, origin)
             if errors or navigation != [origin]:
                 raise RuntimeError('Browser navigation or request boundary violated')
-            observation = page.evaluate(OBSERVE)
+            observation = page.evaluate(BOARD if r['phase']=='sample' else OBSERVE)
             sample = observation['sample']
             diag = observation['diagnostic']
             key = (pid, r['phase'], bool(sample), diag.get('head'), diag.get('kind'), diag.get('pending'))
@@ -172,9 +186,12 @@ def serve(browser, out, players, ignored, deadline, *, origin=ORIGIN, network='i
             if r['phase'] == 'sample':
                 # The observer cross-checks this frame against its verified
                 # history. The frame never enters the payment handshake.
-                if sample and sample['account']==active and sample['network']==network and sample['canister']==backend:
-                    frame = capture_attempt(out, pid, lambda: page.evaluate(OBSERVE),
-                        page.screenshot, lambda s: matches(s,sample,active))
+                pose = (pid, sample['pose']) if sample and sample.get('pose') else None
+                stable = pose and pose == last_pose
+                last_pose = pose
+                if stable and sample['account']==active and sample['network']==network and sample['canister']==backend:
+                    frame = capture_attempt(out, pid, lambda: page.evaluate(BOARD), page.screenshot,
+                        lambda s: matches(s,sample,active) and s.get('pose')==sample['pose'])
                     if frame and not errors and navigation == [origin]:
                         write(out,pid+'.json',dict(kind='board_sample',plan_id=pid,
                               **frame,at_ms=int(time.time()*1000)))
@@ -225,6 +242,7 @@ def main():
         raise ValueError('Invalid public player bindings')
     request = args.directory/'request.json'
     ignored = json.loads(request.read_text())['plan_id'] if args.skip_existing_request and request.exists() else None
+    from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True,chromium_sandbox=True)
         try:

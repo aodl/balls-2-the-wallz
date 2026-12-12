@@ -6,6 +6,7 @@ class LiveWitness(unittest.TestCase):
         from pathlib import Path
         import subprocess
         from b2z_pilot_receipt import LIVE
+        from b2z_pilot_browser import BOARD
 
         # Execute the same synchronous predicate used before and after a capture.
         subprocess.run(["node", "--input-type=module"], check=True, text=True,
@@ -14,6 +15,7 @@ import assert from 'node:assert/strict';
 import {freshObservation} from './apps/b2z-observer/warm-return.mjs';
 const document={hidden:false,querySelector:()=>({textContent:'player'})};
 const live=""" + LIVE + """;
+const board=""" + BOARD + """;
 const s={ready:true,root:'root',freshnessRoot:'root',sequence:{last:{root_hash:'root'}},
   deliveryDiagnostics:{acceptedHeads:[{root:'root',head:'15',identity:{}}]},
   certificateTimeNs:'1797031429274521474',certificateAgeMs:25626,certifiedAt:0,operationalAt:3000};
@@ -27,7 +29,14 @@ function check(expected){
   assert.equal(Boolean(live()),expected);
 }
 check(true);
-now=4374;check(false);
+globalThis.__b2zCamera={x:2,y:3,scale:48,angle:0,cellPoint:cell=>({sx:cell,sy:5,visible:true})};
+globalThis.__b2zExperience.visible={cannons:new Map([
+ [3,{account:'player',id:3,cell:81}],[4,{account:'other',id:4,cell:27}]])};
+const sample=board().sample;
+assert.deepEqual(sample.pose,[2,3,48,0]);
+assert.deepEqual(sample.displayed_cannons,[{id:3,cell:81,sx:81,sy:5,visible:true}]);
+assert.equal(live().pose,undefined);
+now=4374;check(false);assert.equal(board().sample,null);
 now=4373;wall++;check(false);
 now=4463.1;wall=1797031459363;check(false);
 now=4373;wall=1797031459273;check(true);
