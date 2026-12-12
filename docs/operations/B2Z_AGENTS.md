@@ -130,7 +130,7 @@ checks whether the browser and a separate verified observation now agree
 on a later head in the same epoch for that plan and account. Agreement
 can only disqualify the proposal. The runner records the interruption,
 retains the reservation until normal expiry and requires a new decision.
-An unexplained timeout still stops the run.
+An unexplained bootstrap or required capture timeout still stops the run.
 
 After dispatch the Ledger position and authenticated
 receipt identify the action. At capped Trickle, presentation can still
@@ -152,7 +152,10 @@ at that moment and cannot attest to a particular transaction. Inspect
 from the journal. Missing imagery cannot change financial outcomes.
 
 Use `--competition-match` with the installed Rules21 case for three hours
-of disposable play. The final ten minutes hold new decisions for settlement.
+of disposable play. Before bootstrap this test injects one observation
+deadline and checks its record before the real authenticated read. The
+separate lost transfer response must reconcile to the original block.
+The final ten minutes hold new decisions for settlement.
 All seven purchase types are available under ordinary prices. The full
 entry and build qualification modes still require continuous browser
 coverage for every action.
@@ -626,9 +629,16 @@ journal before resetting the comparison phase. Player policies still receive onl
 their own history and public observations.
 
 
-A verified publication can outlive its separately fetched retained artifact. The
-shared agent observer retries only the host's exact retired-publication response
-from the artifact transport, at most three attempts. Each retry obtains a fresh
+The shared observer allows one repeat of the same observation, artifact
+bundle or operational status query when the IC SDK reports an HTTP fetch
+timeout with a typed TimeoutError. The supervised runner records each
+timeout in `query_timeout` with the operation, attempt and last accepted
+head when available. A second timeout propagates the error. A timeout
+cannot renew certificate age, satisfy verification or repeat a transfer.
+
+A verified publication can outlive its separately fetched retained artifact.
+The host's exact retired-publication response follows a separate recovery
+path with at most three attempts. Each retry obtains a fresh
 certificate and uses the existing authenticated snapshot handoff. The accepted
 head never moves backwards; unavailable intervening history remains explicit.
 Bad certificates, same-height conflicts, wrong context, broken predecessor links
