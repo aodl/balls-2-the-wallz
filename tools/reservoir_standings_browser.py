@@ -11,6 +11,31 @@ from b2z_pilot_receipt import find_activity_receipt, focus_owned_target
 from rail_clearance_browser import SIZES, TARGET, declare, settle
 
 
+def verify_entry(browser, origin, out):
+    page = browser.new_page(viewport={"width":1440,"height":900})
+    declare(page, origin+'/?case=competition&rules21')
+    expect(page.locator('#entry-note')).to_be_hidden()
+    rows = []
+    for stage in ['return', 'zoom']:
+        if stage == 'zoom':
+            page.locator('#zoom-in').click()
+        settle(page)
+        row = page.evaluate("""()=>{
+          const w=fixture.world(), account=w.cannons[0].account;
+          const top=document.querySelector('.arena-header').getBoundingClientRect().bottom;
+          const bottom=document.querySelector('.camera-controls').getBoundingClientRect().top;
+          return {top,bottom,pose:fixture.summary().camera,points:w.cannons
+            .filter(c=>c.account===account).map(c=>fixture.pointCell(c.cell))};
+        }""")
+        rows.append(row)
+        page.screenshot(path=out/f'entry-{stage}.png')
+    (out/'entry.json').write_text(json.dumps(rows,indent=2))
+    page.close()
+    for row in rows:
+        assert row['points'] and all(row['top'] < p['y'] < row['bottom'] and 0 < p['x'] < 1440
+                                     for p in row['points']), row
+
+
 def verify(browser, origin, out):
     page = browser.new_page(viewport={"width":320,"height":640})
     errors = []
@@ -89,7 +114,7 @@ def verify(browser, origin, out):
         sequence:{last:{publication:{head:{source_to_exclusive:43n}}}},root:'controlled',
         async readActivity({recipient}){
           window.activityReads++;
-          this.receipts.set('42',{position,account,amount:10000n,status:'partially_applied',actual_quantity:1,
+          this.receipts.set('42',{position,account,cannon:1,amount:10000n,status:'partially_applied',actual_quantity:1,
             transfer:{to:recipient,spender:null,fee:10000n,ledger_recorded_ns:time,created_at_ns:null,legacy_memo:0n,memo:text}});
           return [{id:position,transaction:{memo:0n,icrc1_memo:[memo],timestamp:[{timestamp_nanos:time}],
             created_at_time:[],operation:{Transfer:{from:account,to:recipient,amount:{e8s:10000n},fee:{e8s:10000n},spender:[]}}}}];
@@ -128,11 +153,22 @@ def verify(browser, origin, out):
     expect(feed).to_contain_text('Partially applied')
     assert page.evaluate('activityReads')==2
     toggle=page.locator('#arena-activity summary')
-    toggle.click()
+
+    def toggle_activity():
+        # Closed details retain the previous receipt text. Wait for the native
+        # toggle handler before sampling reads or changing verification state.
+        toggle.evaluate('''summary=>{
+          window.activityToggled=new Promise(resolve=>
+            summary.parentElement.addEventListener('toggle',()=>resolve(true),{once:true}));
+        }''')
+        toggle.click()
+        page.wait_for_function('()=>activityToggled',timeout=5000)
+
+    toggle_activity()
     expect(feed).to_be_hidden()
     page.evaluate('activityFresh(false)')
     expect(feed.locator('li')).to_have_count(0)
-    toggle.click()
+    toggle_activity()
     expect(page.locator('#activity-note')).to_have_text('Waiting for fresh verification.')
     expect(page.locator('#activity-refresh')).to_be_disabled()
     assert not find_activity_receipt(page, action, receipt)
@@ -147,6 +183,74 @@ def verify(browser, origin, out):
         expect(feed).to_contain_text('Partially applied · 1 launched')
     assert page.evaluate('activityReads')==2
     assert not page.evaluate('fixture.records().length')
+    page.set_viewport_size(dict(width=1528,height=892))
+    pin=page.locator('#activity-pin')
+    expect(pin).to_be_visible()
+    pin.focus()
+    page.keyboard.press('Enter')
+    expect(toggle).to_be_focused()
+    expect(page.locator('#reading-layer')).to_be_hidden()
+    expect(feed.locator('b')).to_contain_text('Player #')
+    expect(feed.locator('b')).to_contain_text('You')
+    expect(feed).to_be_visible()
+    page.screenshot(path=out/'pinned.png')
+    page.evaluate("()=>{activitySession.root='quiet';activityFresh(true)}")
+    assert page.evaluate('activityReads')==2
+    page.evaluate("()=>{activitySession.sequence.last.publication.head.source_to_exclusive++;activitySession.root='advanced';activityFresh(true)}")
+    expect(feed).to_contain_text('Partially applied · 1 launched')
+    assert page.evaluate('activityReads')==3
+    assert find_activity_receipt(page, action, receipt)
+    feed.get_by_role('button',name='Find Cannon #1').click()
+    expect(page.locator('#board')).to_be_focused()
+    expect(feed).to_be_visible()
+    assert not page.evaluate('fixture.records().length')
+    toggle_activity()
+    expect(feed).to_be_hidden()
+    page.evaluate("()=>{activitySession.sequence.last.publication.head.source_to_exclusive++;activitySession.root='closed';activityFresh(true)}")
+    assert page.evaluate('activityReads')==3
+    toggle_activity()
+    expect(feed).to_contain_text('Partially applied · 1 launched')
+    assert page.evaluate('activityReads')==4
+    page.evaluate("""()=>{
+      const original=activitySession.readActivity.bind(activitySession);
+      activitySession.readActivity=async source=>{
+        const [own]=await original(source);
+        const other=fixture.world().playability.players.find(p=>p.account!==own.transaction.operation.Transfer.from);
+        const rival=structuredClone(own);
+        rival.id=41n;
+        rival.transaction.operation.Transfer.from=other.account;
+        rival.transaction.icrc1_memo=[new TextEncoder().encode('RESERVOIR 4')];
+        return [rival,own];
+      };
+      activitySession.sequence.last.publication.head.source_to_exclusive++;
+      activityFresh(true);
+    }""")
+    expect(feed.locator('li')).to_have_count(2)
+    expect(feed.locator('li').last).to_contain_text('Outcome unknown')
+    expect(feed.locator('li').last.locator('button')).to_have_count(0)
+    assert find_activity_receipt(page, action, receipt)
+    assert page.evaluate('activityReads')==5
+    assert feed.locator('b').evaluate_all("nodes=>new Set(nodes.map(n=>getComputedStyle(n).color)).size===2")
+    page.screenshot(path=out/'rivals.png')
+    assert page.locator('#activity-dock').evaluate('''dock=>{
+      const r=dock.getBoundingClientRect(), {masks,canvas}=fixture.audioProbe();
+      return masks.some(m=>m.left===r.left-canvas.left && m.right===r.right-canvas.left &&
+        m.top===r.top-canvas.top && m.bottom===r.bottom-canvas.top);
+    }'''), 'The dock must mask covered game cues'
+    assert page.locator('#activity-dock').evaluate('''dock=>{
+      const r=dock.getBoundingClientRect();
+      return [...document.querySelectorAll('#minimap,.camera-controls,.arena-chrome')].every(n=>{
+        const c=n.getBoundingClientRect();
+        return r.bottom<=c.top || c.bottom<=r.top || r.right<=c.left || c.right<=r.left;
+      });
+    }'''), 'The dock must leave the navigation controls clear'
+    page.set_viewport_size(dict(width=320,height=640))
+    expect(page.locator('#activity-dock')).to_be_hidden()
+    menu.click()
+    expect(feed).to_be_visible()
+    expect(pin).to_be_hidden()
+    page.keyboard.press('Escape')
+    expect(menu).to_be_focused()
     page.goto(origin+'/?case=fieldGuide&rules20')
     page.wait_for_function('()=>!!window.fixture')
     expect(chip).to_be_hidden()
@@ -165,5 +269,6 @@ if __name__=='__main__':
         Thread(target=server.serve_forever,daemon=True).start()
         with sync_playwright() as pw:
             browser=pw.chromium.launch(chromium_sandbox=True)
+            verify_entry(browser,f'http://127.0.0.1:{server.server_port}',args.output)
             verify(browser,f'http://127.0.0.1:{server.server_port}',args.output)
             browser.close()

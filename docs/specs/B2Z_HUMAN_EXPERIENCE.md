@@ -21,7 +21,10 @@ one enabled-by-default sound-intent icon (subject to browser permission), explic
 returning-account entry to a compact territory fit with no selection/purchase,
 the shared read-only exact wallet handoff and one quantity stepper beside
 Fire's aimer. Financial authority, frozen copies, verified playback and Rules7/9
-policy binding remain intact. Current source qualification is recorded separately;
+policy binding remain intact. Returning players should see their territory
+between the header and lower camera and overview controls. Treat Cycles beside
+pace as part of the header. On a compact island, the first zoom step must
+keep the central owned structures in view. Current source qualification is recorded separately;
 prior evidence qualifies only its recorded source, not this working continuation.
 
 
@@ -1624,8 +1627,15 @@ Earlier rules retain their own tariff and receipts. Close predecessor payment
 preparations at the authenticated transition. Never automatically resubmit.
 
 Arena activity opens from Menu. One read of up to 32 records uses the Index
-and receiving account from the verified source. Explicit refresh repeats that
-read. Rendering and receipt reconciliation add no polling. Show Ledger position
+and receiving account from the verified source. Refresh repeats that read.
+An open, visible list follows advances of the verified source cursor, with
+one read at a time. Quiet checkpoints require no query. On wide screens,
+Keep on board moves that same collapsible list beside the arena. Return to
+Menu on smaller screens. Show player numbers and account colours alongside
+the sending account. Find a Cannon or Diverter only when the exact applied
+receipt identifies it and its owner and location agree in the latest
+verified world and the displayed frame. Navigation moves the camera without
+selecting an action. Show Ledger position
 and block time in UTC. The history is a bounded view, with possible gaps.
 A valid incoming gameplay memo describes a request. Match its exact transfer
 fields and position to a verified receipt before reporting the outcome.
