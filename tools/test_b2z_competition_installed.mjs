@@ -124,7 +124,7 @@ async function send(actor,to,amount,fee,memo,time){
 }
 const ledger=new DfxGameLedger({policy,players,identityRoot:dir});
 let lost=false, delayedPlan;
-const attempted=new Set();
+const attempted=new Map();
 ledger.submit=async(plan,{canDispatch})=>{
   const build=plan.action.BuildReservoir;
   const type=Object.keys(plan.action)[0];
@@ -140,16 +140,30 @@ ledger.submit=async(plan,{canDispatch})=>{
   // attempt without sending it. The open match has no artificial delay.
   if(!match && lost && !delayedPlan){
     delayedPlan=policyHash(plan);
-    console.log('Controlled pre-sign freshness expiry',delayedPlan);
-    await delay(15010);
+    // An async sleep lets the pilot refresh the sample while we wait.
+    // Stall only this disposable Node process, using the real clock and
+    // the unmodified authenticated observer. No polling callback can run
+    // between measuring the age and invoking the synchronous guard.
+    const snapshot=observer.current;
+    const sampled=snapshot.operational_observed_at_ms;
+    const before=Date.now()-sampled;
+    assert(Number.isSafeInteger(before) && before>=0);
+    if(before<15000){
+      const cell=new Int32Array(new SharedArrayBuffer(4));
+      assert.equal(Atomics.wait(cell,0,0,15010-before),'timed-out');
+    }
+    const after=Date.now()-sampled;
+    assert.equal(observer.current,snapshot);
+    console.log('Pre-sign operational sample',delayedPlan,{sampled,before,after});
+    assert(after>=15000);
   }
   assert(canDispatch());
   if(!match && build){
     assert(attempted.has(plan.player+'/entry'));
-    assert([...attempted].filter(a=>a.startsWith(plan.player+'/build-')).length<builds);
+    assert([...attempted.keys()].filter(a=>a.startsWith(plan.player+'/build-')).length<builds);
   }
   assert(!attempted.has(attempt));
-  attempted.add(attempt);
+  attempted.set(attempt,policyHash(plan));
   let block_index;
   assert.equal(plan.fee_e8s,10000n);
   if(structureAction(type)){
@@ -250,7 +264,7 @@ try{
       const trace=reopened.db.prepare('SELECT kind,data FROM events WHERE plan_id=? ORDER BY seq').all(row.id);
       assert.deepEqual(trace.map(e=>e.kind),['prepared','submitting','dispatch_denied']);
       assert.equal(parse(trace.at(-1).data).reason,row.error);
-      assert(!attempted.has(row.id));
+      assert(![...attempted.values()].includes(row.id));
     }
     assert.equal(row.block_index,null);
     assert.equal(row.receipt,null);
