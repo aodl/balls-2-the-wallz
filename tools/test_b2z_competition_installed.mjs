@@ -123,7 +123,7 @@ async function send(actor,to,amount,fee,memo,time){
   return result.Ok;
 }
 const ledger=new DfxGameLedger({policy,players,identityRoot:dir});
-let lost=false;
+let lost=false, delayedPlan;
 const attempted=new Set();
 ledger.submit=async(plan,{canDispatch})=>{
   const build=plan.action.BuildReservoir;
@@ -135,6 +135,14 @@ ledger.submit=async(plan,{canDispatch})=>{
   const identity=identities.get(plan.player);
   assert.equal(accountIdentifier(identity.getPrincipal().toText()),plan.account);
   const actor=await sender(identity);
+  // In the continuous witness rehearsal, cross the operational freshness
+  // limit once during signer setup. The existing executor must deny this
+  // attempt without sending it. The open match has no artificial delay.
+  if(!match && lost && !delayedPlan){
+    delayedPlan=policyHash(plan);
+    console.log('Controlled pre-sign freshness expiry',delayedPlan);
+    await delay(15010);
+  }
   assert(canDispatch());
   if(!match && build){
     assert(attempted.has(plan.player+'/entry'));
@@ -250,6 +258,11 @@ try{
     const history=await ledger.find(reopened.row(row.id).immutable);
     assert.equal(history.status,'not_found_in_bounded_history');
     if(!match)assert.equal(history.scanned,2+builds);
+  }
+  if(!match){
+    const delayed=unsigned.find(r=>r.id===delayedPlan);
+    assert(delayed?.submitted_ns);
+    assert(['STALE_SNAPSHOT','STALE_OPERATIONAL_SAMPLE'].includes(delayed.error));
   }
   const rows=journalRows.filter(r=>r.status!=='cancelled');
   if(!match)assert.equal(rows.length,expected);
