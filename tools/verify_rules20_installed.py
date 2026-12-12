@@ -71,8 +71,8 @@ def main():
                       help="exercise valueless entry and Reservoir payments with fee-limited allocations")
     mode.add_argument("--competition-repeat", action="store_true",
                       help="allow three independent valueless Reservoir purchases after each entry")
-    mode.add_argument("--competition-match", action="store_true",
-                      help="three-hour disposable match with the full player action set")
+    mode.add_argument("--competition-match", nargs="?", type=int, choices=(3, 8), const=3,
+                      help="disposable match hours with the full action set (default 3)")
     args = parser.parse_args()
     builds = 3 if args.competition_repeat else int(args.competition_builds)
     competition = args.competition or builds > 0 or args.competition_match
@@ -80,7 +80,7 @@ def main():
     # same fixed allowance for the installed upgrade and recovery checks.
     play_seconds = 540 * 10 * (1 + builds) if competition else 0
     if args.competition_match:
-        play_seconds = 3 * 3600
+        play_seconds = args.competition_match * 3600
     if (competition or args.profile_checkpoints) and args.case != [SUCCESSOR]:
         parser.error("competition requires the explicit Rules21 case")
     if {"rules19_recovery_resource_protection", "rules20_paid_interrupted_purchase"}.intersection(args.case or CASES) and not args.protection_probe:

@@ -172,7 +172,8 @@ at that moment and cannot attest to a particular transaction. Inspect
 from the journal. Missing imagery cannot change financial outcomes.
 
 Use `--competition-match` with the installed Rules21 case for three hours
-of disposable play. Before bootstrap this test injects one observation
+of disposable play. Use `--competition-match 8` for a longer observation
+window with the same prices, policies and spending limits. Before bootstrap this test injects one observation
 deadline and checks its record before the real authenticated read. The
 separate lost transfer response must reconcile to the original block.
 The final ten minutes hold new decisions for settlement.

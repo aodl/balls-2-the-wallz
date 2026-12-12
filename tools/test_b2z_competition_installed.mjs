@@ -94,7 +94,8 @@ const campaign={...parse(readFileSync('config/agents/pilot.proposed.json','utf8'
   ...(match?{max_cannons_per_player:128,max_balls_per_player:64,max_quantity:64,
     allowed_actions:['New','Fire','Move','BuildReservoir','BuildDiverter','MoveDiverter','ReorientDiverter']}:{}),
   per_player_max_e8s:'10000000',per_action_max_e8s:'10000000',total_max_e8s:'100000000',duration_seconds:Number(process.env.B2Z_REHEARSAL_SECONDS)};
-assert.equal(campaign.duration_seconds,match?10800:540*expected);
+if(match)assert([3*3600,8*3600].includes(campaign.duration_seconds));
+else assert.equal(campaign.duration_seconds,540*expected);
 const started_ns=BigInt(Date.now())*1000000n;
 const approval={campaign:campaign.id,limits_hash:policyHash(campaign),started_ns,
   expires_ns:started_ns+BigInt(campaign.duration_seconds)*1000000000n,aftermath:'leave_running'};
