@@ -102,3 +102,36 @@ test('polls request only the certificate and publication until advancement, then
  assert.deepEqual(requests,[false,true,true,false]);
  assert.equal(s.o.current.reference.head,BigInt(b.head));
 });
+
+test('an older certificate for the same root cannot lower or renew the agent freshness floor',async t=>{
+ const s=make(t),o=s.o;
+ // Verify the archived response normally, then control only its issuance time.
+ const verify=o.connection.verifyCertificate;
+ let lag=0n;
+ o.connection.verifyCertificate=async(...args)=>{
+  const claim=await verify(...args);
+  return {...claim,certificate_time_ns:claim.certificate_time_ns-lag};
+ };
+ await o.refresh();
+ const first=o.current, ticket=o.sequence.last;
+ lag=16_000_000_000n;
+ const reply=await o.refresh();
+ assert.equal(reply.status,'stale_discarded');
+ assert.equal(reply.snapshot,first);
+ assert.equal(o.sequence.last,ticket);
+ assert.equal(o.history.at(-1),first);
+ assert.equal(o.metrics.stale_responses,1);
+ requireCertified(o.current,{freshMs:30000,nowNs:first.observed_ns+18_000_000_000n});
+ assert.throws(()=>requireCertified(o.current,{freshMs:30000,nowNs:first.observed_ns+31_000_000_000n}),/STALE_SNAPSHOT/);
+ s.invalidCertificate=true;
+ await assert.rejects(o.refresh());
+ assert.equal(o.current,first);
+ assert.equal(o.metrics.stale_responses,1);
+ s.invalidCertificate=false;
+ lag=0n;
+ assert.equal((await o.refresh()).status,'unchanged');
+ assert.equal(o.current.observed_ns,first.observed_ns);
+ s.advance();
+ await o.refresh();
+ assert.equal(o.current.reference.head,BigInt(b.head));
+});

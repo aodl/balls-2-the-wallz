@@ -48,6 +48,13 @@ export class VerifiedObserver{
   const started=performance.now(),raw=await this.connection.client.observation({lean});
   this.metrics.queries++;
   const ticket=await this.verify(raw),prior=this.sequence.last;this.metrics.refreshes++;
+  // A replica may return an older certificate for the identical publication.
+  // Keep the newer signed time without renewing it on receipt or changing the sequence floor.
+  if(this.current && ticket.root_hash===this.current.reference.root &&
+     ticket.certificate_time_ns<this.current.observed_ns){
+   this.metrics.stale_responses++;
+   return{status:'stale_discarded',snapshot:this.current};
+  }
   if(prior&&ticket.publication.head.segment_id<=prior.publication.head.segment_id){try{this.sequence.accept(ticket);}catch(error){liveDeliveryFailure(this.delivery,error,ticket,prior,performance.now());if(this.delivery.deliveryDiagnostics.active.kind!=='stale-certified-observation')throw error;this.metrics.stale_responses++;return{status:'stale_discarded',snapshot:this.current};}
    if(this.current){this.current=freeze({...this.current,observed_ns:ticket.certificate_time_ns});certified.add(this.current);this.history[this.history.length-1]=this.current;liveDeliverySuccess(this.delivery,ticket,performance.now());return{status:'unchanged',snapshot:this.current};}
   }
