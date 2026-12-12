@@ -104,7 +104,7 @@ def readiness_interruptions(page, output, *, baseline=False):
     assert page.locator('[data-copy]:enabled').count() == 0
     blocked_clipboard()
     toggle(False)
-    expect(unavailable).to_have_text('Verification delayed')
+    expect(unavailable).to_have_text('Waiting for verification')
     toggle(True)
     expect(unavailable).to_be_hidden()
     assert page.evaluate(packet_now) == packet
