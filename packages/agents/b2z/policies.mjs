@@ -1,4 +1,5 @@
 /** Small frozen policies. Inputs are public analysis, own history and typed candidates only. */
+import { canonicalAccount } from "../../../apps/b2z-observer/identity.mjs";
 import { check, fractionSub, fractionCmp } from "./common.mjs";
 import { annotateDecision, assessCandidate } from "./forecast-coverage.mjs";
 export const LEGACY_POLICY_VERSION = "b2z-policies-1",
@@ -478,9 +479,9 @@ export const RESERVOIR_PROFILES = Object.freeze({
 });
 for (const profile of Object.values(RESERVOIR_PROFILES)) Object.freeze(profile);
 
-export const RESERVOIR_POLICY_VERSION = "b2z-reservoir-policies-2";
+export const RESERVOIR_POLICY_VERSION = "b2z-reservoir-policies-3";
 
-export function decideReservoir(policy, evaluation, {ownHistory=[],firstEntry=false}={}) {
+export function decideReservoir(policy, evaluation, {ownHistory=[],firstEntry=false,account}={}) {
   check(Object.hasOwn(RESERVOIR_PROFILES, policy), "UNKNOWN_RESERVOIR_PROFILE");
   const wait = evaluation.candidates.find(c=>c.action.Wait);
   check(wait,"WAIT_REQUIRED");
@@ -535,8 +536,16 @@ export function decideReservoir(policy, evaluation, {ownHistory=[],firstEntry=fa
   // Initial participation is a programme objective. Record the ordinary
   // utility (even if negative) and require a surviving foothold for every
   // assessed arrival. Never use this rule for additional or repeat builds.
-  if(firstEntry && ranking.length) return finish(ranking[0].id,
-    "First entry with one Ball. All three scenarios retain an active Cannon and territory. Entry cost is included.",ranking);
+  if(firstEntry && ranking.length) {
+    const best=ranking[0];
+    const tied=ranking.filter(r=>r.value===best.value && r.full_cost_e8s===best.full_cost_e8s);
+    // Avoid a shared lexical heading bias. The public account digest gives
+    // this player a stable preference, including after a runner restart.
+    const index=tied.length===1?0:parseInt(canonicalAccount(account).slice(-8),16)%tied.length;
+    const reason="First entry with one Ball. All three scenarios retain an active Cannon and territory. Entry cost is included.";
+    return finish(tied[index].id,reason+(tied.length>1?
+      " Public account breaks an exact tie on forecast value and cost.":""),ranking);
+  }
   if(!(ranking[0]?.value>0))return finish(wait.id,"No fully assessed purchase improves on Wait after fees.",ranking);
   return finish(ranking[0].id,"Positive forecast against matched Wait across the assessed horizon. Later responses remain unknown.",ranking);
 }

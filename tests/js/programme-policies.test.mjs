@@ -144,3 +144,34 @@ test('a timeout buys nothing and sizes only the next independent comparison',()=
   assert.deepEqual(comparisonWindow(e.candidates,restored,3),
     {choices:e.candidates,omitted:[],horizon:8});
 });
+
+import {accountIdentifier} from '../../apps/b2z-observer/identity.mjs';
+
+test('equivalent openings use a repeatable player preference only after value and fees',()=>{
+  const e=evaluate();
+  const join=e.candidates[1];
+  join.action={New:{quantity:1,cell:null,angle:0}};
+  for(const r of e.forecasts){
+    r.cannons_after=r.candidate==='wait'?0:1;
+    r.balls_after=r.cannons_after;
+  }
+  const second={...join,id:'north',action:{New:{...join.action.New,angle:16384}}};
+  e.candidates.push(second);
+  const arrivals=e.forecasts.filter(r=>r.candidate===join.id).map(r=>({...r,candidate:second.id}));
+  e.forecasts.push(...arrivals);
+  const choose=account=>decideReservoir('anchor-defender',consentEvaluation(e,['ours']),{firstEntry:true,account});
+  const accounts=Array.from({length:8},(_,i)=>accountIdentifier('aaaaa-aa',String(i).padStart(64,'0')));
+  const picks=()=>accounts.map(a=>choose(a).candidate);
+  const first=picks();
+  assert.deepEqual(new Set(first),new Set([join.id,second.id]));
+  e.candidates.reverse();
+  assert.deepEqual(picks(),first);
+  assert.throws(()=>choose('bad'),/AccountIdentifier/);
+  second.full_cost_e8s++;
+  assert.deepEqual(new Set(picks()),new Set([join.id]));
+  second.full_cost_e8s--;
+  for(const r of arrivals)r.territory_after++;
+  assert.deepEqual(new Set(picks()),new Set([second.id]));
+  arrivals[0].balls_after=0;
+  assert.deepEqual(new Set(picks()),new Set([join.id]));
+});

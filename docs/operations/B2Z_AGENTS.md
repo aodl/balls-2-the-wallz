@@ -80,6 +80,19 @@ waiting for playback. It must still match the original account, action,
 receipt and resulting target. A gap, timeout or changed target leaves
 the presentation unproved. Never retry a payment to obtain a screenshot.
 
+### Opening decisions
+
+In `b2z-reservoir-policies-3`, first entry still requires a one-Ball
+purchase with an active Cannon, surviving Ball and territory in every
+assessed scenario. Among eligible openings with exactly equal best
+forecast value and lowest fee-inclusive cost, the player selects by the
+last eight hex digits of its public AccountIdentifier modulo the number
+of tied candidates, in candidate ID order. This keeps the preference
+stable across restarts without coordinating players. Read the selected
+`candidate` field in the decision record. The ranking preserves the
+original order of equally scored rows. Subsequent turns still compare
+each purchase against Wait.
+
 ### Disposable competition rehearsal
 
 Use the pinned Rules21 installed case of `tools/verify_rules20_installed.py`

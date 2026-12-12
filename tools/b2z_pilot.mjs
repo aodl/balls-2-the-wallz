@@ -227,7 +227,7 @@ async function competitiveStep(){
   state.forecast_capacity[alias]=measuredCapacity(raw,priorCapacity);
   save('state.json',state);
   const evaluation=consentEvaluation(raw,accounts);
-  const decision=decideReservoir(player.strategy,evaluation,{ownHistory:history,firstEntry});
+  const decision=decideReservoir(player.strategy,evaluation,{ownHistory:history,firstEntry,account});
   episode({kind:'decision',player:alias,policy:player.strategy,firstEntry,reference:board.snapshot.reference,
    budget_e8s:budget,decision,options,omitted:window.omitted,forecasts:evaluation});
   const choice=evaluation.candidates.find(c=>c.id===decision.candidate);
