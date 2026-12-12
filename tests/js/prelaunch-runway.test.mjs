@@ -20,7 +20,7 @@ test('settled, comparable samples use the actual elapsed time',()=>{
  assert.equal(result.backend_freezing_estimate_cycles,'60000000000');
  assert.equal(result.frontend_install_recovery_headroom_cycles,'390000000000');
  assert.equal(result.full_speed_cycle_floor_met,true);
- assert.equal(result.seconds_to_reserve_protection,'327272');
+ assert.equal(result.seconds_to_settled_reserve_floor,'327272');
 });
 test('rate and runway use exact health sample time rather than outer observation time',()=>{
  const before=row(1,'2894422107441'),after=row(2,'2870987172215');
@@ -29,7 +29,7 @@ test('rate and runway use exact health sample time rather than outer observation
  const result=prelaunchRunway(before,after);
  assert.equal(result.elapsed_ns,'3662216068411');
  assert.equal(result.net_cycles_per_day,'552883381456');
- assert.equal(result.seconds_to_reserve_protection,'292382');
+ assert.equal(result.seconds_to_settled_reserve_floor,'292382');
  assert.equal(result.seconds_to_full_speed_floor,'125171');
 });
 test('unsettled reserves, short windows, workload shifts and known credits cannot project a rate',()=>{
@@ -43,4 +43,28 @@ test('unsettled reserves, short windows, workload shifts and known credits canno
   assert.equal(result.net_cycles_per_day,undefined);
   assert.ok(result.reason);
  }
+});
+
+test('protected operation above the settled floor has no remaining active time',()=>{
+ const before=row(1,'1160000000000'),after=row(2,'1150000000000');
+ for(const sample of [before,after]){
+  sample.signed_status.run.pace={mode:'ReserveProtection',admission_open:false};
+  sample.publication.head='29365';
+ }
+ const result=prelaunchRunway(before,after);
+ assert.equal(result.net_cycles_per_day,'240000000000');
+ assert.equal(result.publication_delta,'0');
+ assert.equal(result.observed_pace,'ReserveProtection');
+ assert.equal(result.seconds_to_settled_reserve_floor,'54000');
+ assert.equal(result.seconds_to_reserve_protection,undefined);
+});
+
+test('a pace change reports current protection but excludes the mixed rate',()=>{
+ const before=row(1,'1170000000000'),after=row(2,'1150000000000');
+ after.signed_status.run.pace={mode:'ReserveProtection',admission_open:false};
+ const result=prelaunchRunway(before,after);
+ assert.equal(result.observed_pace,'ReserveProtection');
+ assert.equal(result.net_cycles_per_day,undefined);
+ assert.equal(result.seconds_to_settled_reserve_floor,undefined);
+ assert.match(result.reason,/pace/);
 });
