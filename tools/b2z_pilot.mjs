@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {acquireRunner} from '../packages/agents/b2z/runner-lock.mjs';
 import {randomBytes} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
-import {presentationTarget,presentationBoundary,presentationWindow} from '../packages/agents/b2z/presentation.mjs';
+import {presentationTarget,presentationBoundary,presentationWindow,matchedObservation,supersededWitness} from '../packages/agents/b2z/presentation.mjs';
 import {encodeWorld} from '../packages/kernels/b2z/world.mjs';
 import {sha256} from '@dtr/timeline-runtime/runtime/seal';
 import {BoardAnalysis} from '../packages/agents/b2z/analysis.mjs';
@@ -99,11 +99,6 @@ function signalWitness(plan,r=null){
  };
  return requestPresentation(message);
 }
-function matchedObservation(sample,plan,reference){
- return sample.plan_id===plan.id && sample.account===plan.account &&
-  sample.head===String(reference.head) && sample.root===reference.root &&
-  ['network','canister','epoch','source_id','config_hash'].every(k=>sample[k]===reference[k]);
-}
 async function witness(row,outcome){
  const plan={...row.immutable,id:row.id}, path=join(browserDir,row.id+'.json');
  // Presentation deliberately trails financial authority. Keep the exact receipt
@@ -171,10 +166,30 @@ async function pay(player,action,selection,selectedRoot=observer.current.referen
  }
  const p=await executor.prepare_action(player.alias,action,{expectedRoot:selectedRoot});
  check(p.plan.identity.root===selectedRoot,'DECISION_HEAD_CHANGED');
- episode({kind:'prepared',player:player.alias,plan:p,selection});status('prepared');const published=Date.now();signalWitness({id:p.plan_id,...p.plan});await until(()=>{const f=join(browserDir,'ready.json');if(!existsSync(f))return false;
- const ready=parse(readFileSync(f,'utf8'));
- return ready.at_ms>=published && ready.at_ms<=Date.now() && Date.now()-ready.at_ms<5000 &&
-  matchedObservation(ready,{...p.plan,id:p.plan_id},p.plan.identity);},15000);check(Date.now()-published<20000,'WITNESS_PREPARATION_TOO_SLOW');canPay();const r=await executor.submit_action(p.plan_id,campaign.id);episode({kind:'submitted',player:player.alias,plan_id:p.plan_id,outcome:r});status('submitted');signalWitness({id:p.plan_id,...p.plan},r);
+ episode({kind:'prepared',player:player.alias,plan:p,selection});status('prepared');
+ const plan={...p.plan,id:p.plan_id}, published=Date.now();
+ signalWitness(plan);
+ try{
+  await until(()=>{
+   const f=join(browserDir,'ready.json');
+   if(!existsSync(f))return false;
+   const ready=parse(readFileSync(f,'utf8'));
+   return ready.at_ms>=published && ready.at_ms<=Date.now() && Date.now()-ready.at_ms<5000 &&
+    matchedObservation(ready,plan,plan.identity);
+  },15000);
+ }catch(error){
+  const path=join(browserDir,'status.json');
+  if(!executor.sustained || error.message!=='BOUNDED_WITNESS_WAIT' || !existsSync(path))throw error;
+  canPay();
+  const frame=parse(readFileSync(path,'utf8'));
+  await observer.refresh();
+  if(!supersededWitness(plan,frame,observer.current.reference,published,Date.now()))throw error;
+  // Leave the unsigned reservation intact until normal journal expiry.
+  episode({kind:'proposal_overtaken',plan_id:plan.id,player:player.alias,
+   selected:plan.identity,observed:observer.current.reference,error:error.message});
+  return;
+ }
+ check(Date.now()-published<20000,'WITNESS_PREPARATION_TOO_SLOW');canPay();const r=await executor.submit_action(p.plan_id,campaign.id);episode({kind:'submitted',player:player.alias,plan_id:p.plan_id,outcome:r});status('submitted');signalWitness({id:p.plan_id,...p.plan},r);
  const end=Date.now()+240000;let outcome=r;while(!terminal.has(outcome.status)&&Date.now()<end&&!stop){await sleep(5000);outcome=await finish(executor.row(p.plan_id));signalWitness({id:p.plan_id,...p.plan},outcome);status('reconciling');}if(terminal.has(outcome.status))await finish(executor.row(p.plan_id));else state.paused_players[player.alias]='unresolved; original transaction retained';status('observing');}
 async function competitiveStep(){
  const now=Date.now(), snapshot=observer.current;
