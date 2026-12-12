@@ -60,7 +60,7 @@ function updateOptionalPayments(s){
 let bootError=null,catalog=null,session=null,paused=false,speed=1,lastFrame=null,lastHud=0;
 let cameraRestored=false,lastDetailsKey='';
 let deliveryPaused=false,visible=null,visibleTime=0,focusOnNextDraw=false;
-const updateActivity=activityDrawer(document);
+const updateActivity=activityDrawer(document,()=>visible,()=>arcade.account());
 const arcade=createArcade(document,{paymentCurrent:()=>experienceAt(session,phase(),performance.now()).resolved.canPrepare}),camera=new Camera();
 const manufacturingStatus=document.createElement('span');
 manufacturingStatus.className='sr-only';

@@ -708,3 +708,23 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) .launcher-hint{vis
 @media(min-width:701px) {
  #reading-layer:has(#menu-routes:not([hidden]) #arena-activity[open]) {width:min(26rem,50vw);margin-inline:auto 16px}
 }
+
+/* The same activity list can stay open on the board where there is room. */
+#activity-dock {
+ position:absolute;z-index:5;top:var(--chrome-bottom,78px);right:16px;
+ width:min(22rem,32vw);max-height:calc(100% - var(--chrome-bottom,78px) - 184px);
+ overflow:auto;overscroll-behavior:contain;padding:0 12px;border:1px solid #446268;
+ border-radius:12px;background:#101c23f5;box-shadow:0 4px 18px #0006;
+}
+#arena:has(#workspace:not([hidden])) #activity-dock,
+body:has(#workspace:not([hidden])) #activity-pin {display:none}
+@media(max-width:1023px),(max-height:599px){#activity-pin,#activity-dock{display:none}}
+#activity-dock summary {position:sticky;top:0;z-index:1;background:#101c23}
+.activity-actions {margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+#menu-routes #activity-pin,#arena-activity button {min-height:44px;border:1px solid #446268;padding:6px 10px}
+#activity-list li {border-left:3px solid var(--player);padding:10px 12px;margin:0 0 12px;background:#1b2b32;border-radius:4px}
+#activity-list b {color:var(--player)}
+#activity-list em {font-style:normal;color:#bfd0d6;font-size:.84rem;font-weight:400}
+#activity-list blockquote {font-size:1.1rem;border:none;padding:0;margin:0 0 4px}
+#activity-list small {font-variant-numeric:tabular-nums}
+#activity-list button {justify-self:start}
