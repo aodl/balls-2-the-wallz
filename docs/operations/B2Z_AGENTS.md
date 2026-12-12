@@ -61,6 +61,15 @@ On restart reconcile unresolved submissions by their original identities.
 An interrupted browser observation requires investigation even if the
 payment subsequently reconciles.
 
+For a coordinated operating intervention, create `HOLD` in the runner
+directory. Confirm the hold in status and reconcile pending work. The
+runner continues recording verified checkpoints during the hold. Request
+`RESTART` and wait for the worker to exit and release its lock. Use the
+trusted operator path with the same journal. Reconcile any outstanding
+conversion before resuming, then remove `RESTART`, restart with the original
+approval and confirm the hold, identities, balances and liabilities before
+removing `HOLD`. Neither marker changes the expiry. `STOP` ends authority.
+
 Monitoring can accept a certificate up to five minutes old. Payment
 requires at most 30 seconds of certificate age and an operational sample
 younger than 15 seconds. An unchanged game head can carry a new certificate.

@@ -407,11 +407,14 @@ try{
   await observer.refresh({idle:!executor.rows().some(r=>!terminal.has(r.status)&&r.status!=='prepared')});await observer.operational();executor.checkSnapshot(observer.current,{freshMs:300000});recordOperational();state.cycles++;
   for(const row of executor.rows())if(!terminal.has(row.status)&&row.status!=='prepared')await finish(executor.row(row.id));
   observePlay();
+  // Reconciliation may add a receipt during HOLD. Keep its public
+  // checkpoint and event proof even when no further turn will be taken.
+  await archiveCombat();
   if(existsSync(join(dir,'HOLD'))){
    if(executor.sustained&&executor.isApproved())executor.expireUnsubmitted();
    status('operator-compute-hold');await sleep(observer.passiveCadence());continue;
   }
-  await archiveCombat();const s=observer.current;save('latest-observation.json',observer.analysis({budgets:totals()}).observe_game({limit:16}));
+  const s=observer.current;save('latest-observation.json',observer.analysis({budgets:totals()}).observe_game({limit:16}));
   if(!s.operational?.run.running||!s.operational.run.pace?.admission_open||s.operational.source.last_error.length){status('game-admission-closed');await sleep(15000);continue;}
   if(executor.sustained){
    try{executor.checkSnapshot(s);executor.checkAdmission(s);}
@@ -457,6 +460,7 @@ try{
    const result=await executor.reconcile(row.id);
    episode({kind:'final_reconciliation',plan_id:row.id,outcome:result});
   }
+  await archiveCombat();
   observePlay(null,null,true);
  }
  completed=true;status(restart?'restarting':stop?'stopped':'expired');episode({kind:'end',reason:restart?'controlled restart; same approval/budgets required':stop?'stop requested':'campaign expiry',expenditure:totals(),aftermath:approval.aftermath});
