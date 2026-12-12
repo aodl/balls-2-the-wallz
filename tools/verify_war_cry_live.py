@@ -2,6 +2,7 @@
 """Two real browsers of a pinned disposable IC. Native wall-time speech, no injected event/world."""
 import argparse,json,socket,subprocess,time,threading
 from pathlib import Path
+from chromium_startup import wait_for_port
 from human_input import explore_arena
 from playwright.sync_api import sync_playwright
 p=argparse.ArgumentParser();p.add_argument('--configuration',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();c=json.loads(a.configuration.read_text());out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);report={'status':'RUNNING','scope':__doc__}
@@ -21,9 +22,8 @@ log=(out/'server.log').open('w');server=subprocess.Popen(['python3.11','tools/se
 with sync_playwright()as pw:
  profile=out/'ordinary-profile';bl=(out/'browser.log').open('w');proc=subprocess.Popen([pw.chromium.executable_path,'--headless=new','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+str(profile),'about:blank'],stdout=bl,stderr=subprocess.STDOUT);browser=None
  try:
-  started=time.monotonic()
-  while not(profile/'DevToolsActivePort').exists():assert proc.poll()is None and time.monotonic()-started<30;time.sleep(.1)
-  browser=pw.chromium.connect_over_cdp('http://127.0.0.1:'+(profile/'DevToolsActivePort').read_text().splitlines()[0],no_defaults=True);contexts=[];pages=[];report['observers']=[];errors=[];forbidden=[]
+  port=wait_for_port(profile,proc,30)
+  browser=pw.chromium.connect_over_cdp('http://127.0.0.1:'+port,no_defaults=True);contexts=[];pages=[];report['observers']=[];errors=[];forbidden=[]
   for i in range(2):
    ctx=browser.contexts[0]if i==0 else browser.new_context(viewport={'width':390,'height':844},record_video_dir=str(out/f'video-{i}'));contexts.append(ctx);page=ctx.pages[0]if i==0 else ctx.new_page();page.set_viewport_size({'width':390,'height':844});pages.append(page);page.on('pageerror',lambda e:errors.append(str(e)));page.bring_to_front()
    def guard(route):
