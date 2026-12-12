@@ -166,4 +166,40 @@ class ReceiptRows(unittest.TestCase):
             for r in records:
                 self.assertEqual(r.with_suffix('.png').read_bytes(), b'interrupted')
 
+
+class BrowserContinuity(unittest.TestCase):
+    def test_a_switched_context_cannot_finish_the_previous_page_witness(self):
+        import json
+        import time
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import Mock, patch
+        import b2z_pilot_browser as pilot
+
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            request = out/'request.json'
+            def send(pid, phase, account):
+                request.write_text(json.dumps(dict(plan_id=pid*64,phase=phase,
+                    player=account,account=account,reference={})))
+
+            send('a','before','first')
+            def open_page(browser, account, errors, navigation, origin):
+                navigation.append(origin)
+                page = Mock()
+                page.evaluate.return_value = dict(sample=None, diagnostic=dict(at_ms=0))
+                if account == 'first':
+                    page.wait_for_timeout.side_effect = lambda _: send('b','warm','second')
+                else:
+                    page.wait_for_timeout.side_effect = lambda _: send('a','after','first')
+                return page
+
+            with patch.object(pilot,'open_player',side_effect=open_page) as opened, \
+                 patch.object(pilot,'matched',return_value=True), \
+                 patch.object(pilot,'capture_attempt',return_value={'head':'1'}):
+                with self.assertRaisesRegex(RuntimeError,'continuous pre-dispatch'):
+                    pilot.serve(None,out,{'first':'first','second':'second'},None,time.monotonic()+1)
+                self.assertEqual(opened.call_count,2)
+
+
 if __name__ == "__main__": unittest.main()

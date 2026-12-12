@@ -19,6 +19,15 @@ import {evaluateActions,evaluateCompetitiveTurn,comparisonWindow,measuredCapacit
 import {decide,POLICY_VERSION,decideReservoir,RESERVOIR_PROFILES,RESERVOIR_POLICY_VERSION} from '../packages/agents/b2z/policies.mjs';
 import {parse,stringify,check,fractionSub,operationalSample} from '../packages/agents/b2z/common.mjs';
 import {pathToFileURL} from 'node:url';
+const terminal=new Set(['applied','partially_applied','game_rejected','duplicate','ledger_rejected','cancelled']);
+// The journal can commit before the runner saves its observation. Resume
+// the original result, never the submission or an optional screenshot.
+export function needsOutcome(row,state,continuous){
+ if(row.status==='prepared'||row.status==='cancelled')return false;
+ return !terminal.has(row.status)||!state.seen[row.id]||
+   (continuous&&!state.witnessed[row.id]&&['applied','partially_applied'].includes(row.status));
+}
+
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
 const args=process.argv.slice(2),get=k=>{const i=args.indexOf(k);return i<0?null:args[i+1];};
 if(args.includes('--help')||!args.length){console.log('B2Z pilot: --campaign public-policy.json --approval operator-approval.json --directory private-output --store private-mirror --browser-directory witness-output --enable-approved-mainnet --ack-player-plaintext-mainnet\nB2Z_PLAYER_DFX_ROOT supplies the protected player-only signer store. No campaign approval, fund transfer destination or controller command can be supplied by a policy.');process.exit(0);}
@@ -102,7 +111,6 @@ if(state.policy_hash!==executor.hash){
 state.campaign=campaign.id;
 state.revision=campaign.revision;
 const phase=executor.sustained?RESERVOIR_POLICY_VERSION:(process.env.B2Z_PILOT_PHASE??'js-reference-1');if(state.policy_phase!==phase){episode({kind:'experiment_phase',before:state.policy_phase??'initial-js-reference',after:phase,prior_policy_state:{histories:state.histories,baselines:state.baselines,heading_cursor:state.heading_cursor??{}},note:'Planning/measurement phase changed; frozen budget, expiry, journal and private past episodes retained.'});state.policy_phase=phase;if(!executor.sustained){state.histories={};state.baselines={};state.heading_cursor={};}}let stop=false,completed=false,restart=false;process.on('SIGTERM',()=>{stop=true;});process.on('SIGINT',()=>{stop=true;});
-const terminal=new Set(['applied','partially_applied','game_rejected','duplicate','ledger_rejected','cancelled']);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),until=async(fn,ms)=>{const end=Date.now()+ms;while(Date.now()<end&&!stop){const r=await fn();if(r)return r;await sleep(1000);}throw Error('BOUNDED_WITNESS_WAIT');};
 function totals(rows){const t=executor.totals(rows);return{...t,remaining_e8s:BigInt(campaign.total_max_e8s)-t.total_e8s};}
 function remaining(alias,t=totals(),allocations=executor.sustained?executor.allocations():null){
@@ -235,7 +243,7 @@ function observePlay(player,reason,final=false){
  episode({kind:'visual_request',sample});
 }
 async function finish(row){
- const r=await executor.reconcile(row.id);
+ const r=terminal.has(row.status)?executor.action_status(row.id):await executor.reconcile(row.id);
  if(!terminal.has(r.status))return r;
  if(!state.seen[row.id]){
   episode({kind:'outcome',player:r.player,plan_id:row.id,outcome:r});
@@ -406,7 +414,8 @@ try{
  while(!stop&&BigInt(Date.now())*1000000n<approval.expires_ns){
   if(existsSync(join(dir,'STOP'))){stop=true;break;}if(existsSync(join(dir,'RESTART'))){restart=true;break;}
   await observer.refresh({idle:!executor.rows().some(r=>!terminal.has(r.status)&&r.status!=='prepared')});await observer.operational();executor.checkSnapshot(observer.current,{freshMs:300000});recordOperational();state.cycles++;
-  for(const row of executor.rows())if(!terminal.has(row.status)&&row.status!=='prepared')await finish(executor.row(row.id));
+  const continuous=continuousWitness();
+  for(const row of executor.rows())if(needsOutcome(row,state,continuous))await finish(row);
   observePlay();
   // Reconciliation may add a receipt during HOLD. Keep its public
   // checkpoint and event proof even when no further turn will be taken.

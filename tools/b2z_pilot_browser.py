@@ -164,7 +164,9 @@ def serve(browser, out, players, ignored, deadline, *, origin=ORIGIN, network='i
                     page = active = None
                 time.sleep(.5)
                 continue
-            if plan != pid and r['phase'] not in ('warm','before','sample'):
+            if active != r['account'] or plan != pid:
+                plan = None
+            if plan is None and r['phase'] not in ('warm','before','sample'):
                 raise RuntimeError('No continuous pre-dispatch browser witness for this plan')
             if active != r['account']:
                 if page:

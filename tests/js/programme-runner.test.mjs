@@ -62,3 +62,18 @@ test('rotation keeps ordered failures and recovers interruption after sealed seg
  assert.throws(()=>appendEpisode(dir,'x'.repeat(33),32),/EPISODE_TOO_LARGE/);
  assert.equal(gunzipSync(readFileSync(part)).toString(),first);
 });
+
+test('restart recovers a committed result without demanding a routine visual sample',async()=>{
+ const {needsOutcome}=await import('../../tools/b2z_pilot.mjs');
+ const row={id:'original',status:'applied'},state={seen:{},witnessed:{}};
+ for(const status of ['prepared','cancelled'])assert.equal(needsOutcome({...row,status},state,true),false);
+ for(const status of ['applied','partially_applied','game_rejected','ledger_rejected','duplicate'])
+   assert.equal(needsOutcome({...row,status},state,false),true);
+ state.seen.original=true;
+ assert.equal(needsOutcome(row,state,false),false);
+ assert.equal(needsOutcome(row,state,true),true);
+ assert.equal(needsOutcome({...row,status:'game_rejected'},state,true),false);
+ state.witnessed.original=true;
+ assert.equal(needsOutcome(row,state,true),false);
+ assert.equal(needsOutcome({...row,status:'ambiguous'},state,false),true);
+});
