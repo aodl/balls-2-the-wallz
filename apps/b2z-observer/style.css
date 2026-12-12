@@ -442,7 +442,9 @@ canvas[data-cursor=tile],canvas[data-cursor=deflector]{cursor:pointer}
 .direct-pay-controls small{display:block;margin-top:4px}
 
 /* Preserve the HTML workspace when arena presentation is unavailable. */
-.arena-unavailable :is(#board,.camera-controls,#board-compass,#minimap,#aim-handle,#aim-ring,#launch-editors,#quantity-controls,#locate-context,.player-controls){
+/* Unavailable camera controls must not reserve reading space. */
+.arena-unavailable :is(.camera-controls,#board-compass,#minimap){display:none}
+.arena-unavailable :is(#board,#aim-handle,#aim-ring,#launch-editors,#quantity-controls,#locate-context,.player-controls){
  visibility:hidden
 }
 .arena-unavailable #render-error{

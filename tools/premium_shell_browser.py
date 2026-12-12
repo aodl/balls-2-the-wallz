@@ -24,6 +24,9 @@ def verify_renderer_unavailable(chromium, url, output, configure=lambda context:
             page.set_viewport_size({'width':width,'height':height})
             page.wait_for_function("p=>__b2zCamera.viewport.width===p[0]&&__b2zCamera.viewport.height===p[1]", arg=[width,height])
             page.wait_for_function("h=>{const r=document.querySelector('#workspace').getBoundingClientRect();return r.height>=Math.min(140,h/2)&&r.bottom<=h;}",arg=height)
+            for selector in ('#board-compass', '#minimap', '.camera-controls'):
+                expect(page.locator(selector)).to_have_count(1)
+                assert page.locator(selector).bounding_box() is None, selector
             assert not page.evaluate('__b2zExperience.status.canPrepare')
             assert page.locator('[data-copy=text]').is_disabled()
             rows.append({'viewport':[width,height], 'panel':page.locator('#workspace').bounding_box(), 'status':page.evaluate('__b2zExperience.status')})
