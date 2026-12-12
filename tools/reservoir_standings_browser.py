@@ -244,6 +244,25 @@ def verify(browser, origin, out):
         return r.bottom<=c.top || c.bottom<=r.top || r.right<=c.left || c.right<=r.left;
       });
     }'''), 'The dock must leave the navigation controls clear'
+    # Force the populated dock to its scroll limit. The compass extends
+    # beyond the overview canvas, with an enabled button at the top after rotation.
+    page.set_viewport_size(dict(width=1024,height=600))
+    settle(page)
+    page.locator('[data-board-quarter="1"]').click()
+    settle(page)
+    upper = page.locator('[data-compass-slot="0"]')
+    expect(upper).to_be_enabled()
+    edge = upper.evaluate(TARGET)
+    dock = page.locator('#activity-dock').bounding_box()
+    assert dock and dock['height'] > 0
+    gap = edge['rect']['top'] - dock['y'] - dock['height']
+    (out/'compass-edge.json').write_text(json.dumps(dict(edge=edge, dock=dock, gap=gap)))
+    page.screenshot(path=out/'compass-edge.png')
+    assert gap >= 4 and all(edge['hits']), (gap, edge)
+    page.mouse.click(edge['rect']['left']+edge['rect']['width']/2, edge['rect']['top']+9)
+    settle(page)
+    expect(upper).to_be_disabled()
+    assert page.evaluate('activityReads')==5
     page.set_viewport_size(dict(width=320,height=640))
     expect(page.locator('#activity-dock')).to_be_hidden()
     menu.click()

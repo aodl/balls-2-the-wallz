@@ -353,16 +353,19 @@ canvas[data-cursor=tile],canvas[data-cursor=deflector]{cursor:pointer}
 .payment-grid .identity-summary{min-width:0}
 
 /* The canvas and compass share one centre and one set of cardinal offsets. */
-#arena{--overview-width:164px;--overview-height:94.69px;--overview-gap:4px;--overview-offset:calc(44px + var(--overview-gap))}
+#arena{--overview-width:164px;--overview-height:94.69px;--overview-gap:4px;--overview-offset:calc(44px + var(--overview-gap));
+ --overview-bottom:max(10px,env(safe-area-inset-bottom));
+ --compass-height:calc(var(--overview-height) + 2 * var(--overview-offset))
+}
 #minimap,#board-compass{
  position:absolute;right:calc(max(10px,env(safe-area-inset-right)) + var(--overview-offset));
- bottom:calc(max(10px,env(safe-area-inset-bottom)) + var(--overview-offset));
+ bottom:calc(var(--overview-bottom) + var(--overview-offset));
  width:var(--overview-width);height:var(--overview-height)
 }
 #minimap{clip-path:none}
 #board-compass{
- right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));
- width:calc(var(--overview-width) + 2 * var(--overview-offset));height:calc(var(--overview-height) + 2 * var(--overview-offset));
+ right:max(10px,env(safe-area-inset-right));bottom:var(--overview-bottom);
+ width:calc(var(--overview-width) + 2 * var(--overview-offset));height:var(--compass-height);
  z-index:2;pointer-events:none
 }
 #board-compass button{
@@ -712,7 +715,8 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) .launcher-hint{vis
 /* The same activity list can stay open on the board where there is room. */
 #activity-dock {
  position:absolute;z-index:5;top:var(--chrome-bottom,78px);right:16px;
- width:min(22rem,32vw);max-height:calc(100% - var(--chrome-bottom,78px) - 184px);
+ width:min(22rem,32vw);
+ max-height:calc(100% - var(--chrome-bottom,78px) - var(--overview-bottom) - var(--compass-height) - var(--overview-gap));
  overflow:auto;overscroll-behavior:contain;padding:0 12px;border:1px solid #446268;
  border-radius:12px;background:#101c23f5;box-shadow:0 4px 18px #0006;
 }
