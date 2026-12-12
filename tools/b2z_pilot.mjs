@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {acquireRunner} from '../packages/agents/b2z/runner-lock.mjs';
 import {randomBytes} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
-import {presentationTarget,presentationBoundary,presentationWindow,matchedObservation,supersededWitness} from '../packages/agents/b2z/presentation.mjs';
+import {presentationTarget,presentationBoundary,presentationWindow,matchedObservation,unsignedWitnessInterruption} from '../packages/agents/b2z/presentation.mjs';
 import {encodeWorld} from '../packages/kernels/b2z/world.mjs';
 import {sha256} from '@dtr/timeline-runtime/runtime/seal';
 import {BoardAnalysis} from '../packages/agents/b2z/analysis.mjs';
@@ -307,9 +307,10 @@ async function pay(player,action,selection,selectedRoot=observer.current.referen
    canPay();
    const frame=parse(readFileSync(path,'utf8'));
    await observer.refresh();
-   if(!supersededWitness(plan,frame,observer.current.reference,published,Date.now()))throw error;
+   const kind=unsignedWitnessInterruption(plan,frame,observer.current.reference,published,Date.now());
+   if(!kind || existsSync(join(browserDir,'failure.json')))throw error;
    // Leave the unsigned reservation intact until normal journal expiry.
-   episode({kind:'proposal_overtaken',plan_id:plan.id,player:player.alias,
+   episode({kind,plan_id:plan.id,player:player.alias,diagnostic:frame.diagnostic,
     selected:plan.identity,observed:observer.current.reference,error:error.message});
    return;
   }

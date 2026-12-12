@@ -118,7 +118,7 @@ test('supervised comparison preserves public bounds and requires competitive rul
   assert.equal(result.bounds.horizon,8);
 });
 
-import {presentationBoundary,presentationWindow,supersededWitness} from '../../packages/agents/b2z/presentation.mjs';
+import {presentationBoundary,presentationWindow,unsignedWitnessInterruption} from '../../packages/agents/b2z/presentation.mjs';
 
 test('delayed playback can reach a receipt after another verified publication without losing its identity',()=>{
   const ref={network:'pocketic-local',canister:'host',source_id:'ledger',epoch:'epoch',
@@ -182,7 +182,7 @@ test('an unsigned frame overtaken by the next verified head can only expire',()=
   const current={...identity,head:34n,root:'new'};
   const sample={...current,head:'34',account};
   const frame={plan_id:plan.id,at_ms:2749,sample};
-  const changed=(status,head=current)=>supersededWitness(plan,status,head,1000,16000);
+  const changed=(status,head=current)=>unsignedWitnessInterruption(plan,status,head,1000,16000)==='proposal_overtaken';
   assert.equal(changed(frame),true);
   for(const patch of [{plan_id:'other'},{at_ms:999},{at_ms:16001},{sample:null},
     ...['account','root','network','canister','source_id','config_hash','head','epoch']
@@ -226,4 +226,23 @@ test('a full Cannon neighbourhood does not hide affordable Reservoir sites on th
   const withheld=options(7,20000n,[account]);
   assert.deepEqual(types(withheld),['Wait']);
   assert(withheld.unavailable.some(x=>x.action.BuildReservoir&&x.reason==='UNKNOWN_PLAYER_INTERACTION_STOP'));
+});
+
+test('losing freshness during unsigned capture withholds the plan on the same verified head',()=>{
+  const identity={head:47n,root:'original',network:'pocketic-local',canister:'ic',epoch:'rules21',source_id:'index',config_hash:'configuration'};
+  const plan={id:'unsigned',account,identity};
+  const diagnostic={visible:true,connected:true,ready:true,kind:'stale',can_prepare:false,
+    head:'47',root:'original',sequence_root:'original',freshness_root:'original',at_ms:3546};
+  const frame={plan_id:plan.id,sample:null,diagnostic,at_ms:3546};
+  const classify=(status,current=identity)=>unsignedWitnessInterruption(plan,status,current,1000,16000);
+  assert.equal(classify(frame),'browser_authority_unavailable');
+  for(const patch of [{plan_id:'other'},{at_ms:999},{at_ms:16001},{sample:{}},{diagnostic:null},
+    ...[{visible:false},{connected:false},{ready:false},{kind:'slow'},{can_prepare:true},
+        {at_ms:1},{head:'46'},{root:'other'},{sequence_root:'other'},{freshness_root:'other'}]
+      .map(fields=>({diagnostic:{...diagnostic,...fields}}))]){
+    assert.equal(classify({...frame,...patch}),null);
+  }
+  for(const patch of [{root:'other'},{head:48n},{epoch:'next'}]){
+    assert.equal(classify(frame,{...identity,...patch}),null);
+  }
 });

@@ -141,8 +141,10 @@ Payment preparation and receipt presentation use different observations.
 For bootstrap and exhaustive qualification, the browser must agree on the exact
 verified head. If the unsigned capture times out, the sustained runner
 checks whether the browser and a separate verified observation now agree
-on a later head in the same epoch for that plan and account. Agreement
-can only disqualify the proposal. The runner records the interruption,
+on a later head in the same epoch for that plan and account. A connected
+browser can also report lost freshness during capture on the original
+verified head. Both outcomes withhold dispatch. A stale diagnostic never
+counts as a witness. The runner records the interruption,
 retains the reservation until normal expiry and requires a new decision.
 An unexplained bootstrap or required capture timeout still stops the run.
 
