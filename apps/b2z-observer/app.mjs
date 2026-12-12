@@ -16,6 +16,7 @@ import {ballPresentation} from './ball-presentation.mjs';
 const ballPoints=ballPresentation();
 import {createShell} from './shell.mjs';
 import {createArenaRenderer} from './render.mjs';
+import {activityDrawer,rememberActivity} from './arena-activity.mjs';
 import {createArcade} from './arcade.mjs';
 import deployment,{deploymentPolicy,deploymentConnection,deploymentSource} from './deployment.mjs';
 import {PlayoutClock} from '../../node_modules/@dtr/timeline-runtime/packages/client/playout.mjs';
@@ -59,6 +60,7 @@ function updateOptionalPayments(s){
 let bootError=null,catalog=null,session=null,paused=false,speed=1,lastFrame=null,lastHud=0;
 let cameraRestored=false,lastDetailsKey='';
 let deliveryPaused=false,visible=null,visibleTime=0,focusOnNextDraw=false;
+const updateActivity=activityDrawer(document);
 const arcade=createArcade(document,{paymentCurrent:()=>experienceAt(session,phase(),performance.now()).resolved.canPrepare}),camera=new Camera();
 const manufacturingStatus=document.createElement('span');
 manufacturingStatus.className='sr-only';
@@ -252,7 +254,7 @@ async function acquireLive(s,startupRetries=0){
     if(recording.deployment){
       const module=await import('./mainnet.mjs');
       if(!s.client){const connection=await deploymentConnection(recording.deployment,{signal:s.abort.signal});
-       s.verifyCertificate=connection.verifyCertificate;s.client=connection.client;s.readStatus=connection.readStatus;s.readSource=connection.readSource;
+       s.verifyCertificate=connection.verifyCertificate;s.client=connection.client;s.readStatus=connection.readStatus;s.readSource=connection.readSource;s.readActivity=connection.readActivity;
        if(connection.readCycles)cycleMonitor=publicCycleMonitor({read:connection.readCycles,onState(value){if(active(s)){s.publicCycles=value;s.publicCyclesAt=performance.now();renderCycleReadout(document,{...value,verifiedBurn:s.verifiedBurn});}}});
       }
       void refreshOperational(performance.now());
@@ -386,8 +388,10 @@ function updatePlayReference(s,world,events){
   if(!s.config)return;
   if(!document.hidden)arcade.render(world,s.config,s.source,s.root);
   s.receipts??=new Map();
-  for(const r of events?decodeCanonical(events).receipts:[])s.receipts.set(String(r.position),r);
+  const audit=events?decodeCanonical(events):{receipts:[],events:[]};
+  for(const r of audit.receipts)s.receipts.set(String(r.position),r);
   while(s.receipts.size>100)s.receipts.delete(s.receipts.keys().next().value);
+  if(s.readActivity)rememberActivity(s,audit);
   if(!document.hidden)arcade.receipts([...s.receipts.values()]);
 }
 async function refreshOperational(now){
@@ -498,6 +502,7 @@ function experienceAt(s,p,now){
 }
 function updateHud(){
  const s=session,p=phase(),now=performance.now(),{resolved,fresh,operationalFresh,presentation}=experienceAt(s,p,now);
+ updateActivity(s,Boolean(s?.ready&&!s.error&&fresh));
  const certifiedPricingTime=s?.mode==='live'&&s.root===s.freshnessRoot&&fresh&&/^\d{1,20}$/.test(s.certificateTimeNs??'')
    ?BigInt(s.certificateTimeNs):null;
  arcade.status({resolved,presentationLagSeconds:presentation?.lagSeconds??0,worldReady:Boolean(s?.ready&&!s.error&&fresh),certifiedPricingTime});document.body.dataset.phase=p;$('retry').hidden=!Boolean(bootError||s?.error);$('retry').textContent='Retry verification';

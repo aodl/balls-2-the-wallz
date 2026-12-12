@@ -56,3 +56,155 @@ test('paused monitoring can read a sixty-second certificate while payment freshn
  const s=make(t);await s.o.refresh();const snap=s.o.current,context={clock:()=>snap.observed_ns+60000000000n,campaign:{network:snap.reference.network,backend:snap.reference.canister,ledger:snap.source.ledger,recipient:snap.source.recipient,identity:snap.reference}};
  GameExecutor.prototype.checkSnapshot.call(context,snap,{freshMs:300000});assert.throws(()=>GameExecutor.prototype.checkSnapshot.call(context,snap),/STALE_SNAPSHOT/);
 });
+
+test('a browser-ready plan cannot cross the thirty-second certificate boundary before dispatch',async t=>{
+ const {o,advance}=make(t);
+ await o.refresh();
+ const original=o.current;
+ let now=original.observed_ns+29999000000n, submissions=0;
+ const campaign={id:'boundary',bootstrap_player:'first',network:original.reference.network,
+   backend:original.reference.canister,ledger:original.source.ledger,recipient:original.source.recipient,
+   index:original.source.index,identity:original.reference};
+ const plan={player:'first',action:{New:{}},policy_hash:'bound',expires_ns:now+30000000000n,
+   identity:original.reference};
+ const broker=Object.assign(Object.create(GameExecutor.prototype),{
+   observer:o,campaign,sustained:true,hash:'bound',clock:()=>now,
+   isApproved:()=>true,stopped:()=>false,bootstrapConfirmed:()=>false,rows:()=>[],
+   row:()=>({status:'prepared',immutable:plan}),ledger:{submit:()=>{submissions++;}},
+ });
+ broker.checkSnapshot(original);
+ now+=2000000n;
+ await assert.rejects(broker.submit_action('plan',campaign.id),/STALE_SNAPSHOT/);
+ assert.equal(submissions,0);
+ assert.equal(o.current.reference.root,original.reference.root);
+ assert.equal(o.current.observed_ns,original.observed_ns);
+ advance();
+ await o.refresh();
+ assert.notEqual(o.current.reference.root,original.reference.root);
+ broker.checkSnapshot(o.current);
+ assert.equal(submissions,0);
+});
+
+test('polls request only the certificate and publication until advancement, then recover atomically on retirement',async t=>{
+ const s=make(t),client=s.o.connection.client,requests=[];
+ const observation=client.observation.bind(client);
+ client.observation=async options=>{
+  requests.push(options.lean);
+  return observation(options);
+ };
+ await s.o.refresh();
+ await s.o.refresh();
+ assert.deepEqual(requests,[false,true]);
+ assert.equal(s.calls.bundles,1);
+ s.advance();
+ s.retired=1;
+ assert.equal((await s.o.refresh()).status,'resynchronised');
+ assert.deepEqual(requests,[false,true,true,false]);
+ assert.equal(s.o.current.reference.head,BigInt(b.head));
+});
+
+test('an older certificate for the same root cannot lower or renew the agent freshness floor',async t=>{
+ const s=make(t),o=s.o;
+ // Verify the archived response normally, then control only its issuance time.
+ const verify=o.connection.verifyCertificate;
+ let lag=0n;
+ o.connection.verifyCertificate=async(...args)=>{
+  const claim=await verify(...args);
+  return {...claim,certificate_time_ns:claim.certificate_time_ns-lag};
+ };
+ await o.refresh();
+ const first=o.current, ticket=o.sequence.last;
+ lag=16_000_000_000n;
+ const reply=await o.refresh();
+ assert.equal(reply.status,'stale_discarded');
+ assert.equal(reply.snapshot,first);
+ assert.equal(o.sequence.last,ticket);
+ assert.equal(o.history.at(-1),first);
+ assert.equal(o.metrics.stale_responses,1);
+ requireCertified(o.current,{freshMs:30000,nowNs:first.observed_ns+18_000_000_000n});
+ assert.throws(()=>requireCertified(o.current,{freshMs:30000,nowNs:first.observed_ns+31_000_000_000n}),/STALE_SNAPSHOT/);
+ s.invalidCertificate=true;
+ await assert.rejects(o.refresh());
+ assert.equal(o.current,first);
+ assert.equal(o.metrics.stale_responses,1);
+ s.invalidCertificate=false;
+ lag=0n;
+ assert.equal((await o.refresh()).status,'unchanged');
+ assert.equal(o.current.observed_ns,first.observed_ns);
+ s.advance();
+ await o.refresh();
+ assert.equal(o.current.reference.head,BigInt(b.head));
+});
+
+test('preparation can obtain an independent bundle while normal polls stay lean',async t=>{
+ const s=make(t),o=s.o,requests=[];
+ const read=o.connection.client.observation;
+ o.connection.client.observation=async options=>{
+  requests.push(options.lean);
+  return read(options);
+ };
+ await o.refresh();
+ const issued=o.current.observed_ns;
+ o.clock=()=>issued+10_000_000_000n;
+ await o.refresh({preparing:true});
+ o.clock=()=>issued+11_000_000_000n;
+ await o.refresh({preparing:true});
+ await o.refresh();
+ assert.deepEqual(requests,[false,true,true,false,true]);
+ assert.equal(s.calls.bundles,1);
+ const floor=o.current;
+ assert.throws(()=>requireCertified(floor,{freshMs:30000,nowNs:floor.observed_ns+31_000_000_000n}),/STALE_SNAPSHOT/);
+ s.invalidCertificate=true;
+ await assert.rejects(o.refresh({preparing:true}));
+ assert.equal(o.current,floor);
+ assert.deepEqual(requests,[false,true,true,false,true,true]);
+});
+
+test('the preflight bundle can improve a signed time but cannot regress it or rescue invalid signatures',async t=>{
+ const s=make(t),o=s.o,requests=[];
+ const read=o.connection.client.observation,verify=o.connection.verifyCertificate;
+ let lean=false,lag=32n,broken=false;
+ o.connection.client.observation=async options=>{
+  lean=options.lean;
+  requests.push(lean);
+  s.invalidCertificate=broken&&!lean;
+  return read(options);
+ };
+ o.connection.verifyCertificate=async(...args)=>{
+  const claim=await verify(...args);
+  return {...claim,certificate_time_ns:claim.certificate_time_ns-(lean?32n:lag)*1_000_000_000n};
+ };
+ await o.refresh();
+ const nowNs=o.current.observed_ns+32_000_000_000n;
+ o.clock=()=>nowNs;
+ const check=()=>requireCertified(o.current,{freshMs:30000,nowNs});
+ assert.throws(check,/STALE_SNAPSHOT/);
+ lag=50n;
+ assert.equal((await o.refresh({preparing:true})).status,'stale_discarded');
+ assert.throws(check,/STALE_SNAPSHOT/);
+ broken=true;
+ await assert.rejects(o.refresh({preparing:true}));
+ assert.throws(check,/STALE_SNAPSHOT/);
+ broken=false;
+ lag=11n;
+ await o.refresh({preparing:true});
+ assert.equal(check().observed_ns,nowNs-11_000_000_000n);
+ assert.deepEqual(requests,[false,true,false,true,false,true,false]);
+});
+
+test('advancement in the preflight bundle changes the decision root',async t=>{
+ const s=make(t),o=s.o;
+ await o.refresh();
+ const selected=o.current;
+ o.clock=()=>selected.observed_ns+12_000_000_000n;
+ const read=o.connection.client.observation;
+ o.connection.client.observation=async options=>{
+  if(!options.lean)s.advance();
+  return read(options);
+ };
+ const result=await o.refresh({preparing:true});
+ assert.equal(result.status,'advanced');
+ assert.equal(o.current.reference.head,BigInt(b.head));
+ assert.notEqual(o.current.reference.root,selected.reference.root);
+ assert.equal(s.calls.observations,3);
+});

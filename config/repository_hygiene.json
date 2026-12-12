@@ -15,6 +15,10 @@
     "evidence/B2Z/repository-consolidation/executables.json"
   ],
   "approved": {
+    "vendor/b2z/rules21-profile-cc2daaee.wasm.gz": {
+      "max_bytes": 1353945,
+      "reason": "Digest-pinned disposable Rules21 pre-cutover fixture required by installed upgrade and recovery tests across checkout paths."
+    },
     "evidence/B2Z/retained-payment-focus/before-about.jpg": {
       "max_bytes": 50000,
       "reason": "Reviewed redacted retained Fire composition at first native About focus, matched before capture."

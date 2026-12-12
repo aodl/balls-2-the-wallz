@@ -2,6 +2,7 @@
  * Pair one live attacker/defender and cancel the whole transfer. Other balls
  * survive, and dormancy depends only on the current island pool. */
 import {ownerAt,playerAt,neighbors,setOwner,validateWorld,validStrike,position} from './world.mjs';
+import {removeCapturedReservoirs} from '../../protocol/reservoir.mjs';
 import {SplitJob,rowRuns} from './territory-topology-v6.mjs';
 import {territoryPlayer,territoryBalls,pruneEmptyTerritory,mergeTerritories} from './territory-v6.mjs';
 import {reviveTerritory,metadataDelta} from './playability.mjs';
@@ -75,6 +76,9 @@ export class CaptureJob {
       if(id!==undefined){mergeTerritories(w,[this.root,id]);this.operations.push({kind:'relabel',from:id,to:this.root});this.merge_ids=this.merge_ids.filter(n=>n!==id);}
       else{this.reactivated=reviveTerritory(w,this.root);this.phase='commit';}
     }else if(this.phase==='commit'){
+      if (w.version >= 13 && this.target !== null && !this.pairs.length && ownerAt(original, this.target)) {
+        removeCapturedReservoirs(w, this.ranges);
+      }
       if(w.version>=7)this.removed_deflectors.push(...removeLostDeflectors(w));
       pruneRemoved(w);
       w.pending=w.pending.filter(p=>{if(validStrike(w,p))return true;this.cancelled_strikes.push(p.id);return false;});validateWorld(w);

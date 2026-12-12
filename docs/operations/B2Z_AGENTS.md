@@ -4,6 +4,123 @@ The current game is **Balls 2 the wallZ (B2Z)**. These tools reuse its v6 kernel
 shared memo/quote code and DTR/IC certificate verification. They add no canister,
 wallet protocol, login, backend controller capability or authenticated game epoch.
 
+## Reservoir competition
+
+The sustained runner uses the existing observer, journal and player broker.
+It considers one eligible player at a time, in rotation. Only the bootstrap
+player can act until the executor records the first verified receipt and
+browser presentation. Each policy sees public state and its own history.
+A decision records its head, holdings, standing, available funds, alternatives
+and unassessed scenarios. Repeated observations of that head do not trigger
+another decision for the same player. An advancing head invalidates an
+unsubmitted choice.
+
+First participation uses an affordable, single-Ball initial Cannon. The
+three scenarios must each show complete application and surviving active
+territory, a Cannon and a Ball. The recorded short-horizon utility can be
+negative because entry is a separate programme objective. This exception
+never applies to buying another Cannon. Later actions must improve on Wait.
+No player can borrow another's allocation. Missing receipt or presentation
+evidence stops further purchases for the affected player.
+
+The supervised comparison covers eight ticks, up to nine alternatives
+including Wait, and the three existing arrival scenarios. It has a
+300,000-work limit and a 15-second worker limit plus 300 ms for termination.
+A partial calculation yields Wait. The public planning interface retains
+its five-second limit. Slow ticks, changes beyond the horizon and actual
+opponent decisions remain sources of uncertainty.
+
+The journal of observations includes every recovered Rules21 publication,
+including quiet ticks. Compare the selected scenario rows only to the
+matching logical endpoint in the same epoch. Record actual elapsed time
+and admission delay separately. A missing endpoint stays unknown. For
+consecutive publications, destruction across the board equals the prior
+excavation count plus applied builds minus the current count. This includes
+neutral tiles. A player's change in holdings alone cannot identify
+destruction or attribute a capture.
+
+### Restart and financial authority
+
+The sustained mainnet pilot and the restricted executor share one private
+journal in the operator's home directory at
+`.local/share/b2z-goal-20261211/journal.db`. The operator initializes
+the programme once. A worker requires the existing grant bound to the
+charter, fixed window, operating ceiling and distribution account. A missing
+database, mismatched wallet, linked file or loose directory permissions
+blocks startup. Keep this database, its SQLite sidecars, browser requests,
+approvals and unreviewed evidence outside version control.
+
+A Linux advisory lock on `runner.lock` protects the worker for its lifetime.
+Never remove the lock file to start a second writer. Read `status.json`
+for the last observed certificate time, operational observation, decision
+slot, remaining budget and pending IDs. The journal determines liabilities.
+On restart reconcile unresolved submissions by their original identities.
+An interrupted browser observation requires investigation even if the
+payment subsequently reconciles.
+
+Monitoring can accept a certificate up to five minutes old. Payment
+requires at most 30 seconds of certificate age and an operational sample
+younger than 15 seconds. An unchanged game head can carry a new certificate.
+A successful browser observation never extends either limit. A verified
+older certificate for the identical root cannot replace or renew the
+newer signed time. After browser startup, the pilot checks the publication
+again. If that query confirms an unchanged head with less than the 20-second
+browser confirmation window left, the observer requests one atomic bundle.
+Both paths use the same verifier. A new root invalidates the decision and
+a stale observation still blocks payment. This read precedes preparation
+and cannot retry a transfer.
+
+Payment preparation and receipt presentation use different observations.
+Before dispatch the browser must agree with the executor on the exact
+verified head. If the unsigned capture times out, the sustained runner
+checks whether the browser and a separate verified observation now agree
+on a later head in the same epoch for that plan and account. Agreement
+can only disqualify the proposal. The runner records the interruption,
+retains the reservation until normal expiry and requires a new decision.
+An unexplained timeout still stops the run.
+
+After dispatch the Ledger position and authenticated
+receipt identify the action. At capped Trickle, presentation can still
+be behind that action when the next publication arrives. The witness
+can follow a continuous verified history within the same epoch while
+waiting for playback. It must still match the original account, action,
+receipt and resulting target. A gap, timeout or changed target leaves
+the presentation unproved. Never retry a payment to obtain a screenshot.
+
+### Disposable competition rehearsal
+
+Use the pinned Rules21 installed case of `tools/verify_rules20_installed.py`
+with `--recovery` pointing to the separately frozen, Rules21-compatible
+capped backend. The installed Rules20 module can be restored before
+preparation. Once the transition record is durable, recovery must
+understand that record and preserve the paid world. Exercise both
+prepared and paid states on the disposable host. Never use the failed
+legacy decoder probe on mainnet.
+
+For browser rehearsal also supply `--competition`, the locked release build of
+`native-conformance-v4` and a Python environment with the existing
+sandboxed Chromium witness. This extension runs after the paid-world
+transition and independent replay. The SDK creates ephemeral signers
+for ten distinct players and a distributor. All funds are valueless.
+The rehearsal uses the local Ledger and Index, the normal supervised
+pilot, one-Ball entries, a deliberately lost first response, and matching
+browser evidence. It exercises a journal reopen with the same signers.
+Mainnet identity persistence and sustained competitive play require
+separate evidence.
+
+Use `--profile-checkpoints` in a separate invocation to measure the
+instrumented backend after the exact transition. The first two checkpoints
+allow warm-up. Compare checkpoints 3–6 with 18–21 after the 16-slot
+retention window fills. A separate 900-second disposable protected sample
+measures background work with a fixed publication. Exclude the synthetic
+cycle adjustment preceding that sample. Compare deltas between consecutive settled
+samples, retaining the publication and artifact hashes. Do not extrapolate
+developer-speed costs to production without matching the workload and
+accounting for Index, treasury, timers, retention and system costs.
+
+The historical pilot instructions below describe earlier authorizations.
+They cannot activate the ten-player programme.
+
 ## Start with read-only inspection
 
 Use Node >=22.16 with the committed `package-lock.json` (`npm ci`).
@@ -317,13 +434,20 @@ The restricted executor independently fetches/rechecks the actual Ledger fee.
 ### Public browser witness
 
 `tools/b2z_pilot_browser.py --directory <private-pilot-directory>/browser` observes
-one public page and records actual receipt rows, played logical time and selected
-cannon presentation. It never signs or sends a transfer. The runner must see its
-ready marker before submitting. Successful Move receipts display **Accepted**;
-purchase rows display applied/partial quantities. Both must match the exact block,
-account, reason and receipt kind. Move checks also centre the displayed cannon
-through the product control and compare its presentation cell with the canonical
-receipt's destination. No reload/resync is used to make a witness pass.
+one player at a time in a fresh isolated browser context. Pass the verified
+public alias/account inventory using `--players`. The witness restricts IC POSTs
+to query and read_state. It declares a sending account, which supplies no
+signing authority. The runner requires a fresh marker for the exact plan,
+account, verified head, root, epoch, source and configuration before submission.
+
+After reconciliation the Arena activity entry must match the exact actor,
+block, action, applied or partial result and any launch count. The browser
+must play through the receipt's logical time and navigate the owned roster.
+Cannon and Diverter selection check the visible entity at its canonical cell.
+Reservoir selection checks the independently derived component and ownership
+count. A captured or changed target remains unresolved for visual evidence.
+The authenticated receipt and actual liability remain recorded independently.
+No reload is used to make a witness pass.
 
 A browser restart starts a new evidence window. It cannot retroactively establish
 no-refresh presentation for earlier actions. Preserve any missing witness as FAIL

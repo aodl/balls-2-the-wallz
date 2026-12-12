@@ -131,7 +131,7 @@ export function legacyReservoirBitmap(world) {
 
 export function migrateReservoirEncoding(world) {
   const ranges = bitmapRanges(world.reservoirs);
-  world.version = 11;
+  world.version = Math.max(11, world.version);
   if (ranges.length <= MAX_COMPACT_RANGES) {
     world.reservoir_ranges = ranges;
     delete world.reservoirs;
@@ -156,6 +156,45 @@ export function placeReservoir(world, cell) {
   } else if (right?.[0] === cell + 1) right[0] = cell;
   else ranges.splice(index, 0, [cell, cell + 1]);
   if (ranges.length > MAX_COMPACT_RANGES) {
+    world.reservoirs = legacyReservoirBitmap(world);
+    delete world.reservoir_ranges;
+  }
+}
+
+/** Subtract disjoint capture intervals in one pass, including detached fragments.
+ * The caller owns the proposal and supplies only committed enemy transfers. */
+export function removeCapturedReservoirs(world, transfers) {
+  const ranges = world.reservoir_ranges;
+  if (!transfers.length || ranges?.length === 0) return;
+  const cuts = transfers.slice().sort((a, b) => a[0] - b[0]);
+  if (!ranges) {
+    const digits = world.reservoirs.split('');
+    for (const [start, end] of cuts) {
+      for (let cell = start; cell < Math.min(end, digits.length * 4); cell++) {
+        const index = cell >>> 2;
+        digits[index] = (parseInt(digits[index], 16) & ~(1 << (cell % 4))).toString(16);
+      }
+    }
+    while (digits.at(-1) === '0') digits.pop();
+    world.reservoirs = digits.join('');
+    migrateReservoirEncoding(world);
+    return;
+  }
+  const retained = [];
+  let index = 0;
+  for (const [start, end] of ranges) {
+    let cursor = start;
+    while (index < cuts.length && cuts[index][0] < end) {
+      const [left, right] = cuts[index];
+      if (cursor < left) retained.push([cursor, left]);
+      cursor = Math.max(cursor, right);
+      if (right >= end) break;
+      index++;
+    }
+    if (cursor < end) retained.push([cursor, end]);
+  }
+  world.reservoir_ranges = retained;
+  if (retained.length > MAX_COMPACT_RANGES) {
     world.reservoirs = legacyReservoirBitmap(world);
     delete world.reservoir_ranges;
   }
@@ -188,4 +227,27 @@ export function validateReservoirs(world) {
   const occupancy = reservoirOccupancy(world);
   if (world.cannons.some(s => reservoirHas(occupancy, s.cell)) || world.deflectors.some(s => reservoirHas(occupancy, s.cell)))
     throw Error('RESERVOIR_OCCUPANCY');
+}
+
+// Read a single verified world. Ownership labels identify islands, not accounts.
+// Browser and simulator supply their existing canonical island lookup.
+export function reservoirStandings(world, islandAt) {
+  const byPlayer = new Map(world.playability.players.map(({id, account}) =>
+    [id, {account, holdings: 0}]));
+  const byIsland = new Map(world.playability.territories.map(({id, player}) =>
+    [id, byPlayer.get(player)]));
+  for (const cell of reservoirSites(reservoirOccupancy(world))) {
+    const island = islandAt(world, cell);
+    if (island === 0) continue;
+    const row = byIsland.get(island);
+    if (!row) throw Error('Unresolved Reservoir owner');
+    row.holdings++;
+  }
+  const rows = [...byPlayer.values()].sort((a, b) =>
+    b.holdings - a.holdings || (a.account < b.account ? -1 : a.account > b.account ? 1 : 0));
+  for (const [index, row] of rows.entries()) {
+    const previous = rows[index - 1];
+    row.rank = previous?.holdings === row.holdings ? previous.rank : index + 1;
+  }
+  return rows;
 }

@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 from build_embedded_frontend import ROOT, digest, report
-from verify_rules18_mainline import REVIEW_ASSETS
+from verify_rules18_mainline import reviewed_assets
 
 PRODUCTION_SOURCE = "351d96d7059f7f84957af1470c86a7028c588392"
 FROZEN_ASSETS = "evidence/B2Z/rules18-delegated-payments/artifacts"
@@ -38,10 +38,7 @@ def main():
     subprocess.run(["node", "tools/build_observer_playability.mjs", "--canister",
                     "s5ir5-gqaaa-aaaas-amyna-cai", "--output", str(refresh)], cwd=ROOT, check=True)
     updated = []
-    review = json.loads(REVIEW_ASSETS.read_text())
-    if not review or not set(review) <= {"app.mjs", "backend.did", "configuration-rules20.bin", "index.html", "style.css"} or "app.mjs" not in review:
-        raise ValueError("Unexpected prelaunch review asset override")
-    for name, checksum in review.items():
+    for name, checksum in reviewed_assets().items():
         source = refresh / name
         if digest(source.read_bytes()) != checksum:
             raise ValueError(f"Prelaunch review asset changed: {name}")

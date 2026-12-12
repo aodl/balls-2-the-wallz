@@ -204,7 +204,7 @@ jobs:
             --profile .work/rules19-profile.wasm --candidate .work/combined-prelaunch.wasm \
             --protection-probe .work/combined-prelaunch-probe.wasm \
             --world .work/rules19-paid-world.bin --output .work/ci-rules20-installed
-      - name: Rehearse frontend upgrade and exact installed premium frontend recovery
+      - name: Verify installed Rules20 to Rules21 transition, replay and frontend recovery
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -218,6 +218,12 @@ jobs:
           printf '%s  %s\n' e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d .work/rules20-installed-pair/rules20-combined-capped-trickle-backend.wasm | sha256sum --check
           ln .work/rules20-installed-frontend/{rules20-compact-actions-developer-frontend.wasm,frontend.wasm}
           export CARGO_TARGET_DIR="$PWD/.work/dev-target"
+          gzip -dc vendor/b2z/rules21-profile-cc2daaee.wasm.gz > .work/rules21-fixture-profile.wasm
+          python -B tools/verify_rules20_installed.py --case rules21_reservoir_epoch --recovery .work/prelaunch-trickle.wasm \
+            --installed .work/rules20-installed-pair/rules20-combined-capped-trickle-backend.wasm \
+            --compact .work/rules19-production.wasm --profile .work/rules21-fixture-profile.wasm \
+            --candidate .work/combined-prelaunch.wasm --world .work/rules19-paid-world.bin \
+            --artifacts /home/runner/dtr-s09-artifacts --output .work/ci-rules21-installed
           export B2Z_DEV_SPEED_FRONTEND="$PWD/.work/qualified-dev-frontend/ci-dev-a/release"
           export B2Z_DEV_FRONTEND_RECOVERY="$PWD/.work/rules20-installed-frontend"
           PYTHONPATH=tools python -B - <<'PY_CODE'
@@ -301,7 +307,7 @@ jobs:
               "ci-combined-frontend-recovery/logs/**/*",
               "ci-certified-burn-*/**/*.json", "ci-certified-burn-*/**/*.log",
               "ci-certified-burn-live/evidence/*/*.png",
-              "ci-rules20-installed/**/*", "ci-prelaunch-trickle/**/*",
+              "ci-rules21-installed/**/*", "ci-rules20-installed/**/*", "ci-prelaunch-trickle/**/*",
               "ci-dev-isolated/results.json", "ci-dev-isolated/deployment/dev-speed.json",
               "ci-dev-isolated/logs/**/*",
               "ci-rules19-cost/**/*", "ci-rules19-scale/**/*", "ci-rules19-browser/**/*",

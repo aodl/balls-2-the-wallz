@@ -129,6 +129,12 @@ impl Transition {
             ..Self::new()
         }
     }
+    pub fn rules21() -> Self {
+        Self {
+            version: 18,
+            ..Self::new()
+        }
+    }
     pub fn rules19_recovery() -> Self {
         Self {
             version: 17,
@@ -139,7 +145,7 @@ impl Transition {
         self.phase != "complete" && self.phase != "fenced"
     }
     pub fn validate(&self) -> Result<()> {
-        if !matches!(self.version, 1..=17)
+        if !matches!(self.version, 1..=18)
             || !(["ledger", "index", "drain", "ready", "complete"].contains(&self.phase.as_str())
                 || self.version == 17 && ["recover", "fenced"].contains(&self.phase.as_str()))
             || self.recovery_source_complete && self.version != 17

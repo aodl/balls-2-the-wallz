@@ -7,9 +7,7 @@ from pathlib import Path
 
 from build_embedded_frontend import reproducible_gzip
 
-ROOT = Path(__file__).resolve().parents[1]
-REVIEWED = ROOT / "config/frontend/rules20-combined-review-assets.json"
-APP_PATHS = {"/app.mjs", "/index.html", "/style.css", "/configuration-rules20.bin", "/backend.did"}
+from verify_rules18_mainline import reviewed_assets
 
 
 def sha(data):
@@ -22,13 +20,17 @@ def main():
     parser.add_argument("observer", type=Path, help="build_observer_playability.mjs output at the reviewed source")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    reviewed = json.loads(REVIEWED.read_text())
+    reviewed = reviewed_assets()
     inventory = json.loads((args.legacy / "inventory.json").read_text())
+    paths = {row["path"] for row in inventory}
+    additions = {"/" + name for name in reviewed} - paths
+    if len(paths) != len(inventory) or additions - {"/configuration-rules21.bin"}:
+        raise ValueError("Unexpected legacy asset inventory")
     args.output.mkdir(parents=True)
     for asset in inventory:
         path = asset["path"]
         replacement = None
-        if path in APP_PATHS:
+        if path.removeprefix("/") in reviewed:
             name = path.removeprefix("/")
             replacement = (args.observer / name).read_bytes()
             if sha(replacement) != reviewed[name]:
@@ -54,6 +56,15 @@ def main():
             else:
                 target.write_bytes(body)
                 variant.update(sha256=sha(body), bytes=len(body))
+    for path in additions:
+        name = path.removeprefix("/")
+        body = (args.observer / name).read_bytes()
+        if sha(body) != reviewed[name]:
+            raise ValueError("Reviewed configuration digest mismatch: " + path)
+        (args.output / name).write_bytes(body)
+        inventory.append({"path": path, "variants": [{"encoding": "identity", "embedded_path": name,
+                                                      "sha256": sha(body), "bytes": len(body)}]})
+    inventory.sort(key=lambda row: row["path"])
     (args.output / "inventory.json").write_text(json.dumps(inventory, indent=2) + "\n")
 
 

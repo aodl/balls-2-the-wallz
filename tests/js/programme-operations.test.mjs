@@ -1,0 +1,136 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {accountIdentifier} from '../../apps/b2z-observer/identity.mjs';
+import {cmcRoute,initializeOperations,provisionJournal,operatingJournal} from '../../packages/agents/b2z/operations.mjs';
+
+const wallet=accountIdentifier('aaaaa-aa');
+const backend='s5ir5-gqaaa-aaaas-amyna-cai';
+const frontend='s2jxj-liaaa-aaaas-amynq-cai';
+const start=BigInt(Date.parse('2026-12-11T20:00:00Z'))*1000000n;
+const sample={target:backend,cyclesPerIcp:1000000000000n,shortfallCycles:500000000001n,
+  walletBalance:300000000n,gameplayReserve:100000000n,recoveryReserve:50000000n,
+  fee:10000n,observedNs:start,preflightSha256:'a'.repeat(64)};
+function setup(t){
+  let now=start;
+  const dir=mkdtempSync(join(tmpdir(),'operations-')),dbs=[];
+  t.after(()=>{dbs.forEach(db=>db.close());rmSync(dir,{recursive:true,force:true});});
+  return {advance:n=>now+=n,open:(payer=wallet)=>{
+    const db=new DatabaseSync(join(dir,'journal.db'));dbs.push(db);
+    if(dbs.length===1)initializeOperations(db,wallet,now);
+    return operatingJournal(db,payer,()=>now);
+  }};
+}
+test('fixed CMC routes, rounded necessary debit, cumulative solvency and fixed window',t=>{
+  const s=setup(t),j=s.open();
+  assert.equal(cmcRoute(backend),'01db2df26557f23705b1733728e728d3f44d17e30ffd79ee9886a9642fe59109');
+  assert.notEqual(cmcRoute(frontend),cmcRoute(backend));
+  assert.throws(()=>cmcRoute('aaaaa-aa'),/TARGET/);
+  assert.throws(()=>s.open(accountIdentifier('2vxsx-fae')),/IMMUTABLE/);
+  assert.throws(()=>j.reserve({...sample,gameplayReserve:0n}),/SOLVENCY/);
+  assert.throws(()=>j.reserve({...sample,walletBalance:200010000n}),/SOLVENCY/);
+  assert.throws(()=>j.reserve({...sample,recoveryReserve:149990000n}),/CEILING/);
+  assert.throws(()=>j.reserve({...sample,observedNs:start-60000000000n}),/STALE/);
+  s.advance(-1n);
+  assert.throws(()=>j.reserve(sample),/ROLLBACK/);
+  s.advance(14n*86400n*1000000000n);
+  assert.throws(()=>j.reserve(sample),/EXPIRED/);
+  assert.equal(j.inventory().committed,0n);
+});
+test('interrupted transfer and notification stay reserved across both canisters and restarts',t=>{
+  const s=setup(t),j=s.open();
+  const {id,plan}=j.reserve(sample);
+  assert.equal(plan.amount,50000001n);
+  assert.equal(s.open().inventory().committed,50010001n);
+  assert.throws(()=>s.open().reserve({...sample,target:frontend}),/UNRESOLVED/);
+  const tx={id:100n,transaction:{memo:plan.memo,icrc1_memo:[],
+    created_at_time:[{timestamp_nanos:start}],operation:{Transfer:{from:wallet,to:plan.to,
+      fee:{e8s:plan.fee},amount:{e8s:plan.amount},spender:[]}}}};
+  const wrong=structuredClone(tx);wrong.transaction.operation.Transfer.to=cmcRoute(frontend);
+  assert.throws(()=>j.recordTransfer(id,wrong),/LEDGER_MISMATCH/);
+  j.recordTransfer(id,tx);
+  assert.deepEqual(s.open().beginNotification(id),{canister_id:backend,block_index:100n});
+  assert.throws(()=>j.beginNotification(id),/STAGE/);
+  assert.throws(()=>j.reserve(sample),/UNRESOLVED/);
+  const credit={burn:{id:101n,transaction:{operation:{Burn:{from:plan.to,amount:{e8s:plan.amount}}}}},
+    creditedCycles:500000010000n,walletAfter:249989999n,creditEvidence:{
+      target:backend,block:100n,observedCredit:500000010000n,settled:true,sha256:'b'.repeat(64)}};
+  assert.throws(()=>j.settle(id,{...credit,creditedCycles:1n}),/SETTLEMENT/);
+  assert.throws(()=>j.settle(id,{...credit,burn:{...credit.burn,id:99n}}),/BURN_MISMATCH/);
+  s.open().settle(id,credit);
+  assert.equal(j.inventory().remaining,149989999n);
+  assert.throws(()=>j.reserve(sample),/ALREADY_USED/);
+  const next={...sample,walletBalance:credit.walletAfter,preflightSha256:'c'.repeat(64),target:frontend};
+  assert.throws(()=>j.reserve({...next,recoveryReserve:100000000n}),/CEILING/);
+  j.reserve(next);
+  assert.equal(s.open().inventory().committed,100020002n);
+});
+
+import {checkJournalFiles,requireGrant} from '../../packages/agents/b2z/grant.mjs';
+import {chmodSync,linkSync,symlinkSync,unlinkSync,writeFileSync} from 'node:fs';
+
+test('missing journal, unsafe directory, linked journal and redirected WAL fail closed',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'grant-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const path=join(dir,'journal.db');
+  assert.throws(()=>checkJournalFiles(path),/PRIVATE_PROGRAMME_JOURNAL/);
+  writeFileSync(path,'',{mode:0o600});
+  checkJournalFiles(path);
+  chmodSync(dir,0o750);
+  assert.throws(()=>checkJournalFiles(path),/PRIVATE_PROGRAMME_DIRECTORY/);
+  chmodSync(dir,0o700);
+  linkSync(path,path+'.link');
+  assert.throws(()=>checkJournalFiles(path),/PRIVATE_PROGRAMME_JOURNAL/);
+  unlinkSync(path+'.link');
+  symlinkSync(path,path+'-wal');
+  assert.throws(()=>checkJournalFiles(path),/PRIVATE_PROGRAMME_JOURNAL/);
+});
+
+test('worker requires the operator’s existing charter and distribution account binding',t=>{
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  assert.throws(()=>requireGrant(db,wallet),/no such table/);
+  initializeOperations(db,wallet,start);
+  requireGrant(db,wallet);
+  assert.throws(()=>requireGrant(db,accountIdentifier(backend)),/IMMUTABLE_OPERATING_GRANT/);
+  db.exec("UPDATE operator_grant SET binding='different-grant'");
+  assert.throws(()=>requireGrant(db,wallet),/IMMUTABLE_OPERATING_GRANT/);
+});
+
+test('opening a journal cannot initialize or replace a grant or lost conversion history',t=>{
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  const open=()=>operatingJournal(db,wallet,()=>start);
+  assert.throws(open,/no such table/);
+  assert.throws(()=>initializeOperations(db,wallet,0n),/EXPIRED/);
+  initializeOperations(db,wallet,start);
+  const j=open(), {id}=j.reserve(sample);
+  assert.throws(()=>initializeOperations(db,wallet,start),/already exists/);
+  assert.equal(open().inventory().pending.id,id);
+  db.exec('DROP TABLE conversions');
+  assert.throws(open,/no such table/);
+  assert.throws(()=>initializeOperations(db,wallet,start),/already exists/);
+  assert.throws(()=>requireGrant(db,wallet),/no such table/);
+});
+
+test('private journal provisioning refuses a partial or repeated initialization',t=>{
+  const base=mkdtempSync(join(tmpdir(),'provision-'));
+  t.after(()=>rmSync(base,{recursive:true,force:true}));
+  const path=join(base,'grant','journal.db');
+  assert.throws(()=>provisionJournal(path,wallet,0n),/EXPIRED/);
+  provisionJournal(path,wallet,start);
+  checkJournalFiles(path);
+  assert.throws(()=>provisionJournal(path,wallet,start),/EEXIST/);
+  const db=new DatabaseSync(path);
+  try{
+    const j=operatingJournal(db,wallet,()=>start);
+    j.reserve(sample);
+    assert.equal(j.inventory().committed,50010001n);
+  }finally{db.close();}
+  unlinkSync(path);
+  assert.throws(()=>provisionJournal(path,wallet,start),/EEXIST/);
+  assert.throws(()=>checkJournalFiles(path),/PRIVATE_PROGRAMME_JOURNAL/);
+});

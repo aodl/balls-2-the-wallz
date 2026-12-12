@@ -78,7 +78,11 @@ corresponding regressions. A screenshot is not behaviour evidence.
 
 The screen contains the arena, B2Z / quiet “on ICP”, one status button, account chip,
 contextual Join or My cannons, a small camera group (Widest arena view, Zoom out/in),
-a persistent bottom-right world map and a one-line Cycles control.
+a persistent bottom-right world map and a compact Cycles control next to game pace.
+When available, show the management balance and the certified estimate of settled net
+cycle decline together. On narrow displays the two values can occupy separate lines
+within the same target. Burn-only, stale and unavailable observations retain their
+own meaning and do not affect gameplay admission or payment preparation (UX-06/11/13).
 Help is an entry in the secondary Account panel menu; it requires no declaration. No unavailable network selector, permanent action rail,
 onboarding modal, live pause/restart/download controls or payment-report workflow.
 
@@ -1580,7 +1584,10 @@ details distinguish management total, approximate certified net-balance burn, fr
 and authoritative driver operation. The reading pane clears the actual compass and
 minimap hit targets. The HUD and structure rosters participate in measured placement.
 The complete roster row and Close target fit after repeated layout passes. Game
-status leaves the rail accessible throughout reading and disclosure changes.
+status and Inspect ownership leave the rail accessible throughout reading and
+disclosure changes. On short screens the ownership text scrolls above the
+compass. A tap on an exposed tile replaces the previous inspected object
+with that tile and its displayed owner without preparing a payment.
 An off-screen source has its own reachable recovery control. Recovery retains
 the source and its draft. Short landscape leaves a measured gap between the
 rail and the camera controls as text size changes. Keyboard focus, hover and
@@ -1594,3 +1601,37 @@ wallet control and check its visible area. The projected heading must remain
 legible locally at the aim handle even where a longer guide passes under the
 workspace. Keyboard activation of the multi-Cannon launcher focuses its first
 choice. The roster exposes its expanded state and remains nonmodal.
+
+### Rules21 candidate — competitive progress and arena history
+
+Under verified Rules21, the objective is to hold the most Reservoir tiles.
+The account menu shows the declared player's current tile total and rank.
+The standings include every registered funding account, including those with
+zero holdings. Equal totals share competition rank (1, 1, 3). Account order
+only stabilizes the display. Different islands and connected basins count
+by tile. Neutral excavations count for nobody until claimed. Area-time and
+territory remain available in Account. No rank creates a payout.
+
+A successful enemy capture destroys each captured excavation, including tiles
+in transferred fragments. The new owner gets ordinary terrain. Neutralisation,
+same-owner relabels, cancelled attempts and rebounds leave the excavation in
+place. Building costs exactly 10,000 e8s received, with the Ledger fee separate.
+Earlier rules retain their own tariff and receipts. Close predecessor payment
+preparations at the authenticated transition. Never automatically resubmit.
+
+Arena activity opens from Menu. One read of up to 32 records uses the Index
+and receiving account from the verified source. Explicit refresh repeats that
+read. Rendering and receipt reconciliation add no polling. Show Ledger position
+and block time in UTC. The history is a bounded view, with possible gaps.
+A valid incoming gameplay memo describes a request. Match its exact transfer
+fields and position to a verified receipt before reporting the outcome.
+Requests beyond the last processed position remain pending at the verified
+head. Missing historical outcomes stay unknown. Show a Shout as plain text
+only when the matching launch or action annotation agrees. No location jumps
+are inferred from memos. Account approvals, treasury movements, autonomous
+captures and other players' private wallet activity have no entries here.
+
+Authority loss hides current standings and feed outcomes until fresh
+verification. Query failures in the history drawer do not affect gameplay
+verification or authorize a payment. Keep Close, keyboard return, and all
+Menu routes reachable on narrow and short displays.

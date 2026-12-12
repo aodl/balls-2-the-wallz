@@ -32,7 +32,52 @@ export function forecastWorkerArgs(args = process.execArgv) {
   }
   return out;
 }
-export async function evaluateActions(
+export async function evaluateActions(board, account, options) {
+  return evaluateBounded(5000, board, account, options);
+}
+
+// Keep the three public scenarios together for every candidate, including Wait.
+// Size the next comparison from this player's own completed scenario throughput.
+// Aim for ten seconds inside the 15s limit, allowing for worker setup and load.
+export function comparisonWindow(choices, previous, offset) {
+  const wait = choices.find(c => c.action.Wait);
+  check(wait && choices.length <= 9, "WAIT_REQUIRED");
+  const paid = choices.filter(c => !c.action.Wait);
+  const capacity = previous?.capacity ?? 72;
+  integer(capacity, 8, 72);
+  integer(offset, 0, 65535);
+  const horizon = capacity >= 16 ? 8 : 4;
+  const count = Math.max(1, Math.floor(capacity / horizon) - 1);
+  if (count >= paid.length) return {choices, horizon, omitted:[]};
+  const start = offset % paid.length;
+  const rotated = [...paid.slice(start), ...paid.slice(0,start)];
+  return {choices:[wait,...rotated.slice(0,count)], horizon,
+    omitted:rotated.slice(count).map(c=>c.id)};
+}
+
+export function measuredCapacity(evaluation, previous) {
+  if (evaluation.cache_hit || evaluation.candidates.length < 2 ||
+      !['complete','bounded_partial','hard_timeout'].includes(evaluation.status)) return previous;
+  const {elapsed_ms, total_work} = evaluation.measurements;
+  const complete = evaluation.forecasts.filter(f=>f.status==='complete').length;
+  const slots = complete * evaluation.bounds.horizon;
+  const capacity = Math.floor(slots / 3 * Math.min(10000 / Math.max(1,elapsed_ms),
+    240000 / Math.max(1,total_work ?? 0)));
+  return {capacity:Math.max(8,Math.min(72,capacity))};
+}
+
+// The supervised runner computes one player's entire comparison before it
+// reserves any payment. Public requests keep their original five-second limit.
+export async function evaluateCompetitiveTurn(board, account, choices, feeE8s, horizon = 8) {
+  integer(horizon, 4, 8);
+  check(board.world.version === 13, "COMPETITIVE_RULES_REQUIRED");
+  return evaluateBounded(15000, board, account, {
+    choices, feeE8s, horizon, maxCandidates:9, maxMs:15000, maxWork:300000,
+  });
+}
+
+async function evaluateBounded(
+  maxWallMs,
   board,
   account,
   {
@@ -53,7 +98,7 @@ export async function evaluateActions(
 ) {
   integer(horizon, 1, 16);
   integer(maxCandidates, 1, 16);
-  integer(maxMs, 50, 5000);
+  integer(maxMs, 50, maxWallMs);
   integer(maxWork, 1, 1000000);
   check(
     delaySeconds.length === 3 &&
@@ -145,6 +190,7 @@ export async function evaluateActions(
       {
         account,
         choices,
+        feeE8s,
         horizon,
         scenarios,
         maxWork,
@@ -192,6 +238,7 @@ export async function evaluateActions(
       snapshot: board.snapshot,
       account,
       choices,
+      feeE8s,
       horizon,
       scenarios,
       maxWork,
@@ -243,6 +290,10 @@ export async function evaluateActions(
     },
     assumptions: {
       scenarios,
+      ...(board.snapshot.world.authorization && {
+        fee_e8s:feeE8s,
+        synthetic_payment:"Direct transfers assumed recorded and created at the simulated tick boundary. Positions and raw digests are hypothetical.",
+      }),
       known_unassessed_schedules: [
         {
           own_admission_tick: 0,

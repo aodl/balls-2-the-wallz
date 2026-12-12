@@ -9,6 +9,9 @@ import {
   position,
   Q,
 } from "../../kernels/b2z/world.mjs";
+import { tariffs20,priceAtTariff } from "../../kernels/b2z/economy20.mjs";
+import { reservoirOccupancy, reservoirSites, reservoirStandings } from "../../protocol/reservoir.mjs";
+import { contextSites } from "../../../apps/b2z-observer/context-sites.mjs";
 import { ballPrice, cannonPrice } from "../../kernels/b2z/pricing-v6.mjs";
 import {
   legalAdjacentSites,
@@ -70,7 +73,14 @@ export class BoardAnalysis {
     this.history = history;
     this.receipts = receipts;
     this.local = local;
-    check(this.world.version === 6, "EXPECTED_V6");
+    check([6,12,13].includes(this.world.version), "UNSUPPORTED_ANALYSIS_SCHEMA");
+    if (this.world.version >= 12) {
+      const w=this.world;
+      this.rates=tariffs20(w.economy,w.economy_formula_start_ns,w.playability.elapsed_ns);
+      this.standings=reservoirStandings(w,ownerAt);
+      this.ballCounts=new Map();
+      for (const b of w.balls) this.ballCounts.set(b.owner,(this.ballCounts.get(b.owner)??0)+1);
+    }
     this.rows = Array.from({ length: this.world.height }, (_, y) =>
       rowRuns(this.world, y),
     );
@@ -205,6 +215,15 @@ export class BoardAnalysis {
         "Launch heading is available only where retained; exact current velocity is authoritative.",
     };
   }
+  marginal(base, held) {
+    const prices=[this.rates.current,this.rates.previous].filter(Boolean)
+      .map(rate=>priceAtTariff(rate,base,held)).filter(price=>price!==null);
+    return prices.reduce((best,p)=>best===null||p<best?p:best,null);
+  }
+  nextBall(r) {
+    if (!this.rates) return ballPrice(r.balls.length);
+    return this.marginal(this.snapshot.configuration.ball_base_e8s,this.ballCounts.get(r.player)??0);
+  }
   island(r) {
     return {
       id: r.id,
@@ -216,7 +235,7 @@ export class BoardAnalysis {
       cannon_ids: r.cannons.map((c) => c.id),
       ball_ids: r.balls.map((b) => b.id),
       supporting_balls: r.balls.length,
-      next_ball_e8s: ballPrice(r.balls.length),
+      next_ball_e8s: this.nextBall(r),
       frontier_edges: r.frontier_edges,
       adjacent_players: [...r.neighbours].map(([player, edges]) => ({
         player,
@@ -335,6 +354,34 @@ export class BoardAnalysis {
       },
     });
   }
+  // Retain terminal measurements for exact logical-horizon comparisons.
+  // This is public board state. No other player's decisions or budget enter it.
+  competitionObservation(players) {
+    const w=this.world;
+    check(w.version===13, "COMPETITIVE_RULES_REQUIRED");
+    const built=(this.snapshot.events.receipts??[]).filter(r=>
+      r.kind==="reservoir_built" && r.status==="applied");
+    const occupied=reservoirOccupancy(w);
+    let tiles=0;
+    if(Array.isArray(occupied)){
+      for(const [lo,hi] of occupied)tiles+=hi-lo;
+    } else {
+      for(const _ of reservoirSites(occupied))tiles++;
+    }
+    return {
+      elapsed_ns:w.playability.elapsed_ns,
+      reservoir_tiles:tiles, built:built.length,
+      players:players.map(({alias,account_identifier:account})=>{
+        const own=this.playerSummary(account);
+        return {alias,holdings:own.reservoirs.holdings,rank:own.reservoirs.rank,
+          built:built.filter(r=>r.account===account).length,
+          territory:own.cells,cannons:own.cannon_ids,balls:own.balls,
+          dormant_cannons:w.playability.lifecycle.filter(l=>
+            l.player===own.player_id && l.deadline_ns!==undefined).length,
+          diverters:own.diverters.length};
+      }),
+    };
+  }
   playerSummary(account) {
     const w = this.world,
       p = w.playability.players.find((p) => p.account === account),
@@ -350,12 +397,16 @@ export class BoardAnalysis {
         0n,
         1n,
       ],
-      next_cannon_e8s: cannonPrice(mine.length),
+      next_cannon_e8s: this.rates ? this.marginal(this.snapshot.configuration.join_e8s,mine.length) : cannonPrice(mine.length),
+      ...(this.rates && {
+        reservoirs:this.standings.find(r=>r.account===account)??{holdings:0,rank:null},
+        diverters:w.deflectors.filter(d=>d.owner===p?.id),
+      }),
       islands: islands.map((r) => ({
         id: r.id,
         balls: r.balls.length,
         cells: r.cells,
-        next_ball_e8s: ballPrice(r.balls.length),
+        next_ball_e8s: this.nextBall(r),
       })),
     };
   }
@@ -518,7 +569,8 @@ export class BoardAnalysis {
       cannons: r.cannons.map((c) => this.cannon(c)),
       balls: r.balls.map((b) => this.ball(b)),
       new_cannon_sites: bounded(
-        legalAdjacentSites(this.world, account).filter((c) =>
+        legalAdjacentSites(this.world, account,this.snapshot.configuration).filter((c) =>
+          (!this.rates || !contextSites(this.world,this.snapshot.configuration).reason(account,c)) &&
           neighbors(c, 1000, 1000, true).some(
             (n) => ownerAt(this.world, n) === id,
           ),
@@ -529,7 +581,7 @@ export class BoardAnalysis {
         cannon: c.id,
         cells: [
           ...new Set(cells.slice(0, 8).flatMap((r) => [r.start, r.end - 1])),
-        ].filter((cell) => legalMove(this.world, account, c.id, cell)),
+        ].filter((cell) => legalMove(this.world, account, c.id, cell,this.snapshot.configuration)),
       })),
       potential_splits_and_merges: {
         split_candidates: r.narrow,
@@ -671,6 +723,14 @@ export function ballOutcomes(before, after, audits, account) {
         alive.add(b.id);
         births.push(row);
         pending.push({ row, ball: b });
+      }
+      if (["reservoir_built","deflector_built","deflector_reoriented","deflector_moved"].includes(e.kind)) {
+        const receipt = accepted[receiptIndex++];
+        check(receipt?.kind === e.kind && receipt.cell === e.cell &&
+          receipt.structure?.id === e.structure?.id &&
+          receipt.structure?.cell === e.structure?.cell &&
+          receipt.structure?.orientation === e.structure?.orientation &&
+          segment.inputs.some(i => i.position === receipt.position), "FORECAST_STRUCTURE_RECEIPT");
       }
       if (e.kind === "purchase_completed" || e.kind === "cannon_moved") {
         const receipt = accepted[receiptIndex++];

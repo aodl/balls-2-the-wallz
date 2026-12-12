@@ -1,0 +1,169 @@
+"""Native input on controlled Rules21 worlds, separate from certified delivery."""
+import argparse
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+from b2z_pilot_receipt import find_activity_receipt, focus_owned_target
+from rail_clearance_browser import SIZES, TARGET, declare, settle
+
+
+def verify(browser, origin, out):
+    page = browser.new_page(viewport={"width":320,"height":640})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    declare(page, origin+'/?case=competition&rules21')
+    account = page.evaluate('fixture.world().cannons[0].account')
+    diverter = page.evaluate('fixture.world().deflectors[0]')
+    for target in [dict(kind='cannons', entry=1),
+                   dict(kind='diverters', entry=diverter['id'], orientation=diverter['orientation']),
+                   dict(kind='reservoirs', entry=998000, owned=4, total=4)]:
+        focus_owned_target(page, account, target)
+        page.locator('#close-panel').click()
+    page.evaluate("fixture.render('competition','retired')")
+    expect(page.locator('#centre-cannon')).to_have_accessible_name('My cannon')
+    selected = focus_owned_target(page, account, dict(kind='cannons', entry=1))
+    assert selected == {'title':'Cannon #1', 'label':'My cannon'}
+    page.screenshot(path=out/'single-cannon.png')
+    page.locator('#close-panel').click()
+    page.evaluate("fixture.render('competition','initial')")
+    expect(page.locator('#centre-cannon')).to_have_accessible_name('My cannons')
+    chip = page.locator('#standing-chip')
+    menu = page.locator('#identify-button')
+    expect(page.locator('#standing-count')).to_have_text('4')
+    expect(page.locator('#standing-rank')).to_have_text('#1')
+    rows = []
+    for width,height in SIZES:
+        page.set_viewport_size(dict(width=width,height=height))
+        settle(page)
+        expect(chip).to_be_visible()
+        sample = menu.evaluate(TARGET)
+        sample['width'] = width
+        sample['height'] = height
+        sample['content'] = menu.inner_text()
+        sample['pace'] = page.locator('#arena-note').evaluate("""n=>({
+            text:n.textContent, height:n.clientHeight, contentHeight:n.scrollHeight,
+            width:n.clientWidth, contentWidth:n.scrollWidth
+        })""")
+        rows.append(sample)
+        (out/'measurements.json').write_text(json.dumps(rows,indent=2))
+        page.screenshot(path=out/f'hud-{width}.png')
+        assert all(sample['hits']) and sample['rect']['right'] <= width and sample['rect']['height'] >= 44, sample
+        pace = sample['pace']
+        assert pace['text']=='Slow prelaunch' and pace['height']>=pace['contentHeight'] and pace['width']>=pace['contentWidth'], sample
+        menu.focus()
+        page.keyboard.press('Enter')
+        standings = page.locator('#standings')
+        if not standings.evaluate('node=>node.open'):
+            standings.locator('summary').click()
+        mine = page.locator('#standing-rows tr[aria-current]')
+        expect(mine).to_contain_text('You')
+        expect(mine.locator('td').last).to_have_text('4')
+        assert page.locator('#menu-routes').evaluate('n=>n.scrollWidth<=n.clientWidth')
+        assert page.locator('#standing-table th').evaluate_all("""headers=>headers.every(h=>{
+          const r=document.createRange();r.selectNodeContents(h);
+          return r.getClientRects().length===1;
+        })""")
+        page.screenshot(path=out/f'ranks-{width}.png')
+        page.keyboard.press('Escape')
+        expect(menu).to_be_focused()
+    page.evaluate("fixture.status({worldReady:false,resolved:{kind:'delivery',label:'Connection delayed',canPrepare:false}})")
+    expect(chip).to_be_hidden()
+    menu.click()
+    expect(page.locator('#standing-table')).to_be_hidden()
+    expect(page.locator('#standing-status')).to_contain_text('Waiting')
+    page.evaluate("fixture.render('competition','occupied')")
+    expect(page.locator('#standing-count')).to_have_text('5')
+    expect(page.locator('#standing-rows tr[aria-current] td').last).to_have_text('5')
+    page.keyboard.press('Escape')
+    page.evaluate("""()=>{
+      const account=fixture.world().cannons[0].account;
+      const memo=new TextEncoder().encode('FIRE 1 0 3|<img src=x>');
+      const text=Array.from(memo,b=>b.toString(16).padStart(2,'0')).join('');
+      const position=42n, time=1795543283000000000n;
+      const session={
+        receipts:new Map(),annotations:new Map([['42',{version:1,position,account,cry:'<img src=x>'}]]),
+        sequence:{last:{publication:{head:{source_to_exclusive:43n}}}},root:'controlled',
+        async readActivity({recipient}){
+          window.activityReads++;
+          this.receipts.set('42',{position,account,amount:10000n,status:'partially_applied',actual_quantity:1,
+            transfer:{to:recipient,spender:null,fee:10000n,ledger_recorded_ns:time,created_at_ns:null,legacy_memo:0n,memo:text}});
+          return [{id:position,transaction:{memo:0n,icrc1_memo:[memo],timestamp:[{timestamp_nanos:time}],
+            created_at_time:[],operation:{Transfer:{from:account,to:recipient,amount:{e8s:10000n},fee:{e8s:10000n},spender:[]}}}}];
+        }
+      };
+      window.activityReads=0;
+      window.activitySession=session;
+      window.activityFresh=fixture.activitySession(session);
+    }""")
+    menu.click()
+    page.locator('#arena-activity summary').click()
+    feed=page.locator('#activity-list')
+    expect(feed).to_contain_text('Partially applied · 1 launched')
+    expect(feed.locator('blockquote')).to_have_text('<img src=x>')
+    expect(feed.locator('img')).to_have_count(0)
+    action = {'Fire': {'cannon': 1, 'quantity': 3, 'angle': 0}}
+    receipt = dict(position=42, account=page.evaluate('fixture.world().cannons[0].account'),
+                   kind='purchase_completed', reason='ACCEPTED', status='partially_applied',
+                   actual_quantity=1, requested_quantity=3, cannon=1)
+    assert find_activity_receipt(page, action, receipt)
+    for mismatch in [dict(position=2), dict(account='other'), dict(status='applied'),
+                     dict(cannon=2), dict(actual_quantity=2)]:
+        assert not find_activity_receipt(page, action, {**receipt, **mismatch})
+    for width,height in [(1528,892),(320,640),(667,375)]:
+        page.set_viewport_size(dict(width=width,height=height))
+        feed.scroll_into_view_if_needed()
+        assert feed.evaluate('n=>n.scrollWidth<=n.clientWidth')
+        page.screenshot(path=out/f'activity-{width}.png')
+    assert page.evaluate('activityReads')==1
+    page.evaluate('activityFresh(false)')
+    expect(feed.locator('li')).to_have_count(0)
+    assert not find_activity_receipt(page, action, receipt)
+    expect(page.locator('#activity-refresh')).to_be_disabled()
+    page.evaluate('activityFresh(true)')
+    page.locator('#activity-refresh').click()
+    expect(feed).to_contain_text('Partially applied')
+    assert page.evaluate('activityReads')==2
+    toggle=page.locator('#arena-activity summary')
+    toggle.click()
+    expect(feed).to_be_hidden()
+    page.evaluate('activityFresh(false)')
+    expect(feed.locator('li')).to_have_count(0)
+    toggle.click()
+    expect(page.locator('#activity-note')).to_have_text('Waiting for fresh verification.')
+    expect(page.locator('#activity-refresh')).to_be_disabled()
+    assert not find_activity_receipt(page, action, receipt)
+    page.screenshot(path=out/'activity-reopened-stale.png')
+    page.evaluate('activityFresh(true)')
+    expect(feed).to_contain_text('Partially applied · 1 launched')
+    for field,value in [('pendingAuthorityHead','44n'),('statusFailureKind',"'verification'")]:
+        page.evaluate(f"()=>{{activitySession.{field}={value};activityFresh(true)}}")
+        expect(feed.locator('li')).to_have_count(0)
+        expect(page.locator('#activity-refresh')).to_be_disabled()
+        page.evaluate(f"()=>{{delete activitySession.{field};activityFresh(true)}}")
+        expect(feed).to_contain_text('Partially applied · 1 launched')
+    assert page.evaluate('activityReads')==2
+    assert not page.evaluate('fixture.records().length')
+    page.goto(origin+'/?case=fieldGuide&rules20')
+    page.wait_for_function('()=>!!window.fixture')
+    expect(chip).to_be_hidden()
+    assert page.locator('#standings').evaluate('n=>n.hidden')
+    assert not errors, errors
+    page.close()
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('fixture',type=Path)
+    parser.add_argument('output',type=Path)
+    args=parser.parse_args()
+    args.output.mkdir(parents=True,exist_ok=True)
+    with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=args.fixture)) as server:
+        Thread(target=server.serve_forever,daemon=True).start()
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(chromium_sandbox=True)
+            verify(browser,f'http://127.0.0.1:{server.server_port}',args.output)
+            browser.close()

@@ -659,6 +659,28 @@ pub fn compact_reservoir_candidate<K: Kernel>(
     )
 }
 
+pub fn rules21_candidate<K: Kernel>(
+    h: &Coordinator<K>,
+    t: &Transition,
+    source: &SourceState,
+) -> Result<(Output, Vec<u8>, Identity)> {
+    schema7_candidate(
+        h,
+        t,
+        source,
+        b2z_native::delegation_v20::identity(),
+        b2z_native::reservoirs::competitive_identity(),
+        Schema7Cutover {
+            bootstrap_ns: None,
+            version: 18,
+            migration: "B2Z_RULES_21",
+            event: "rules21_activated",
+            previous_adapter: b2z_protocol::delegation::ADAPTER_VERSION,
+            next_adapter: b2z_protocol::delegation::ADAPTER_VERSION,
+        },
+    )
+}
+
 pub fn rules20_candidate<K: Kernel>(
     h: &Coordinator<K>,
     t: &Transition,
@@ -827,6 +849,7 @@ fn schema7_candidate<K: Kernel>(
     }
     if old.version
         != match policy.version {
+            18 => 12,
             16 => 11,
             15 => 10,
             14 => 9,
@@ -847,7 +870,9 @@ fn schema7_candidate<K: Kernel>(
     if old.encode()? != state {
         return Err("noncanonical state at schema7 cutover".into());
     }
-    let next = if policy.version == 16 {
+    let next = if policy.version == 18 {
+        b2z_native::reservoirs::migrate_competitive(old.clone())?
+    } else if policy.version == 16 {
         b2z_native::delegation_v20::migrate_at(old.clone(), policy.bootstrap_ns.unwrap())?
     } else if let Some(ns) = policy.bootstrap_ns {
         b2z_native::economy17::migrate(old.clone(), ns)?

@@ -119,7 +119,8 @@ export function fieldGuide(doc,{refresh,account,lookup,inspect,showTransfer}){
   if(action){
    $('action-about-title').textContent=action.title;
    $('action-about-choice').textContent=action.choice;
-   $('action-about-rule').textContent=action.rule;
+   $('action-about-rule').textContent=topic==='reservoir'&&!$('competitive-reservoir').hidden?
+    'Each owned tile counts toward your rank. Enemy capture destroys it. Balls pass over water unchanged. The preview does not reserve the tile.':action.rule;
   }
   showTransfer(action?topic:null);
   $('reader-title').textContent=welcome?'Welcome':menu?'Menu':'Field Guide';

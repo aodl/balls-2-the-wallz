@@ -9,6 +9,18 @@ import { parseTextMemo } from "../../protocol/memo.mjs";
 import { canonicalAccount } from "../../../apps/b2z-observer/identity.mjs";
 import { territoryBallCount } from "../../kernels/b2z/world.mjs";
 import { check, integer, freeze, money } from "./common.mjs";
+import { contextSites } from "../../../apps/b2z-observer/context-sites.mjs";
+import { wrapSite } from "../../protocol/structure-sites.mjs";
+import { SCREEN_ORIENTATIONS, screenDirection } from "../../protocol/context-structures.mjs";
+import { deflectorDegrees } from "../../../apps/b2z-observer/deflector-policy.mjs";
+
+const structures = Object.freeze({
+  BuildReservoir: "reservoir",
+  BuildDiverter: "deflect",
+  MoveDiverter: "deflector_move",
+  ReorientDiverter: "deflector_reorient",
+});
+export const structureAction = type => Object.hasOwn(structures, type);
 export function typedAction(action) {
   check(
     action && typeof action === "object" && Object.keys(action).length === 1,
@@ -22,18 +34,25 @@ export function typedAction(action) {
     Fire: ["cannon", "angle", "quantity"],
     New: ["angle", "quantity", "cell"],
     Move: ["cannon", "cell"],
+    BuildReservoir: ["cell"],
+    BuildDiverter: ["cell", "direction"],
+    MoveDiverter: ["id", "cell"],
+    ReorientDiverter: ["id", "direction"],
   }[type];
   check(
-    fields && Object.keys(v).every((k) => fields.includes(k)),
+    Array.isArray(fields) && Object.keys(v).every((k) => fields.includes(k)),
     "ACTION_FIELDS",
   );
   if (type === "Wait") return { Wait: {} };
-  if (type !== "New") integer(v.cannon, 1, 4294967294);
-  if (type !== "Move") {
+  if (fields.includes("id")) integer(v.id, 1, 4294967294);
+  if (fields.includes("direction"))
+    check(typeof v.direction === "string" && Object.hasOwn(SCREEN_ORIENTATIONS, v.direction), "DIRECTION");
+  if (fields.includes("cannon")) integer(v.cannon, 1, 4294967294);
+  if (fields.includes("angle")) {
     integer(v.angle, 0, 65535, "HEADING_BOUNDS");
     integer(v.quantity, 1, 64, "QUANTITY_BOUNDS");
   }
-  if (type === "Move" || (v.cell !== undefined && v.cell !== null))
+  if (fields.includes("cell") && (type !== "New" || v.cell != null))
     integer(v.cell, 0, 999999, "CELL_BOUNDS");
   return freeze({
     [type]: { ...v, ...(type === "New" ? { cell: v.cell ?? null } : {}) },
@@ -44,6 +63,11 @@ export function memoCommand(action) {
     type = Object.keys(a)[0],
     v = a[type];
   check(type !== "Wait", "WAIT_IS_NOT_A_PAYMENT");
+  if (structureAction(type)) {
+    const {direction, ...fields} = v;
+    return {kind: structures[type], ...fields,
+      ...(direction ? {orientation: SCREEN_ORIENTATIONS[direction]} : {})};
+  }
   return {
     kind: { Fire: "fire", New: "new", Move: "move_cannon" }[type],
     ...v,
@@ -75,15 +99,17 @@ export function quoteAction(snapshot, account, action) {
       maximum_fill: 0,
       non_reservation: true,
     };
-  const kind = { Fire: "fire", New: "new", Move: "move" }[type],
+  const structure = structureAction(type);
+  const kind = structure ? structures[type] : { Fire: "fire", New: "new", Move: "move" }[type],
     q = quoteV6(snapshot.world, snapshot.configuration, account, {
       kind,
       ...v,
-      angle: "0",
+      deflector: v.id,
+      angle: v.direction ? deflectorDegrees(SCREEN_ORIENTATIONS[v.direction]) : "0",
     }),
-    memo = encodeV6Memo(memoCommand(action)),
-    degrees = type === "Move" ? null : exactDegrees(v.angle),
-    text =
+    memo = structure ? q.memo_bytes : encodeV6Memo(memoCommand(action)),
+    degrees = structure || type === "Move" ? null : exactDegrees(v.angle),
+    text = structure ? q.memo :
       type === "Move"
         ? `MOVE ${v.cannon} ${v.cell}`
         : degrees === null
@@ -98,6 +124,7 @@ export function quoteAction(snapshot, account, action) {
     maximum_fill: q.maximum_fill,
     requested_quantity: v.quantity ?? 1,
     island_pool: q.pool,
+    ...(structure ? {memo_format:"icrc1-text"} : {}),
     memo_hex: Buffer.from(memo).toString("hex"),
     text_memo: text,
     non_reservation: true,
@@ -166,9 +193,42 @@ export function candidates(
           )[2]
         : c.id,
     );
+    // Sample a bounded rotating neighbourhood. Rules20 spacing makes the
+    // historical adjacent-only shortlist unusable for additional Cannons.
+    const sites = w.version>=12 ? contextSites(w,s.configuration) : null;
+    const local = [];
+    if (sites) {
+      const x=c.cell%w.width,y=Math.floor(c.cell/w.width);
+      for(let radius=1;radius<=8;radius++){
+        const ring=[];
+        for(let dy=-radius;dy<=radius;dy++) for(let dx=-radius;dx<=radius;dx++)
+          if(Math.max(Math.abs(dx),Math.abs(dy))===radius)
+            ring.push(wrapSite(x+dx,y+dy,w.width,w.height));
+        const at=headingOffset%ring.length;
+        local.push(...ring.slice(at),...ring.slice(0,at));
+      }
+    }
+    const site = sites ? local.find(cell=>!sites.reason(account,cell)) : legalAdjacentSites(w,account)[0];
+    if (sites && w.version===13) {
+      const reservoir=local.find(cell=>!sites.reason(account,cell,{reservoir:true}));
+      if(reservoir!==undefined)
+        add("reservoir-"+reservoir,{BuildReservoir:{cell:reservoir}},"Increase current Reservoir holding on an active owned site.");
+      const directions=["N","E","S","W"];
+      if(site!==undefined)
+        add("diverter-"+site,{BuildDiverter:{cell:site,direction:directions[headingOffset%4]}},"Place a Diverter clear of existing structures.");
+      const owned=w.deflectors.filter(d=>d.owner===sites.owner(account)&&sites.active(d.cell));
+      if(owned.length){
+        const d=owned[headingOffset%owned.length];
+        const direction=directions[(directions.indexOf(screenDirection(d.orientation))+1+headingOffset%3)%4];
+        add("reorient-"+d.id+"-"+direction,{ReorientDiverter:{id:d.id,direction}},"Change the canonical reflection direction.");
+        const destination=local.find(cell=>cell!==d.cell&&!sites.reason(account,cell,{moving:{kind:"deflector",id:d.id},deflector:true}));
+        if(destination!==undefined)
+          add("move-diverter-"+d.id+"-"+destination,{MoveDiverter:{id:d.id,cell:destination}},"Reposition an active Diverter.");
+      }
+    }
     const moveCells = [
       ...new Set(
-        r.narrow.concat(
+        r.narrow.concat(local,
           board.rows
             .flatMap((row) =>
               row
@@ -181,19 +241,18 @@ export function candidates(
       ),
     ];
     for (const cell of (r.frontier_edges ? moveCells : [])
-      .filter((cell) => cell !== c.cell && legalMove(w, account, c.id, cell))
+      .filter((cell) => cell !== c.cell && legalMove(w, account, c.id, cell,s.configuration))
       .slice(0, 2))
       add(
         `move-${c.id}-${cell}`,
         { Move: { cannon: c.id, cell } },
         "Legal owned cell near sampled frontier/connection; final admission may reject a stale destination.",
       );
-    const site = legalAdjacentSites(w, account)[0];
     if (site !== undefined)
       add(
         "new-adjacent-" + site,
         { New: { angle: 0, quantity: 1, cell: site } },
-        "Additional active adjacent anchor; account-wide scaling and capacity apply.",
+        "Additional active anchor; account-wide scaling and capacity apply.",
       );
     const headings = [
         ...new Set([
@@ -226,12 +285,16 @@ export function candidates(
 
 /** Public geometry plus local consent list; not on-chain authority or future safety. */
 export function interactionIssue(w, accounts, action) {
-  if (action.New || action.Wait) return null;
-  const v = action.Fire ?? action.Move,
-    c = w.cannons.find((c) => c.id === v.cannon);
-  if (!c) return "CANNON_DISAPPEARED";
+  if (action.Wait || (action.New && action.New.cell == null)) return null;
+  const v = Object.values(action)[0], points = [];
+  if (v.cell != null) points.push(v.cell);
+  if (v.cannon || v.id) {
+    const source = v.cannon ? w.cannons.find(c=>c.id === v.cannon) :
+      w.deflectors.find(d=>d.id === v.id);
+    if (!source) return v.cannon ? "CANNON_DISAPPEARED" : "DIVERTER_DISAPPEARED";
+    points.push(source.cell);
+  }
   const approved = new Set(accounts),
-    points = [c.cell, ...(action.Move ? [action.Move.cell] : [])],
     near = (cell) =>
       points.some((p) => {
         const dx = Math.abs((p % 1000) - (cell % 1000)),
@@ -239,7 +302,7 @@ export function interactionIssue(w, accounts, action) {
         return Math.min(dx, 1000 - dx) <= 128 && Math.min(dy, 1000 - dy) <= 128;
       });
   return w.cannons.some((c) => !approved.has(c.account) && near(c.cell)) ||
-    w.balls.some(
+    [...w.balls, ...(w.deflectors ?? [])].some(
       (b) =>
         !approved.has(
           w.playability.players.find((p) => p.id === b.owner)?.account,
@@ -316,7 +379,7 @@ export function actionOptions(
     else available.push(row);
   }
   const diverse = [];
-  for (const kind of ["Wait", "New", "Fire", "Move"]) {
+  for (const kind of ["Wait", "BuildReservoir", "Fire", "Move", "New", "BuildDiverter", "ReorientDiverter", "MoveDiverter"]) {
     const c = available.find((c) => c.action[kind]);
     if (c && diverse.length < max) diverse.push(c);
   }
@@ -399,6 +462,15 @@ export function consentEvaluation(
           reason: "INCOMPLETE_CONSENT_FORECAST",
         });
         return false;
+      }
+      if (same.reservoirs_after || row.reservoirs_after) {
+        const remaining = new Map((row.rival_reservoirs_after??[]).map(r=>[r.account,r.holdings]));
+        if (!Array.isArray(same.rival_reservoirs_after) || !Array.isArray(row.rival_reservoirs_after) ||
+          same.rival_reservoirs_after.some(r=>!approved.has(r.account) &&
+            (remaining.get(r.account)??0)<r.holdings)) {
+          blocked.push({candidate:c.id,reason:"PREDICTED_OUTSIDE_RESERVOIR_LOSS"});
+          return false;
+        }
       }
       const identity = (b) =>
           b.counterfactual_key && b.counterfactual_death_key

@@ -303,7 +303,8 @@ def main():
                 page.close()
                 page=open_fixture(browser,url,390,844)
                 states=[(None,'416147387464','Cycles ~416B/d'),
-                        ('2000000000000','416147387464','Cycles 2.00T'),
+                        ('2000000000000',None,'Cycles 2.00T'),
+                        ('2000000000000','416147387464','Cycles 2.00T ~416B/d'),
                         (None,None,'Cycles unavailable')]
                 rows=[]
                 for balance,burn,label in states:

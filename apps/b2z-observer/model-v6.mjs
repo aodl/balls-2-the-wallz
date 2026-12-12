@@ -70,6 +70,25 @@ export function applyV6Event(view,e){
    for(let i=0;i<2;i++){const b=balls[i];check(!used.has(b.id),'repeated participant');used.add(b.id);const p=pair.positions[i];check(Array.isArray(p)&&p.length===2,'pair position');for(let axis=0;axis<2;axis++){const k=axis?'y0':'x0',v=axis?'vy':'vx';check(cmp(p[axis],rat(b[k]*e.time[1]+BigInt(b[v])*e.time[0]*(b.den??1n),e.time[1]*(b.den??1n)))===0,'pair trajectory');}}
    const [[x,y],[x2,y2]]=pair.positions.map(p=>p.map(r=>((Number(r[0])/Number(r[1])/1024)%1000+1000)%1000));view.effects.push({kind:'mutual',x,y,x2,y2,t,owner:balls[0].owner});
   }
+  if (view.version >= 13 && e.kind === 'capture' && view.owner(e.target)) {
+    // The target and detached fragments transfer to the same attacker label.
+    // Other set_range operations relabel surviving islands of the defender.
+    const target = e.ownership_ops[0];
+    check(target?.kind === 'set_range' && target.start === e.target &&
+      target.end === e.target + 1 && view.playerForTerritory(target.to) === e.attacker, 'capture transfer');
+    const before = view.reservoirs.size;
+    let remaining = view.width * view.height;
+    check(e.ownership_ops.length <= 65536, 'ownership operations');
+    for (const op of e.ownership_ops) {
+      if (op.kind !== 'set_range' || op.to !== target.to) continue;
+      view.cell(op.start);
+      integer(op.end, view.width * view.height);
+      check(op.start < op.end && op.end - op.start <= remaining, 'capture bounds');
+      remaining -= op.end - op.start;
+      for (let cell = op.start; cell < op.end && view.reservoirs.size; cell++) view.reservoirs.delete(cell);
+    }
+    if (view.reservoirs.size !== before) view.reservoirRevision++;
+  }
   view.removeBalls([...used]);ownership(view,e.ownership_ops);applyMetadata(view,e.metadata_delta);
   check(Array.isArray(e.cancelled_strikes)&&(view.version>=9||e.cancelled_strikes.length<=V6_POLICY.max_balls),'cancelled strikes');for(const id of e.cancelled_strikes)view.pending.delete(id);if(e.strike!==undefined)view.pending.delete(e.strike);
   if(e.kind==='capture')view.effects.push({kind:'capture',cell:view.cell(e.target),t,owner:e.attacker});

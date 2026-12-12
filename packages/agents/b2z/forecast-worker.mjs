@@ -12,15 +12,30 @@ import { B2zCursor, encodePayment } from "../../kernels/b2z/kernel.mjs";
 import {
   encodeWorld,
   decodeWorld,
-  PLAYABILITY_IDENTITY,
   ownershipCounts,
+  ownerAt,
 } from "../../kernels/b2z/world.mjs";
+import { reservoirStandings } from "../../protocol/reservoir.mjs";
 import { expireV6 } from "../../kernels/b2z/lifecycle-v6.mjs";
 import { dueFences } from "../../kernels/b2z/playability.mjs";
 import { quoteAction, opponentResponse } from "./actions.mjs";
 import { ballOutcomes } from "./analysis.mjs";
 import { fractionSub } from "./common.mjs";
-function payload(account, amount, memo) {
+import { encodeDelegatedPayment } from "../../protocol/delegation.mjs";
+
+function payload(account, quote, w, position, observed, fee) {
+  const {amount_e8s:amount, memo_hex:memo} = quote;
+  if (w.authorization) {
+    const text = quote.memo_format === "icrc1-text";
+    const bytes = encodeDelegatedPayment({
+      from:account, to:w.authorization.recipient, spender:null, amount, fee, position,
+      ledger_time_ns:observed, created_at_ns:observed,
+      legacy_memo:text ? 0n : BigInt("0x"+memo),
+      memo:text ? Buffer.from(memo,"hex") : null,
+      raw_digest:createHash("sha256").update(`forecast/${position}/${account}/${amount}/${memo}/${observed}`).digest("hex"),
+    });
+    return Buffer.from(bytes).toString("hex");
+  }
   const bytes = encodePayment(account, amount, { kind: "angle", value: 0 });
   bytes.set(Buffer.from(memo, "hex"), 48);
   return Buffer.from(bytes).toString("hex");
@@ -105,6 +120,7 @@ parentPort.on(
     maxWork,
     maxMs,
     includeStates,
+    feeE8s,
   }) => {
     const started = performance.now(),
       results = [],
@@ -153,6 +169,14 @@ parentPort.on(
         worker_ms: performance.now() - started,
       });
     }
+    const standing = (world) => {
+      const rows = reservoirStandings(world, ownerAt);
+      return {
+        own:rows.find(r=>r.account===account)??{holdings:0,rank:null},
+        rivals:rows.filter(r=>r.account!==account&&r.holdings>0),
+      };
+    };
+    const initialStanding = snapshot.world.version === 13 ? standing(snapshot.world) : null;
     for (const choice of choices)
       for (const scenario of scenarios) {
         taskStart = performance.now();
@@ -216,8 +240,8 @@ parentPort.on(
               other = opponent ? opponentResponse(w, account) : null;
             const add = (payer, quote) =>
               inputs.push({
-                position: position++,
-                payload_hex: payload(payer, quote.amount_e8s, quote.memo_hex),
+                position,
+                payload_hex: payload(payer, quote, w, position++, elapsed + scenario.tick_ns, feeE8s),
               });
             if (opponent && other) {
               try {
@@ -314,6 +338,7 @@ parentPort.on(
             )?.id,
             oursBefore = before.balls.filter((b) => b.owner === id),
             oursAfter = w.balls.filter((b) => b.owner === pid);
+          const finalStanding = initialStanding && standing(w);
           const result = {
             planned_transfer_e8s: choice.quote.amount_e8s,
             candidate: choice.id,
@@ -332,6 +357,12 @@ parentPort.on(
               score(w, account),
               score(before, account),
             ),
+            ...(initialStanding && {
+              reservoirs_before: initialStanding.own,
+              reservoirs_after: finalStanding.own,
+              rival_reservoirs_after: finalStanding.rivals,
+              rival_holdings_after: finalStanding.rivals.reduce((n,r)=>n+r.holdings,0),
+            }),
             territory_before: cells(before, id),
             territory_after: cells(w, pid),
             balls_before: oursBefore.length,

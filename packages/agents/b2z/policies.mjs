@@ -460,3 +460,113 @@ export function choosePublicAttack(observation, proposals) {
       "Cell geometry ignores future reflection and admission changes; additional quantity is offered but this frugal attacker does not assume redundant fire is worthwhile.",
   };
 }
+
+// Value one additional surviving Reservoir as one unit. These are testable
+// preferences, never payment limits or predictions of other players' intent.
+// Columns: worst-case share, cells per unit, support, denied holdings, fee sensitivity.
+export const RESERVOIR_PROFILES = Object.freeze({
+  "frugal-expander": [0.25, 24, 0.15, 0.1, 0.45],
+  "anchor-defender": [0.90, 80, 1.20, 0.1, 0.12],
+  "attrition-raider": [0.15, 45, 0.25, 1.3, 0.10],
+  "adaptive-allocator": [0.45, 38, 0.60, 0.5, 0.20],
+  "reservoir-builder": [0.35, 200, 0.10, 0.0, 0.25],
+  "island-engineer": [0.60, 20, 0.70, 0.1, 0.16],
+  opportunist: [0.05, 32, 0.20, 0.7, 0.10],
+  "perimeter-sentinel": [1.00, 60, 1.50, 0.2, 0.27],
+  "frontier-explorer": [0.15, 12, 0.20, 0.2, 0.06],
+  "patient-investor": [0.85, 100, 0.25, 0.1, 0.75],
+});
+for (const profile of Object.values(RESERVOIR_PROFILES)) Object.freeze(profile);
+
+export const RESERVOIR_POLICY_VERSION = "b2z-reservoir-policies-2";
+
+export function decideReservoir(policy, evaluation, {ownHistory=[],firstEntry=false}={}) {
+  check(Object.hasOwn(RESERVOIR_PROFILES, policy), "UNKNOWN_RESERVOIR_PROFILE");
+  const wait = evaluation.candidates.find(c=>c.action.Wait);
+  check(wait,"WAIT_REQUIRED");
+  const version=RESERVOIR_POLICY_VERSION;
+  const finish=(candidate,reason,ranking=[])=>annotateDecision(evaluation,{
+    policy,version,candidate,reason,ranking,
+  });
+  if (evaluation.status!=="complete" || !evaluation.consent_screen)
+    return finish(wait.id,"Await a complete consent-screened public comparison.");
+  let [risk,area,support,denial,cost]=RESERVOIR_PROFILES[policy];
+  // Recent observed losses change risk appetite. They are not attributed
+  // to the preceding action without an actual matched counterfactual.
+  if (policy==="adaptive-allocator") {
+    const recent=ownHistory.slice(-6);
+    if (recent.some(h=>h.holdings_delta<0)) { risk=0.95; support=1.5; }
+    else if (recent.length===6 && recent.every(h=>h.holdings_delta===0)) area=15;
+  }
+  const ranking=[];
+  for(const c of evaluation.candidates) {
+    if(c===wait) continue;
+    if(firstEntry && !(c.action.New?.quantity===1 && c.action.New.cell===null)) continue;
+    const assessment=assessCandidate(evaluation,c.id);
+    if(assessment.unassessed.length || assessment.scored_scenarios.length!==3) continue;
+    const gains=[];
+    for (const name of assessment.scored_scenarios) {
+      const row=id=>evaluation.forecasts.find(r=>r.candidate===id && r.scenario===name);
+      const actual=row(c.id), base=row(wait.id);
+      if(actual.receipt_outcomes?.length!==1 ||
+        actual.receipt_outcomes[0].status!=="applied" ||
+        actual.receipt_outcomes[0].amount!==c.quote.amount_e8s ||
+        actual.receipt_outcomes[0].remainder!==0n) break;
+      if (!actual.reservoirs_after || !base.reservoirs_after) break;
+      if (firstEntry && !(base.cannons_after===0 && actual.cannons_after===1 &&
+          actual.balls_after>0 && actual.dormant_cannons===0 && actual.territory_after>0)) break;
+      const held=actual.reservoirs_after.holdings-base.reservoirs_after.holdings;
+      const denied=base.rival_holdings_after-actual.rival_holdings_after;
+      const growth=actual.territory_after-base.territory_after;
+      const rescued=base.dormant_cannons-actual.dormant_cannons;
+      const survival=base.own_balls_lost-actual.own_balls_lost;
+      const feeInclusive=Number(c.full_cost_e8s)/100000;
+      const value=held+denial*denied+growth/area+
+        support*(rescued+survival/2)-cost*feeInclusive;
+      if (!Number.isFinite(value)) break;
+      gains.push({scenario:name,held,denied,growth,rescued,survival,value});
+    }
+    if(gains.length!==3)continue;
+    const values=gains.map(g=>g.value);
+    ranking.push({id:c.id,gains,full_cost_e8s:c.full_cost_e8s,
+      value:risk*Math.min(...values)+(1-risk)*values.reduce((sum,v)=>sum+v,0)/values.length});
+  }
+  ranking.sort((a,b)=>b.value-a.value||Number(a.full_cost_e8s-b.full_cost_e8s)||a.id.localeCompare(b.id));
+  // Initial participation is a programme objective. Record the ordinary
+  // utility (even if negative) and require a surviving foothold for every
+  // assessed arrival. Never use this rule for additional or repeat builds.
+  if(firstEntry && ranking.length) return finish(ranking[0].id,
+    "First entry with one Ball. All three scenarios retain an active Cannon and territory. Entry cost is included.",ranking);
+  if(!(ranking[0]?.value>0))return finish(wait.id,"No fully assessed purchase improves on Wait after fees.",ranking);
+  return finish(ranking[0].id,"Positive forecast against matched Wait across the assessed horizon. Later responses remain unknown.",ranking);
+}
+
+// Scheduling uses only public game facts and each player's own eligibility.
+// A single runner persists the last attempted slot before any paid preparation.
+export function competitiveTurns(campaign, state, {bootstrap, now, root}) {
+  const players = campaign.players;
+  const cursor = players.findIndex(p=>p.alias===state.last_slot);
+  const order = [...players.slice(cursor+1), ...players.slice(0,cursor+1)];
+  const interval = Math.max(campaign.min_action_interval_seconds,
+                            campaign.decision_interval_seconds??60)*1000;
+  return order.filter(({alias})=>
+    (bootstrap || alias===campaign.bootstrap_player) &&
+    !state.paused_players[alias] &&
+    state.baselines[alias]?.root!==root &&
+    (state.last_decision[alias]===undefined || now-state.last_decision[alias]>=interval));
+}
+
+// A recorded paid result without a continuous browser witness requires
+// investigation. A restart cannot recreate the missing visual evidence.
+export function playerEligibility(alias, rows, allocation, witnessed) {
+  if (!allocation?.settled) return {blocked:"ALLOCATION_UNSETTLED"};
+  let firstEntry=true;
+  for (const row of rows) {
+    if (row.player!==alias || row.status==="cancelled") continue;
+    if (row.status==="prepared") return {blocked:"PENDING_PROPOSAL"};
+    firstEntry=false;
+    if (!["applied","partially_applied"].includes(row.status)) return {blocked:row.status};
+    if (!witnessed[row.id]) return {blocked:"UNWITNESSED_OUTCOME"};
+  }
+  return {firstEntry};
+}

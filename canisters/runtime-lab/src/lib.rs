@@ -216,6 +216,8 @@ struct Root {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     rules20_transition: Option<transition::Transition>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    rules21_transition: Option<transition::Transition>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     rules19_recovery: Option<transition::Transition>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     lifecycle_barrier: Option<playability_runtime::Barrier>,
@@ -340,6 +342,7 @@ fn active_transition(r: &Root) -> AppResult<Option<&transition::Transition>> {
         r.compact_reservoir_transition.as_ref(),
         r.rules20_transition.as_ref(),
         r.rules19_recovery.as_ref(),
+        r.rules21_transition.as_ref(),
     ]
     .into_iter()
     .flatten()
@@ -369,6 +372,7 @@ fn active_transition_mut(r: &mut Root) -> AppResult<Option<&mut transition::Tran
         r.compact_reservoir_transition.as_ref(),
         r.rules20_transition.as_ref(),
         r.rules19_recovery.as_ref(),
+        r.rules21_transition.as_ref(),
     ]
     .map(|t| t.is_some_and(|t| t.holding()));
     if flags.into_iter().filter(|v| *v).count() > 1 {
@@ -408,6 +412,8 @@ fn active_transition_mut(r: &mut Root) -> AppResult<Option<&mut transition::Tran
         r.rules20_transition.as_mut()
     } else if flags[16] {
         r.rules19_recovery.as_mut()
+    } else if flags[17] {
+        r.rules21_transition.as_mut()
     } else {
         None
     })
@@ -434,6 +440,7 @@ fn transition_evidence<'a>(
         r.compact_reservoir_transition.as_ref(),
         r.rules20_transition.as_ref(),
         r.rules19_recovery.as_ref(),
+        r.rules21_transition.as_ref(),
     ]
     .into_iter()
     .flatten()
@@ -537,7 +544,20 @@ fn validate_retention(retention: &RetentionState, current: &Publication) -> AppR
     Ok(())
 }
 fn validate_shout_binding(r: &Root, publication: &Publication) -> AppResult<()> {
-    let successor = b2z_native::delegation_v20::identity();
+    let competitive = b2z_native::reservoirs::competitive_identity();
+    let competitive_enabled = publication.identity.config_hash == competitive["config_hash"];
+    if competitive_enabled
+        != r.rules21_transition
+            .as_ref()
+            .is_some_and(|t| t.phase == "complete")
+    {
+        return Err("Rules21 epoch/config capability mismatch".into());
+    }
+    let successor = if competitive_enabled {
+        competitive
+    } else {
+        b2z_native::delegation_v20::identity()
+    };
     let successor_enabled = publication.identity.config_hash == successor["config_hash"];
     if successor_enabled
         != r.rules20_transition
@@ -762,6 +782,12 @@ fn root() -> AppResult<Root> {
             return Err("Rules20 transition version".into());
         }
     }
+    if let Some(t) = &r.rules21_transition {
+        t.validate()?;
+        if t.version != 18 {
+            return Err("Rules21 transition version".into());
+        }
+    }
     if let Some(t) = &r.rules19_recovery {
         t.validate()?;
         if t.version != 17 {
@@ -828,6 +854,7 @@ fn root() -> AppResult<Root> {
         r.compact_reservoir_transition.as_ref(),
         r.rules20_transition.as_ref(),
         r.rules19_recovery.as_ref(),
+        r.rules21_transition.as_ref(),
     ]
     .into_iter()
     .flatten()
@@ -1143,6 +1170,7 @@ fn persist_inner(
         delegation_transition: old.and_then(|r| r.delegation_transition.clone()),
         compact_reservoir_transition: old.and_then(|r| r.compact_reservoir_transition.clone()),
         rules20_transition: old.and_then(|r| r.rules20_transition.clone()),
+        rules21_transition: old.and_then(|r| r.rules21_transition.clone()),
         rules19_recovery: old.and_then(|r| r.rules19_recovery.clone()),
         lifecycle_context: old.and_then(|r| r.lifecycle_context.clone()),
         lifecycle_barrier: old.and_then(|r| r.lifecycle_barrier.clone()),
@@ -1362,6 +1390,12 @@ fn save_root_only(r: &Root) -> AppResult<()> {
         t.validate()?;
         if t.version != 16 {
             return Err("Rules20 transition version".into());
+        }
+    }
+    if let Some(t) = &r.rules21_transition {
+        t.validate()?;
+        if t.version != 18 {
+            return Err("Rules21 transition version".into());
         }
     }
     if let Some(t) = &r.rules19_recovery {
@@ -4099,6 +4133,7 @@ enum StructureEpoch {
     Delegation,
     CompactReservoir,
     Rules20,
+    Rules21,
 }
 impl StructureEpoch {
     fn number(self) -> u32 {
@@ -4110,6 +4145,7 @@ impl StructureEpoch {
             Self::Delegation => 18,
             Self::CompactReservoir => 19,
             Self::Rules20 => 20,
+            Self::Rules21 => 21,
         }
     }
     fn record(self, r: &Root) -> &Option<transition::Transition> {
@@ -4121,6 +4157,7 @@ impl StructureEpoch {
             Self::Delegation => &r.delegation_transition,
             Self::CompactReservoir => &r.compact_reservoir_transition,
             Self::Rules20 => &r.rules20_transition,
+            Self::Rules21 => &r.rules21_transition,
         }
     }
     fn record_mut(self, r: &mut Root) -> &mut Option<transition::Transition> {
@@ -4132,6 +4169,7 @@ impl StructureEpoch {
             Self::Delegation => &mut r.delegation_transition,
             Self::CompactReservoir => &mut r.compact_reservoir_transition,
             Self::Rules20 => &mut r.rules20_transition,
+            Self::Rules21 => &mut r.rules21_transition,
         }
     }
     fn predecessor(self) -> AppResult<serde_json::Value> {
@@ -4143,6 +4181,7 @@ impl StructureEpoch {
             Self::Delegation => Ok(b2z_native::economy17::identity()),
             Self::CompactReservoir => Ok(b2z_native::delegation_v18::identity()),
             Self::Rules20 => Ok(b2z_native::reservoirs::compact_identity()),
+            Self::Rules21 => Ok(b2z_native::delegation_v20::identity()),
         }
     }
     fn identity(self) -> AppResult<serde_json::Value> {
@@ -4154,6 +4193,7 @@ impl StructureEpoch {
             Self::Delegation => Ok(b2z_native::delegation_v18::identity()),
             Self::CompactReservoir => Ok(b2z_native::reservoirs::compact_identity()),
             Self::Rules20 => Ok(b2z_native::delegation_v20::identity()),
+            Self::Rules21 => Ok(b2z_native::reservoirs::competitive_identity()),
         }
     }
     fn previous_adapter(self) -> u8 {
@@ -4162,7 +4202,9 @@ impl StructureEpoch {
             Self::Spacing | Self::Reservoir => b2z_protocol::shout::MEMO_ADAPTER_VERSION,
             Self::Economy => b2z_protocol::reservoir::MEMO_ADAPTER_VERSION,
             Self::Delegation => b2z_protocol::economy17::MEMO_ADAPTER_VERSION,
-            Self::CompactReservoir | Self::Rules20 => b2z_protocol::delegation::ADAPTER_VERSION,
+            Self::CompactReservoir | Self::Rules20 | Self::Rules21 => {
+                b2z_protocol::delegation::ADAPTER_VERSION
+            }
         }
     }
     fn next_adapter(self) -> u8 {
@@ -4171,7 +4213,9 @@ impl StructureEpoch {
             Self::Reservoir => b2z_protocol::reservoir::MEMO_ADAPTER_VERSION,
             Self::Economy => b2z_protocol::economy17::MEMO_ADAPTER_VERSION,
             Self::Delegation => b2z_protocol::delegation::ADAPTER_VERSION,
-            Self::CompactReservoir | Self::Rules20 => b2z_protocol::delegation::ADAPTER_VERSION,
+            Self::CompactReservoir | Self::Rules20 | Self::Rules21 => {
+                b2z_protocol::delegation::ADAPTER_VERSION
+            }
         }
     }
 }
@@ -4238,6 +4282,20 @@ fn commit_rules20_transition(
     expected_previous_manifest: String,
 ) -> std::result::Result<Vec<u8>, String> {
     commit_structure_transition(expected_previous_manifest, StructureEpoch::Rules20)
+}
+#[ic_cdk::update]
+fn prepare_rules21_transition() -> std::result::Result<Vec<u8>, String> {
+    prepare_structure_transition(StructureEpoch::Rules21)
+}
+#[ic_cdk::query]
+fn rules21_transition_status() -> std::result::Result<Vec<u8>, String> {
+    structure_transition_status(StructureEpoch::Rules21)
+}
+#[ic_cdk::update]
+fn commit_rules21_transition(
+    expected_previous_manifest: String,
+) -> std::result::Result<Vec<u8>, String> {
+    commit_structure_transition(expected_previous_manifest, StructureEpoch::Rules21)
 }
 /// This is only available while the exact Rules19 sealed grant failure is
 /// durable. The Ledger/Index cutover is measured by the existing worker.
@@ -4467,6 +4525,7 @@ fn prepare_structure_transition(target: StructureEpoch) -> AppResult<Vec<u8>> {
         StructureEpoch::Delegation => 9,
         StructureEpoch::CompactReservoir => 10,
         StructureEpoch::Rules20 => 11,
+        StructureEpoch::Rules21 => 12,
         _ => 7,
     };
     if matches!(target, StructureEpoch::Delegation) && r.source.receiving_subaccount != 0 {
@@ -4523,6 +4582,7 @@ fn prepare_structure_transition(target: StructureEpoch) -> AppResult<Vec<u8>> {
         StructureEpoch::Delegation => transition::Transition::delegation(),
         StructureEpoch::CompactReservoir => transition::Transition::compact_reservoir(),
         StructureEpoch::Rules20 => transition::Transition::rules20(),
+        StructureEpoch::Rules21 => transition::Transition::rules21(),
     };
     if let Some(recovery) = &recovered_cutoff {
         // The sealed recovery source fence already proves completeness through
@@ -4651,6 +4711,7 @@ fn commit_structure_transition(
         StructureEpoch::CompactReservoir => {
             playability_runtime::compact_reservoir_candidate(&h, t, &r.source)?
         }
+        StructureEpoch::Rules21 => playability_runtime::rules21_candidate(&h, t, &r.source)?,
         StructureEpoch::Rules20 => {
             playability_runtime::rules20_candidate(&h, t, &r.source, ic_cdk::api::time())?
         }
@@ -4709,6 +4770,7 @@ fn epoch_metadata(transition_hash: String) -> std::result::Result<Vec<u8>, Strin
         r.compact_reservoir_transition.as_ref(),
         r.rules20_transition.as_ref(),
         r.rules19_recovery.as_ref(),
+        r.rules21_transition.as_ref(),
     ]
     .into_iter()
     .flatten()

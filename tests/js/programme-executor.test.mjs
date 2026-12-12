@@ -1,0 +1,220 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {Principal} from '@icp-sdk/core/principal';
+import {accountIdentifier} from '../../apps/b2z-observer/identity.mjs';
+import {playerAliases} from '../../packages/agents/b2z/common.mjs';
+import {GameExecutor,policyHash} from '../../packages/agents/b2z/executor.mjs';
+import {decodeWorld,migrateCompetitiveReservoirs,migrateAuthorizationRows,migrateCompactReservoirs,
+  RULES21_CONFIG,RULES21_IDENTITY} from '../../packages/kernels/b2z/world.mjs';
+
+const load=path=>JSON.parse(readFileSync(new URL(path,import.meta.url)));
+const joinAction={New:{quantity:1,angle:0}};
+const players=playerAliases.map(alias=>{
+  const principal=Principal.selfAuthenticating(new TextEncoder().encode(alias)).toText();
+  return {alias,principal,account_identifier:accountIdentifier(principal)};
+});
+const [first, second]=playerAliases;
+function setup(t) {
+  const dir=mkdtempSync(join(tmpdir(),'b2z-programme-'));
+  const openExecutors=[];
+  t.after(()=>{for(const e of openExecutors)e.close();rmSync(dir,{recursive:true,force:true});});
+  const campaign={...load('../../config/agents/pilot.proposed.json'),id:'test-programme',schema:'b2z-campaign/2',
+    revision:1,network:'mock-local',players,distribution_account:accountIdentifier('aaaaa-aa'),
+    bootstrap_player:first,identity:{...RULES21_IDENTITY,epoch:'a'.repeat(64)},
+    per_player_max_e8s:'10000000',per_action_max_e8s:'10000000',total_max_e8s:'100000000',
+    duration_seconds:604800};
+  const prior=decodeWorld(Buffer.from(load('../fixtures/b2z-delegation-v18.json').execution.state,'hex'));
+  const world=migrateCompetitiveReservoirs(migrateAuthorizationRows(migrateCompactReservoirs(prior)));
+  const observer={current:{trust:'local-synthetic',world,configuration:RULES21_CONFIG,
+    reference:{network:campaign.network,canister:campaign.backend,source_cursor:0n,...campaign.identity},
+    source:{ledger:campaign.ledger,index:campaign.index,recipient:campaign.recipient}},
+    receipts:[],async refresh(){return this.current;}};
+  let calls=0,now=1000000000000n;
+  const started_ns=now,expires_ns=now+604800000000000n;
+  const ledger={async fee(){return 10000n;},async balance(){return 9000000n;},
+    async submit(plan,{canDispatch}){assert.ok(canDispatch());calls++;throw Error('uncertain after signing');},
+    async find(){return {status:'not_found_in_bounded_history'};}};
+  function open(c=campaign,override={}){
+    const approval={campaign:c.id,limits_hash:policyHash(c),started_ns,expires_ns,aftermath:'leave_running',...override};
+    const e=new GameExecutor({campaign:c,approval,journal:join(dir,'journal.db'),observer,ledger,
+      clock:()=>now,localMock:true});
+    openExecutors.push(e);
+    return e;
+  }
+  return {campaign,observer,ledger,open,advance:n=>now+=BigInt(n)*1000000000n,get calls(){return calls;}};
+}
+test('ten immutable account bindings and one nonrenewable root across policy changes',async t=>{
+  const s=setup(t),e=s.open(),c=s.campaign;
+  assert.equal(c.players.length,10);
+  assert.throws(()=>s.open({...c,players:[players[0],...players.slice(0,9)]}),/DISTINCT/);
+  assert.throws(()=>s.open({...c,per_player_max_e8s:'10000001'}),/PLAYER_CEILING/);
+  assert.throws(()=>s.open({...c,total_max_e8s:'100000001'}),/PROGRAMME_CEILING/);
+  assert.throws(()=>s.open({...c,id:'new-period'}),/IMMUTABLE_PROGRAMME/);
+  assert.throws(()=>s.open(c,{started_ns:1000000000001n}),/IMMUTABLE_PROGRAMME/);
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const p=await e.prepare_action(first,joinAction);
+  const successor=s.open({...c,revision:2,identity:{...c.identity,epoch:'b'.repeat(64)}});
+  assert.equal(successor.action_status(p.plan_id).status,'cancelled');
+  await assert.rejects(e.prepare_action(second,joinAction),/POLICY_SUPERSEDED/);
+  assert.throws(()=>s.open(),/POLICY_REVISION/);
+  assert.equal(s.calls,0);
+});
+test('ambiguous liabilities survive restart, policy revision, clock rollback and expiry',async t=>{
+  const s=setup(t),e=s.open();
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const p=await e.prepare_action(first,joinAction);
+  assert.equal((await e.submit_action(p.plan_id,s.campaign.id)).status,'ambiguous');
+  const reopened=s.open({...s.campaign,revision:2});
+  assert.equal(reopened.totals().total_e8s,p.plan.full_cost_e8s);
+  await assert.rejects(reopened.prepare_action(first,joinAction),/PLAYER_UNRESOLVED/);
+  s.advance(-1);
+  await assert.rejects(reopened.prepare_action(second,joinAction),/CLOCK_ROLLBACK/);
+  s.advance(604801);
+  await assert.rejects(reopened.prepare_action(second,joinAction),/PROGRAMME_EXPIRED/);
+  assert.equal((await reopened.reconcile(p.plan_id)).status,'ambiguous');
+  assert.equal(reopened.totals().total_e8s,p.plan.full_cost_e8s);
+  assert.equal(s.calls,1);
+});
+test('earmarks include distribution fees without double counting gameplay principal',async t=>{
+  const s=setup(t),e=s.open();
+  assert.throws(()=>e.reserveAllocation(first,1n,9990000n,10000n),/ALLOCATION_LIMIT/);
+  const {id,plan}=e.reserveAllocation(first,0n,9990000n,10000n);
+  const next=s.open();
+  assert.throws(()=>next.reserveAllocation(first,0n,9990000n,10000n),/ALREADY_RESERVED/);
+  assert.throws(()=>next.reserveAllocation(second,0n,1n,10000n),/DISTRIBUTION_UNRESOLVED/);
+  await assert.rejects(next.prepare_action(first,joinAction),/UNFUNDED/);
+  const row={id:7n,transaction:{memo:BigInt('0x'+id.slice(0,16)),icrc1_memo:[],
+    created_at_time:[{timestamp_nanos:plan.created_at_time_ns}],operation:{Transfer:{
+      from:plan.from,to:plan.to,amount:{e8s:plan.amount},fee:{e8s:1n},spender:[]}}}};
+  assert.throws(()=>next.confirmAllocation(id,row),/ALLOCATION_EVIDENCE/);
+  row.transaction.operation.Transfer.fee.e8s=10000n;
+  next.confirmAllocation(id,row);
+  const p=await next.prepare_action(first,joinAction);
+  const totals=next.totals();
+  assert.equal(totals.earmarked_e8s,10000000n);
+  assert.equal(totals.distribution_e8s,10000000n);
+  assert.equal(totals.total_e8s,10000n+p.plan.full_cost_e8s);
+  assert.equal(totals.players[first],totals.total_e8s);
+  s.ledger.balance=async()=>0n;
+  await assert.rejects(next.submit_action(p.plan_id,s.campaign.id),/INSUFFICIENT_PLAYER_FUNDS/);
+  assert.equal(s.calls,0);
+});
+test('pending work, stale operating data and a changed head fence dispatch',async t=>{
+  const s=setup(t),e=s.open(),world=s.observer.current;
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const p=await e.prepare_action(first,joinAction);
+  world.operational={run:{running:true,pace:{admission_open:true},last_error:[],world_transition:false},
+    source:{binding_checked:true,last_error:[],pending_records:1,admitted_to_exclusive:0n}};
+  world.operational_observed_at_ms=1000000;
+  await assert.rejects(e.submit_action(p.plan_id,s.campaign.id),/AUTHORITY_NOT_SETTLED/);
+  world.operational.source.pending_records=0;
+  s.advance(15);
+  await assert.rejects(e.submit_action(p.plan_id,s.campaign.id),/STALE_OPERATIONAL/);
+  world.operational_observed_at_ms+=15000;
+  s.observer.current={...world,reference:{...world.reference,root:'later'}};
+  await assert.rejects(e.submit_action(p.plan_id,s.campaign.id),/HEAD_CHANGED/);
+  assert.equal(s.calls,0);
+});
+test('a mismatched transfer cannot clear a liability even at the expected position',async t=>{
+  const s=setup(t),e=s.open();
+  e.reserveAllocation(first,9000000n,0n,0n);
+  s.ledger.submit=async()=>({status:'accepted',block_index:21n});
+  const {plan_id,plan}=await e.prepare_action(first,joinAction);
+  await e.submit_action(plan_id,s.campaign.id);
+  const receipt={position:21n,status:'rejected',account:plan.account,amount:plan.amount_e8s,
+    transfer:{to:plan.destination,spender:null,fee:plan.fee_e8s,created_at_ns:plan.created_at_time_ns,
+      memo:null,legacy_memo:0n}};
+  s.observer.receipts.push({receipt});
+  s.observer.current={...s.observer.current,reference:{...s.observer.current.reference,source_cursor:22n}};
+  assert.equal((await e.reconcile(plan_id)).status,'ledger_accepted');
+  s.ledger.find=async()=>({status:'found',block_index:22n,record:{id:22n}});
+  await assert.rejects(e.reconcile(plan_id),/INDEX_TRANSFER_MISMATCH/);
+  s.ledger.find=async()=>({status:'found',block_index:21n,record:{id:21n}});
+  await assert.rejects(e.reconcile(plan_id),/RECEIPT_TRANSFER_MISMATCH/);
+  assert.equal(e.action_status(plan_id).status,'ledger_accepted');
+  receipt.transfer.legacy_memo=BigInt('0x'+plan.memo_hex);
+  assert.equal((await e.reconcile(plan_id)).status,'game_rejected');
+  assert.equal(e.totals().total_e8s,plan.full_cost_e8s);
+});
+
+test('pre-funded ordinary player protects excess and reconciles the exact opening balance',async t=>{
+  const s=setup(t),e=s.open();
+  const opening=89730000n;
+  assert.throws(()=>e.reserveAllocation(first,opening,1n,10000n),/ALLOCATION_LIMIT/);
+  const {plan}=e.reserveAllocation(first,opening,0n,0n);
+  assert.equal(plan.existing,opening);
+  assert.equal(plan.earmark,10000000n);
+  assert.equal(e.allocations().get(first).protected,79730000n);
+  assert.equal(e.totals().distribution_e8s,0n);
+  assert.equal(e.totals().earmarked_e8s,10000000n);
+  const p=await e.prepare_action(first,joinAction);
+  for(const delta of [-1n,1n]){
+    s.ledger.balance=async()=>opening+delta;
+    await assert.rejects(e.submit_action(p.plan_id,s.campaign.id),/PLAYER_BALANCE_RECONCILIATION/);
+  }
+  assert.equal(s.calls,0);
+  s.ledger.balance=async()=>opening;
+  assert.equal((await e.submit_action(p.plan_id,s.campaign.id)).status,'ambiguous');
+  assert.equal(s.calls,1);
+});
+
+import {initializeOperations,operatingJournal} from '../../packages/agents/b2z/operations.mjs';
+test('operations and player distribution cannot race or borrow one another’s reserves',t=>{
+  const s=setup(t),e=s.open();
+  const now=BigInt(Date.parse('2026-12-11T21:00:00Z'))*1000000n;
+  initializeOperations(e.db,s.campaign.distribution_account,now);
+  const j=operatingJournal(e.db,s.campaign.distribution_account,()=>now);
+  const sample={target:'s5ir5-gqaaa-aaaas-amyna-cai',cyclesPerIcp:1000000000000n,
+    shortfallCycles:100000000000n,walletBalance:300000000n,gameplayReserve:90000000n,
+    recoveryReserve:0n,fee:10000n,observedNs:now,preflightSha256:'a'.repeat(64)};
+  assert.throws(()=>j.reserve(sample),/SOLVENCY/);
+  e.reserveAllocation(first,89730000n,0n,0n);
+  j.reserve(sample);
+  assert.throws(()=>e.reserveAllocation(second,0n,9990000n,10000n),/CONVERSION_UNRESOLVED/);
+  const other=setup(t),worker=other.open();
+  worker.reserveAllocation(first,0n,9990000n,10000n);
+  initializeOperations(worker.db,other.campaign.distribution_account,now);
+  const ledger=operatingJournal(worker.db,other.campaign.distribution_account,()=>now);
+  assert.throws(()=>ledger.reserve(sample),/DISTRIBUTION_UNRESOLVED/);
+});
+
+test('a changed decision head cannot reserve funds before or during the fee query',async t=>{
+  const s=setup(t),e=s.open();
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const ref=s.observer.current.reference;
+  ref.root='old';
+  await assert.rejects(e.prepare_action(first,joinAction,{expectedRoot:'older'}),/DECISION_HEAD_CHANGED/);
+  s.ledger.fee=async()=>{ref.root='new';return 10000n;};
+  await assert.rejects(e.prepare_action(first,joinAction,{expectedRoot:'old'}),/DECISION_HEAD_CHANGED/);
+  assert.equal(e.rows().length,0);
+  assert.equal(s.calls,0);
+});
+
+test('restart releases only expired, never dispatched proposals before computing available funds',async t=>{
+  const s=setup(t),e=s.open();
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const p=await e.prepare_action(first,joinAction);
+  assert.ok(e.totals().total_e8s>0n);
+  assert.deepEqual(e.expireUnsubmitted(),[]);
+  s.advance(s.campaign.proposal_ttl_seconds);
+  const restarted=s.open();
+  assert.deepEqual(restarted.expireUnsubmitted(),[p.plan_id]);
+  assert.equal(restarted.totals().total_e8s,0n);
+  const q=await restarted.prepare_action(first,joinAction);
+  assert.equal((await restarted.submit_action(q.plan_id,s.campaign.id)).status,'ambiguous');
+  s.advance(s.campaign.proposal_ttl_seconds+1);
+  assert.deepEqual(restarted.expireUnsubmitted(),[]);
+  assert.equal(restarted.totals().total_e8s,q.plan.full_cost_e8s);
+  assert.equal(s.calls,1);
+});
+
+test('mainnet executor cannot select a replacement journal or disguise the network',t=>{
+  const {campaign,observer}=setup(t);
+  const ledger={policy:{network:'ic'}};
+  const config={campaign,ledger,observer,journal:join(tmpdir(),'unused-b2z-journal.db')};
+  assert.throws(()=>new GameExecutor(config),/LEDGER_NETWORK/);
+  assert.throws(()=>new GameExecutor({...config,campaign:{...campaign,network:'ic'}}),/FIXED_PROGRAMME_JOURNAL/);
+});

@@ -4,7 +4,7 @@ import {constructionPresentation} from './manufacturing.mjs';
 import {economyAt} from '../../packages/kernels/b2z/economy17.mjs';
 import {DAY_NS} from '../../packages/protocol/economy17.generated.mjs';
 import {fitShout} from '../../packages/protocol/shout.mjs';
-import {contextSupported,shoutSupported,spacingSupported,reservoirSupported,economySupported} from './context-policy.mjs';
+import {competitiveReservoirs,contextSupported,shoutSupported,spacingSupported,reservoirSupported,economySupported} from './context-policy.mjs';
 import {contextReason,contextSites,firstContextDestination,siteOccupant} from './context-sites.mjs';
 import {SCREEN_ORIENTATIONS,screenDirection} from '../../packages/protocol/context-structures.mjs';
 import{deflectorSupported,snappedDeflectorDegrees,orientationFromDegrees,deflectorDegrees,reorientEntryDegrees}from'./deflector-policy.mjs';
@@ -21,7 +21,8 @@ import {cellDistance} from '../../packages/protocol/territory-clearance.mjs';
 import {describeTextMemo} from '../../packages/protocol/memo.mjs';
 import {parseSendingAccount,paymentDestination,identityStore,accountColor} from './identity.mjs';
 import {cannonReference} from './play-reference.mjs';
-import {quoteV6,prepareQuoteV6,legalMoveDestination,legalAdjacentSites} from './action-quote-v6.mjs';
+import {reservoirStandings} from '../../packages/protocol/reservoir.mjs';
+import {islandAt,quoteV6,prepareQuoteV6,legalMoveDestination,legalAdjacentSites} from './action-quote-v6.mjs';
 import {createHandoffs,instructionKey,receiptSummary} from './handoff.mjs';
 import {encodedHeading,displayHeading,worldToScreen,storedHeadingForMemo} from './headings.mjs';
 import {ownedReservoirs} from './owned-reservoirs.mjs';
@@ -46,7 +47,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  let tileSelection=null,deflectorId=null,preferredBuild=null,ballIds=new Set();
  const strictPlacement=()=>economySupported(config);
  const structureContexts=()=>contextSupported(config);
- const rules20Layout=()=>world?.version===12&&config?.rules_version===20;
+ const rules20Layout=()=>(world?.version===12&&config?.rules_version===20)||(world?.version===13&&competitiveReservoirs(config));
  const pickedDeflector=()=>world?.deflectors?.find(d=>d.id===deflectorId);
  const tileOwn=()=>tileSelection!==null&&contextSites(world,config).owns(declaration?.account,tileSelection);
  const deflectorOwn=()=>{const d=pickedDeflector();return Boolean(d&&d.owner===contextSites(world,config).owner(declaration?.account));};
@@ -97,9 +98,52 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  function persist(){if(!declaration||!$('remember-account').checked)return;if(id!==null)declaration={...declaration,cannon:id};const saved=store?.write({...declaration,cannon:id??declaration.cannon,camera:cameraState});text('storage-note',saved?'':'Using this visit only; device storage is unavailable.');}
  function identityLabel(){paneAccent(doc,declaration?.account,declaration?accountColor(declaration.account):null);$('identity-color').style.background=declaration?accountColor(declaration.account):'transparent';text('account-name',declaration?.display??declaration?.principal??declaration?.account??'');$('identity-form').hidden=Boolean(declaration);$('account-summary').hidden=!declaration;}
  let progressWorld=null,progressAccount=null,progressBehind=false;
+ let rankedWorld=null,rankedRows=[],tableRows=null,tableAccount=null,standingView=null;
+ const legacyGoal=$('welcome-goal').textContent,legacyStrategy=$('welcome-strategy').textContent;
+ function renderStandings(current){
+  const competitive=world?.version===13&&competitiveReservoirs(config);
+  const account=declaration?.account;
+  const open=$('standings').open;
+  if(standingView&&standingView.world===world&&standingView.account===account&&standingView.open===open&&
+     standingView.competitive===competitive&&standingView.current===current&&standingView.behind===progressBehind)return;
+  standingView={world,account,open,competitive,current,behind:progressBehind};
+  $('standings').hidden=$('competitive-reservoir').hidden=!competitive;
+  $('legacy-reservoir').hidden=competitive;
+  text('welcome-goal',competitive?'Hold the most Reservoir tiles.':legacyGoal);
+  text('welcome-strategy',competitive?'Launch Balls to claim territory. Build Reservoirs on your land and defend them. Capturing an enemy Reservoir destroys it.':legacyStrategy);
+  if(competitive&&current&&rankedWorld!==world){
+   rankedRows=reservoirStandings(world,islandAt);
+   rankedWorld=world;
+  }
+  const mine=competitive&&current&&account&&rankedRows.find(r=>r.account===account);
+  $('standing-chip').hidden=!mine;
+  if(mine){
+   text('standing-count',String(mine.holdings));
+   text('standing-rank','#'+mine.rank);
+   $('identify-button').setAttribute('aria-label','Menu · '+mine.holdings+' Reservoir tiles · Rank '+mine.rank);
+  }else $('identify-button').removeAttribute('aria-label');
+  if(!competitive)return;
+  text('standing-status',!current?'Waiting for fresh verification.':progressBehind?'Latest verified standings. Arena playback is behind.':'Latest verified standings.');
+  $('standing-table').hidden=!current;
+  if(!current||!$('standings').open||tableRows===rankedRows&&tableAccount===account)return;
+  $('standing-rows').replaceChildren(...rankedRows.map(row=>{
+   const tr=doc.createElement('tr');
+   const own=row.account===account;
+   if(own)tr.setAttribute('aria-current','true');
+   for(const value of ['#'+row.rank,(own?'You · ':'')+row.account.slice(0,6)+'…'+row.account.slice(-6),row.holdings]){
+    const td=doc.createElement('td');td.textContent=value;tr.append(td);
+   }
+   tr.cells[1].title=row.account;
+   tr.cells[1].setAttribute('aria-label',(own?'You · ':'')+row.account);
+   return tr;
+  }));
+  tableRows=rankedRows;tableAccount=account;
+ }
+ $('standings').addEventListener('toggle',renderProgress);
  function renderProgress(){
-  if(view!=='account'||!declaration||!$('territory-progress').open)return;
   const current=world?.version>=6&&observationReady===true&&!['stale','delivery','verification-error','connecting'].includes(status.kind);
+  renderStandings(current);
+  if(view!=='account'||!declaration||!$('territory-progress').open)return;
   $('territory-facts').hidden=!current;
   text('territory-frontier',!current?'Waiting for a fresh verified territory summary.':progressBehind?'Latest verified state. Arena playback is behind.':'Latest verified state.');
   if(!current||world===progressWorld&&progressAccount===declaration.account)return;
@@ -403,7 +447,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
     }
     entry.append(details);
    }
-   if([19,20].includes(config?.rules_version)&&construction.hasPlan(r)){
+   if([19,20,21].includes(config?.rules_version)&&construction.hasPlan(r)){
     const dismiss=doc.createElement('button');dismiss.type='button';dismiss.textContent='Hide construction preview';
     dismiss.onclick=()=>{construction.dismiss('manual/'+r.id);dismiss.remove();};
     entry.append(dismiss);
@@ -640,13 +684,13 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
  const api={
   neighbouringMachines,
   constructionPayments:sites=>construction.signed(sites),
-  manufacturing:view=>[19,20].includes(config?.rules_version)?construction.sites(view,declaration?.account,source.owner):[],
+  manufacturing:view=>[19,20,21].includes(config?.rules_version)?construction.sites(view,declaration?.account,source.owner):[],
   render(w,c,s,root=''){
    const nextContext=`${s.network}:${s.owner}`;
    if(context!==nextContext){const firstContext=context===null;context=nextContext;if(!firstContext){cancelEntryNavigation();leaveAccount();view=null;$('workspace').hidden=true;}store=identityStore(s.network,s.owner,storage);declaration=(firstContext&&declaration)||store.read();history=createHandoffs(storage,`B2Z-activity-v1:${context}`);construction.manual(history.records());construction.signed([]);clearHandoff();id=null;tileSelection=deflectorId=null;mode='inspect';try{const raw=storage?.getItem(`B2Z-view-v1:${context}`);preferences=raw&&raw.length<4096?JSON.parse(raw):{};}catch{preferences={};}cameraState=declaration?.camera?.projection==='isometric-1'?declaration.camera:null;// Remembered navigation preference is not an explicit session selection.
  id=null;identityLabel();}
    const spacingChanged=world&&spacingSupported(config)!==spacingSupported(c);
-   const reservoirChanged=world&&reservoirSupported(config)!==reservoirSupported(c);
+   const reservoirChanged=world&&(reservoirSupported(config)!==reservoirSupported(c)||competitiveReservoirs(config)!==competitiveReservoirs(c));
    const economyChanged=world&&economySupported(config)!==economySupported(c);
    const contextChanged=world&&(structureContexts()!==contextSupported(c)||spacingChanged||reservoirChanged||economyChanged);
    if(contextChanged&&['action','inspect'].includes(view)){

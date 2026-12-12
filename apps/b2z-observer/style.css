@@ -442,7 +442,9 @@ canvas[data-cursor=tile],canvas[data-cursor=deflector]{cursor:pointer}
 .direct-pay-controls small{display:block;margin-top:4px}
 
 /* Preserve the HTML workspace when arena presentation is unavailable. */
-.arena-unavailable :is(#board,.camera-controls,#board-compass,#minimap,#aim-handle,#aim-ring,#launch-editors,#quantity-controls,#locate-context,.player-controls){
+/* Unavailable camera controls must not reserve reading space. */
+.arena-unavailable :is(.camera-controls,#board-compass,#minimap){display:none}
+.arena-unavailable :is(#board,#aim-handle,#aim-ring,#launch-editors,#quantity-controls,#locate-context,.player-controls){
  visibility:hidden
 }
 .arena-unavailable #render-error{
@@ -624,8 +626,8 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) .launcher-hint{vis
  position:static;display:flex;width:auto;min-width:44px;height:44px;padding:5px 8px;
  margin-inline-start:auto;white-space:nowrap;opacity:1;
 }
-.arena-header #cycles-balance:not(:empty) + #cycles-burn {display:none}
 .arena-header #cycle-values {min-width:0;white-space:normal;overflow-wrap:anywhere}
+.arena-header #cycles-burn {white-space:nowrap}
 .arena-header #cycle-unavailable {max-width:8em;white-space:normal;line-height:1.1}
 .rules20-layout .arena-header #status-button {flex:0 1 170px;margin-inline-start:0}
 #structure-rail {
@@ -645,9 +647,10 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) .launcher-hint{vis
  .rules20-layout .arena-header {gap:4px}
  .rules20-layout .arena-header .brand {flex:0 1 76px;min-width:36px}
  .rules20-layout .arena-header .brand img {width:100%;height:auto}
- .rules20-layout .arena-header #status-button {flex:1 1 96px;min-width:76px}
+ .rules20-layout .arena-header #status-button {flex:1 1 96px;min-width:76px;padding-inline:4px}
  .rules20-layout .arena-header #identify-button {padding-inline:6px}
  .arena-header #cycles-display {padding-inline:4px;font-size:10px}
+ .arena-header #cycles-balance:not(:empty) + #cycles-burn {display:block}
 }
 
 .arena-chrome:has(.player-controls > :not([hidden])) ~ #structure-rail {top:calc(max(12px,env(safe-area-inset-top)) + 104px)}
@@ -682,4 +685,26 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) .launcher-hint{vis
 :is(#own-reservoirs,#own-diverters) .cannon-row span{grid-column:2;text-align:start;overflow-wrap:anywhere}
 @media(max-width:390px){
  .rules20-layout .camera-controls button{padding:4px 8px;min-width:44px}
+}
+
+/* The account menu carries verified progress without another arena overlay. */
+#identify-button:has(#standing-chip:not([hidden])) {display:grid;grid-template-columns:auto auto;gap:1px 5px;padding-block:3px}
+#standing-chip {grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px;font-variant-numeric:tabular-nums}
+#standing-rank {color:#91e8df}
+#menu-routes {overflow-y:auto}
+:is(#standings,#arena-activity) summary {cursor:pointer;padding:12px 8px;min-height:44px;color:#91e8df}
+#standing-status {font-size:.875rem;margin:4px 8px 10px}
+#standing-table {width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}
+#standing-table :is(th,td) {padding:8px 4px;border-bottom:1px solid #405257;text-align:left;overflow-wrap:anywhere}
+#standing-table th {white-space:nowrap}
+#standing-table :is(th,td):last-child {text-align:right}
+#standing-table [aria-current] {color:#91e8df;background:#213a3e}
+
+#activity-list {list-style:none;margin:0;padding:0}
+#activity-list li {display:grid;gap:5px;padding:12px 6px;border-top:1px solid #405257;overflow-wrap:anywhere}
+#activity-list small,#activity-note {color:#bfd0d6;font-size:.84rem}
+#activity-list blockquote {border-left:3px solid #91e8df;padding-left:10px;margin:4px 0;white-space:pre-wrap;unicode-bidi:plaintext}
+#menu-routes #activity-refresh {border-color:#446268}
+@media(min-width:701px) {
+ #reading-layer:has(#menu-routes:not([hidden]) #arena-activity[open]) {width:min(26rem,50vw);margin-inline:auto 16px}
 }

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import {B2zCursor} from '../../packages/kernels/b2z/kernel.mjs';
 import {decodeCanonical,encodeCanonical} from '@dtr/timeline-runtime/runtime/canonical';
 import {hex,unhex} from '@dtr/timeline-runtime/protocol/bytes';
-import {decodeWorld,encodeWorld,setOwner,validateWorld,WAR_CRY_CONFIG,COMBINED_CONFIG,DEFLECTOR_CONFIG,ENTRY_CONFIG,SHOUT_CONFIG,SPACING_CONFIG,RESERVOIR_CONFIG,ECONOMY_CONFIG} from '../../packages/kernels/b2z/world.mjs';
+import {migrateCompetitiveReservoirs,decodeWorld,encodeWorld,setOwner,validateWorld,WAR_CRY_CONFIG,COMBINED_CONFIG,DEFLECTOR_CONFIG,ENTRY_CONFIG,SHOUT_CONFIG,SPACING_CONFIG,RESERVOIR_CONFIG,ECONOMY_CONFIG} from '../../packages/kernels/b2z/world.mjs';
 import {migrateReservoirs} from '../../packages/kernels/b2z/reservoirs.mjs';
 import {placeReservoir,reservoirPut} from '../../packages/protocol/reservoir.mjs';
 import {expireV6} from '../../packages/kernels/b2z/lifecycle-v6.mjs';
@@ -163,5 +163,10 @@ cases.fieldGuide.retired=hex(encodeWorld(removedCannon));
 const flipped=structuredClone(guideWorld);flipped.cannons.forEach(c=>c.account='03'.repeat(32));flipped.playability.players.find(p=>p.id===1).account='03'.repeat(32);
 cases.fieldGuide.recoloured=hex(encodeWorld(flipped));
 
+cases.competition=Object.fromEntries(Object.entries(cases.fieldGuide).map(([phase,raw])=>{
+ const world=migrateCompetitiveReservoirs(decodeWorld(bytesHex(raw)));
+ return [phase,hex(encodeWorld(world))];
+}));
+const rules21_config=hex(fs.readFileSync(new URL('../../apps/b2z-observer/configuration-rules21.bin',import.meta.url)));
 const rules20_config=hex(fs.readFileSync(new URL('../../apps/b2z-observer/configuration-rules20.bin',import.meta.url)));
-fs.writeFileSync(process.argv[2],JSON.stringify({rules20_config,economy_config:hex(encodeCanonical(ECONOMY_CONFIG)),reservoir_config:hex(encodeCanonical(RESERVOIR_CONFIG)),spacing_config:hex(encodeCanonical(SPACING_CONFIG)),shout_config:hex(encodeCanonical(SHOUT_CONFIG)),qualification:'Synthetic widget/presentation data; not IC authentication or installed upgrade evidence',config:hex(encodeCanonical({...V6_POLICY,...PRICING})),entry_config:hex(encodeCanonical(ENTRY_CONFIG)),war_cry_config:hex(encodeCanonical(WAR_CRY_CONFIG)),combined_config:hex(encodeCanonical(COMBINED_CONFIG)),deflector_config:hex(encodeCanonical(DEFLECTOR_CONFIG)),cases,sequences,capacity_events}));
+fs.writeFileSync(process.argv[2],JSON.stringify({rules21_config,rules20_config,economy_config:hex(encodeCanonical(ECONOMY_CONFIG)),reservoir_config:hex(encodeCanonical(RESERVOIR_CONFIG)),spacing_config:hex(encodeCanonical(SPACING_CONFIG)),shout_config:hex(encodeCanonical(SHOUT_CONFIG)),qualification:'Synthetic widget/presentation data; not IC authentication or installed upgrade evidence',config:hex(encodeCanonical({...V6_POLICY,...PRICING})),entry_config:hex(encodeCanonical(ENTRY_CONFIG)),war_cry_config:hex(encodeCanonical(WAR_CRY_CONFIG)),combined_config:hex(encodeCanonical(COMBINED_CONFIG)),deflector_config:hex(encodeCanonical(DEFLECTOR_CONFIG)),cases,sequences,capacity_events}));

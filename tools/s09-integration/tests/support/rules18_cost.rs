@@ -6391,3 +6391,401 @@ fn rules20_exact_reserve_reentry() {
         "exact Rules20 failed to re-enter over the tested balances"
     );
 }
+
+#[test]
+#[ignore = "exact Rules20 to Rules21 cutover with disposable official Ledger and Index"]
+fn rules21_reservoir_epoch() {
+    use b2z_native::{purchases_v6::Plan, reservoirs};
+    let out = PathBuf::from(std::env::var_os("S14_DEPLOYMENT_OUTPUT").unwrap()).join("rules21");
+    std::fs::create_dir_all(&out).unwrap();
+    let incumbent = bytes("B2Z_RULES20_CANDIDATE_WASM");
+    assert_eq!(
+        dtr_wire::hash(&incumbent),
+        "e81268c53bb0937e4e3adc99f36b34da10cd5762419e2e61f48fb8595359ce1d"
+    );
+    let candidate = bytes("B2Z_RULES21_CANDIDATE_WASM");
+    let recovery = bytes("B2Z_RULES21_RECOVERY_WASM");
+    assert_ne!(dtr_wire::hash(&recovery), dtr_wire::hash(&candidate));
+    let payer = Principal::self_authenticating([9; 32]);
+    let account = AccountIdentifier::new(&payer, &DEFAULT_SUBACCOUNT).to_hex();
+    // Bind the disposable fixture's broad active island to its funded test principal.
+    let mut initial = seed("two_ball");
+    let old_account = initial.cannons[0].account.clone();
+    for cannon in &mut initial.cannons {
+        assert_eq!(cannon.account, old_account);
+        cannon.account = account.clone();
+    }
+    for player in &mut initial.playability.as_mut().unwrap().players {
+        if player.account == old_account {
+            player.account = account.clone();
+        }
+    }
+    let (pic, id, ledger, actual_payer) = arena_setup_world_fee_clock_payers_options(
+        bytes("B2Z_COST_PROFILE_WASM"),
+        initial.encode().unwrap(),
+        10_000,
+        0,
+        &[],
+        true,
+    );
+    assert_eq!(actual_payer, payer);
+    let installed = || {
+        hex(&pic
+            .canister_status(id, Some(controller()))
+            .unwrap()
+            .module_hash
+            .unwrap())
+    };
+    let recover = || {
+        let prior = observe(&pic, id).0.publication;
+        let state = arena_world(&pic, id);
+        let retained = retained_bytes(&pic, id);
+        let balance = pic.cycle_balance(id);
+        upgrade_during_recovery(&pic, id, &recovery).unwrap();
+        let debit = balance - pic.cycle_balance(id);
+        assert_eq!(installed(), dtr_wire::hash(&recovery));
+        assert_eq!(observe(&pic, id).0.publication, prior);
+        assert_eq!(arena_world(&pic, id), state);
+        assert_eq!(retained_bytes(&pic, id), retained);
+        assert!(transition_drained(&pic, id));
+        assert!(!status(&pic, id).run.running);
+        debit
+    };
+    let compact = PathBuf::from(std::env::var_os("B2Z_COST_COMPACT_WASM").unwrap());
+    compact_cutover(&pic, id, ledger, &compact, &out);
+    playability_installed::one_tick(&pic, id);
+    upgrade_during_recovery(&pic, id, &incumbent).unwrap();
+    activate_rules20_for_burn(&pic, id);
+    let pre = arena_world(&pic, id);
+    let cell = (0..1_000_000)
+        .find(|&cell| {
+            matches!(
+                reservoirs::prepare(&pre, &account, 10_000_000, cell).unwrap(),
+                Plan::Reservoir { .. }
+            )
+        })
+        .expect("legal active Reservoir site");
+    let memo = format!("RESERVOIR {cell}");
+    let send = |amount| transfer_text(&pic, ledger, payer, id, amount, memo.as_bytes());
+    let admit = |last| {
+        for _ in 0..300 {
+            advance(&pic, 1000);
+            let s = status(&pic, id);
+            assert!(s.run.last_error.is_none(), "{:?}", s.run.last_error);
+            if s.source.admitted_to_exclusive > last {
+                return;
+            }
+        }
+        panic!("Index did not admit payment through position {last}");
+    };
+    let prior = send(10_000);
+    admit(prior);
+    playability_installed::one_tick(&pic, id);
+    let (original, _) = capture(&pic, id, &out, 0);
+    let audit =
+        |n| decode::<Value>(&std::fs::read(out.join(format!("{n}-events.bin"))).unwrap()).unwrap();
+    assert_eq!(audit(0)["receipts"][0]["reason"], "UNDERFUNDED");
+    let before = arena_world(&pic, id);
+    assert!(!reservoirs::has(&before, cell));
+    let upgrade_start = pic.cycle_balance(id);
+    upgrade_during_recovery(&pic, id, &candidate).unwrap();
+    let upgrade_end = pic.cycle_balance(id);
+    assert_eq!(observe(&pic, id).0.publication, original.publication);
+    upgrade_during_recovery(&pic, id, &incumbent).unwrap();
+    assert_eq!(observe(&pic, id).0.publication, original.publication);
+    upgrade_during_recovery(&pic, id, &candidate).unwrap();
+    playability_installed::prepare(&pic, id, "prepare_rules21_transition");
+    for _ in 0..1800 {
+        let raw: Vec<u8> = get_query(
+            &pic,
+            id,
+            "rules21_transition_status",
+            encode_args(()).unwrap(),
+        );
+        let view: Value = dtr_wire::decode(&raw).unwrap();
+        if view["transition"]["phase"] == "ready" && transition_drained(&pic, id) {
+            break;
+        }
+        advance(&pic, 1000);
+    }
+    assert!(transition_drained(&pic, id));
+    let (old, predecessor) = capture(&pic, id, &out, 0);
+    assert_eq!(old.publication, original.publication);
+    let prepared_recovery_debit = recover();
+    let raw: Vec<u8> = get_query(
+        &pic,
+        id,
+        "rules21_transition_status",
+        encode_args(()).unwrap(),
+    );
+    assert_eq!(
+        decode::<Value>(&raw).unwrap()["transition"]["phase"],
+        "ready"
+    );
+    let denied = pic
+        .update_call(
+            id,
+            payer,
+            "commit_rules21_transition",
+            candid::encode_one(predecessor.head.manifest_hash.clone()).unwrap(),
+        )
+        .unwrap();
+    assert_eq!(
+        decode_one::<Result<Vec<u8>, String>>(&denied)
+            .unwrap()
+            .unwrap_err(),
+        "controller only"
+    );
+    let wrong = pic
+        .update_call(
+            id,
+            controller(),
+            "commit_rules21_transition",
+            candid::encode_one("00".repeat(32)).unwrap(),
+        )
+        .unwrap();
+    assert!(
+        decode_one::<Result<Vec<u8>, String>>(&wrong)
+            .unwrap()
+            .is_err()
+    );
+    upgrade_during_recovery(&pic, id, &candidate).unwrap();
+    assert_eq!(observe(&pic, id).0.publication, old.publication);
+    let commit = || {
+        get_result::<Vec<u8>>(
+            &pic,
+            id,
+            "commit_rules21_transition",
+            candid::encode_one(predecessor.head.manifest_hash.clone()).unwrap(),
+        )
+    };
+    let commit_start = pic.cycle_balance(id);
+    commit();
+    let commit_end = pic.cycle_balance(id);
+    let (new, successor) = capture(&pic, id, &out, 1);
+    let migrated = arena_world(&pic, id);
+    let mut expected = before.clone();
+    expected.version = 13;
+    assert_eq!(migrated, expected);
+    assert_eq!(successor.head.logical_end, predecessor.head.logical_end);
+    assert_eq!(
+        successor.head.source_to_exclusive,
+        predecessor.head.source_to_exclusive
+    );
+    commit();
+    assert_eq!(observe(&pic, id).0.publication, new.publication);
+    let rejected = upgrade_during_recovery(&pic, id, &incumbent).unwrap_err();
+    assert!(
+        rejected.reject_message.contains("rules21_transition"),
+        "{rejected:?}"
+    );
+    assert_eq!(installed(), dtr_wire::hash(&candidate));
+    assert_eq!(observe(&pic, id).0.publication, new.publication);
+    upgrade_during_recovery(&pic, id, &candidate).unwrap();
+    assert_eq!(observe(&pic, id).0.publication, new.publication);
+    let positions = [send(9_999), send(10_000), send(10_000)];
+    admit(positions[2]);
+    playability_installed::one_tick(&pic, id);
+    capture(&pic, id, &out, 2);
+    let paid = arena_world(&pic, id);
+    assert!(reservoirs::has(&paid, cell));
+    assert_eq!(paid.received_e8s.0, &migrated.received_e8s.0 + 29_999u64);
+    let events = audit(2);
+    let receipts = events["receipts"].as_array().unwrap();
+    assert_eq!(receipts.len(), 3);
+    for (receipt, reason) in receipts
+        .iter()
+        .zip(["UNDERFUNDED", "ACCEPTED", "SITE_OCCUPIED"])
+    {
+        assert_eq!(receipt["reason"], reason);
+    }
+    let wanted = positions
+        .into_iter()
+        .map(|p| (p, ("ACCEPTED".into(), 0, None)))
+        .collect();
+    let mut official = super::delegation_installed::official_inputs(&pic, id, &wanted);
+    official.sort_by_key(|(payment, _)| payment.position);
+    let inputs = official
+        .into_iter()
+        .map(|(payment, _)| b2z_native::Input {
+            position: Int(payment.position.into()),
+            payload_hex: hex(&payment.encode().unwrap()),
+        })
+        .collect::<Vec<_>>();
+    std::fs::write(out.join("2-inputs.bin"), dtr_wire::encode(&inputs).unwrap()).unwrap();
+    let replay = std::process::Command::new("node")
+        .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
+        .arg("tools/verify_rules20_installed_replay.mjs")
+        .arg(&out)
+        .arg("2")
+        .output()
+        .unwrap();
+    assert!(
+        replay.status.success(),
+        "{}",
+        String::from_utf8_lossy(&replay.stderr)
+    );
+    let paid_recovery_debit = recover();
+    commit();
+    assert_eq!(arena_world(&pic, id), paid);
+    upgrade_during_recovery(&pic, id, &candidate).unwrap();
+    assert_eq!(installed(), dtr_wire::hash(&candidate));
+    assert_eq!(arena_world(&pic, id), paid);
+    assert!(transition_drained(&pic, id));
+    std::fs::write(out.join("cutover-result.json"),serde_json::to_vec_pretty(&json!({
+        "candidate":dtr_wire::hash(&candidate),"incumbent":dtr_wire::hash(&incumbent),
+        "recovery":dtr_wire::hash(&recovery),"prepared_recovery_debit":prepared_recovery_debit.to_string(),
+        "paid_recovery_debit":paid_recovery_debit.to_string(),"downgrade_rejection":rejected.reject_message,
+        "cell":cell,"prior":prior,"positions":positions,"receipt_reasons":receipts.iter().map(|r|&r["reason"]).collect::<Vec<_>>(),
+        "upgrade_cycles_before":upgrade_start.to_string(),"upgrade_cycles_after":upgrade_end.to_string(),
+        "commit_cycles_before":commit_start.to_string(),"commit_cycles_after":commit_end.to_string()
+    })).unwrap()).unwrap();
+    if std::env::var("B2Z_COMPETITION_REHEARSAL").as_deref() == Ok("1") {
+        competition_rehearsal(&pic, id, ledger, payer, &out);
+    } else if std::env::var("B2Z_COMPETITION_PROFILE").as_deref() == Ok("1") {
+        profile_competition(&pic, id, &out);
+    }
+}
+
+// Extend only the explicit disposable rehearsal, after the epoch and replay checks.
+// Identities live in the SDK child. Only its public distribution principal crosses here.
+fn competition_rehearsal(
+    pic: &PocketIc,
+    id: Principal,
+    ledger: Principal,
+    payer: Principal,
+    out: &Path,
+) {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let log = std::fs::File::create(out.join("competition.log")).unwrap();
+    let mut worker = std::process::Command::new("node")
+        .current_dir(&repo)
+        .arg("tools/test_b2z_competition_installed.mjs")
+        .arg(out)
+        .stdout(log.try_clone().unwrap())
+        .stderr(log)
+        .spawn()
+        .unwrap();
+    let principal = out.join("distribution.principal");
+    for _ in 0..300 {
+        if principal.exists() || worker.try_wait().unwrap().is_some() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let distributor = Principal::from_text(std::fs::read_to_string(principal).unwrap()).unwrap();
+    assert_ne!(distributor, payer);
+    let now = pocket_ic::Time::from(std::time::SystemTime::now());
+    assert!(pic.get_time() < now);
+    pic.set_time(now);
+    let funding = transfer(
+        pic,
+        ledger,
+        payer,
+        AccountIdentifier::new(&distributor, &DEFAULT_SUBACCOUNT),
+        100_000_000,
+        [0; 8],
+    );
+    for _ in 0..20 {
+        pic.tick();
+    }
+    playability_installed::configuration(pic, id, 512);
+    let mut live =
+        PocketIc::new_from_existing_instance(pic.get_server_url(), pic.instance_id(), None);
+    let gateway = live.make_live(None);
+    let root = pic.root_key().unwrap();
+    let config = json!({
+        "network":"pocketic-local", "host":gateway.as_str(), "canister_id":id.to_text(),
+        "ledger":ledger.to_text(), "index":status(pic,id).source.index.to_text(),
+        "recipient":AccountIdentifier::new(&id,&DEFAULT_SUBACCOUNT).to_hex(),
+        "root_key_hex":hex(&root), "fixture_funding":funding,
+        "controlled_fixture_accounts":arena_world(pic,id).cannons.iter().map(|c|c.account.clone()).collect::<Vec<_>>()
+    });
+    std::fs::write(out.join("root-key.der"), root).unwrap();
+    std::fs::write(
+        out.join("metadata.tmp"),
+        serde_json::to_vec_pretty(&config).unwrap(),
+    )
+    .unwrap();
+    std::fs::rename(out.join("metadata.tmp"), out.join("metadata.json")).unwrap();
+    assert!(worker.wait().unwrap().success(), "Inspect competition.log");
+}
+
+// Profile only after the release module has passed the actual transition and replay.
+// This instrumented build is confined to the disposable fixture.
+fn profile_competition(pic: &PocketIc, id: Principal, out: &Path) {
+    let instrumented = bytes("B2Z_COST_PROFILE_WASM");
+    let prior = arena_world(pic, id);
+    upgrade_during_recovery(pic, id, &instrumented).unwrap();
+    assert_eq!(arena_world(pic, id), prior);
+    playability_installed::configuration(pic, id, 512);
+    let first = status(pic, id).run.completed_segments;
+    let mut rows = Vec::new();
+    // Match the retained workload in the earlier compact-state experiment.
+    // Samples 3..6 give early costs, 18..21 include steady eviction.
+    const CHECKPOINTS: u64 = 21;
+    for _ in 0..(CHECKPOINTS * 128) {
+        advance(pic, 250);
+        let state = status(pic, id);
+        assert!(state.run.last_error.is_none(), "{:?}", state.run.last_error);
+        let done = state.run.completed_segments - first;
+        if done <= rows.len() as u64 {
+            continue;
+        }
+        assert_eq!(done, rows.len() as u64 + 1);
+        let (obs, publication) = capture(pic, id, out, done + 2);
+        rows.push(json!({
+            "head":publication.head.segment_id, "publication":dtr_wire::hash(&obs.publication),
+            "artifacts":publication.artifacts, "work":state.run.last_segment_work,
+            "callbacks":state.run.callback_count, "cycles":pic.cycle_balance(id).to_string(),
+            "time_ns":pic.get_time().as_nanos_since_unix_epoch().to_string(),
+            "counters": profile(pic,id,true)
+        }));
+        if done == CHECKPOINTS {
+            break;
+        }
+    }
+    assert_eq!(rows.len() as u64, CHECKPOINTS);
+    std::fs::write(
+        out.join("checkpoint-profile.json"),
+        serde_json::to_vec_pretty(&json!({
+            "instrumented_sha256":dtr_wire::hash(&instrumented), "checkpoints":rows
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+
+    // The test-hooks module is installed only on this disposable subnet.
+    // Exclude the synthetic liquid adjustment from measured background cost.
+    get_result::<Status>(
+        pic,
+        id,
+        "test_liquid_budget",
+        candid::encode_one(900_000_000_000u64).unwrap(),
+    );
+    let sample = || {
+        let state = status(pic, id);
+        let pace = state.run.pace.unwrap();
+        assert_eq!(pace.mode, "ReserveProtection");
+        assert!(!pace.admission_open);
+        assert!(state.run.last_error.is_none() && state.source.last_error.is_none());
+        assert_eq!(state.run.completed_segments, first + CHECKPOINTS);
+        json!({
+            "cycles":pic.cycle_balance(id).to_string(),
+            "time_ns":pic.get_time().as_nanos_since_unix_epoch().to_string(),
+            "publication":dtr_wire::hash(&observe(pic,id).0.publication),
+            "counters":profile(pic,id,true)
+        })
+    };
+    let before = sample();
+    for _ in 0..30 {
+        advance(pic, 30_000);
+    }
+    let after = sample();
+    assert_eq!(before["publication"], after["publication"]);
+    std::fs::write(
+        out.join("protected-profile.json"),
+        serde_json::to_vec_pretty(&json!({"before":before,"after":after})).unwrap(),
+    )
+    .unwrap();
+}

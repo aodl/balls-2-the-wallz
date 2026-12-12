@@ -66,6 +66,23 @@ def suite(browser, url, out, baseline):
             if width==844 and not font:
                 page.screenshot(path=out/'landscape-camera.jpg',clip={'x':0,'y':int(min(a['y'],b['y']))-5,'width':245,'height':height-int(min(a['y'],b['y']))+5})
             record(f'{size}-camera-{font}',dict(gap=gap,targets=targets),gap>=4 and all(all(t['hits']) for t in targets))
+            if not baseline:
+                page.evaluate("fixture.cycleRecord('2000000000000','8000000000','Controlled settled net decline.')")
+                settle(page)
+                chip=page.locator('#cycles-display')
+                values=chip.evaluate("""n=>{const chip=n.getBoundingClientRect();
+                    return Object.fromEntries(['cycles-balance','cycles-burn'].map(id=>{
+                        const el=document.getElementById(id), range=document.createRange();
+                        range.selectNodeContents(el);
+                        return [id,{text:el.textContent,contained:[...range.getClientRects()].some(r=>r.width>0) &&
+                            [...range.getClientRects()].every(r=>r.left>=chip.left && r.right<=chip.right &&
+                                r.top>=chip.top && r.bottom<=chip.bottom)}];
+                    }));}""")
+                target=chip.evaluate(TARGET)
+                record(f'{size}-resources-{font}',dict(values=values,target=target),
+                       [v['text'] for v in values.values()]==['2.00T','~8B/d'] and
+                       all(v['contained'] for v in values.values()) and all(target['hits']))
+                page.evaluate("fixture.cycleRecord(null,null,'')")
         page.evaluate("document.documentElement.style.fontSize=''")
         for launcher in (*LAUNCHERS,'audio-button'):
             button=page.locator('#'+launcher)

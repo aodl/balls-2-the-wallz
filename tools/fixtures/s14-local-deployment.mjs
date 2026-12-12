@@ -4,7 +4,7 @@ import {IDL} from '@icp-sdk/core/candid';
 import {Principal} from '@icp-sdk/core/principal';
 import {certificateVerifier} from '@dtr/timeline-runtime/client/ic-certificate';
 import {observationFetch} from '../../apps/b2z-observer/bounded-observation.mjs';
-import {verifiedSourceDescriptor,operationalReader,artifactBundleClient} from '../../apps/b2z-observer/mainnet.mjs';
+import {activityReader,verifiedSourceDescriptor,operationalReader,artifactBundleClient} from '../../apps/b2z-observer/mainnet.mjs';
 export function deploymentPolicy(value){
  const endpoint=new URL(value.host);
  if(value.network!=='pocketic-local'||endpoint.protocol!=='http:'||!['localhost','127.0.0.1'].includes(endpoint.hostname)||endpoint.username||endpoint.password||!/^([0-9a-f]{2}){32,1024}$/.test(value.root_key_hex))throw new Error('explicit loopback test deployment required');
@@ -16,7 +16,8 @@ export async function deploymentConnection(value,{signal}={}){
  const p=deploymentPolicy(value),rootKey=root(p);
  const agent=await HttpAgent.create({host:p.host,rootKey,shouldFetchRootKey:false,shouldSyncTime:false,verifyQuerySignatures:true,retryTimes:0,fetch:observationFetch(undefined,signal)});
  const client=await artifactBundleClient({...p,rootKey});
- return {verifyCertificate:certificateVerifier({network:p.network,rootKey}),client,readStatus:operationalReader(agent,p.canister_id)};
+ return {verifyCertificate:certificateVerifier({network:p.network,rootKey}),client,readStatus:operationalReader(agent,p.canister_id),
+   ...(p.competition_activity===true?{readActivity:activityReader(agent,p)}:{})};
 }
 export async function deploymentSource(value,ticket){
  const p=deploymentPolicy(value);

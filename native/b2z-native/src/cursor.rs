@@ -507,7 +507,10 @@ impl Cursor {
         let compact = crate::reservoirs::compact_identity();
         let recovery = crate::delegation_v20::recovery_identity();
         let successor = crate::delegation_v20::identity();
-        let is_successor = context.get("config_hash") == successor.get("config_hash");
+        let competitive = crate::reservoirs::competitive_identity();
+        let is_competitive = context.get("config_hash") == competitive.get("config_hash");
+        let is_successor =
+            is_competitive || context.get("config_hash") == successor.get("config_hash");
         let is_recovery = context.get("rules_hash") == recovery.get("rules_hash");
         let is_compact = is_successor || context.get("config_hash") == compact.get("config_hash");
         let is_delegated = is_compact || context.get("config_hash") == delegated.get("config_hash");
@@ -535,6 +538,8 @@ impl Cursor {
             || context.get("config_hash") == current.get("config_hash");
         let expected = if is_recovery {
             recovery
+        } else if is_competitive {
+            competitive
         } else if is_successor {
             successor
         } else if is_compact {
@@ -587,7 +592,9 @@ impl Cursor {
             return Err("authorization recovery identity".into());
         }
         if world.version
-            != if is_successor {
+            != if is_competitive {
+                13
+            } else if is_successor {
                 12
             } else if is_compact {
                 11

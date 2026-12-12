@@ -7,7 +7,7 @@ import {ArtifactAssembler,PublicationSequence,verifyCertificatePublication,verif
 import {Actor,HttpAgent} from '@icp-sdk/core/agent';
 import {IDL} from '@icp-sdk/core/candid';
 import {decodeCanonical,encodeCanonical} from '@dtr/timeline-runtime/runtime/canonical';
-import {decodeWorld,PLAYABILITY_IDENTITY,ENTRY_IDENTITY,CLEARANCE_IDENTITY,WAR_CRY_IDENTITY,COMBINED_IDENTITY,DEFLECTOR_IDENTITY,CONTEXT_IDENTITY,SHOUT_IDENTITY,SPACING_IDENTITY,RESERVOIR_IDENTITY,ECONOMY_IDENTITY,DELEGATED_IDENTITY,COMPACT_RESERVOIR_IDENTITY,RECOVERY_IDENTITY,RULES20_IDENTITY} from '../../kernels/b2z/world.mjs';
+import {decodeWorld,PLAYABILITY_IDENTITY,ENTRY_IDENTITY,CLEARANCE_IDENTITY,WAR_CRY_IDENTITY,COMBINED_IDENTITY,DEFLECTOR_IDENTITY,CONTEXT_IDENTITY,SHOUT_IDENTITY,SPACING_IDENTITY,RESERVOIR_IDENTITY,ECONOMY_IDENTITY,DELEGATED_IDENTITY,COMPACT_RESERVOIR_IDENTITY,RECOVERY_IDENTITY,RULES20_IDENTITY,RULES21_IDENTITY} from '../../kernels/b2z/world.mjs';
 import {liveDeliveryDiagnostics,liveDeliveryFailure,liveDeliverySuccess,rememberLiveAcceptance} from '../../../apps/b2z-observer/live-delivery.mjs';
 import {recordedCertificateVerifier} from '../../protocol/recorded-certificate.mjs';
 import {bindOperationalBurn} from '../../../apps/b2z-observer/operational-burn.mjs';
@@ -15,7 +15,7 @@ import {CONFIGURATION_ASSETS} from '../../../apps/b2z-observer/configuration.gen
 import {BoardAnalysis} from './analysis.mjs';
 import {check,freeze,parse,stringify} from './common.mjs';
 const certified=new WeakSet();
-const supportedIdentities=[PLAYABILITY_IDENTITY,ENTRY_IDENTITY,CLEARANCE_IDENTITY,WAR_CRY_IDENTITY,COMBINED_IDENTITY,DEFLECTOR_IDENTITY,CONTEXT_IDENTITY,SHOUT_IDENTITY,SPACING_IDENTITY,RESERVOIR_IDENTITY,ECONOMY_IDENTITY,DELEGATED_IDENTITY,COMPACT_RESERVOIR_IDENTITY,RECOVERY_IDENTITY,RULES20_IDENTITY];
+const supportedIdentities=[PLAYABILITY_IDENTITY,ENTRY_IDENTITY,CLEARANCE_IDENTITY,WAR_CRY_IDENTITY,COMBINED_IDENTITY,DEFLECTOR_IDENTITY,CONTEXT_IDENTITY,SHOUT_IDENTITY,SPACING_IDENTITY,RESERVOIR_IDENTITY,ECONOMY_IDENTITY,DELEGATED_IDENTITY,COMPACT_RESERVOIR_IDENTITY,RECOVERY_IDENTITY,RULES20_IDENTITY,RULES21_IDENTITY];
 class RetiredSnapshot extends Error{constructor(cause){super(cause.message,{cause});}}
 async function durableFile(path,contents){const temp=path+'.tmp',f=await open(temp,'w',0o600);try{await f.write(contents);await f.sync();}finally{await f.close();}await rename(temp,path);const directory=await open(join(path,'..'),'r');try{await directory.sync();}finally{await directory.close();}}
 export function requireCertified(s,{freshMs=300000,nowNs=BigInt(Date.now())*1000000n}={}){check(certified.has(s),'AUTHENTICATED_MIRROR_REQUIRED');check(s.observed_ns<=nowNs+30000000000n&&s.observed_ns+BigInt(freshMs)*1000000n>=nowNs,'STALE_SNAPSHOT');return s;}
@@ -40,8 +40,44 @@ export class VerifiedObserver{
   try{const lines=(await readFile(join(this.store,'receipts.jsonl'),'utf8')).trim().split('\n').filter(Boolean);check(lines.length<=4096,'RECEIPT_ARCHIVE_BOUND');this.receipts=lines.map(parse);for(const row of this.receipts)await this.verifyArchivedReceipt(row);}catch(e){if(e.code!=='ENOENT')throw e;}
  }
  passiveCadence(){const pace=this.current?.operational?.run?.pace?.nominal_milli;return Math.max(this.minRefreshMs,this.backgroundIntervalMs??5000,pace!==undefined&&pace<=50?15000:pace!==undefined&&pace<=100?10000:0);}
- async refresh({idle=false}={}){if(this.fatalError)throw this.fatalError;if(this.current&&Date.now()-this.lastRefreshAt<(idle?this.passiveCadence():this.minRefreshMs))return{status:'cached',snapshot:this.current};if(this.busy)return this.busy;this.busy=(async()=>{for(let attempt=0;attempt<3;attempt++){try{return await this.refreshOnce();}catch(e){if(!(e instanceof RetiredSnapshot))throw e;this.metrics.moving_snapshot_retries++;if(attempt===2)throw e.cause;}}})();try{const r=await this.busy;this.lastRefreshAt=Date.now();return r;}finally{this.busy=null;}}
- async refreshOnce(){const started=performance.now(),raw=await this.connection.client.observation();this.metrics.queries++;const ticket=await this.verify(raw),prior=this.sequence.last;this.metrics.refreshes++;
+ async refresh({idle=false,preparing=false}={}){
+  if(this.fatalError)throw this.fatalError;
+  if(this.current&&Date.now()-this.lastRefreshAt<(idle?this.passiveCadence():this.minRefreshMs))
+   return{status:'cached',snapshot:this.current};
+  if(this.busy)return this.busy;
+  this.busy=(async()=>{
+   for(let attempt=0;attempt<3;attempt++){
+    try{
+     const result=await this.refreshOnce();
+     // Only before preparation, if the unchanged head leaves less than the
+     // 20s browser window inside the 30s age limit, try the atomic path once.
+     // Its certificate can also be old. The executor checks freshness again.
+     if(preparing && result.status==='unchanged' &&
+        this.clock()-result.snapshot.observed_ns>10_000_000_000n)
+      return await this.refreshOnce({atomic:true});
+     return result;
+    }catch(e){
+     if(!(e instanceof RetiredSnapshot))throw e;
+     this.metrics.moving_snapshot_retries++;
+     if(attempt===2)throw e.cause;
+    }
+   }
+  })();
+  try{const r=await this.busy;this.lastRefreshAt=Date.now();return r;}
+  finally{this.busy=null;}
+ }
+ async refreshOnce({atomic=false}={}){
+  const lean=Boolean(this.current)&&!this.snapshotRequired&&!atomic;
+  const started=performance.now(),raw=await this.connection.client.observation({lean});
+  this.metrics.queries++;
+  const ticket=await this.verify(raw),prior=this.sequence.last;this.metrics.refreshes++;
+  // A replica may return an older certificate for the identical publication.
+  // Keep the newer signed time without renewing it on receipt or changing the sequence floor.
+  if(this.current && ticket.root_hash===this.current.reference.root &&
+     ticket.certificate_time_ns<this.current.observed_ns){
+   this.metrics.stale_responses++;
+   return{status:'stale_discarded',snapshot:this.current};
+  }
   if(prior&&ticket.publication.head.segment_id<=prior.publication.head.segment_id){try{this.sequence.accept(ticket);}catch(error){liveDeliveryFailure(this.delivery,error,ticket,prior,performance.now());if(this.delivery.deliveryDiagnostics.active.kind!=='stale-certified-observation')throw error;this.metrics.stale_responses++;return{status:'stale_discarded',snapshot:this.current};}
    if(this.current){this.current=freeze({...this.current,observed_ns:ticket.certificate_time_ns});certified.add(this.current);this.history[this.history.length-1]=this.current;liveDeliverySuccess(this.delivery,ticket,performance.now());return{status:'unchanged',snapshot:this.current};}
   }
