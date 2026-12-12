@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {decideReservoir,RESERVOIR_PROFILES} from '../../packages/agents/b2z/policies.mjs';
+import {competitiveTurns,playerEligibility} from '../../tools/b2z_pilot.mjs';
 import {consentEvaluation} from '../../packages/agents/b2z/actions.mjs';
 
 const evaluate=()=>{
@@ -51,7 +52,6 @@ test('only a consenting rival can be considered for Reservoir denial',()=>{
   assert.equal(decideReservoir('attrition-raider',consentEvaluation(e,['ours','other'])).candidate,'fire');
 });
 
-import {competitiveTurns} from '../../packages/agents/b2z/policies.mjs';
 
 test('sequential bootstrap and round robin survive interrupted rounds, held players and unchanged heads',()=>{
   const players=Object.keys(RESERVOIR_PROFILES).map((strategy,i)=>({alias:String(i),strategy}));
@@ -102,18 +102,18 @@ test('first participation requires affordable, complete one-ball entries with a 
   assert.equal(choose().candidate,'wait');
 });
 
-import {playerEligibility} from '../../packages/agents/b2z/policies.mjs';
-test('restart cannot repeat bootstrap, reuse unresolved funds or replace a missed browser witness',()=>{
-  const plan={player:'A',id:'paid',expires_ns:10000000n};
-  const eligible=(status,witnessed={})=>playerEligibility('A',
-    [{...plan,status},{player:'B',status:'ambiguous'}],{settled:true},witnessed);
-  assert.equal(playerEligibility('A',[],null,{}).blocked,'ALLOCATION_UNSETTLED');
+test('financial eligibility survives missing visual samples and reconciled gameplay rejection',()=>{
+  const eligible=(...statuses)=>playerEligibility('A',
+    [...statuses.map(status=>({player:'A',status})),{player:'B',status:'ambiguous'}],{settled:true});
+  assert.equal(playerEligibility('A',[],null).blocked,'ALLOCATION_UNSETTLED');
   assert.equal(eligible('prepared').blocked,'PENDING_PROPOSAL');
   assert.equal(eligible('cancelled').firstEntry,true);
   for(const status of ['submitting','ambiguous','ledger_accepted','duplicate','awaiting_game',
-      'game_rejected','ledger_rejected','outcome_unavailable'])assert.equal(eligible(status).blocked,status);
-  assert.equal(eligible('applied').blocked,'UNWITNESSED_OUTCOME');
-  assert.equal(eligible('applied',{paid:true}).firstEntry,false);
+      'ledger_rejected','outcome_unavailable','unknown'])assert.equal(eligible(status).blocked,status);
+  for(const status of ['applied','partially_applied','game_rejected']){
+    assert.deepEqual(eligible(status),{firstEntry:false});
+    assert.equal(eligible(status,'ambiguous').blocked,'ambiguous');
+  }
 });
 
 import {comparisonWindow,measuredCapacity} from '../../packages/agents/b2z/forecast.mjs';
@@ -143,4 +143,50 @@ test('a timeout buys nothing and sizes only the next independent comparison',()=
     measurements:{elapsed_ms:1000,total_work:10000}});
   assert.deepEqual(comparisonWindow(e.candidates,restored,3),
     {choices:e.candidates,omitted:[],horizon:8});
+});
+
+import {accountIdentifier} from '../../apps/b2z-observer/identity.mjs';
+
+test('equivalent openings use a repeatable player preference only after value and fees',()=>{
+  const e=evaluate();
+  const join=e.candidates[1];
+  join.action={New:{quantity:1,cell:null,angle:0}};
+  for(const r of e.forecasts){
+    r.cannons_after=r.candidate==='wait'?0:1;
+    r.balls_after=r.cannons_after;
+  }
+  const second={...join,id:'north',action:{New:{...join.action.New,angle:16384}}};
+  e.candidates.push(second);
+  const arrivals=e.forecasts.filter(r=>r.candidate===join.id).map(r=>({...r,candidate:second.id}));
+  e.forecasts.push(...arrivals);
+  const choose=account=>decideReservoir('anchor-defender',consentEvaluation(e,['ours']),{firstEntry:true,account});
+  const accounts=Array.from({length:8},(_,i)=>accountIdentifier('aaaaa-aa',String(i).padStart(64,'0')));
+  const picks=()=>accounts.map(a=>choose(a).candidate);
+  const first=picks();
+  assert.deepEqual(new Set(first),new Set([join.id,second.id]));
+  e.candidates.reverse();
+  assert.deepEqual(picks(),first);
+  assert.throws(()=>choose('bad'),/AccountIdentifier/);
+  second.full_cost_e8s++;
+  assert.deepEqual(new Set(picks()),new Set([join.id]));
+  second.full_cost_e8s--;
+  for(const r of arrivals)r.territory_after++;
+  assert.deepEqual(new Set(picks()),new Set([second.id]));
+  arrivals[0].balls_after=0;
+  assert.deepEqual(new Set(picks()),new Set([join.id]));
+});
+
+test('two paid slots retain a strategic reference and rotate every alternative without forcing a purchase',()=>{
+  const [wait,build,fire]=evaluate().candidates;
+  const move={id:'move',action:{Move:{cannon:1,cell:2}}};
+  const choices=[wait,fire,build,move],budget={capacity:24};
+  for(let offset=0;offset<6;offset++){
+    const [next,other]=offset%2?[move,fire]:[fire,move];
+    assert.deepEqual(comparisonWindow(choices,budget,offset,build.id),
+      {choices:[wait,build,next],horizon:8,omitted:[other.id]});
+    assert.deepEqual(comparisonWindow(choices,{capacity:16},offset,build.id).choices,
+      [wait,choices[1+offset%3]]);
+    assert.deepEqual(comparisonWindow(choices,budget,offset,'unavailable'),
+      comparisonWindow(choices,budget,offset));
+  }
 });

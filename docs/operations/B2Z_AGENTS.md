@@ -46,11 +46,18 @@ three scenarios must each show complete application and surviving active
 territory, a Cannon and a Ball. The recorded short-horizon utility can be
 negative because entry is a separate programme objective. This exception
 never applies to buying another Cannon. Later actions must improve on Wait.
-No player can borrow another's allocation. Missing receipt or presentation
-evidence stops further purchases for the affected player.
+No player can borrow another's allocation. A missing receipt blocks that
+player. A certified game rejection remains charged and allows a later
+independent decision without renewing the first-entry exception. An
+ambiguous transfer, duplicate or Ledger failure requires reconciliation
+or investigation. Never retry a transfer to improve visual evidence.
 
-The supervised comparison covers eight ticks, up to nine alternatives
-including Wait, and the three existing arrival scenarios. It has a
+The supervised comparison covers four or eight ticks, up to nine alternatives
+including Wait, and the three existing arrival scenarios. It sizes the next
+comparison from that player's measured throughput. When there is room for
+two or more paid alternatives, include one available Reservoir build and
+rotate the rest. A single paid slot rotates across all options. Evaluation
+still determines whether a purchase improves on Wait. The comparison has a
 300,000-work limit and a 15-second worker limit plus 300 ms for termination.
 A partial calculation yields Wait. The public planning interface retains
 its five-second limit. Slow ticks, changes beyond the horizon and actual
@@ -84,12 +91,32 @@ On restart reconcile unresolved submissions by their original identities.
 An interrupted browser observation requires investigation even if the
 payment subsequently reconciles.
 
+For a coordinated operating intervention, create `HOLD` in the runner
+directory. Confirm the hold in status and reconcile pending work. The
+runner continues recording verified checkpoints during the hold. Request
+`RESTART` and wait for the worker to exit and release its lock. Use the
+trusted operator path with the same journal. Reconcile any outstanding
+conversion before resuming, then remove `RESTART`, restart with the original
+approval and confirm the hold, identities, balances and liabilities before
+removing `HOLD`. Neither marker changes the expiry. `STOP` ends authority.
+
+Keep programme distribution and CMC conversion in the trusted launcher.
+Use `tools/b2z_funding.mjs` under the same lock with the verified operator
+account. Supply authenticated Ledger and Index access. For conversion use
+`withOperations`, a fresh reconciled preflight, the specific CMC top-up
+method and independent burn, balance and settled credit observations.
+Only newly reserved plans reach transfer. A missing response or mismatched
+record leaves the reservation outstanding. Inspect the original plan and
+reconcile its exact evidence through the journal. Never repeat a transfer
+or notification to obtain a missing response. These functions supply no
+signer, player command or authority to spend.
+
 Monitoring can accept a certificate up to five minutes old. Payment
 requires at most 30 seconds of certificate age and an operational sample
 younger than 15 seconds. An unchanged game head can carry a new certificate.
 A successful browser observation never extends either limit. A verified
 older certificate for the identical root cannot replace or renew the
-newer signed time. After browser startup, the pilot checks the publication
+newer signed time. During continuous browser qualification the pilot checks the publication
 again. If that query confirms an unchanged head with less than the 20-second
 browser confirmation window left, the observer requests one atomic bundle.
 Both paths use the same verifier. A new root invalidates the decision and
@@ -97,13 +124,13 @@ a stale observation still blocks payment. This read precedes preparation
 and cannot retry a transfer.
 
 Payment preparation and receipt presentation use different observations.
-Before dispatch the browser must agree with the executor on the exact
+For bootstrap and exhaustive qualification, the browser must agree on the exact
 verified head. If the unsigned capture times out, the sustained runner
 checks whether the browser and a separate verified observation now agree
 on a later head in the same epoch for that plan and account. Agreement
 can only disqualify the proposal. The runner records the interruption,
 retains the reservation until normal expiry and requires a new decision.
-An unexplained timeout still stops the run.
+An unexplained bootstrap or required capture timeout still stops the run.
 
 After dispatch the Ledger position and authenticated
 receipt identify the action. At capped Trickle, presentation can still
@@ -112,6 +139,47 @@ can follow a continuous verified history within the same epoch while
 waiting for playback. It must still match the original account, action,
 receipt and resulting target. A gap, timeout or changed target leaves
 the presentation unproved. Never retry a payment to obtain a screenshot.
+
+### Ordinary turns after bootstrap
+
+Each submission uses the same restricted executor and fresh authority gates.
+The runner continues to other eligible players while each submitted action
+reconciles. The shared browser samples a player's board after decisions and
+outcomes, at most once a minute and once per player and reason in 15 minutes.
+A sample must match the verified history. Its screenshot documents playback
+at that moment and cannot attest to a particular transaction. Inspect
+`visual_request`, `visual_result` and `visual_missing` records separately
+from the journal. Missing imagery cannot change financial outcomes.
+
+Use `--competition-match` with the installed Rules21 case for three hours
+of disposable play. Before bootstrap this test injects one observation
+deadline and checks its record before the real authenticated read. The
+separate lost transfer response must reconcile to the original block.
+The final ten minutes hold new decisions for settlement.
+All seven purchase types are available under ordinary prices. The full
+entry and build qualification modes still require continuous browser
+coverage for every action.
+
+### Opening decisions
+
+In `b2z-reservoir-policies-3`, first entry still requires a one-Ball
+purchase with an active Cannon, surviving Ball and territory in every
+assessed scenario. Among eligible openings with exactly equal best
+forecast value and lowest fee-inclusive cost, the player selects by the
+last eight hex digits of its public AccountIdentifier modulo the number
+of tied candidates, in candidate ID order. This keeps the preference
+stable across restarts without coordinating players. Read the selected
+`candidate` field in the decision record. The ranking preserves the
+original order of equally scored rows. Subsequent turns still compare
+each purchase against Wait.
+
+For Reservoir construction, try the eight rings around the selected Cannon
+first. If they yield no legal site, use the same player's turn offset to
+rotate through active owned territory in row order. Each turn checks up to
+288 more cells, skipping other runs in the existing island map. A sampled
+window can miss a legal site. The candidate still needs an exact quote,
+the fee-inclusive budget, consent screening and a positive comparison
+against Wait. No additional forecasts or transfers are reserved by the search.
 
 ### Disposable competition rehearsal
 
@@ -133,6 +201,16 @@ pilot, one-Ball entries, a deliberately lost first response, and matching
 browser evidence. It exercises a journal reopen with the same signers.
 Mainnet identity persistence and sustained competitive play require
 separate evidence.
+
+For successive decisions, replace `--competition` with
+`--competition-builds` for one Reservoir per entrant or
+`--competition-repeat` for three. A disposable allocation of 1,040,000
+or 1,080,000 e8s respectively covers distribution, entry and builds
+including fees. Each site needs an independent decision and a distinct
+receipt and browser observation. Wait remains available. The case is
+incomplete if any player falls short before expiry. These restricted
+choices test construction and observation, including changes to connected
+groups. They cannot establish competitive strength against unrestricted play.
 
 Use `--profile-checkpoints` in a separate invocation to measure the
 instrumented backend after the exact transition. The first two checkpoints
@@ -463,7 +541,7 @@ The restricted executor independently fetches/rechecks the actual Ledger fee.
 one player at a time in a fresh isolated browser context. Pass the verified
 public alias/account inventory using `--players`. The witness restricts IC POSTs
 to query and read_state. It declares a sending account, which supplies no
-signing authority. The runner requires a fresh marker for the exact plan,
+signing authority. Continuous qualification requires a fresh marker for the exact plan,
 account, verified head, root, epoch, source and configuration before submission.
 
 After reconciliation the Arena activity entry must match the exact actor,
@@ -479,7 +557,7 @@ A browser restart starts a new evidence window. It cannot retroactively establis
 no-refresh presentation for earlier actions. Preserve any missing witness as FAIL
 or unavailable even if the authenticated financial receipt is applied. A trusted
 `--skip-existing-request` excludes that prior request after such a restart;
-subsequent actions still require a new ready marker and full assertions. `HOLD`
+each further continuous witness requires a new ready marker. `HOLD`
 is checked before each proposal and again immediately before submission; a
 transfer already submitted must still be reconciled with its original identity.
 
@@ -534,19 +612,33 @@ It also saves the compact canonical final state and verifies its committed hash.
 Proof construction is shared with the existing durable payment-receipt archive;
 there is no second certificate verifier or new on-chain query method.
 
-Recording is bounded to 1,024 significant publications and 64 MiB per pilot.
-Exhausting that limit stops the runner safely; it cannot spend beyond the existing
-campaign limits. Ordinary motion and cell-by-cell captures are not a permanent
-archive. Introduction of recording, missed heads and retention gaps are explicitly
+The historical pilot stops at 1,024 significant publications or 64 MiB.
+The sustained runner rotates all episode records in 16 MiB segments.
+Read the numbered `episodes.NNNN.jsonl.gz` files in order, then
+`episodes.jsonl`. Preserve every segment. At 256 sealed segments the next
+rotation stops safely. Check free space before starting or resuming.
+The separate payment journal and authenticated receipt archive each
+retain up to 16,384 rows. At a fee of 10,000 e8s the entire gameplay
+pool could pay fewer than 10,000 transfers. Count unsigned proposals
+and pre-existing receipts separately when checking remaining capacity.
+A missing proof for any archived receipt blocks restoration.
+Ordinary motion and individual cell captures are outside this archive. Introduction of recording, missed heads and retention gaps are explicitly
 logged. Earlier expired combat cannot be reconstructed from entity counts.
 Phase changes preserve prior adaptive histories/baselines in the private episode
 journal before resetting the comparison phase. Player policies still receive only
 their own history and public observations.
 
 
-A verified publication can outlive its separately fetched retained artifact. The
-shared agent observer retries only the host's exact retired-publication response
-from the artifact transport, at most three attempts. Each retry obtains a fresh
+The shared observer allows one repeat of the same observation, artifact
+bundle or operational status query when the IC SDK reports an HTTP fetch
+timeout with a typed TimeoutError. The supervised runner records each
+timeout in `query_timeout` with the operation, attempt and last accepted
+head when available. A second timeout propagates the error. A timeout
+cannot renew certificate age, satisfy verification or repeat a transfer.
+
+A verified publication can outlive its separately fetched retained artifact.
+The host's exact retired-publication response follows a separate recovery
+path with at most three attempts. Each retry obtains a fresh
 certificate and uses the existing authenticated snapshot handoff. The accepted
 head never moves backwards; unavailable intervening history remains explicit.
 Bad certificates, same-height conflicts, wrong context, broken predecessor links

@@ -4,6 +4,7 @@ Offline pinned game content only; no IC, physical OS/device or output-route clai
 """
 import argparse,functools,http.server,json,subprocess,threading,time
 from pathlib import Path
+from chromium_startup import wait_for_port
 from playwright.sync_api import sync_playwright
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--fixture-dir',type=Path,required=True);p.add_argument('--policy-dir',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();out=a.output.absolute();out.mkdir(parents=True,exist_ok=False);policy=json.loads((a.policy_dir/'.ic-assets.json5').read_text())[0]['headers']
 class H(http.server.SimpleHTTPRequestHandler):
@@ -19,11 +20,8 @@ s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=
 with sync_playwright()as pw:
  profile=out/'ordinary-profile';command=[pw.chromium.executable_path,'--headless=new','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+str(profile),'about:blank'];log=(out/'browser.log').open('w');proc=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,start_new_session=True);browser=None
  try:
-  began=time.monotonic()
-  while not(profile/'DevToolsActivePort').exists():
-   if proc.poll()is not None or time.monotonic()-began>20:raise RuntimeError('Ordinary sandboxed Chromium unavailable; no policy fallback')
-   time.sleep(.1)
-  port=(profile/'DevToolsActivePort').read_text().splitlines()[0];browser=pw.chromium.connect_over_cdp('http://127.0.0.1:'+port,no_defaults=True);context=browser.contexts[0];control=browser.new_browser_cdp_session();page=context.pages[0];page.set_viewport_size({'width':390,'height':844})
+  port=wait_for_port(profile,proc,20)
+  browser=pw.chromium.connect_over_cdp('http://127.0.0.1:'+port,no_defaults=True);context=browser.contexts[0];control=browser.new_browser_cdp_session();page=context.pages[0];page.set_viewport_size({'width':390,'height':844})
   page.add_init_script(path=str(Path(__file__).parent/'fixtures/audio-output-tap.js'));page.add_init_script('globalThis.audioLifecycleQA=[];for(const name of ["freeze","resume","visibilitychange"])document.addEventListener(name,()=>audioLifecycleQA.push({name,hidden:document.hidden,at:performance.now()}));for(const name of ["pageshow","pagehide"])addEventListener(name,e=>audioLifecycleQA.push({name,persisted:e.persisted,at:performance.now()}));')
   page.goto(url+'/?recording=audio-wall');page.wait_for_function('()=>__b2zExperience?.session?.ready',timeout=60000)
   if page.locator('#welcome-explore').is_visible():page.locator('#welcome-explore').click()

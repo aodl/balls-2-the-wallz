@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /** One bounded approved pilot. Policies get public state and their own history; no controller route. */
 import {readFileSync,writeFileSync,appendFileSync,existsSync,mkdirSync,renameSync,openSync,closeSync,fsyncSync} from 'node:fs';
+import {statSync,readdirSync,truncateSync} from 'node:fs';
+import {gzipSync,gunzipSync} from 'node:zlib';
 import {join} from 'node:path';
 import {acquireRunner} from '../packages/agents/b2z/runner-lock.mjs';
 import {randomBytes} from 'node:crypto';
@@ -14,9 +16,18 @@ import {GameExecutor,policyHash} from '../packages/agents/b2z/executor.mjs';
 import {DfxGameLedger} from '../packages/agents/b2z/ledger-dfx.mjs';
 import {actionOptions,consentEvaluation} from '../packages/agents/b2z/actions.mjs';
 import {evaluateActions,evaluateCompetitiveTurn,comparisonWindow,measuredCapacity} from '../packages/agents/b2z/forecast.mjs';
-import {decide,POLICY_VERSION,decideReservoir,competitiveTurns,playerEligibility,RESERVOIR_PROFILES,RESERVOIR_POLICY_VERSION} from '../packages/agents/b2z/policies.mjs';
+import {decide,POLICY_VERSION,decideReservoir,RESERVOIR_PROFILES,RESERVOIR_POLICY_VERSION} from '../packages/agents/b2z/policies.mjs';
 import {parse,stringify,check,fractionSub,operationalSample} from '../packages/agents/b2z/common.mjs';
 import {pathToFileURL} from 'node:url';
+const terminal=new Set(['applied','partially_applied','game_rejected','duplicate','ledger_rejected','cancelled']);
+// The journal can commit before the runner saves its observation. Resume
+// the original result, never the submission or an optional screenshot.
+export function needsOutcome(row,state,continuous){
+ if(row.status==='prepared'||row.status==='cancelled')return false;
+ return !terminal.has(row.status)||!state.seen[row.id]||
+   (continuous&&!state.witnessed[row.id]&&['applied','partially_applied'].includes(row.status));
+}
+
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
 const args=process.argv.slice(2),get=k=>{const i=args.indexOf(k);return i<0?null:args[i+1];};
 if(args.includes('--help')||!args.length){console.log('B2Z pilot: --campaign public-policy.json --approval operator-approval.json --directory private-output --store private-mirror --browser-directory witness-output --enable-approved-mainnet --ack-player-plaintext-mainnet\nB2Z_PLAYER_DFX_ROOT supplies the protected player-only signer store. No campaign approval, fund transfer destination or controller command can be supplied by a policy.');process.exit(0);}
@@ -25,10 +36,69 @@ const observer=await VerifiedObserver.connect({policy:MAINNET,store:get('--store
 await runPilot({campaign,approval,dir,browserDir,observer,ledger});
 }
 
-export async function runPilot({campaign,approval,dir,browserDir,observer,ledger}){
+// Scheduling uses only public game facts and each player's own eligibility.
+// A single runner persists the last attempted slot before any paid preparation.
+export function competitiveTurns(campaign, state, {bootstrap, now, root}) {
+  const players = campaign.players;
+  const cursor = players.findIndex(p=>p.alias===state.last_slot);
+  const order = [...players.slice(cursor+1), ...players.slice(0,cursor+1)];
+  const interval = Math.max(campaign.min_action_interval_seconds,
+                            campaign.decision_interval_seconds??60)*1000;
+  return order.filter(({alias})=>
+    (bootstrap || alias===campaign.bootstrap_player) &&
+    !state.paused_players[alias] &&
+    state.baselines[alias]?.root!==root &&
+    (state.last_decision[alias]===undefined || now-state.last_decision[alias]>=interval));
+}
+
+// Eligibility uses the restricted executor’s durable payment outcomes.
+export function playerEligibility(alias, rows, allocation) {
+  if (!allocation?.settled) return {blocked:"ALLOCATION_UNSETTLED"};
+  let firstEntry=true;
+  for (const row of rows) {
+    if (row.player!==alias || row.status==="cancelled") continue;
+    if (row.status==="prepared") return {blocked:"PENDING_PROPOSAL"};
+    firstEntry=false;
+    // A certified rejection spends the price and fee. It never restores
+    // the initial entry exception. The executor separately gates bootstrap.
+    if (!["applied","partially_applied","game_rejected"].includes(row.status)) return {blocked:row.status};
+  }
+  return {firstEntry};
+}
+
+// One writer under the existing runner lock. Preserve every episode, including
+// failed observations. The financial journal and receipt proofs never rotate.
+export function appendEpisode(dir,line,limit=16*1024*1024){
+ const file=join(dir,'episodes.jsonl');
+ const size=existsSync(file)?statSync(file).size:0;
+ check(Buffer.byteLength(line)<=limit,'EPISODE_TOO_LARGE');
+ if(size && size+Buffer.byteLength(line)>limit){
+  const raw=readFileSync(file);
+  const parts=readdirSync(dir).filter(n=>/^episodes[.]\d{4}[.]jsonl[.]gz$/.test(n)).sort();
+  const part=i=>join(dir,'episodes.'+String(i).padStart(4,'0')+'.jsonl.gz');
+  // If interrupted after persisting the segment but before clearing the
+  // active file, finish the same rotation. Never overwrite a closed part.
+  if(!parts.length || !gunzipSync(readFileSync(part(parts.length))).equals(raw)){
+   check(parts.length<256,'EPISODE_STORAGE_LIMIT');
+   const path=part(parts.length+1);
+   const tmp=path+'.'+randomBytes(8).toString('hex')+'.tmp';
+   writeFileSync(tmp,gzipSync(raw,{level:1}),{mode:0o600,flag:'wx',flush:true});
+   check(gunzipSync(readFileSync(tmp)).equals(raw),'EPISODE_COMPRESSION');
+   check(!existsSync(path),'EPISODE_SEQUENCE');
+   renameSync(tmp,path);
+   const fd=openSync(dir,'r');
+   try{fsyncSync(fd);}finally{closeSync(fd);}
+  }
+  truncateSync(file,0);
+ }
+ appendFileSync(file,line,{mode:0o600,flush:true});
+}
+
+export async function runPilot({campaign,approval,dir,browserDir,observer,ledger,qualifyEveryAction=false}){
 // The sustained executor owns this lock itself, including through its stdio route.
 const releaseRunner=campaign.schema==='b2z-campaign/2' && campaign.network==='ic'?null:acquireRunner(dir);
-const save=(name,v)=>{const path=join(dir,name);writeFileSync(path+'.tmp',stringify(v)+'\n',{mode:0o600});renameSync(path+'.tmp',path);},episode=v=>appendFileSync(join(dir,'episodes.jsonl'),stringify({at_ns:BigInt(Date.now())*1000000n,phase:campaign.schema==='b2z-campaign/2'?RESERVOIR_POLICY_VERSION:(process.env.B2Z_PILOT_PHASE??'js-reference-1'),...v},0)+'\n',{mode:0o600});
+const save=(name,v)=>{const path=join(dir,name);writeFileSync(path+'.tmp',stringify(v)+'\n',{mode:0o600});renameSync(path+'.tmp',path);},episode=v=>appendEpisode(dir,stringify({at_ns:BigInt(Date.now())*1000000n,phase:campaign.schema==='b2z-campaign/2'?RESERVOIR_POLICY_VERSION:(process.env.B2Z_PILOT_PHASE??'js-reference-1'),...v},0)+'\n');
+observer.onQueryTimeout=event=>episode({kind:'query_timeout',...event});
 const executor=new GameExecutor({campaign,approval,journal:join(dir,'journal.db'),observer,ledger});
 const state=existsSync(join(dir,'state.json'))?parse(readFileSync(join(dir,'state.json'),'utf8')):{policy_hash:policyHash(campaign),last_decision:{},histories:{},paused_players:{},seen:{},witnessed:{},baselines:{},cycles:0};
 if(state.policy_hash!==executor.hash){
@@ -42,7 +112,6 @@ if(state.policy_hash!==executor.hash){
 state.campaign=campaign.id;
 state.revision=campaign.revision;
 const phase=executor.sustained?RESERVOIR_POLICY_VERSION:(process.env.B2Z_PILOT_PHASE??'js-reference-1');if(state.policy_phase!==phase){episode({kind:'experiment_phase',before:state.policy_phase??'initial-js-reference',after:phase,prior_policy_state:{histories:state.histories,baselines:state.baselines,heading_cursor:state.heading_cursor??{}},note:'Planning/measurement phase changed; frozen budget, expiry, journal and private past episodes retained.'});state.policy_phase=phase;if(!executor.sustained){state.histories={};state.baselines={};state.heading_cursor={};}}let stop=false,completed=false,restart=false;process.on('SIGTERM',()=>{stop=true;});process.on('SIGINT',()=>{stop=true;});
-const terminal=new Set(['applied','partially_applied','game_rejected','duplicate','ledger_rejected','cancelled']);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),until=async(fn,ms)=>{const end=Date.now()+ms;while(Date.now()<end&&!stop){const r=await fn();if(r)return r;await sleep(1000);}throw Error('BOUNDED_WITNESS_WAIT');};
 function totals(rows){const t=executor.totals(rows);return{...t,remaining_e8s:BigInt(campaign.total_max_e8s)-t.total_e8s};}
 function remaining(alias,t=totals(),allocations=executor.sustained?executor.allocations():null){
@@ -136,9 +205,62 @@ async function witness(row,outcome){
  state.witnessed[row.id]=true;
  episode({kind:'presentation',player:plan.player,plan_id:row.id,witness:proof});
 }
-async function finish(row){const r=await executor.reconcile(row.id);await archiveCombat();if(!state.seen[row.id]&&terminal.has(r.status)){episode({kind:'outcome',player:r.player,plan_id:row.id,outcome:r});state.seen[row.id]=true;if(['game_rejected','ledger_rejected','duplicate'].includes(r.status))state.paused_players[r.player]=r.status;}
- if(['applied','partially_applied'].includes(r.status)&&!state.witnessed[row.id])await witness(executor.row(row.id),r);return r;}
-function canPay(){check(!stop&&!['HOLD','STOP','RESTART'].some(name=>existsSync(join(dir,name))),'PILOT_HELD_OR_STOPPING');}
+// The first paid entry always requires the complete continuous witness.
+// The installed qualification can explicitly demand it for every action.
+function continuousWitness(){
+ return !executor.sustained || !executor.bootstrapConfirmed() || qualifyEveryAction;
+}
+// Use the same read-only browser and mailbox. These samples document the
+// visible board independently of receipts. They cannot complete bootstrap.
+function observePlay(player,reason,final=false){
+ if(continuousWitness())return;
+ const now=Date.now(), pending=state.visual;
+ if(pending){
+  const file=join(browserDir,pending.id+'.json');
+  const failed=existsSync(join(browserDir,'failure.json'));
+  if(existsSync(file)){
+   let frame;
+   try{frame=parse(readFileSync(file,'utf8'));}catch{frame=null;}
+   const verified=frame?.kind==='board_sample' && frame.at_ms<=pending.until && frame.at_ms>=pending.since && existsSync(join(browserDir,pending.id+'.png')) &&
+    observer.history.some(s=>matchedObservation(frame,pending,s.reference));
+   if(verified)state.verified_samples=(state.verified_samples??0)+1;
+   episode({kind:'visual_result',pending,frame,verified});
+  }else if(failed||now>=pending.until||final){
+   episode({kind:'visual_missing',pending,reason:failed?'browser failure':final?'runner exit':'sample expired'});
+  }else return;
+  delete state.visual;
+ }
+ if(!player || existsSync(join(browserDir,'failure.json')))return;
+ const key=player.alias+'/'+reason;
+ state.sampled??={};
+ if(state.sampled[key] && now-state.sampled[key]<900000)return;
+ if(state.last_sample_ms && now-state.last_sample_ms<60000)return;
+ const id=randomBytes(32).toString('hex');
+ const sample={id,account:player.account_identifier,player:player.alias,reason,since:now,until:now+120000};
+ state.visual=sample;
+ state.sampled[key]=now;
+ state.last_sample_ms=now;
+ requestPresentation({...sample,plan_id:id,phase:'sample'});
+ episode({kind:'visual_request',sample});
+}
+async function finish(row){
+ const r=terminal.has(row.status)?executor.action_status(row.id):await executor.reconcile(row.id);
+ if(!terminal.has(r.status))return r;
+ if(!state.seen[row.id]){
+  episode({kind:'outcome',player:r.player,plan_id:row.id,outcome:r});
+  state.seen[row.id]=true;
+  observePlay(campaign.players.find(p=>p.alias===r.player),r.receipt?.receipt.kind??r.status);
+  if(['ledger_rejected','duplicate'].includes(r.status) ||
+     (r.status==='game_rejected' && continuousWitness()))state.paused_players[r.player]=r.status;
+ }
+ if(['applied','partially_applied'].includes(r.status) && !state.witnessed[row.id] && continuousWitness()){
+  await archiveCombat();
+  await witness(executor.row(row.id),r);
+ }
+ return r;
+}
+const dispatchAllowed=()=>!stop && !['HOLD','STOP','RESTART'].some(name=>existsSync(join(dir,name)));
+function canPay(){check(dispatchAllowed(),'PILOT_HELD_OR_STOPPING');}
 async function archiveCombat(){
  const history=observer.history,first=history[0];if(!first)return;const rec=state.combat_recording??={last_head:first.reference.head-1n,bytes:0,publications:0};
  if(!rec.started){episode({kind:'combat_recording_started',from_head:first.reference.head,missing_before:true,scope:'Certified combat/lifecycle/payment entity events only; ordinary cell captures and motion are not archived here.'});rec.started=true;}
@@ -150,16 +272,17 @@ async function archiveCombat(){
      ...measured});
   }
   const events=(s.events.events??[]).filter(e=>['ball_spawned','cannon_spawned','cannon_moved','cannon_expired'].includes(e.kind)||e.pairs?.length||e.dormant?.length||e.reactivated_cannons?.length);
-  if(events.length){const proof=await observer.eventProof(s.reference.root),stateBytes=encodeWorld(s.world);check(sha256(stateBytes)===s.reference.state,'COMBAT_STATE_COMMITMENT');const row={kind:'verified_combat_events',key:s.reference.root,reference:s.reference,authenticated_at_ns:s.observed_ns,state_hex:Buffer.from(stateBytes).toString('hex'),events,proof},bytes=Buffer.byteLength(stringify(row,0));check(rec.publications<1024&&rec.bytes+bytes<=64*1024*1024,'COMBAT_ARCHIVE_LIMIT');episode(row);const fd=openSync(join(dir,'episodes.jsonl'),'a',0o600);try{fsyncSync(fd);}finally{closeSync(fd);}rec.bytes+=bytes;rec.publications++;}
+  if(events.length){const proof=await observer.eventProof(s.reference.root),stateBytes=encodeWorld(s.world);check(sha256(stateBytes)===s.reference.state,'COMBAT_STATE_COMMITMENT');const row={kind:'verified_combat_events',key:s.reference.root,reference:s.reference,authenticated_at_ns:s.observed_ns,state_hex:Buffer.from(stateBytes).toString('hex'),events,proof},bytes=Buffer.byteLength(stringify(row,0));if(!executor.sustained)check(rec.publications<1024&&rec.bytes+bytes<=64*1024*1024,'COMBAT_ARCHIVE_LIMIT');episode(row);rec.bytes+=bytes;rec.publications++;}
   rec.last_head=head;
  }
 }
 async function pay(player,action,selection,selectedRoot=observer.current.reference.root){
  canPay();
  if(selectedRoot!==observer.current.reference.root)return;
- await warmBrowser(player);
+ const continuous=continuousWitness();
+ if(continuous)await warmBrowser(player);
  canPay();
- await observer.refresh({preparing:true});
+ await observer.refresh({preparing:continuous});
  if(selectedRoot!==observer.current.reference.root){
   episode({kind:'decision_expired_before_preparation',player:player.alias,selectedRoot});
   return;
@@ -167,40 +290,54 @@ async function pay(player,action,selection,selectedRoot=observer.current.referen
  const p=await executor.prepare_action(player.alias,action,{expectedRoot:selectedRoot});
  check(p.plan.identity.root===selectedRoot,'DECISION_HEAD_CHANGED');
  episode({kind:'prepared',player:player.alias,plan:p,selection});status('prepared');
- const plan={...p.plan,id:p.plan_id}, published=Date.now();
- signalWitness(plan);
- try{
-  await until(()=>{
-   const f=join(browserDir,'ready.json');
-   if(!existsSync(f))return false;
-   const ready=parse(readFileSync(f,'utf8'));
-   return ready.at_ms>=published && ready.at_ms<=Date.now() && Date.now()-ready.at_ms<5000 &&
-    matchedObservation(ready,plan,plan.identity);
-  },15000);
- }catch(error){
-  const path=join(browserDir,'status.json');
-  if(!executor.sustained || error.message!=='BOUNDED_WITNESS_WAIT' || !existsSync(path))throw error;
-  canPay();
-  const frame=parse(readFileSync(path,'utf8'));
-  await observer.refresh();
-  if(!supersededWitness(plan,frame,observer.current.reference,published,Date.now()))throw error;
-  // Leave the unsigned reservation intact until normal journal expiry.
-  episode({kind:'proposal_overtaken',plan_id:plan.id,player:player.alias,
-   selected:plan.identity,observed:observer.current.reference,error:error.message});
+ if(continuous){
+  const plan={...p.plan,id:p.plan_id}, published=Date.now();
+  signalWitness(plan);
+  try{
+   await until(()=>{
+    const f=join(browserDir,'ready.json');
+    if(!existsSync(f))return false;
+    const ready=parse(readFileSync(f,'utf8'));
+    return ready.at_ms>=published && ready.at_ms<=Date.now() && Date.now()-ready.at_ms<5000 &&
+     matchedObservation(ready,plan,plan.identity);
+   },15000);
+  }catch(error){
+   const path=join(browserDir,'status.json');
+   if(!executor.sustained || error.message!=='BOUNDED_WITNESS_WAIT' || !existsSync(path))throw error;
+   canPay();
+   const frame=parse(readFileSync(path,'utf8'));
+   await observer.refresh();
+   if(!supersededWitness(plan,frame,observer.current.reference,published,Date.now()))throw error;
+   // Leave the unsigned reservation intact until normal journal expiry.
+   episode({kind:'proposal_overtaken',plan_id:plan.id,player:player.alias,
+    selected:plan.identity,observed:observer.current.reference,error:error.message});
+   return;
+  }
+  check(Date.now()-published<20000,'WITNESS_PREPARATION_TOO_SLOW');
+ }
+ canPay();
+ const r=await executor.submit_action(p.plan_id,campaign.id,{dispatchAllowed});
+ episode({kind:'submitted',player:player.alias,plan_id:p.plan_id,outcome:r});
+ status('submitted');
+ if(!continuous){
+  // Subsequent turns reconcile the original journal row. No UI or presentation
+  // delay can authorize another submission for this player.
+  if(terminal.has(r.status))await finish(executor.row(p.plan_id));
   return;
  }
- check(Date.now()-published<20000,'WITNESS_PREPARATION_TOO_SLOW');canPay();const r=await executor.submit_action(p.plan_id,campaign.id);episode({kind:'submitted',player:player.alias,plan_id:p.plan_id,outcome:r});status('submitted');signalWitness({id:p.plan_id,...p.plan},r);
+ signalWitness({id:p.plan_id,...p.plan},r);
  const end=Date.now()+240000;let outcome=r;while(!terminal.has(outcome.status)&&Date.now()<end&&!stop){await sleep(5000);outcome=await finish(executor.row(p.plan_id));signalWitness({id:p.plan_id,...p.plan},outcome);status('reconciling');}if(terminal.has(outcome.status))await finish(executor.row(p.plan_id));else state.paused_players[player.alias]='unresolved; original transaction retained';status('observing');}
 async function competitiveStep(){
  const now=Date.now(), snapshot=observer.current;
  executor.expireUnsubmitted();
  const rows=executor.rows();
+ if(rows.filter(r=>!terminal.has(r.status)).length>=campaign.max_outstanding)return false;
  const allocations=executor.allocations(), budgets=totals(rows);
  const turns=competitiveTurns(campaign,state,{bootstrap:executor.bootstrapConfirmed(),now,root:snapshot.reference.root});
  for(const player of turns){
   const alias=player.alias, account=player.account_identifier;
   const allocation=allocations.get(alias);
-  const gate=playerEligibility(alias,rows,allocation,state.witnessed);
+  const gate=playerEligibility(alias,rows,allocation);
   if(gate.blocked)continue;
   const budget=remaining(alias,budgets,allocations);
   if(budget<=BigInt(campaign.max_fee_e8s))continue;
@@ -237,15 +374,17 @@ async function competitiveStep(){
   save('state.json',state);
   state.forecast_capacity??={};
   const priorCapacity=state.forecast_capacity[alias];
-  const window=comparisonWindow(options.candidates,priorCapacity,offset);
+  const objective=options.candidates.find(c=>c.action.BuildReservoir);
+  const window=comparisonWindow(options.candidates,priorCapacity,offset,objective?.id);
   const raw=await evaluateCompetitiveTurn(board,account,window.choices,fee,window.horizon);
   state.forecast_capacity[alias]=measuredCapacity(raw,priorCapacity);
   save('state.json',state);
   const evaluation=consentEvaluation(raw,accounts);
-  const decision=decideReservoir(player.strategy,evaluation,{ownHistory:history,firstEntry});
+  const decision=decideReservoir(player.strategy,evaluation,{ownHistory:history,firstEntry,account});
   episode({kind:'decision',player:alias,policy:player.strategy,firstEntry,reference:board.snapshot.reference,
    budget_e8s:budget,decision,options,omitted:window.omitted,forecasts:evaluation});
   const choice=evaluation.candidates.find(c=>c.id===decision.candidate);
+  if(choice?.action.Wait)observePlay(player,'wait');
   if(choice&&!choice.action.Wait){
    try{
     await pay(player,choice.action,decision,board.snapshot.reference.root);
@@ -253,9 +392,8 @@ async function competitiveStep(){
     episode({kind:'action_blocked',player:alias,error:error.message,
      reference:observer.current.reference,certificate_ns:observer.current.observed_ns,
      operational_ms:observer.current.operational_observed_at_ms});
-    const blocked=executor.rows().some(r=>r.player===alias&&r.submitted_ns&&!state.witnessed[r.id]);
-    if(blocked)state.paused_players[alias]=error.message;
-    if(!['DECISION_HEAD_CHANGED','HEAD_CHANGED_REPREPARE','PROPOSAL_EXPIRED',
+    // The journal blocks unresolved spending until reconciliation.
+    if(!['PILOT_HELD_OR_STOPPING','DECISION_HEAD_CHANGED','HEAD_CHANGED_REPREPARE','PROPOSAL_EXPIRED',
         'GAME_ADMISSION_CLOSED','STALE_SNAPSHOT','STALE_OPERATIONAL_SAMPLE','AUTHORITY_NOT_SETTLED'].includes(error.message))throw error;
    }
   }
@@ -275,10 +413,19 @@ try{
  for(const alias of order){const p=campaign.players.find(p=>p.alias===alias);await observer.refresh();await observer.operational();if(observer.current.world.cannons.some(c=>c.account===p.account_identifier))continue;if(executor.rows().some(r=>r.player===alias))continue;executor.checkAdmission(observer.current);const angle={'b2z-agent-expander':0,'b2z-agent-defender':16384,'b2z-agent-raider':32768,'b2z-agent-adaptive':49152}[alias];await pay(p,{New:{angle,quantity:2,cell:null}},{policy:p.strategy,reason:'Bounded first join, two balls; canonical cardinal heading chosen before admission, no targeting of an outside player.'});}
  }
  while(!stop&&BigInt(Date.now())*1000000n<approval.expires_ns){
-  if(existsSync(join(dir,'STOP'))){stop=true;break;}if(existsSync(join(dir,'RESTART'))){restart=true;break;}if(existsSync(join(dir,'HOLD'))){status('operator-compute-hold');await sleep(5000);continue;}
+  if(existsSync(join(dir,'STOP'))){stop=true;break;}if(existsSync(join(dir,'RESTART'))){restart=true;break;}
   await observer.refresh({idle:!executor.rows().some(r=>!terminal.has(r.status)&&r.status!=='prepared')});await observer.operational();executor.checkSnapshot(observer.current,{freshMs:300000});recordOperational();state.cycles++;
-  for(const row of executor.rows())if(!terminal.has(row.status)&&row.status!=='prepared')await finish(executor.row(row.id));
-  await archiveCombat();const s=observer.current;save('latest-observation.json',observer.analysis({budgets:totals()}).observe_game({limit:16}));
+  const continuous=continuousWitness();
+  for(const row of executor.rows())if(needsOutcome(row,state,continuous))await finish(row);
+  observePlay();
+  // Reconciliation may add a receipt during HOLD. Keep its public
+  // checkpoint and event proof even when no further turn will be taken.
+  await archiveCombat();
+  if(existsSync(join(dir,'HOLD'))){
+   if(executor.sustained&&executor.isApproved())executor.expireUnsubmitted();
+   status('operator-compute-hold');await sleep(observer.passiveCadence());continue;
+  }
+  const s=observer.current;save('latest-observation.json',observer.analysis({budgets:totals()}).observe_game({limit:16}));
   if(!s.operational?.run.running||!s.operational.run.pace?.admission_open||s.operational.source.last_error.length){status('game-admission-closed');await sleep(15000);continue;}
   if(executor.sustained){
    try{executor.checkSnapshot(s);executor.checkAdmission(s);}
@@ -316,6 +463,17 @@ try{
   }
   status('running');await sleep(5000);
  }
- completed=true;status(restart?'restarting':stop?'stopped':'expired');if(!restart)executor.emergency_stop();episode({kind:'end',reason:restart?'controlled restart; same approval/budgets required':stop?'stop requested':'campaign expiry',expenditure:totals(),aftermath:approval.aftermath});
+ if(!restart){
+  executor.emergency_stop();
+  // Reconcile only the original transfers. Leave any unresolved rows charged.
+  for(const row of executor.rows()){
+   if(terminal.has(row.status)||row.status==='prepared')continue;
+   const result=await executor.reconcile(row.id);
+   episode({kind:'final_reconciliation',plan_id:row.id,outcome:result});
+  }
+  await archiveCombat();
+  observePlay(null,null,true);
+ }
+ completed=true;status(restart?'restarting':stop?'stopped':'expired');episode({kind:'end',reason:restart?'controlled restart; same approval/budgets required':stop?'stop requested':'campaign expiry',expenditure:totals(),aftermath:approval.aftermath});
 }catch(e){status('failed-safe');episode({kind:'fatal',error:e.message,expenditure:totals()});console.error(e.message);process.exitCode=1;}finally{observer.stop();executor.close();if(!restart)writeFileSync(join(browserDir,'..','browser-stop'),'stopped\n');releaseRunner?.();console.log(stringify({status:completed?(restart?'restart-ready':'complete'):'stopped-safe',directory:dir,aftermath:approval.aftermath}));}
 }
