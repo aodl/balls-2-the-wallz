@@ -62,7 +62,8 @@ if(params.has('retain-camera')){
 import {activityDrawer} from '../../apps/b2z-observer/arena-activity.mjs';
 globalThis.fixture={
   activitySession(session){
-   const update=activityDrawer(document);
+   const update=activityDrawer(document,()=>view,()=>arcade.account());
+   session.referenceWorld=world;
    session.source=source;
    update(session,true);
    return fresh=>update(session,fresh);

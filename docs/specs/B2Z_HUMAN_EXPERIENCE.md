@@ -1624,8 +1624,15 @@ Earlier rules retain their own tariff and receipts. Close predecessor payment
 preparations at the authenticated transition. Never automatically resubmit.
 
 Arena activity opens from Menu. One read of up to 32 records uses the Index
-and receiving account from the verified source. Explicit refresh repeats that
-read. Rendering and receipt reconciliation add no polling. Show Ledger position
+and receiving account from the verified source. Refresh repeats that read.
+An open, visible list follows advances of the verified source cursor, with
+one read at a time. Quiet checkpoints require no query. On wide screens,
+Keep on board moves that same collapsible list beside the arena. Return to
+Menu on smaller screens. Show player numbers and account colours alongside
+the sending account. Find a Cannon or Diverter only when the exact applied
+receipt identifies it and its owner and location agree in the latest
+verified world and the displayed frame. Navigation moves the camera without
+selecting an action. Show Ledger position
 and block time in UTC. The history is a bounded view, with possible gaps.
 A valid incoming gameplay memo describes a request. Match its exact transfer
 fields and position to a verified receipt before reporting the outcome.

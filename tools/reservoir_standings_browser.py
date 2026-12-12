@@ -89,7 +89,7 @@ def verify(browser, origin, out):
         sequence:{last:{publication:{head:{source_to_exclusive:43n}}}},root:'controlled',
         async readActivity({recipient}){
           window.activityReads++;
-          this.receipts.set('42',{position,account,amount:10000n,status:'partially_applied',actual_quantity:1,
+          this.receipts.set('42',{position,account,cannon:1,amount:10000n,status:'partially_applied',actual_quantity:1,
             transfer:{to:recipient,spender:null,fee:10000n,ledger_recorded_ns:time,created_at_ns:null,legacy_memo:0n,memo:text}});
           return [{id:position,transaction:{memo:0n,icrc1_memo:[memo],timestamp:[{timestamp_nanos:time}],
             created_at_time:[],operation:{Transfer:{from:account,to:recipient,amount:{e8s:10000n},fee:{e8s:10000n},spender:[]}}}}];
@@ -147,6 +147,62 @@ def verify(browser, origin, out):
         expect(feed).to_contain_text('Partially applied · 1 launched')
     assert page.evaluate('activityReads')==2
     assert not page.evaluate('fixture.records().length')
+    page.set_viewport_size(dict(width=1528,height=892))
+    pin=page.locator('#activity-pin')
+    expect(pin).to_be_visible()
+    pin.focus()
+    page.keyboard.press('Enter')
+    expect(toggle).to_be_focused()
+    expect(page.locator('#reading-layer')).to_be_hidden()
+    expect(feed.locator('b')).to_contain_text('Player #')
+    expect(feed.locator('b')).to_contain_text('You')
+    expect(feed).to_be_visible()
+    page.screenshot(path=out/'pinned.png')
+    page.evaluate("()=>{activitySession.root='quiet';activityFresh(true)}")
+    assert page.evaluate('activityReads')==2
+    page.evaluate("()=>{activitySession.sequence.last.publication.head.source_to_exclusive++;activitySession.root='advanced';activityFresh(true)}")
+    expect(feed).to_contain_text('Partially applied · 1 launched')
+    assert page.evaluate('activityReads')==3
+    assert find_activity_receipt(page, action, receipt)
+    feed.get_by_role('button',name='Find Cannon #1').click()
+    expect(page.locator('#board')).to_be_focused()
+    expect(feed).to_be_visible()
+    assert not page.evaluate('fixture.records().length')
+    toggle.click()
+    expect(feed).to_be_hidden()
+    page.evaluate("()=>{activitySession.sequence.last.publication.head.source_to_exclusive++;activitySession.root='closed';activityFresh(true)}")
+    assert page.evaluate('activityReads')==3
+    toggle.click()
+    expect(feed).to_contain_text('Partially applied · 1 launched')
+    assert page.evaluate('activityReads')==4
+    page.evaluate("""()=>{
+      const original=activitySession.readActivity.bind(activitySession);
+      activitySession.readActivity=async source=>{
+        const [own]=await original(source);
+        const other=fixture.world().playability.players.find(p=>p.account!==own.transaction.operation.Transfer.from);
+        const rival=structuredClone(own);
+        rival.id=41n;
+        rival.transaction.operation.Transfer.from=other.account;
+        rival.transaction.icrc1_memo=[new TextEncoder().encode('RESERVOIR 4')];
+        return [rival,own];
+      };
+      activitySession.sequence.last.publication.head.source_to_exclusive++;
+      activityFresh(true);
+    }""")
+    expect(feed.locator('li')).to_have_count(2)
+    expect(feed.locator('li').last).to_contain_text('Outcome unknown')
+    expect(feed.locator('li').last.locator('button')).to_have_count(0)
+    assert find_activity_receipt(page, action, receipt)
+    assert page.evaluate('activityReads')==5
+    assert feed.locator('b').evaluate_all("nodes=>new Set(nodes.map(n=>getComputedStyle(n).color)).size===2")
+    page.screenshot(path=out/'rivals.png')
+    page.set_viewport_size(dict(width=320,height=640))
+    expect(page.locator('#activity-dock')).to_be_hidden()
+    menu.click()
+    expect(feed).to_be_visible()
+    expect(pin).to_be_hidden()
+    page.keyboard.press('Escape')
+    expect(menu).to_be_focused()
     page.goto(origin+'/?case=fieldGuide&rules20')
     page.wait_for_function('()=>!!window.fixture')
     expect(chip).to_be_hidden()

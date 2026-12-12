@@ -196,6 +196,11 @@ export function createShell(doc,camera,arcade,onPick){
  listen($('minimap'),'pointerdown',()=>arcade.cancelEntryNavigation?.(),true);listen($('minimap'),'keydown',()=>arcade.cancelEntryNavigation?.(),true);
  function locate(){arcade.cancelEntryNavigation?.();locateGeneration++;const c=arcade.anchor?.()??onPick.selected();if(!c||pointers.size)return;stopFollowing();cancelTap();motion.focus(c.cell,focusOptions(measure()));}
  listen(doc,'b2z-locate',locate);
+ listen(doc,'b2z-view-cell',event=>{
+  if(pointers.size||!card.hidden)return;
+  stopFollowing();cancelTap();
+  motion.focus(event.detail.cell,focusOptions(measure()));
+ });
  listen(doc,'b2z-reservoir-focus',event=>{
   if(pointers.size)return;
   stopFollowing();cancelTap();

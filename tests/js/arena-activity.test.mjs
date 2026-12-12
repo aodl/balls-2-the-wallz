@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {activityRows, rememberActivity} from '../../apps/b2z-observer/arena-activity.mjs';
+import {activityRows, rememberActivity, activityTarget} from '../../apps/b2z-observer/arena-activity.mjs';
 import {accountIdentifier} from '../../apps/b2z-observer/identity.mjs';
 
 const recipient=accountIdentifier('aaaaa-aa'),account=accountIdentifier('2vxsx-fae');
@@ -71,4 +71,28 @@ test('activity rejects changed source bindings before reaching the Index',async(
   const read=activityReader(null,p);
   for(const field of Object.keys(source))
     await assert.rejects(read({...source,[field]:'other'}),/Activity source mismatch/);
+});
+
+test('activity navigation requires matching current and displayed ownership and cell',()=>{
+ const cannon={account,id:7,cell:0},diverter={owner:1,id:4,cell:5};
+ const world={cannons:[cannon],deflectors:[diverter],playability:{players:[{id:1,account}]}};
+ const view={cannons:new Map([[7,{...cannon}]]),deflectors:new Map([[4,{...diverter}]]),
+   playability:structuredClone(world.playability)};
+ const find=fields=>activityTarget({account,status:'applied',...fields},world,view);
+ assert.deepEqual(find({cannon:7}),{cell:0,label:'Cannon #7'});
+ assert.equal(find({cannon:7,status:'rejected'}),null);
+ assert.equal(find({cannon:7,account:recipient}),null);
+ view.cannons.get(7).cell=22;
+ assert.equal(find({cannon:7}),null);
+ cannon.cell=22;
+ assert.equal(find({cannon:7}).cell,22);
+ world.cannons=[];
+ assert.equal(find({cannon:7}),null);
+ const build={structure:{id:4}};
+ assert.deepEqual(find(build),{cell:5,label:'Diverter #4'});
+ view.playability.players[0].account=recipient;
+ assert.equal(find(build),null);
+ view.playability=world.playability;
+ world.deflectors=[];
+ assert.equal(find(build),null);
 });

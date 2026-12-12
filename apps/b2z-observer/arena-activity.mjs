@@ -2,7 +2,7 @@
 import {hex} from '@dtr/timeline-runtime/protocol/bytes';
 import {decodeReservoirLedgerMemo} from '../../packages/protocol/reservoir.mjs';
 import {screenDirection} from '../../packages/protocol/context-structures.mjs';
-import {canonicalAccount} from './identity.mjs';
+import {accountColor,canonicalAccount} from './identity.mjs';
 
 export const ACTIVITY_LIMIT = 32;
 function request(c) {
@@ -78,17 +78,62 @@ export function rememberActivity(session, audit) {
   }
 }
 
-/** One bounded read when opened or explicitly refreshed. Receipt changes are local. */
-export function activityDrawer(doc) {
+// A request memo alone cannot identify a current object. Confirm ownership
+// and location in both the verified world and the frame actually displayed.
+export function activityTarget(receipt,world,view) {
+  if(!world || !view || !['applied','partially_applied'].includes(receipt?.status))return null;
+  const {account,cannon,structure}=receipt;
+  if(cannon){
+    const c=world.cannons.find(c=>c.id===cannon && c.account===account);
+    const shown=view.cannons.get(cannon);
+    if(c && shown?.account===account && shown.cell===c.cell)return {cell:c.cell,label:'Cannon #'+cannon};
+  }
+  if(structure?.id){
+    const d=world.deflectors?.find(d=>d.id===structure.id);
+    const shown=view.deflectors?.get(structure.id);
+    if(d && shown?.cell===d.cell && shown.owner===d.owner &&
+       world.playability.players.some(p=>p.id===d.owner && p.account===account) &&
+       view.playability.players.some(p=>p.id===shown.owner && p.account===account))
+      return {cell:d.cell,label:'Diverter #'+d.id};
+  }
+  return null;
+}
+
+export function activityDrawer(doc,visible,account) {
   const get = id => doc.getElementById(id);
   const panel=get('arena-activity'), list=get('activity-list'), message=get('activity-note');
   const refresh=get('activity-refresh');
   let session=null, transactions=null, usable=false, lastRoot=null, pending=false;
+  const dock=get('activity-dock'),pin=get('activity-pin');
+  const room=doc.defaultView.matchMedia('(min-width: 1024px) and (min-height: 600px)');
+  const cursor=()=>session.sequence.last.publication.head.source_to_exclusive;
+  const shown=()=>panel.open && !doc.hidden && panel.getClientRects().length>0;
+  let readCursor=null;
+  function undock(){
+    if(dock.hidden)return;
+    const focused=dock.contains(doc.activeElement);
+    get('standings').after(panel);
+    dock.hidden=true;
+    pin.textContent='Keep on board';
+    if(focused)get('identify-button').focus();
+  }
+  room.addEventListener('change',()=>{if(!room.matches)undock();});
+  get('identify-button').addEventListener('click',undock,true);
+  pin.onclick=()=>{
+    if(!dock.hidden){undock();return;}
+    if(!room.matches || !get('workspace').hidden)return;
+    get('reader-close').click();
+    dock.hidden=false;
+    dock.append(panel);
+    pin.textContent='Remove from board';
+    panel.querySelector('summary').focus();
+  };
   function render() {
+    const focus=list.contains(doc.activeElement)?doc.activeElement.dataset.position:null;
     list.replaceChildren();
     refresh.disabled = !usable || pending;
     if (!usable) {message.textContent='Waiting for fresh verification.';return;}
-    if (pending) {message.textContent='Reading the game account…';return;}
+    if (pending && !transactions) {message.textContent='Reading the game account…';return;}
     if (!transactions) {message.textContent='History unavailable. Refresh to retry.';return;}
     let rows;
     try {
@@ -100,23 +145,49 @@ export function activityDrawer(doc) {
       message.textContent='History could not be reconciled. Outcomes withheld.';
       return;
     }
+    const world=session.referenceWorld;
     message.textContent=(rows.length?'Newest first. ':'No game requests found. ')+
       'Checked '+transactions.length+' Index record'+(transactions.length===1?'':'s')+'. Older outcomes may be unavailable.';
     for (const row of rows) {
       const li=doc.createElement('li');
       const add=(tag,value)=>{const el=doc.createElement(tag);el.textContent=value;li.append(el);return el;};
       const date=new Date(Number(row.time/1000000n)).toISOString();
-      add('small',date.slice(0,10)+' · '+date.slice(11,19)+' UTC · Block '+row.position);
-      const who=add('strong',row.account.slice(0,6)+'…'+row.account.slice(-6)+' · '+row.action);
+      const player=world?.playability?.players.find(p=>p.account===row.account);
+      const label=player?'Player #'+player.id:'Account';
+      li.style.setProperty('--player',accountColor(row.account));
+      add('b',label+(row.account===account()?' · You':''));
+      if(row.shout)add('blockquote',row.shout);
+      const who=add('strong','');
+      const address=doc.createElement('em');
+      address.textContent=row.account.slice(0,6)+'…'+row.account.slice(-6)+' · ';
+      who.append(address,row.action);
       who.title=row.account;
       add('span',row.outcome+(row.quantity===undefined?'':' · '+row.quantity+' launched'));
-      if (row.shout) add('blockquote',row.shout);
+      add('small',date.slice(0,10)+' · '+date.slice(11,19)+' UTC · Block '+row.position);
+      const receipt=session.receipts.get(String(row.position));
+      const target=['Applied','Partially applied'].includes(row.outcome) &&
+        activityTarget(receipt,world,visible());
+      if(target && get('workspace').hidden){
+        const go=add('button','Find '+target.label);
+        go.type='button';
+        go.dataset.position=String(row.position);
+        go.onclick=()=>{
+          if(!usable || !go.isConnected || !get('workspace').hidden)return;
+          const current=activityTarget(receipt,session.referenceWorld,visible());
+          if(!current){render();return;}
+          get('reader-close').click();
+          doc.dispatchEvent(new CustomEvent('b2z-view-cell',{detail:current}));
+          get('board').focus({preventScroll:true});
+        };
+      }
       list.append(li);
     }
+    if(focus)list.querySelector('button[data-position="'+focus+'"]')?.focus({preventScroll:true});
   }
   async function read() {
     const owner=session;
     if (!owner || !usable || pending || !panel.open) return;
+    readCursor=cursor();
     pending=true;render();
     try {
       const result=await owner.readActivity(owner.source);
@@ -124,7 +195,10 @@ export function activityDrawer(doc) {
     } catch {
       if (session===owner) transactions=null;
     } finally {
-      if (session===owner) {pending=false;render();}
+      if (session===owner) {
+        pending=false;render();
+        if(usable && shown() && cursor()>readCursor)void read();
+      }
     }
   }
   panel.addEventListener('toggle',()=>{if(panel.open)void read();});
@@ -132,11 +206,14 @@ export function activityDrawer(doc) {
   return (next, fresh)=>{
     if (!next?.readActivity || !next.source || !next.sequence.last) next=null;
     if (next!==session) {
-      session=next;transactions=null;pending=false;lastRoot=null;
+      undock();readCursor=null;session=next;transactions=null;pending=false;lastRoot=null;
       panel.open=false;panel.hidden=!session;list.replaceChildren();
     }
     if (!session) return;
     const current=fresh && session.pendingAuthorityHead===undefined && session.statusFailureKind!=='verification';
+    if(current && !pending && (readCursor===null || cursor()>readCursor) && shown()){
+      lastRoot=session.root;usable=true;void read();return;
+    }
     if (lastRoot===session.root && usable===current) return;
     lastRoot=session.root;usable=current;
     // A closed details element retains its children. Clear stale outcomes
