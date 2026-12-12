@@ -1253,6 +1253,9 @@ still satisfies both limits. Sustained delivery failure, known stale evidence,
 unhealthy processing, protection, pause and integrity failure block handoff.
 
 The three Copy controls and manual payment handoff carry the disabled state.
+When a prepared draft loses authority, the price area repeats the current
+status label. In particular a verified low-energy pause says **Game paused ·
+low energy**. A missing destination reports its own verification failure.
 From and To inspection, payer reassociation, local proposal editors, camera
 and Close remain usable with the retained world. API, native and manual Copy
 each recheck current authority at invocation and copy the current canonical bytes.

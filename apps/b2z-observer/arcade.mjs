@@ -230,6 +230,7 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   renderAboutTransfer(!disabled);
   const ready=String(!disabled);
   if(controls.dataset.paymentReady!==ready)controls.dataset.paymentReady=ready;
+  if(waiting)text('transfer-unavailable',destination?status.label:'Unable to verify destination');
   $('transfer-unavailable').hidden=!waiting;
   for(const button of copyControls){
    // Keep the native tab order for a visible, temporarily unavailable packet.
