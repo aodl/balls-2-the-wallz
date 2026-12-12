@@ -93,6 +93,14 @@ stable across restarts without coordinating players. Read the selected
 original order of equally scored rows. Subsequent turns still compare
 each purchase against Wait.
 
+For Reservoir construction, try the eight rings around the selected Cannon
+first. If they yield no legal site, use the same player's turn offset to
+rotate through active owned territory in row order. Each turn checks up to
+288 more cells, skipping other runs in the existing island map. A sampled
+window can miss a legal site. The candidate still needs an exact quote,
+the fee-inclusive budget, consent screening and a positive comparison
+against Wait. No additional forecasts or transfers are reserved by the search.
+
 ### Disposable competition rehearsal
 
 Use the pinned Rules21 installed case of `tools/verify_rules20_installed.py`

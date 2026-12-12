@@ -132,6 +132,42 @@ export function quoteAction(snapshot, account, action) {
       "Wallet fee is extra. Legality/prices are rechecked at processing. Partial fills, rejected payments and surplus remain retained.",
   };
 }
+// When the nearby sites are full, rotate over a bounded slice of owned
+// territory. Skip whole row runs before the slice, even on a million-cell map.
+function reservoirSite(board, sites, account, local, offset) {
+  const legal = cell => !sites.reason(account, cell, {reservoir: true});
+  const nearby = local.find(legal);
+  if (nearby !== undefined) return nearby;
+
+  const owner = sites.owner(account);
+  const active = new Set();
+  let cells = 0;
+  for (const island of board.islands.values()) {
+    if (island.player !== owner || !island.balls.some(ball => ball.owner === owner)) continue;
+    active.add(island.id);
+    cells += island.cells;
+  }
+  if (!cells) return;
+  // At most as many further checks as the eight rings around the Cannon.
+  const limit = local.length;
+  let skip = (offset % Math.ceil(cells / limit)) * limit;
+  let remaining = limit;
+  for (const row of board.rows) {
+    for (const [start, end, id] of row) {
+      if (!active.has(id)) continue;
+      if (skip >= end - start) {
+        skip -= end - start;
+        continue;
+      }
+      for (let cell = start + skip; cell < end; cell++) {
+        if (legal(cell)) return cell;
+        if (--remaining === 0) return;
+      }
+      skip = 0;
+    }
+  }
+}
+
 export function candidates(
   board,
   account,
@@ -210,7 +246,7 @@ export function candidates(
     }
     const site = sites ? local.find(cell=>!sites.reason(account,cell)) : legalAdjacentSites(w,account)[0];
     if (sites && w.version===13) {
-      const reservoir=local.find(cell=>!sites.reason(account,cell,{reservoir:true}));
+      const reservoir=reservoirSite(board,sites,account,local,headingOffset);
       if(reservoir!==undefined)
         add("reservoir-"+reservoir,{BuildReservoir:{cell:reservoir}},"Increase current Reservoir holding on an active owned site.");
       const directions=["N","E","S","W"];

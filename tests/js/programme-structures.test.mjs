@@ -175,3 +175,35 @@ test('receipt playback after a head advance reads pace before applying its bound
   observer.operational=async()=>{throw Error('status unavailable');};
   await assert.rejects(presentationWindow(observer),/status unavailable/);
 });
+
+import {contextSites} from '../../apps/b2z-observer/context-sites.mjs';
+import {wrapSite} from '../../packages/protocol/structure-sites.mjs';
+
+test('a full Cannon neighbourhood does not hide affordable Reservoir sites on the active island',()=>{
+  const expanded=structuredClone(world);
+  const sites=contextSites(world,RULES21_CONFIG);
+  const c=world.cannons[0];
+  const filled=new Set();
+  for(let dx=-8;dx<=8;dx++)for(let dy=-8;dy<=8;dy++)
+    filled.add(wrapSite(c.cell%world.width+dx,Math.floor(c.cell/world.width)+dy,world.width,world.height));
+  // Fill the entire first search window as well. The next turn must rotate.
+  for(let cell=0;cell<288;cell++)filled.add(cell);
+  for(const cell of filled)if(!sites.reason(account,cell,{reservoir:true}))placeReservoir(expanded,cell);
+  const board=new BoardAnalysis({...snapshot,world:expanded});
+  const approved=world.cannons.map(c=>c.account);
+  const options=(headingOffset,budgetE8s=20000n,approved_accounts=approved)=>
+    actionOptions(board,account,{budgetE8s,feeE8s:10000n,headingOffset,
+      limits:{allowed_actions:['BuildReservoir'],approved_accounts}});
+  const types=o=>o.candidates.map(c=>Object.keys(c.action)[0]);
+  assert.deepEqual(types(options(0)),['Wait']);
+  const next=options(1);
+  assert.deepEqual(types(next),['Wait','BuildReservoir']);
+  const site=next.candidates[1];
+  assert.equal(site.action.BuildReservoir.cell,288);
+  assert.equal(site.full_cost_e8s,20000n);
+  assert.equal(site.quote.text_memo,'RESERVOIR 288');
+  assert.deepEqual(types(options(1,19999n)),['Wait']);
+  const withheld=options(7,20000n,[account]);
+  assert.deepEqual(types(withheld),['Wait']);
+  assert(withheld.unavailable.some(x=>x.action.BuildReservoir&&x.reason==='UNKNOWN_PLAYER_INTERACTION_STOP'));
+});
