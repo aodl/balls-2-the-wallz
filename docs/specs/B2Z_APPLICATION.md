@@ -1,5 +1,7 @@
 # B2Z application contract
 
+[Permanent History](B2Z_HISTORY.md) defines future public-launch gates. It grants no authority to change the current paid world or its source positions.
+
 The European application runs Rules19 on Schema11 with Adapter12
 (`BTZPAY09`). The paid world is a 1,000 × 1,000 torus. The Rust canister is
 the authority for ordered inputs, simulation and certified publications.
