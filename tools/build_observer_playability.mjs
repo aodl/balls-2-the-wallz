@@ -6,7 +6,7 @@ import {extendAudioAssets} from './audio_assets.mjs';
 import {parseArgs} from 'node:util';
 import {readFile,writeFile,copyFile,access} from 'node:fs/promises';
 import {resolve} from 'node:path';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,realpath} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {CONFIGURATION_ASSETS} from '../apps/b2z-observer/configuration.generated.mjs';
@@ -14,6 +14,9 @@ import {PLAYABILITY_IDENTITY} from '../apps/b2z-observer/torus-identity.generate
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const {values}=parseArgs({options:{canister:{type:'string'},'local-test-config':{type:'string'},output:{type:'string',default:'.work/s14/assets'}}}),out=resolve(values.output);
 try{await access(out);throw Error('Use a new output directory; existing artifacts are preserved');}catch(e){if(e.code!=='ENOENT')throw e;}
+// esbuild embeds resolved dependency paths in its module identifiers.
+if(await realpath('node_modules')!==resolve('node_modules'))
+ throw Error('Linked node_modules changes release bytes. Run npm ci --ignore-scripts in this checkout.');
 const builder=await readFile('tools/build_observer_mainnet.mjs');
 if(sha(builder)!=='915e0e0ca6ff6c31a6252832e1dbc03fcab21a3f1763689ec1d5f40c9b610d38')throw Error('Frozen base observer builder changed');
 const config=await readFile('apps/b2z-observer/configuration-playability.bin');

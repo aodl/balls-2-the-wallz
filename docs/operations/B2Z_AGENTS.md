@@ -4,6 +4,32 @@ The current game is **Balls 2 the wallZ (B2Z)**. These tools reuse its v6 kernel
 shared memo/quote code and DTR/IC certificate verification. They add no canister,
 wallet protocol, login, backend controller capability or authenticated game epoch.
 
+## Player-directed delegation
+
+B2Z continues while a player is away. Keep the path for one player reusable
+by a human, a local policy or an external AI provider. Use verified public
+observation, that player's own history and bounded native forecasts to
+compare typed actions with waiting. Every player faces the same rules,
+prices, processing order and uncertainty. A strategy sees neither another
+player's private decisions nor controller data or signing secrets.
+
+The restricted executor checks the current authority, account, exact legal
+intent, destination, amount and fee before dispatch. Preserve durable
+reservations and reconcile official Ledger evidence separately from the
+certified game outcome. Neither a Ledger allowance nor a browser screenshot
+grants gameplay permission. Preserve known charges and unresolved liabilities
+across restart, revocation and a return to manual play.
+
+The long-term player controls are objectives, risk preferences, permitted
+actions, maximum spend including fees, expiry, revocation and activity review.
+Revocation must stop new dispatch while allowing reconciliation of payments
+already sent. These are design requirements for future delegation.
+
+The current supervised trial adds rotation among ten players, experimental
+consent checks, pooled limits, bootstrap and release witnesses, and visual
+feedback for developers. Keep those responsibilities with the campaign.
+Controller operations and operating funds stay outside the player path.
+
 ## Reservoir competition
 
 The sustained runner uses the existing observer, journal and player broker.
