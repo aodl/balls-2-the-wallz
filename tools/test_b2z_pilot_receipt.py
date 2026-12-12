@@ -6,6 +6,7 @@ class LiveWitness(unittest.TestCase):
         from pathlib import Path
         import subprocess
         from b2z_pilot_receipt import LIVE
+        from b2z_pilot_browser import BOARD
 
         # Execute the same synchronous predicate used before and after a capture.
         subprocess.run(["node", "--input-type=module"], check=True, text=True,
@@ -14,6 +15,7 @@ import assert from 'node:assert/strict';
 import {freshObservation} from './apps/b2z-observer/warm-return.mjs';
 const document={hidden:false,querySelector:()=>({textContent:'player'})};
 const live=""" + LIVE + """;
+const board=""" + BOARD + """;
 const s={ready:true,root:'root',freshnessRoot:'root',sequence:{last:{root_hash:'root'}},
   deliveryDiagnostics:{acceptedHeads:[{root:'root',head:'15',identity:{}}]},
   certificateTimeNs:'1797031429274521474',certificateAgeMs:25626,certifiedAt:0,operationalAt:3000};
@@ -27,7 +29,14 @@ function check(expected){
   assert.equal(Boolean(live()),expected);
 }
 check(true);
-now=4374;check(false);
+globalThis.__b2zCamera={x:2,y:3,scale:48,angle:0,cellPoint:cell=>({sx:cell,sy:5,visible:true})};
+globalThis.__b2zExperience.visible={cannons:new Map([
+ [3,{account:'player',id:3,cell:81}],[4,{account:'other',id:4,cell:27}]])};
+const sample=board().sample;
+assert.deepEqual(sample.pose,[2,3,48,0]);
+assert.deepEqual(sample.displayed_cannons,[{id:3,cell:81,sx:81,sy:5,visible:true}]);
+assert.equal(live().pose,undefined);
+now=4374;check(false);assert.equal(board().sample,null);
 now=4373;wall++;check(false);
 now=4463.1;wall=1797031459363;check(false);
 now=4373;wall=1797031459273;check(true);
@@ -156,5 +165,41 @@ class ReceiptRows(unittest.TestCase):
                           [json.loads(r.read_text()) for r in records])
             for r in records:
                 self.assertEqual(r.with_suffix('.png').read_bytes(), b'interrupted')
+
+
+class BrowserContinuity(unittest.TestCase):
+    def test_a_switched_context_cannot_finish_the_previous_page_witness(self):
+        import json
+        import time
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import Mock, patch
+        import b2z_pilot_browser as pilot
+
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            request = out/'request.json'
+            def send(pid, phase, account):
+                request.write_text(json.dumps(dict(plan_id=pid*64,phase=phase,
+                    player=account,account=account,reference={})))
+
+            send('a','before','first')
+            def open_page(browser, account, errors, navigation, origin):
+                navigation.append(origin)
+                page = Mock()
+                page.evaluate.return_value = dict(sample=None, diagnostic=dict(at_ms=0))
+                if account == 'first':
+                    page.wait_for_timeout.side_effect = lambda _: send('b','warm','second')
+                else:
+                    page.wait_for_timeout.side_effect = lambda _: send('a','after','first')
+                return page
+
+            with patch.object(pilot,'open_player',side_effect=open_page) as opened, \
+                 patch.object(pilot,'matched',return_value=True), \
+                 patch.object(pilot,'capture_attempt',return_value={'head':'1'}):
+                with self.assertRaisesRegex(RuntimeError,'continuous pre-dispatch'):
+                    pilot.serve(None,out,{'first':'first','second':'second'},None,time.monotonic()+1)
+                self.assertEqual(opened.call_count,2)
+
 
 if __name__ == "__main__": unittest.main()

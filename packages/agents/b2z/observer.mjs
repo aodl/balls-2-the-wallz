@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import {mainnetConnection,artifactBundleClient,verifiedSourceDescriptor,operationalReader} from '../../../apps/b2z-observer/mainnet.mjs';
 import {certificateVerifier,liveClient} from '@dtr/timeline-runtime/client/ic-certificate';
 import {ArtifactAssembler,PublicationSequence,verifyCertificatePublication,verifyRetainedPredecessor,sha256Web} from '@dtr/timeline-runtime/client/verification';
-import {Actor,HttpAgent} from '@icp-sdk/core/agent';
+import {Actor,HttpAgent,HttpFetchErrorCode,TransportError} from '@icp-sdk/core/agent';
 import {IDL} from '@icp-sdk/core/candid';
 import {decodeCanonical,encodeCanonical} from '@dtr/timeline-runtime/runtime/canonical';
 import {decodeWorld,PLAYABILITY_IDENTITY,ENTRY_IDENTITY,CLEARANCE_IDENTITY,WAR_CRY_IDENTITY,COMBINED_IDENTITY,DEFLECTOR_IDENTITY,CONTEXT_IDENTITY,SHOUT_IDENTITY,SPACING_IDENTITY,RESERVOIR_IDENTITY,ECONOMY_IDENTITY,DELEGATED_IDENTITY,COMPACT_RESERVOIR_IDENTITY,RECOVERY_IDENTITY,RULES20_IDENTITY,RULES21_IDENTITY} from '../../kernels/b2z/world.mjs';
@@ -19,6 +19,9 @@ const supportedIdentities=[PLAYABILITY_IDENTITY,ENTRY_IDENTITY,CLEARANCE_IDENTIT
 class RetiredSnapshot extends Error{constructor(cause){super(cause.message,{cause});}}
 async function durableFile(path,contents){const temp=path+'.tmp',f=await open(temp,'w',0o600);try{await f.write(contents);await f.sync();}finally{await f.close();}await rename(temp,path);const directory=await open(join(path,'..'),'r');try{await directory.sync();}finally{await directory.close();}}
 export function requireCertified(s,{freshMs=300000,nowNs=BigInt(Date.now())*1000000n}={}){check(certified.has(s),'AUTHENTICATED_MIRROR_REQUIRED');check(s.observed_ns<=nowNs+30000000000n&&s.observed_ns+BigInt(freshMs)*1000000n>=nowNs,'STALE_SNAPSHOT');return s;}
+// At a fee of 10,000 e8s the entire 1 ICP pool funds fewer than
+// 10,000 transfers. Leave room for historical receipts on restart.
+const RECEIPT_LIMIT=16384;
 export const MAINNET=Object.freeze({network:'ic',host:'https://icp-api.io',canister_id:'s5ir5-gqaaa-aaaas-amyna-cai',ledger:'ryjl3-tyaaa-aaaaa-aaaba-cai',index:'qhbym-qaaaa-aaaaa-aaafq-cai'});
 export class VerifiedObserver{
  constructor({policy=MAINNET,connection,store=null,trackAccounts=[],maxHistory=32,minRefreshMs=1000,clock=()=>BigInt(Date.now())*1000000n}={}){this.minRefreshMs=minRefreshMs;this.lastRefreshAt=0;this.clock=clock;this.policy=policy;this.connection=connection;this.store=store;this.trackAccounts=new Set(trackAccounts);check(maxHistory>=2&&maxHistory<=64,'HISTORY_BOUND');this.maxHistory=maxHistory;this.sequence=new PublicationSequence();this.history=[];this.receipts=[];this.current=null;this.delivery={sequence:this.sequence,resyncs:0,retryFailures:0,deliveryDiagnostics:liveDeliveryDiagnostics()};this.proofs=new Map();this.raw=new Map();this.metrics={queries:0,artifact_bytes:0,refreshes:0,stale_responses:0,resyncs:0,moving_snapshot_retries:0};this.busy=null;}
@@ -37,7 +40,16 @@ export class VerifiedObserver{
   check(data.policy.network===this.policy.network&&data.policy.canister_id===this.policy.canister_id,'CACHE_DEPLOYMENT_MISMATCH');const raw={publication:Buffer.from(data.publication_hex,'hex'),certificate:Buffer.from(data.certificate_hex,'hex'),operationalBurn:data.operational_burn_hex?Buffer.from(data.operational_burn_hex,'hex'):null},ticket=await this.verify(raw,{historicalNs:BigInt(data.certificate_ns)});check(ticket.certificate_time_ns===BigInt(data.certificate_ns),'CACHE_CERTIFICATE_TIME');this.sequence.accept(ticket);rememberLiveAcceptance(this.delivery,ticket);
   // Historical authentication restores only the anti-rollback floor. No cached state is current until fresh observation.
   this.raw.set(ticket.root_hash,raw);this.metrics.restored_floor=String(ticket.publication.head.segment_id);
-  try{const lines=(await readFile(join(this.store,'receipts.jsonl'),'utf8')).trim().split('\n').filter(Boolean);check(lines.length<=4096,'RECEIPT_ARCHIVE_BOUND');this.receipts=lines.map(parse);for(const row of this.receipts)await this.verifyArchivedReceipt(row);}catch(e){if(e.code!=='ENOENT')throw e;}
+  // The first receipt may not exist yet. A missing referenced proof is
+  // always a verification failure. Expose no rows until all have passed.
+  let text;
+  try{text=await readFile(join(this.store,'receipts.jsonl'),'utf8');}
+  catch(e){if(e.code==='ENOENT')return;throw e;}
+  const lines=text.trim().split('\n').filter(Boolean);
+  check(lines.length<=RECEIPT_LIMIT,'RECEIPT_ARCHIVE_BOUND');
+  const receipts=lines.map(parse);
+  for(const row of receipts)await this.verifyArchivedReceipt(row);
+  this.receipts=receipts;
  }
  passiveCadence(){const pace=this.current?.operational?.run?.pace?.nominal_milli;return Math.max(this.minRefreshMs,this.backgroundIntervalMs??5000,pace!==undefined&&pace<=50?15000:pace!==undefined&&pace<=100?10000:0);}
  async refresh({idle=false,preparing=false}={}){
@@ -66,10 +78,23 @@ export class VerifiedObserver{
   try{const r=await this.busy;this.lastRefreshAt=Date.now();return r;}
   finally{this.busy=null;}
  }
+ // Retry only the same read-only transport call. Certificate, sequence,
+ // artifact and payment checks stay outside this boundary.
+ async #readQuery(operation,read){
+  for(let attempt=1;;attempt++){
+   this.metrics.queries++;
+   try{return await read();}
+   catch(error){
+    if(!(error instanceof TransportError && error.code instanceof HttpFetchErrorCode &&
+         error.code.error instanceof DOMException && error.code.error.name==='TimeoutError'))throw error;
+    this.onQueryTimeout?.({operation,attempt,head:this.current?.reference.head});
+    if(attempt>=2)throw error;
+   }
+  }
+ }
  async refreshOnce({atomic=false}={}){
   const lean=Boolean(this.current)&&!this.snapshotRequired&&!atomic;
-  const started=performance.now(),raw=await this.connection.client.observation({lean});
-  this.metrics.queries++;
+  const started=performance.now(),raw=await this.#readQuery(lean?'lean':'snapshot',()=>this.connection.client.observation({lean}));
   const ticket=await this.verify(raw),prior=this.sequence.last;this.metrics.refreshes++;
   // A replica may return an older certificate for the identical publication.
   // Keep the newer signed time without renewing it on receipt or changing the sequence floor.
@@ -98,7 +123,7 @@ export class VerifiedObserver{
   else{for(const t of chain.reverse()){const candidate=new PublicationSequence();candidate.last=this.sequence.last;candidate.accept(t);await this.load(t,{tip:ticket,chain:chain.slice(chain.indexOf(t))},[]);this.sequence.accept(t);rememberLiveAcceptance(this.delivery,t);}}
   rememberLiveAcceptance(this.delivery,ticket);liveDeliverySuccess(this.delivery,ticket,performance.now());await this.persistFloor(ticket,raw);this.metrics.last_refresh_ms=performance.now()-started;return{status:gap||handoff?'resynchronised':'advanced',snapshot:this.current,gap};
  }
- async load(ticket,proof,gaps){let bundles;this.metrics.queries++;try{bundles=await this.connection.client.bundle(Number(ticket.publication.head.segment_id),ticket.root_hash);}catch(error){
+ async load(ticket,proof,gaps){let bundles;try{bundles=await this.#readQuery('bundle',()=>this.connection.client.bundle(Number(ticket.publication.head.segment_id),ticket.root_hash));}catch(error){
    // This catch surrounds transport only. Verifier/artifact errors below never enter it.
    if(error?.message==='publication unavailable: snapshot resync required'&&this.sequence.last){liveDeliveryFailure(this.delivery,error,ticket,this.sequence.last,performance.now());if(this.delivery.deliveryDiagnostics.active.kind==='retained-publication-unavailable'){this.snapshotRequired=true;throw new RetiredSnapshot(error);}}throw error;
   }const artifacts={};
@@ -109,7 +134,7 @@ export class VerifiedObserver{
   const world=decodeWorld(artifacts.state),events=decodeCanonical(artifacts.events);check(events.version===world.version,'EVENT_VERSION');
   const s=freeze({trust:'certificate-verifier',reference,observed_ns:ticket.certificate_time_ns,world,events,scores:decodeCanonical(artifacts.scores),configuration:decodeCanonical(configBytes),source,gaps,operational:null});
   this.proofs.set(ticket.root_hash,proof);if(this.proofs.size>this.maxHistory)this.proofs.delete(this.proofs.keys().next().value);
-  for(const receipt of events.receipts??[]){if(this.trackAccounts.size&&!this.trackAccounts.has(receipt.account))continue;const key=reference.source_id+':'+receipt.position;if(this.receipts.some(r=>r.key===key))continue;check(this.receipts.length<4096,'RECEIPT_ARCHIVE_FULL');const row={key,reference,receipt,authenticated_at_ns:ticket.certificate_time_ns};if(this.store){await mkdir(this.store,{recursive:true,mode:0o700});const archive=join(this.store,'proofs');await mkdir(archive,{mode:0o700,recursive:true});const file=join(archive,ticket.root_hash+'.json');await durableFile(file,stringify(await this.eventProof(ticket.root_hash,artifacts.events)));const f=await open(join(this.store,'receipts.jsonl'),'a',0o600);try{await f.write(stringify(row,0)+'\n');await f.sync();}finally{await f.close();}}this.receipts.push(row);}
+  for(const receipt of events.receipts??[]){if(this.trackAccounts.size&&!this.trackAccounts.has(receipt.account))continue;const key=reference.source_id+':'+receipt.position;if(this.receipts.some(r=>r.key===key))continue;check(this.receipts.length<RECEIPT_LIMIT,'RECEIPT_ARCHIVE_FULL');const row={key,reference,receipt,authenticated_at_ns:ticket.certificate_time_ns};if(this.store){await mkdir(this.store,{recursive:true,mode:0o700});const archive=join(this.store,'proofs');await mkdir(archive,{mode:0o700,recursive:true});const file=join(archive,ticket.root_hash+'.json');await durableFile(file,stringify(await this.eventProof(ticket.root_hash,artifacts.events)));const f=await open(join(this.store,'receipts.jsonl'),'a',0o600);try{await f.write(stringify(row,0)+'\n');await f.sync();}finally{await f.close();}}this.receipts.push(row);}
   certified.add(s);this.current=s;this.history.push(s);if(this.history.length>this.maxHistory)this.history.shift();
   while(this.raw.size>this.maxHistory+17)this.raw.delete(this.raw.keys().next().value);
  }
@@ -118,6 +143,6 @@ export class VerifiedObserver{
  async persistFloor(ticket,raw){if(!this.store)return;await mkdir(this.store,{recursive:true,mode:0o700});await durableFile(join(this.store,'floor.json'),stringify({policy:{network:this.policy.network,canister_id:this.policy.canister_id},publication_hex:Buffer.from(raw.publication).toString('hex'),certificate_hex:Buffer.from(raw.certificate).toString('hex'),...(raw.operationalBurn?{operational_burn_hex:Buffer.from(raw.operationalBurn).toString('hex')}:{}),certificate_ns:ticket.certificate_time_ns}));}
  start(intervalMs=5000){check(intervalMs>=1000&&intervalMs<=15000,'OBSERVER_POLL_BOUND');if(this.timer)return;this.backgroundIntervalMs=intervalMs;this.timer=setInterval(()=>{this.refresh({idle:true}).then(()=>this.operational()).catch(e=>{this.fatalError=e;this.stop();});},intervalMs);}
  stop(){if(this.timer){clearInterval(this.timer);this.timer=null;}}
- async operational(){if(this.connection.readStatus){let operational=this.operCache?.value;if(!operational||Date.now()-this.operCache.at>=15000){this.metrics.queries++;operational=await this.connection.readStatus();this.operCache={at:Date.now(),value:operational};}if(this.current){this.current=freeze({...this.current,operational,operational_observed_at_ms:this.operCache.at});certified.add(this.current);this.history[this.history.length-1]=this.current;}return operational;}return null;}
+ async operational(){if(this.connection.readStatus){let operational=this.operCache?.value;if(!operational||Date.now()-this.operCache.at>=15000){operational=await this.#readQuery('status',()=>this.connection.readStatus());this.operCache={at:Date.now(),value:operational};}if(this.current){this.current=freeze({...this.current,operational,operational_observed_at_ms:this.operCache.at});certified.add(this.current);this.history[this.history.length-1]=this.current;}return operational;}return null;}
  analysis(local=null){check(this.current,'FRESH_OBSERVATION_REQUIRED');return new BoardAnalysis(this.current,{history:this.history,receipts:this.receipts,local});}
 }
