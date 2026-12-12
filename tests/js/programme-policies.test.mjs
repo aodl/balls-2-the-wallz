@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {decideReservoir,RESERVOIR_PROFILES} from '../../packages/agents/b2z/policies.mjs';
+import {competitiveTurns,playerEligibility} from '../../tools/b2z_pilot.mjs';
 import {consentEvaluation} from '../../packages/agents/b2z/actions.mjs';
 
 const evaluate=()=>{
@@ -51,7 +52,6 @@ test('only a consenting rival can be considered for Reservoir denial',()=>{
   assert.equal(decideReservoir('attrition-raider',consentEvaluation(e,['ours','other'])).candidate,'fire');
 });
 
-import {competitiveTurns} from '../../packages/agents/b2z/policies.mjs';
 
 test('sequential bootstrap and round robin survive interrupted rounds, held players and unchanged heads',()=>{
   const players=Object.keys(RESERVOIR_PROFILES).map((strategy,i)=>({alias:String(i),strategy}));
@@ -102,7 +102,6 @@ test('first participation requires affordable, complete one-ball entries with a 
   assert.equal(choose().candidate,'wait');
 });
 
-import {playerEligibility} from '../../packages/agents/b2z/policies.mjs';
 test('financial eligibility survives missing visual samples and reconciled gameplay rejection',()=>{
   const eligible=(...statuses)=>playerEligibility('A',
     [...statuses.map(status=>({player:'A',status})),{player:'B',status:'ambiguous'}],{settled:true});

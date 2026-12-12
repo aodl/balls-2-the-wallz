@@ -16,7 +16,7 @@ import {GameExecutor,policyHash} from '../packages/agents/b2z/executor.mjs';
 import {DfxGameLedger} from '../packages/agents/b2z/ledger-dfx.mjs';
 import {actionOptions,consentEvaluation} from '../packages/agents/b2z/actions.mjs';
 import {evaluateActions,evaluateCompetitiveTurn,comparisonWindow,measuredCapacity} from '../packages/agents/b2z/forecast.mjs';
-import {decide,POLICY_VERSION,decideReservoir,competitiveTurns,playerEligibility,RESERVOIR_PROFILES,RESERVOIR_POLICY_VERSION} from '../packages/agents/b2z/policies.mjs';
+import {decide,POLICY_VERSION,decideReservoir,RESERVOIR_PROFILES,RESERVOIR_POLICY_VERSION} from '../packages/agents/b2z/policies.mjs';
 import {parse,stringify,check,fractionSub,operationalSample} from '../packages/agents/b2z/common.mjs';
 import {pathToFileURL} from 'node:url';
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
@@ -25,6 +25,36 @@ if(args.includes('--help')||!args.length){console.log('B2Z pilot: --campaign pub
 const campaign=parse(readFileSync(get('--campaign'),'utf8')),approval=parse(readFileSync(get('--approval'),'utf8')),dir=get('--directory'),browserDir=get('--browser-directory');check(dir&&browserDir&&get('--store'),'PRIVATE_OUTPUT_REQUIRED');mkdirSync(dir,{recursive:true,mode:0o700});mkdirSync(browserDir,{recursive:true,mode:0o700});
 const observer=await VerifiedObserver.connect({policy:MAINNET,store:get('--store'),trackAccounts:campaign.players.map(p=>p.account_identifier)}),ledger=new DfxGameLedger({policy:{...MAINNET,recipient:campaign.recipient},players:campaign.players,identityRoot:process.env.B2Z_PLAYER_DFX_ROOT,allowMainnet:args.includes('--enable-approved-mainnet'),acknowledgePlaintextMainnet:args.includes('--ack-player-plaintext-mainnet')});
 await runPilot({campaign,approval,dir,browserDir,observer,ledger});
+}
+
+// Scheduling uses only public game facts and each player's own eligibility.
+// A single runner persists the last attempted slot before any paid preparation.
+export function competitiveTurns(campaign, state, {bootstrap, now, root}) {
+  const players = campaign.players;
+  const cursor = players.findIndex(p=>p.alias===state.last_slot);
+  const order = [...players.slice(cursor+1), ...players.slice(0,cursor+1)];
+  const interval = Math.max(campaign.min_action_interval_seconds,
+                            campaign.decision_interval_seconds??60)*1000;
+  return order.filter(({alias})=>
+    (bootstrap || alias===campaign.bootstrap_player) &&
+    !state.paused_players[alias] &&
+    state.baselines[alias]?.root!==root &&
+    (state.last_decision[alias]===undefined || now-state.last_decision[alias]>=interval));
+}
+
+// Eligibility uses the restricted executor’s durable payment outcomes.
+export function playerEligibility(alias, rows, allocation) {
+  if (!allocation?.settled) return {blocked:"ALLOCATION_UNSETTLED"};
+  let firstEntry=true;
+  for (const row of rows) {
+    if (row.player!==alias || row.status==="cancelled") continue;
+    if (row.status==="prepared") return {blocked:"PENDING_PROPOSAL"};
+    firstEntry=false;
+    // A certified rejection spends the price and fee. It never restores
+    // the initial entry exception. The executor separately gates bootstrap.
+    if (!["applied","partially_applied","game_rejected"].includes(row.status)) return {blocked:row.status};
+  }
+  return {firstEntry};
 }
 
 // One writer under the existing runner lock. Preserve every episode, including

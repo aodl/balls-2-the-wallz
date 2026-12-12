@@ -549,33 +549,3 @@ export function decideReservoir(policy, evaluation, {ownHistory=[],firstEntry=fa
   if(!(ranking[0]?.value>0))return finish(wait.id,"No fully assessed purchase improves on Wait after fees.",ranking);
   return finish(ranking[0].id,"Positive forecast against matched Wait across the assessed horizon. Later responses remain unknown.",ranking);
 }
-
-// Scheduling uses only public game facts and each player's own eligibility.
-// A single runner persists the last attempted slot before any paid preparation.
-export function competitiveTurns(campaign, state, {bootstrap, now, root}) {
-  const players = campaign.players;
-  const cursor = players.findIndex(p=>p.alias===state.last_slot);
-  const order = [...players.slice(cursor+1), ...players.slice(0,cursor+1)];
-  const interval = Math.max(campaign.min_action_interval_seconds,
-                            campaign.decision_interval_seconds??60)*1000;
-  return order.filter(({alias})=>
-    (bootstrap || alias===campaign.bootstrap_player) &&
-    !state.paused_players[alias] &&
-    state.baselines[alias]?.root!==root &&
-    (state.last_decision[alias]===undefined || now-state.last_decision[alias]>=interval));
-}
-
-// Eligibility uses the restricted executor’s durable payment outcomes.
-export function playerEligibility(alias, rows, allocation) {
-  if (!allocation?.settled) return {blocked:"ALLOCATION_UNSETTLED"};
-  let firstEntry=true;
-  for (const row of rows) {
-    if (row.player!==alias || row.status==="cancelled") continue;
-    if (row.status==="prepared") return {blocked:"PENDING_PROPOSAL"};
-    firstEntry=false;
-    // A certified rejection spends the price and fee. It never restores
-    // the initial entry exception. The executor separately gates bootstrap.
-    if (!["applied","partially_applied","game_rejected"].includes(row.status)) return {blocked:row.status};
-  }
-  return {firstEntry};
-}
