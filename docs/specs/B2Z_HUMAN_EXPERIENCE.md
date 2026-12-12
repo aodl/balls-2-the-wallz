@@ -21,7 +21,10 @@ one enabled-by-default sound-intent icon (subject to browser permission), explic
 returning-account entry to a compact territory fit with no selection/purchase,
 the shared read-only exact wallet handoff and one quantity stepper beside
 Fire's aimer. Financial authority, frozen copies, verified playback and Rules7/9
-policy binding remain intact. Current source qualification is recorded separately;
+policy binding remain intact. Returning players should see their territory
+between the header and lower camera and overview controls. Treat Cycles beside
+pace as part of the header. On a compact island, the first zoom step must
+keep the central owned structures in view. Current source qualification is recorded separately;
 prior evidence qualifies only its recorded source, not this working continuation.
 
 

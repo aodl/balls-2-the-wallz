@@ -844,7 +844,7 @@ export function createShell(doc,camera,arcade,onPick){
   advance(v,time,now=performance.now(),identity=lastIdentity,points=displayedBalls(v,time)){
    flushAim();
    if(disposed||doc.hidden)return;lastView=v;lastTime=time;lastPoints=points;lastIdentity=identity;updateOwnership();
-   if(pendingTerritory){const p=pendingTerritory;if(!p.current()||now>p.until)pendingTerritory=null;else if(camera.width===p.world.width&&camera.height===p.world.height){pendingTerritory=null;const m=measure(),bottom=Math.min(camera.viewport.height-24,...[m.mini,m.cycles,m.buttons].filter(r=>r.width).map(r=>r.top-12));motion.territory(accountTerritoryFrame(p.world,p.account,camera.basis),{left:24,right:camera.viewport.width-24,top:m.headerBottom+24,bottom:Math.max(m.headerBottom+100,bottom)});}}
+   if(pendingTerritory){const p=pendingTerritory;if(!p.current()||now>p.until)pendingTerritory=null;else if(camera.width===p.world.width&&camera.height===p.world.height){pendingTerritory=null;const m=measure(),bottom=Math.min(camera.viewport.height-24,...lowerChrome(m).filter(r=>r.width).map(r=>r.top-12));motion.territory(accountTerritoryFrame(p.world,p.account,camera.basis),{left:24,right:camera.viewport.width-24,top:m.headerBottom+24,bottom:Math.max(m.headerBottom+100,bottom)});}}
    for(const id of ballSlots.keys())if(!v.balls.has(id))ballSlots.delete(id);
    const following=motion.following;
    if(following&&(arcade.selectedCannon()!==null||arcade.selectedDeflector?.()!=null||!ballSlots.has(following.id)||following.identity!==identity))stopFollowing();

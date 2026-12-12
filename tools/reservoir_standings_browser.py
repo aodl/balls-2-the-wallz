@@ -11,6 +11,31 @@ from b2z_pilot_receipt import find_activity_receipt, focus_owned_target
 from rail_clearance_browser import SIZES, TARGET, declare, settle
 
 
+def verify_entry(browser, origin, out):
+    page = browser.new_page(viewport={"width":1440,"height":900})
+    declare(page, origin+'/?case=competition&rules21')
+    expect(page.locator('#entry-note')).to_be_hidden()
+    rows = []
+    for stage in ['return', 'zoom']:
+        if stage == 'zoom':
+            page.locator('#zoom-in').click()
+        settle(page)
+        row = page.evaluate("""()=>{
+          const w=fixture.world(), account=w.cannons[0].account;
+          const top=document.querySelector('.arena-header').getBoundingClientRect().bottom;
+          const bottom=document.querySelector('.camera-controls').getBoundingClientRect().top;
+          return {top,bottom,pose:fixture.summary().camera,points:w.cannons
+            .filter(c=>c.account===account).map(c=>fixture.pointCell(c.cell))};
+        }""")
+        rows.append(row)
+        page.screenshot(path=out/f'entry-{stage}.png')
+    (out/'entry.json').write_text(json.dumps(rows,indent=2))
+    page.close()
+    for row in rows:
+        assert row['points'] and all(row['top'] < p['y'] < row['bottom'] and 0 < p['x'] < 1440
+                                     for p in row['points']), row
+
+
 def verify(browser, origin, out):
     page = browser.new_page(viewport={"width":320,"height":640})
     errors = []
@@ -233,5 +258,6 @@ if __name__=='__main__':
         Thread(target=server.serve_forever,daemon=True).start()
         with sync_playwright() as pw:
             browser=pw.chromium.launch(chromium_sandbox=True)
+            verify_entry(browser,f'http://127.0.0.1:{server.server_port}',args.output)
             verify(browser,f'http://127.0.0.1:{server.server_port}',args.output)
             browser.close()
