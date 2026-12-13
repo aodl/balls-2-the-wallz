@@ -1462,7 +1462,11 @@ fn install_source_timer() {
             // Sample before the Index call reserves temporary cycles.
             ic_cdk::futures::spawn(operational_burn::sample());
         }
-        let _ = request_reconciliation();
+        // The periodic timer already owns a callback. Use it to start a scan,
+        // preserving the separate scheduled wake for pokes and continuations.
+        ic_cdk::futures::spawn(async {
+            let _ = reconcile(ScanTrigger::Fallback).await;
+        });
     });
     SOURCE_TIMER.with(|slot| *slot.borrow_mut() = Some(timer));
 }
@@ -2453,10 +2457,7 @@ fn request_reconciliation() -> AppResult<()> {
     #[cfg(feature = "cost-profile")]
     let _span = cost_profile::span("source.request");
     let mut r = root()?;
-    r.source.requested = true;
-    let now = ic_cdk::api::time() / 1_000_000_000;
-    let expired = now.saturating_sub(r.source.started_at) >= SCAN_LEASE_SECONDS;
-    let schedule = (!r.source.in_flight || expired) && !r.source.wake_scheduled;
+    let schedule = r.source.request_scan(ic_cdk::api::time() / 1_000_000_000);
     if schedule {
         r.source.wake_scheduled = true;
     }
@@ -2469,7 +2470,7 @@ fn request_reconciliation() -> AppResult<()> {
 fn schedule_reconciliation() {
     let timer = ic_cdk_timers::set_timer(Duration::ZERO, async {
         WAKE_TIMER.with(|t| t.borrow_mut().take());
-        let _ = reconcile().await;
+        let _ = reconcile(ScanTrigger::Wake).await;
     });
     WAKE_TIMER.with(|t| *t.borrow_mut() = Some(timer));
 }
@@ -2482,9 +2483,20 @@ struct Lease {
 fn matches_lease(source: &SourceState, lease: &Lease) -> bool {
     source.in_flight && source.nonce == lease.nonce && source.index == lease.index.to_text()
 }
-fn begin_reconciliation() -> AppResult<Option<(Lease, Root)>> {
+enum ScanTrigger {
+    Fallback,
+    Wake,
+}
+fn begin_reconciliation(trigger: ScanTrigger) -> AppResult<Option<(Lease, Root)>> {
     refresh_pace();
     let mut r = root()?;
+    if matches!(trigger, ScanTrigger::Fallback)
+        && !r.source.request_scan(ic_cdk::api::time() / 1_000_000_000)
+    {
+        // The existing lease or wake owns this scan. Keep the follow-up request.
+        save_root_only(&r)?;
+        return Ok(None);
+    }
     if ic_cdk::api::canister_liquid_cycle_balance() < pace::INDEX_FLOOR {
         r.source.wake_scheduled = false;
         r.source.requested = true;
@@ -2695,8 +2707,8 @@ fn finish_page(lease: &Lease, page: Option<source::History>) -> AppResult<()> {
     }
     Ok(())
 }
-async fn reconcile() -> AppResult<()> {
-    let Some((lease, mut r)) = measure_cost!("source.begin", begin_reconciliation())? else {
+async fn reconcile(trigger: ScanTrigger) -> AppResult<()> {
+    let Some((lease, mut r)) = measure_cost!("source.begin", begin_reconciliation(trigger))? else {
         return Ok(());
     };
     let operation = async {
