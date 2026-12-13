@@ -134,7 +134,31 @@ export class VerifiedObserver{
   const world=decodeWorld(artifacts.state),events=decodeCanonical(artifacts.events);check(events.version===world.version,'EVENT_VERSION');
   const s=freeze({trust:'certificate-verifier',reference,observed_ns:ticket.certificate_time_ns,world,events,scores:decodeCanonical(artifacts.scores),configuration:decodeCanonical(configBytes),source,gaps,operational:null});
   this.proofs.set(ticket.root_hash,proof);if(this.proofs.size>this.maxHistory)this.proofs.delete(this.proofs.keys().next().value);
-  for(const receipt of events.receipts??[]){if(this.trackAccounts.size&&!this.trackAccounts.has(receipt.account))continue;const key=reference.source_id+':'+receipt.position;if(this.receipts.some(r=>r.key===key))continue;check(this.receipts.length<RECEIPT_LIMIT,'RECEIPT_ARCHIVE_FULL');const row={key,reference,receipt,authenticated_at_ns:ticket.certificate_time_ns};if(this.store){await mkdir(this.store,{recursive:true,mode:0o700});const archive=join(this.store,'proofs');await mkdir(archive,{mode:0o700,recursive:true});const file=join(archive,ticket.root_hash+'.json');await durableFile(file,stringify(await this.eventProof(ticket.root_hash,artifacts.events)));const f=await open(join(this.store,'receipts.jsonl'),'a',0o600);try{await f.write(stringify(row,0)+'\n');await f.sync();}finally{await f.close();}}this.receipts.push(row);}
+  // The runner can stop at an epoch boundary before recording its turn.
+  // Keep the exact lifecycle context even when there is no payment.
+  const tracked=(events.receipts??[]).filter(r=>!this.trackAccounts.size||this.trackAccounts.has(r.account));
+  // A restart may find a partially appended group. Its already verified
+  // proof and original certificate time must remain valid for every row.
+  const prior=tracked.length ? this.receipts.find(r=>r.reference.root===reference.root) : null;
+  const checkpoint=events.events?.[0]?.kind==='lifecycle_context';
+  if(this.store && !prior && (tracked.length || checkpoint)){
+   const archive=join(this.store,'proofs');
+   await mkdir(archive,{mode:0o700,recursive:true});
+   const evidence=await this.eventProof(ticket.root_hash,artifacts.events);
+   if(checkpoint)evidence.authenticated_at_ns=proof.tip.certificate_time_ns;
+   await durableFile(join(archive,ticket.root_hash+'.json'),stringify(evidence));
+  }
+  for(const receipt of tracked){
+   const key=reference.source_id+':'+receipt.position;
+   if(this.receipts.some(r=>r.key===key))continue;
+   check(this.receipts.length<RECEIPT_LIMIT,'RECEIPT_ARCHIVE_FULL');
+   const row={key,reference,receipt,authenticated_at_ns:prior?.authenticated_at_ns??ticket.certificate_time_ns};
+   if(this.store){
+    const f=await open(join(this.store,'receipts.jsonl'),'a',0o600);
+    try{await f.write(stringify(row,0)+'\n');await f.sync();}finally{await f.close();}
+   }
+   this.receipts.push(row);
+  }
   certified.add(s);this.current=s;this.history.push(s);if(this.history.length>this.maxHistory)this.history.shift();
   while(this.raw.size>this.maxHistory+17)this.raw.delete(this.raw.keys().next().value);
  }

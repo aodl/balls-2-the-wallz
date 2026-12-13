@@ -630,7 +630,14 @@ The pilot archives significant combat/lifecycle/entity events with their origina
 certificate, authenticated predecessor links and complete committed events artifact.
 It also saves the compact canonical final state and verifies its committed hash.
 Proof construction is shared with the existing durable payment-receipt archive;
-there is no second certificate verifier or new on-chain query method.
+the mirror saves one proof per publication containing tracked payments or
+a lifecycle checkpoint. The latter includes the exact observed time and
+fences even when no transfer was admitted. Look up `proofs/<root>.json`
+before investigating a UTC rollover. A retained proof cannot fill a gap
+in previous observations, grant spending authority or establish Ledger
+completeness. Keep the player stopped on an unfamiliar epoch. Verify
+the checkpoint and bind an approved revision to the existing campaign,
+journal and expiry before resuming. Requote from fresh authority.
 
 The historical pilot stops at 1,024 significant publications or 64 MiB.
 The sustained runner rotates all episode records in 16 MiB segments.
