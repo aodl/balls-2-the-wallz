@@ -251,3 +251,34 @@ test('one typed query timeout can recover before validation, without carrying au
  await assert.rejects(o.refresh(),/TimeoutError/);
  assert.equal(queries,3);
 });
+
+import {gunzipSync} from 'node:zlib';
+import {existsSync} from 'node:fs';
+import {recordedCertificateVerifier} from '../../packages/protocol/recorded-certificate.mjs';
+
+test('retain authenticated UTC checkpoint events before an epoch fence stops the player',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'b2z-epoch-'));
+ t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const fixture=JSON.parse(readFileSync(new URL('../fixtures/b2z-agent-utc.json',import.meta.url)));
+ const bytes=key=>Buffer.from(fixture[key],'base64'),recordedNs=BigInt(fixture.certificate_ns);
+ const o=new VerifiedObserver({policy:MAINNET,store:dir,clock:()=>recordedNs,connection:{
+  verifyCertificate:recordedCertificateVerifier({...MAINNET,recordedNs}),
+  client:{
+   observation:async()=>({publication:bytes('publication'),certificate:bytes('certificate'),operationalBurn:bytes('operationalBurn')}),
+   bundle:async n=>{
+    assert.equal(n,29366);
+    return [gunzipSync(bytes('state_gzip')),bytes('events'),bytes('scores')];
+   }
+  }
+ }});
+ o.sourceActor={source_descriptor:async()=>({Ok:bytes('source')})};
+ await o.refresh();
+ assert.deepEqual(o.current.events.events.map(e=>e.kind),['lifecycle_context','economy_snapshot']);
+ assert.equal(o.receipts.length,0);
+ assert(!existsSync(join(dir,'receipts.jsonl')));
+ const root=o.current.reference.root;
+ const {authenticated_at_ns,...proof}=JSON.parse(readFileSync(join(dir,'proofs',root+'.json')));
+ assert.equal(authenticated_at_ns.$integer,fixture.certificate_ns);
+ assert.deepEqual(proof,await o.eventProof(root));
+ assert.equal(proof.events_hex,bytes('events').toString('hex'));
+});

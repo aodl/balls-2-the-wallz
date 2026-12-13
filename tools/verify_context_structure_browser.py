@@ -7,26 +7,8 @@ import socket
 import subprocess
 from pathlib import Path
 from human_input import choose_cell, explore_arena
-from verify_s14_deployment import require_confirmed_copy
+from verify_s14_deployment import PAYMENT_STATE, READY_PAYMENT, require_confirmed_copy
 from playwright.sync_api import sync_playwright
-
-PAYMENT_STATE = """()=>{
-    const {session,status,composer}=__b2zExperience,ticket=session.sequence.last;
-    const button=document.querySelector('[data-copy=text]');
-    return {memo:document.querySelector('#text-memo').textContent,
-      amount:document.querySelector('#transfer-amount').textContent,mode:composer.mode,cell:composer.cell,
-      canPrepare:status.canPrepare,kind:status.kind,root:ticket.root_hash,
-      head:String(ticket.publication.head.segment_id),stateHash:ticket.publication.head.state_hash,
-      pendingHead:String(session.pendingAuthorityHead??''),
-      ready:document.querySelector('#transfer-controls').dataset.paymentReady,
-      disabled:button.matches(':disabled'),ariaDisabled:button.getAttribute('aria-disabled')};
-}"""
-READY_PAYMENT = """expected=>{
-    const state=(%s)();
-    return state.memo===expected.memo && (expected.cell===undefined || state.cell===expected.cell)
-      && state.mode===expected.mode && state.canPrepare && !state.pendingHead
-      && state.ready==='true' && !state.disabled && state.ariaDisabled!=='true' ? state : null;
-}""" % PAYMENT_STATE
 
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--configuration",type=Path,required=True)

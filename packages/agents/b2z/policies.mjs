@@ -479,7 +479,7 @@ export const RESERVOIR_PROFILES = Object.freeze({
 });
 for (const profile of Object.values(RESERVOIR_PROFILES)) Object.freeze(profile);
 
-export const RESERVOIR_POLICY_VERSION = "b2z-reservoir-policies-3";
+export const RESERVOIR_POLICY_VERSION = "b2z-reservoir-policies-4";
 
 export function decideReservoir(policy, evaluation, {ownHistory=[],firstEntry=false,account}={}) {
   check(Object.hasOwn(RESERVOIR_PROFILES, policy), "UNKNOWN_RESERVOIR_PROFILE");

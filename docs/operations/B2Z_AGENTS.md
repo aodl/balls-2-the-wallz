@@ -172,7 +172,8 @@ at that moment and cannot attest to a particular transaction. Inspect
 from the journal. Missing imagery cannot change financial outcomes.
 
 Use `--competition-match` with the installed Rules21 case for three hours
-of disposable play. Before bootstrap this test injects one observation
+of disposable play. Use `--competition-match 8` for a longer observation
+window with the same prices, policies and spending limits. Before bootstrap this test injects one observation
 deadline and checks its record before the real authenticated read. The
 separate lost transfer response must reconcile to the original block.
 The final ten minutes hold new decisions for settlement.
@@ -182,7 +183,7 @@ coverage for every action.
 
 ### Opening decisions
 
-In `b2z-reservoir-policies-3`, first entry still requires a one-Ball
+In `b2z-reservoir-policies-4`, first entry still requires a one-Ball
 purchase with an active Cannon, surviving Ball and territory in every
 assessed scenario. Among eligible openings with exactly equal best
 forecast value and lowest fee-inclusive cost, the player selects by the
@@ -192,6 +193,14 @@ stable across restarts without coordinating players. Read the selected
 `candidate` field in the decision record. The ranking preserves the
 original order of equally scored rows. Subsequent turns still compare
 each purchase against Wait.
+
+When the forecast budget requires a shortlist, policy 4 repeats one slot
+every eight turns for even-sized pools. Odd-sized pools keep the original
+rotation. With a fixed pool and a repeating eight-heading sequence, each
+position gets every heading within eight passes through the pool. A changing
+Cannon, heading order, shortlist or budget can interrupt this cycle.
+Selection for comparison guarantees neither a complete forecast nor a
+purchase. The player uses the existing persisted turn counter.
 
 For Reservoir construction, try the eight rings around the selected Cannon
 first. If they yield no legal site, use the same player's turn offset to
@@ -630,7 +639,14 @@ The pilot archives significant combat/lifecycle/entity events with their origina
 certificate, authenticated predecessor links and complete committed events artifact.
 It also saves the compact canonical final state and verifies its committed hash.
 Proof construction is shared with the existing durable payment-receipt archive;
-there is no second certificate verifier or new on-chain query method.
+the mirror saves one proof per publication containing tracked payments or
+a lifecycle checkpoint. The latter includes the exact observed time and
+fences even when no transfer was admitted. Look up `proofs/<root>.json`
+before investigating a UTC rollover. A retained proof cannot fill a gap
+in previous observations, grant spending authority or establish Ledger
+completeness. Keep the player stopped on an unfamiliar epoch. Verify
+the checkpoint and bind an approved revision to the existing campaign,
+journal and expiry before resuming. Requote from fresh authority.
 
 The historical pilot stops at 1,024 significant publications or 64 MiB.
 The sustained runner rotates all episode records in 16 MiB segments.

@@ -350,6 +350,26 @@ def verify_million_scene(page,context,out,record,report,save,stop_capture,sustai
         save_boundary_trace(page,out,'browser-boundary-events-after-reconnect.json')
         assert report['million_sustained_analysis']['status']=='PASS',report['million_sustained_analysis']
 
+PAYMENT_STATE = """()=>{
+    const {session,status,composer}=__b2zExperience,ticket=session.sequence.last;
+    const button=document.querySelector('[data-copy=text]');
+    return {visibleMemo:document.querySelector('#text-memo').innerText,
+      visibleAmount:document.querySelector('#transfer-amount').innerText,
+      memo:document.querySelector('#text-memo').textContent,
+      amount:document.querySelector('#transfer-amount').textContent,mode:composer.mode,cell:composer.cell,
+      canPrepare:status.canPrepare,kind:status.kind,root:ticket.root_hash,
+      head:String(ticket.publication.head.segment_id),stateHash:ticket.publication.head.state_hash,
+      pendingHead:String(session.pendingAuthorityHead??''),
+      ready:document.querySelector('#transfer-controls').dataset.paymentReady,
+      disabled:button.matches(':disabled'),ariaDisabled:button.getAttribute('aria-disabled')};
+}"""
+READY_PAYMENT = """expected=>{
+    const state=(%s)();
+    return state.memo===expected.memo && (expected.cell===undefined || state.cell===expected.cell)
+      && state.mode===expected.mode && state.canPrepare && !state.pendingHead
+      && state.ready==='true' && !state.disabled && state.ariaDisabled!=='true' ? state : null;
+}""" % PAYMENT_STATE
+
 def copy_verified_memo(page, expected, report, save, errors, *, evidence_key, read_clipboard):
     button=page.locator('[data-copy="text"]')
     byte_values=list(expected.encode('utf-8'))
@@ -541,8 +561,18 @@ def verify_epoch_transition(page,context,out,record,report,save,errors):
     choose_action(page,'ball')
     wait_until(page,lambda:not page.locator('[data-copy=text]').is_disabled(),30000)
     select_cannon(page);choose_action(page,'move')
-    old_cell=different_owned_cell(page);choose_action(page,'move');choose_cell(page,str(old_cell));wait_until(page,lambda:page.locator('[data-copy="text"]').is_enabled(),15000)
-    assert page.locator('#text-memo').inner_text()==f'MOVE {old_cell}'
+    # A verification boundary can hide the price between separate DOM reads
+    # while preserving the draft and native tab order. Sample one ready frame.
+    def move_packet(cell, timeout):
+        expected={'mode':'move','cell':cell,'memo':f'MOVE {cell}'}
+        packet=page.wait_for_function(READY_PAYMENT,arg=expected,timeout=timeout).json_value()
+        report.setdefault('epoch_move_packets',[]).append(packet)
+        save()
+        assert packet['visibleMemo']==expected['memo'],packet
+        return packet
+
+    old_cell=different_owned_cell(page);choose_action(page,'move');choose_cell(page,str(old_cell))
+    move_packet(old_cell,15000)
     assert source_value(page,'recipient')==report['receiving_account'];assert page.locator('#full-recipient').text_content()==source_value(page,'owner');assert not page.locator('#payment-address,#hex-memo').count()
     require_confirmed_copy(page,f'MOVE {old_cell}',report,save,errors)
     # Keep this packet active across the epoch. Escape now explicitly cancels
@@ -578,9 +608,10 @@ def verify_epoch_transition(page,context,out,record,report,save,errors):
     assert page.locator('#text-memo').inner_text()!=f'MOVE {old_cell}'
     assert page.evaluate('Boolean(__b2zExperience.session.ready)')
     mapped=(old_cell//16+12)*32+old_cell%16+8
-    choose_cell(page,str(mapped));review_instructions(page);wait_until(page,lambda:not page.locator('[data-copy=text]').is_disabled(),30000);wait_until(page,lambda:page.locator('[data-copy="text"]').is_enabled(),15000)
-    progress('new-epoch-packet-verified');assert page.locator('#text-memo').inner_text()==f'MOVE {mapped}'
-    assert page.locator('#transfer-amount').inner_text()=='0.0001 ICP'
+    choose_cell(page,str(mapped));review_instructions(page)
+    packet=move_packet(mapped,30000)
+    assert packet['visibleAmount']==packet['amount']=='0.0001 ICP',packet
+    progress('new-epoch-packet-verified')
     require_confirmed_copy(page,f'MOVE {mapped}',report,save,errors)
     assert page.locator('[data-copy="hex"],[data-copy="recipient"]').count()==0
     page.keyboard.press('Escape');page.screenshot(path=str(out/'transition-desktop.png'))
