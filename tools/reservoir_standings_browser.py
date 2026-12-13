@@ -87,6 +87,23 @@ def verify(browser, origin, out):
         mine = page.locator('#standing-rows tr[aria-current]')
         expect(mine).to_contain_text('You')
         expect(mine.locator('td').last).to_have_text('4')
+        # Link the rank, full account and visible identity across both views.
+        assert page.locator('#standing-rows tr').evaluate_all("""rows=>{
+          const players=fixture.world().playability.players;
+          return players.length===rows.length && players.every(({id,account})=>{
+            const cell=rows.find(row=>row.cells[1].title===account)?.cells[1];
+            const label='Player #'+id+(cell?.parentElement.hasAttribute('aria-current')?' · You':'');
+            return cell?.querySelector('b')?.innerText===label &&
+              cell.getAttribute('aria-label')===label+' · '+account &&
+              cell.innerText.includes(account.slice(0,6)+'…'+account.slice(-6)) &&
+              cell.scrollWidth<=cell.clientWidth;
+          });
+        }""")
+        own_label = mine.locator('b').inner_text()
+        own_colour = mine.evaluate("row=>row.style.getPropertyValue('--player')")
+        assert own_colour
+        text_colour = mine.locator('b').evaluate('n=>getComputedStyle(n).color')
+        stripe = mine.locator('td').first.evaluate('n=>getComputedStyle(n).borderLeftColor')
         assert page.locator('#menu-routes').evaluate('n=>n.scrollWidth<=n.clientWidth')
         assert page.locator('#standing-table th').evaluate_all("""headers=>headers.every(h=>{
           const r=document.createRange();r.selectNodeContents(h);
@@ -130,6 +147,10 @@ def verify(browser, origin, out):
     expect(feed).to_contain_text('Partially applied · 1 launched')
     expect(feed.locator('blockquote')).to_have_text('<img src=x>')
     expect(feed.locator('img')).to_have_count(0)
+    expect(feed.locator('li b')).to_have_text(own_label)
+    assert feed.locator('li b').evaluate('n=>getComputedStyle(n).color') == text_colour
+    assert feed.locator('li').evaluate('n=>getComputedStyle(n).borderLeftColor') == stripe
+    assert feed.locator('li').evaluate("row=>row.style.getPropertyValue('--player')") == own_colour
     action = {'Fire': {'cannon': 1, 'quantity': 3, 'angle': 0}}
     receipt = dict(position=42, account=page.evaluate('fixture.world().cannons[0].account'),
                    kind='purchase_completed', reason='ACCEPTED', status='partially_applied',

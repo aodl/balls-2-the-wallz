@@ -1614,7 +1614,10 @@ choice. The roster exposes its expanded state and remains nonmodal.
 Under verified Rules21, the objective is to hold the most Reservoir tiles.
 The account menu shows the declared player's current tile total and rank.
 The standings include every registered funding account, including those with
-zero holdings. Equal totals share competition rank (1, 1, 3). Account order
+zero holdings. Show the same player number and account colour as Arena
+activity alongside the abbreviated account. Keep the full account in the
+accessible name and identify the declared player with “You”.
+Equal totals share competition rank (1, 1, 3). Account order
 only stabilizes the display. Different islands and connected basins count
 by tile. Neutral excavations count for nobody until claimed. Area-time and
 territory remain available in Account. No rank creates a payout.
