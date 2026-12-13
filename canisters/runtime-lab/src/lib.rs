@@ -1457,10 +1457,11 @@ fn install_source_timer() {
         SOURCE_TIMER.with(|slot| slot.borrow_mut().take());
         install_source_timer(); // independent of any await or poke retry chain
         #[cfg(feature = "certified-operational-burn")]
-        {
-            // This fallback also fires during Trickle, pause and protection.
-            // Sample before the Index call reserves temporary cycles.
-            ic_cdk::futures::spawn(operational_burn::sample());
+        if operational_burn::start_sample_if_due() {
+            // A concurrent Index reservation can distort the management
+            // balance. Keep the separate wake on sampling rounds.
+            let _ = request_reconciliation();
+            return;
         }
         // The periodic timer already owns a callback. Use it to start a scan,
         // preserving the separate scheduled wake for pokes and continuations.

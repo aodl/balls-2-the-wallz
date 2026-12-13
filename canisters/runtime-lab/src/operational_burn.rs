@@ -199,7 +199,23 @@ thread_local! {
 }
 
 #[cfg(feature = "certified-operational-burn")]
-pub(crate) async fn sample() {
+pub(crate) fn start_sample_if_due() -> bool {
+    let now = ic_cdk::api::time();
+    if LAST_ATTEMPT_NS.with(|at| now.saturating_sub(at.get()) < SAMPLE_NS)
+        || ic_cdk::api::canister_liquid_cycle_balance() < super::pace::INDEX_FLOOR
+    {
+        return false;
+    }
+    let Some(credits) = settled_credits() else {
+        return false;
+    };
+    LAST_ATTEMPT_NS.with(|at| at.set(now));
+    ic_cdk::futures::spawn(sample(now, credits));
+    true
+}
+
+#[cfg(feature = "certified-operational-burn")]
+async fn sample(now: u64, credits: u128) {
     use candid::{CandidType, Nat, Principal};
     use serde::Deserialize;
 
@@ -211,16 +227,6 @@ pub(crate) async fn sample() {
     struct Balance {
         cycles: Nat,
     }
-    let now = ic_cdk::api::time();
-    if LAST_ATTEMPT_NS.with(|at| now.saturating_sub(at.get()) < SAMPLE_NS)
-        || ic_cdk::api::canister_liquid_cycle_balance() < super::pace::INDEX_FLOOR
-    {
-        return;
-    }
-    let Some(credits) = settled_credits() else {
-        return;
-    };
-    LAST_ATTEMPT_NS.with(|at| at.set(now));
     let Ok(response) =
         ic_cdk::call::Call::bounded_wait(Principal::management_canister(), "canister_status")
             .change_timeout(10)
