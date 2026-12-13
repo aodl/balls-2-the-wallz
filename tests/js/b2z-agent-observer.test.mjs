@@ -282,3 +282,25 @@ test('retain authenticated UTC checkpoint events before an epoch fence stops the
  assert.deepEqual(proof,await o.eventProof(root));
  assert.equal(proof.events_hex,bytes('events').toString('hex'));
 });
+
+test('submission status reads cannot fall back to cached admission or renew a certificate',async t=>{
+ const {o}=make(t);
+ await o.refresh();
+ const certificate=o.current.observed_ns;
+ let calls=0;
+ o.connection.readStatus=async()=>{
+  calls++;
+  if(calls===2)throw Error('unavailable');
+  return {run:{pace:{admission_open:calls===1}}};
+ };
+ await o.operational();
+ const initial=o.current.operational_observed_at_ms;
+ t.mock.timers.tick(14687);
+ await assert.rejects(o.operational({fresh:true}),/unavailable/);
+ assert.equal(o.current.operational_observed_at_ms,initial);
+ await o.operational({fresh:true});
+ assert.equal(calls,3);
+ assert.equal(o.current.operational.run.pace.admission_open,false);
+ assert.equal(o.current.operational_observed_at_ms,initial+14687);
+ assert.equal(o.current.observed_ns,certificate);
+});

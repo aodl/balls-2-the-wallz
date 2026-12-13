@@ -557,7 +557,8 @@ export class GameExecutor {
       "FIRST_PLAYER_CHAIN_AND_PRESENTATION_REQUIRED",
     );
     await this.observer.refresh();
-    if (this.observer.operational) await this.observer.operational();
+    // A forecast or bootstrap witness can consume most of the passive status TTL.
+    if (this.observer.operational) await this.observer.operational({fresh:this.sustained});
     this.checkSnapshot(this.observer.current);
     this.checkAdmission(this.observer.current);
     const current = this.observer.current;
