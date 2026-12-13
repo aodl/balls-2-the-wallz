@@ -480,6 +480,29 @@ mod prelaunch_tests {
     }
 
     #[test]
+    fn funded_rates_and_short_compute_or_delivery_delays_stay_capped() {
+        for balance in [NORMAL_ENTER, ECONOMY_ENTER] {
+            let mut c = Clock::default();
+            c.refresh(balance);
+            assert_eq!(c.wait(SECOND, 1), 100 * SECOND);
+            for n in 1..=PERFORMANCE_SAMPLE_COUNT {
+                // Four seconds of compute and one second of late delivery
+                // exceed the uncapped deadline but fit the Trickle period.
+                let start = (1 + u64::from(n) * 105) * SECOND;
+                c.batch_started = start - 4 * SECOND;
+                c.rest_since_publication = 100 * SECOND;
+                c.published(start, 1, true);
+                assert_eq!(c.due, start + 100 * SECOND);
+                assert_eq!(c.performance_milli, 1000);
+            }
+            c.performance_milli = 400;
+            assert_eq!(c.hint().nominal_milli, 10);
+            assert_eq!(c.hint().supported_milli, 10);
+            assert!(!c.hint().performance_limited);
+        }
+    }
+
+    #[test]
     fn override_ends_in_trickle_and_checks_reserve() {
         let mut clock = Clock::default();
         clock.refresh(LIFELINE_ENTER);
@@ -682,6 +705,7 @@ mod tests {
         assert_eq!(select(Mode::Lifeline, NORMAL_ENTER), Mode::Normal);
     }
 
+    #[cfg(not(feature = "prelaunch-trickle"))]
     #[test]
     fn deadlines_bound_head_and_drop_delayed_catchup() {
         let mut c = Clock::default();
@@ -703,6 +727,7 @@ mod tests {
         assert!(c.hint().admission_open);
     }
 
+    #[cfg(not(feature = "prelaunch-trickle"))]
     #[test]
     fn target_is_dimension_free_and_performance_is_reported_separately() {
         let mut c = Clock::default();
@@ -719,6 +744,7 @@ mod tests {
         assert_eq!(c.hint().supported_milli, 400);
     }
 
+    #[cfg(not(feature = "prelaunch-trickle"))]
     #[test]
     fn persistent_compute_overruns_lower_then_healthy_probes_restore_envelope() {
         let mut c = Clock::default();
@@ -740,6 +766,7 @@ mod tests {
         assert_eq!(c.hint().supported_milli, 500);
     }
 
+    #[cfg(not(feature = "prelaunch-trickle"))]
     #[test]
     fn timer_delivery_cost_also_bounds_the_performance_envelope() {
         let mut c = Clock::default();

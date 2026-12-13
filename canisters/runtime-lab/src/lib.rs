@@ -57,7 +57,6 @@ const RETAINED_SEGMENTS: usize = 16;
 const RETAINED_BYTES: usize = 8 * 1024 * 1024;
 const ARTIFACT_BUNDLE_BYTES: usize = 1024 * 1024;
 const SCAN_CALL_TIMEOUT_SECONDS: u32 = 30;
-const SCAN_LEASE_SECONDS: u64 = 45;
 type Memory = VirtualMemory<DefaultMemoryImpl>;
 #[derive(Clone, Default, CandidType, Deserialize)]
 struct DriverMetrics {
@@ -981,11 +980,13 @@ fn retained_meta(bytes: &[u8], publication: &Publication) -> AppResult<RetainedM
     })
 }
 fn status(r: &Root) -> Status {
+    let mut source = r.source.status().expect("validated durable source");
+    source.reconciliation_requested |= wake_pending();
     Status {
         version: 7,
         revision: r.revision,
         publication_hash: r.publication_hash.clone(),
-        source: r.source.status().expect("validated durable source"),
+        source,
         run: RunStatus {
             pace: PACE.with(|p| p.borrow().hint()),
             running: r.run.running,
@@ -1462,7 +1463,10 @@ fn install_source_timer() {
             // Sample before the Index call reserves temporary cycles.
             ic_cdk::futures::spawn(operational_burn::sample());
         }
-        let _ = request_reconciliation();
+        // A periodic reminder carries no input. Post-upgrade already requests
+        // a scan. Defer its lease check to the existing wake callback while
+        // keeping pokes and continuations durable in request_reconciliation.
+        schedule_reconciliation();
     });
     SOURCE_TIMER.with(|slot| *slot.borrow_mut() = Some(timer));
 }
@@ -2453,10 +2457,7 @@ fn request_reconciliation() -> AppResult<()> {
     #[cfg(feature = "cost-profile")]
     let _span = cost_profile::span("source.request");
     let mut r = root()?;
-    r.source.requested = true;
-    let now = ic_cdk::api::time() / 1_000_000_000;
-    let expired = now.saturating_sub(r.source.started_at) >= SCAN_LEASE_SECONDS;
-    let schedule = (!r.source.in_flight || expired) && !r.source.wake_scheduled;
+    let schedule = r.source.request_scan(ic_cdk::api::time() / 1_000_000_000);
     if schedule {
         r.source.wake_scheduled = true;
     }
@@ -2466,7 +2467,13 @@ fn request_reconciliation() -> AppResult<()> {
     }
     Ok(())
 }
+fn wake_pending() -> bool {
+    WAKE_TIMER.with(|slot| slot.borrow().is_some())
+}
 fn schedule_reconciliation() {
+    if wake_pending() {
+        return;
+    }
     let timer = ic_cdk_timers::set_timer(Duration::ZERO, async {
         WAKE_TIMER.with(|t| t.borrow_mut().take());
         let _ = reconcile().await;
@@ -2485,13 +2492,14 @@ fn matches_lease(source: &SourceState, lease: &Lease) -> bool {
 fn begin_reconciliation() -> AppResult<Option<(Lease, Root)>> {
     refresh_pace();
     let mut r = root()?;
-    if ic_cdk::api::canister_liquid_cycle_balance() < pace::INDEX_FLOOR {
-        r.source.wake_scheduled = false;
-        r.source.requested = true;
+    r.source.wake_scheduled = false;
+    let now = ic_cdk::api::time() / 1_000_000_000;
+    if !r.source.request_scan(now)
+        || ic_cdk::api::canister_liquid_cycle_balance() < pace::INDEX_FLOOR
+    {
         save_root_only(&r)?;
         return Ok(None);
     }
-    r.source.wake_scheduled = false;
     if let Some(barrier) = &r.lifecycle_barrier {
         // An obstructed Rules19 journal may acquire an overdue lifecycle
         // barrier while its input prefix is halted. The exceptional recovery
@@ -2530,10 +2538,6 @@ fn begin_reconciliation() -> AppResult<Option<(Lease, Root)>> {
         })
     {
         save_root_only(&r)?;
-        return Ok(None);
-    }
-    let now = ic_cdk::api::time() / 1_000_000_000;
-    if r.source.in_flight && now.saturating_sub(r.source.started_at) < SCAN_LEASE_SECONDS {
         return Ok(None);
     }
     r.source.in_flight = true;

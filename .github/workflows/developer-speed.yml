@@ -199,10 +199,12 @@ jobs:
           sha256sum .work/combined-prelaunch.wasm > .work/combined-prelaunch.sha256
           cargo build --manifest-path "$manifest" --release --target wasm32-unknown-unknown --locked --offline --features prelaunch-trickle,certified-operational-burn,test-hooks
           cp "$wasm" .work/combined-prelaunch-probe.wasm
+          cargo build --manifest-path tools/s14-index-fixture/Cargo.toml --release --target wasm32-unknown-unknown --locked --offline
           python -B tools/verify_rules20_installed.py \
             --installed .work/rules19-installed.wasm --compact .work/rules19-production.wasm \
             --profile .work/rules19-profile.wasm --candidate .work/combined-prelaunch.wasm \
             --protection-probe .work/combined-prelaunch-probe.wasm \
+            --index-fixture "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/s14_index_fixture.wasm" \
             --world .work/rules19-paid-world.bin --output .work/ci-rules20-installed
       - name: Verify installed Rules20 to Rules21 transition, replay and frontend recovery
         env:
@@ -264,7 +266,6 @@ jobs:
           inputs=(--profile .work/rules19-profile.wasm --compact .work/rules19-production.wasm
             --prior .work/rules19-installed.wasm --world .work/rules19-paid-world.bin
             --artifacts /home/runner/dtr-s09-artifacts)
-          cargo build --manifest-path tools/s14-index-fixture/Cargo.toml --release --target wasm32-unknown-unknown --locked --offline
           gzip -dc vendor/b2z/cmc-funding-fixture-d336165b.wasm.gz > .work/cmc-funding-fixture.wasm
           run_case() {
             local name="$1" module="$2"
