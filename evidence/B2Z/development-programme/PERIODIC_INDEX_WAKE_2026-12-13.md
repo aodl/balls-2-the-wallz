@@ -83,3 +83,43 @@ separation. Both control and coalesced builds completed both phases in one
 run per build. The local control differs from hosted Wasm. Exact hosted
 qualification and concurrent wake, lifecycle and recovery checks remain
 necessary before release.
+
+## Installed wake and recovery checks
+
+The original S14 suite uses public-launch Wasm and a separate uncapped
+test-hooks module. All four selected cases passed with those profiles,
+including the upstream Ledger and Index, payload-bearing poke and fallback,
+upgrade and replay, lag and pagination, overlapping calls and late replies,
+and callback-trap recovery. The two controlled lag and overlap cases also
+passed on the normal capped candidate.
+
+Two additional attempts applied uncapped deadlines to capped builds.
+**Both failed on both the control and candidate.** The upstream pre-upgrade
+assertion required publication by second 74. The callback-trap assertion
+expected a published payment by second 50. In both cases the correct source
+positions had already been admitted. A separate disposable timing diagnostic
+recorded these identical observations on both builds.
+
+| Journey | Earlier check | Published positions | First observed publication |
+| --- | --- | --- | --- |
+| Official disposable Ledger and Index | Cursor 9 at 74 s, zero completed segments | 7, 8 | 102 s |
+| Test-hook reply trap followed by fallback | Cursor 101 at 50 s, one queued input | 100 | 100 s |
+
+The distinct capped checks added in c7eb0984 keep the original deadlines
+for admission, reject early publication, replay the resulting segment and
+require the exact positions once. Both passed on both builds. The capped
+upstream case ends after ordinary publication without upgrade. The original
+public-launch case still verifies upgrade, certification and replay. The trap
+case runs only on the disposable probe. An initial local test invocation
+selected zero tests and was rejected. The first scratch timing diagnostic
+failed to compile due to an unused untyped vector. Both attempts are
+excluded from the pass counts.
+
+For local reproduction use the installed verification command from the
+developer-speed workflow with its matching Index fixture and test probe.
+Select both cases with `--case capped_index_admission_precedes_publication`
+and `--case capped_callback_trap_recovers_through_fallback`. With the fixture
+and no explicit case selection the workflow runs the original suite plus
+both capped checks. The local wrapper ran both selected checks successfully.
+These results leave hosted qualification and production approval gates
+separate.
