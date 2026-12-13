@@ -1,6 +1,6 @@
 use dtr_wire::{decode, encode, Int, Rat, Result};
 use num_bigint::BigInt;
-use num_traits::Signed;
+use num_traits::{One, Signed};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -257,30 +257,35 @@ pub fn wrap_cell(x: i64, y: i64, width: usize, height: usize) -> usize {
     y.rem_euclid(height as i64) as usize * width + x.rem_euclid(width as i64) as usize
 }
 
-pub fn position(b: &Ball, t: &Rat) -> Result<[Rat; 2]> {
-    let n = t.0.numer();
+// The two coordinates share the positive denominator of time × trajectory.
+// Keep it until an output actually needs reduced fractions.
+fn position_parts(b: &Ball, t: &Rat) -> (BigInt, BigInt, BigInt) {
     let d = t.0.denom();
-    if b.den.as_ref().is_none_or(|d| d.0 == BigInt::from(1)) {
-        return Ok([
-            Rat::new(&b.x0.0 * d + BigInt::from(b.vx) * n, d.clone())?,
-            Rat::new(&b.y0.0 * d + BigInt::from(b.vy) * n, d.clone())?,
-        ]);
-    }
-    let denominator = b
-        .den
-        .as_ref()
-        .map(|v| v.0.clone())
-        .unwrap_or_else(|| BigInt::from(1));
-    Ok([
-        Rat::new(
-            &b.x0.0 * d + BigInt::from(b.vx) * n * &denominator,
-            d * &denominator,
-        )?,
-        Rat::new(
-            &b.y0.0 * d + BigInt::from(b.vy) * n * &denominator,
-            d * &denominator,
-        )?,
-    ])
+    let n = t.0.numer();
+    let (elapsed, scale) = match &b.den {
+        Some(den) if !den.0.is_one() => (n * &den.0, d * &den.0),
+        _ => (n.clone(), d.clone()),
+    };
+    (
+        &b.x0.0 * d + &elapsed * b.vx,
+        &b.y0.0 * d + &elapsed * b.vy,
+        scale,
+    )
+}
+
+pub fn position(b: &Ball, t: &Rat) -> Result<[Rat; 2]> {
+    let (x, y, scale) = position_parts(b, t);
+    Ok([Rat::new(x, scale.clone())?, Rat::new(y, scale)?])
+}
+
+fn within_cell(b: &Ball, t: &Rat, width: usize) -> bool {
+    let (x, y, scale) = position_parts(b, t);
+    let span = scale * Q;
+    let inside = |value: BigInt, cell: usize| {
+        let offset = value - &span * cell;
+        offset >= BigInt::ZERO && offset <= span
+    };
+    inside(x, b.cell % width) && inside(y, b.cell / width)
 }
 impl World {
     pub fn player_for_cannon(&self, id: u32) -> Option<u32> {
@@ -734,14 +739,7 @@ impl World {
             } else if b.den.is_some() || b.deflector_rearm.is_some() {
                 return fail("historical trajectory extension");
             }
-            let [x, y] = position(b, &self.time)?;
-            let cx = (b.cell % self.width) as i64;
-            let cy = (b.cell / self.width) as i64;
-            if x < Rat::integer(cx * Q)
-                || x > Rat::integer((cx + 1) * Q)
-                || y < Rat::integer(cy * Q)
-                || y > Rat::integer((cy + 1) * Q)
-            {
+            if !within_cell(b, &self.time, self.width) {
                 return fail("ball cell/position mismatch");
             }
         }
@@ -888,5 +886,60 @@ impl World {
         }
         self.credits = credits;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cell_bounds_agree_with_independent_rational_positions() {
+        for den in [None, Some(1), Some(3), Some(65536)] {
+            let d = den.unwrap_or(1) as i64;
+            for cell in [0, 123456, 999999] {
+                let left = (cell % 1000) as i64 * Q;
+                let top = (cell / 1000) as i64 * Q;
+                for (vx, vy) in [(0, -32000), (22627, 22627), (-22627, 22627)] {
+                    for offset in [-1, 0, 1, Q * d - 1, Q * d, Q * d + 1] {
+                        // At t=1 the coordinates are offset from the two walls
+                        // by exact multiples of the smallest trajectory unit.
+                        let x = (left - i64::from(vx)) * d + offset;
+                        let y = (top - i64::from(vy)) * d + Q * d - offset;
+                        let b = Ball {
+                            id: 1,
+                            owner: 1,
+                            cell,
+                            x0: Int(x.into()),
+                            y0: Int(y.into()),
+                            vx,
+                            vy,
+                            den: den.map(|v| Int(v.into())),
+                            deflector_rearm: None,
+                        };
+                        for t in [
+                            Rat::integer(1),
+                            Rat::new(17.into(), 19.into()).unwrap(),
+                            Rat::new(1.into(), BigInt::from(1) << 1024).unwrap(),
+                        ] {
+                            let axis = |start: i64, velocity: i32| {
+                                Rat::new(start.into(), d.into())
+                                    .unwrap()
+                                    .add(&t.mul_i(velocity.into()).unwrap())
+                                    .unwrap()
+                            };
+                            let expected = [axis(x, vx), axis(y, vy)];
+                            let inside =
+                                |v: &Rat, lo| v >= &Rat::integer(lo) && v <= &Rat::integer(lo + Q);
+                            assert_eq!(position(&b, &t).unwrap(), expected);
+                            assert_eq!(
+                                within_cell(&b, &t, 1000),
+                                inside(&expected[0], left) && inside(&expected[1], top)
+                            );
+                        }
+                    }
+                }
+            }
+        }
     }
 }

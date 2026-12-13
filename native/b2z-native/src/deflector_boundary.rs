@@ -2,7 +2,7 @@
 //! World/source admission is independently versioned and validated.
 use dtr_wire::{Rat, Result};
 use num_bigint::BigInt;
-use num_traits::{Signed, ToPrimitive, Zero};
+use num_traits::{One, Signed, ToPrimitive, Zero};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Trajectory {
     pub x: BigInt,
@@ -30,13 +30,17 @@ impl Trajectory {
         {
             return Err("trajectory bounds".into());
         }
-        let g = gcd(gcd(x.clone(), y.clone()), den.clone());
-        let d = (&den / &g).to_u32().ok_or("denominator capacity")?;
-        if d > 65536 {
-            return Err("denominator capacity".into());
-        }
-        let x = x / &g;
-        let y = y / &g;
+        // A unit denominator is already reduced for every pair of intercepts.
+        let (x, y, d) = if den.is_one() {
+            (x, y, 1)
+        } else {
+            let g = gcd(gcd(x.clone(), y.clone()), den.clone());
+            let d = (&den / &g).to_u32().ok_or("denominator capacity")?;
+            if d > 65536 {
+                return Err("denominator capacity".into());
+            }
+            (x / &g, y / &g, d)
+        };
         let limit = BigInt::from(6553600000000000000u64);
         if x.abs() > limit || y.abs() > limit {
             return Err("trajectory numerator capacity".into());
