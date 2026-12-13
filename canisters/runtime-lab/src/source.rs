@@ -18,6 +18,7 @@ pub const PAGE: u64 = 64;
 // outside this window are re-downloaded after the oldest window is admitted.
 pub const MAX_PENDING: usize = 256;
 pub const FALLBACK_SECONDS: u64 = 60;
+const SCAN_LEASE_SECONDS: u64 = 45;
 pub const INDEX_ID: &str = "qhbym-qaaaa-aaaaa-aaafq-cai";
 pub const LEDGER_ID: &str = "ryjl3-tyaaa-aaaaa-aaaba-cai";
 
@@ -152,7 +153,7 @@ pub fn identity_bytes(
 impl SourceState {
     pub fn request_scan(&mut self, now: u64) -> bool {
         self.requested = true;
-        let expired = now.saturating_sub(self.started_at) >= crate::SCAN_LEASE_SECONDS;
+        let expired = now.saturating_sub(self.started_at) >= SCAN_LEASE_SECONDS;
         (!self.in_flight || expired) && !self.wake_scheduled
     }
 
@@ -960,13 +961,13 @@ mod tests {
     fn fallback_and_pokes_preserve_an_outstanding_scan() {
         for wake in [false, true] {
             for busy in [false, true] {
-                for age in [0, crate::SCAN_LEASE_SECONDS - 1, crate::SCAN_LEASE_SECONDS] {
+                for age in [0, SCAN_LEASE_SECONDS - 1, SCAN_LEASE_SECONDS] {
                     let mut s = fresh();
                     s.requested = false;
                     s.wake_scheduled = wake;
                     s.in_flight = busy;
                     s.started_at = 10;
-                    let expected = !wake && (!busy || age == crate::SCAN_LEASE_SECONDS);
+                    let expected = !wake && (!busy || age == SCAN_LEASE_SECONDS);
                     assert_eq!(s.request_scan(10 + age), expected);
                     assert!(s.requested);
                     assert_eq!(

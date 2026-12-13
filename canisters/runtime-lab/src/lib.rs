@@ -57,7 +57,6 @@ const RETAINED_SEGMENTS: usize = 16;
 const RETAINED_BYTES: usize = 8 * 1024 * 1024;
 const ARTIFACT_BUNDLE_BYTES: usize = 1024 * 1024;
 const SCAN_CALL_TIMEOUT_SECONDS: u32 = 30;
-const SCAN_LEASE_SECONDS: u64 = 45;
 type Memory = VirtualMemory<DefaultMemoryImpl>;
 #[derive(Clone, Default, CandidType, Deserialize)]
 struct DriverMetrics {
@@ -981,11 +980,13 @@ fn retained_meta(bytes: &[u8], publication: &Publication) -> AppResult<RetainedM
     })
 }
 fn status(r: &Root) -> Status {
+    let mut source = r.source.status().expect("validated durable source");
+    source.reconciliation_requested |= wake_pending();
     Status {
         version: 7,
         revision: r.revision,
         publication_hash: r.publication_hash.clone(),
-        source: r.source.status().expect("validated durable source"),
+        source,
         run: RunStatus {
             pace: PACE.with(|p| p.borrow().hint()),
             running: r.run.running,
@@ -1457,17 +1458,15 @@ fn install_source_timer() {
         SOURCE_TIMER.with(|slot| slot.borrow_mut().take());
         install_source_timer(); // independent of any await or poke retry chain
         #[cfg(feature = "certified-operational-burn")]
-        if operational_burn::start_sample_if_due() {
-            // A concurrent Index reservation can distort the management
-            // balance. Keep the separate wake on sampling rounds.
-            let _ = request_reconciliation();
-            return;
+        {
+            // This fallback also fires during Trickle, pause and protection.
+            // Sample before the Index call reserves temporary cycles.
+            ic_cdk::futures::spawn(operational_burn::sample());
         }
-        // The periodic timer already owns a callback. Use it to start a scan,
-        // preserving the separate scheduled wake for pokes and continuations.
-        ic_cdk::futures::spawn(async {
-            let _ = reconcile(ScanTrigger::Fallback).await;
-        });
+        // A periodic reminder carries no input. Post-upgrade already requests
+        // a scan. Defer its lease check to the existing wake callback while
+        // keeping pokes and continuations durable in request_reconciliation.
+        schedule_reconciliation();
     });
     SOURCE_TIMER.with(|slot| *slot.borrow_mut() = Some(timer));
 }
@@ -2468,10 +2467,16 @@ fn request_reconciliation() -> AppResult<()> {
     }
     Ok(())
 }
+fn wake_pending() -> bool {
+    WAKE_TIMER.with(|slot| slot.borrow().is_some())
+}
 fn schedule_reconciliation() {
+    if wake_pending() {
+        return;
+    }
     let timer = ic_cdk_timers::set_timer(Duration::ZERO, async {
         WAKE_TIMER.with(|t| t.borrow_mut().take());
-        let _ = reconcile(ScanTrigger::Wake).await;
+        let _ = reconcile().await;
     });
     WAKE_TIMER.with(|t| *t.borrow_mut() = Some(timer));
 }
@@ -2484,27 +2489,17 @@ struct Lease {
 fn matches_lease(source: &SourceState, lease: &Lease) -> bool {
     source.in_flight && source.nonce == lease.nonce && source.index == lease.index.to_text()
 }
-enum ScanTrigger {
-    Fallback,
-    Wake,
-}
-fn begin_reconciliation(trigger: ScanTrigger) -> AppResult<Option<(Lease, Root)>> {
+fn begin_reconciliation() -> AppResult<Option<(Lease, Root)>> {
     refresh_pace();
     let mut r = root()?;
-    if matches!(trigger, ScanTrigger::Fallback)
-        && !r.source.request_scan(ic_cdk::api::time() / 1_000_000_000)
-    {
-        // The existing lease or wake owns this scan. Keep the follow-up request.
-        save_root_only(&r)?;
-        return Ok(None);
-    }
-    if ic_cdk::api::canister_liquid_cycle_balance() < pace::INDEX_FLOOR {
-        r.source.wake_scheduled = false;
-        r.source.requested = true;
-        save_root_only(&r)?;
-        return Ok(None);
-    }
     r.source.wake_scheduled = false;
+    let now = ic_cdk::api::time() / 1_000_000_000;
+    if !r.source.request_scan(now)
+        || ic_cdk::api::canister_liquid_cycle_balance() < pace::INDEX_FLOOR
+    {
+        save_root_only(&r)?;
+        return Ok(None);
+    }
     if let Some(barrier) = &r.lifecycle_barrier {
         // An obstructed Rules19 journal may acquire an overdue lifecycle
         // barrier while its input prefix is halted. The exceptional recovery
@@ -2543,10 +2538,6 @@ fn begin_reconciliation(trigger: ScanTrigger) -> AppResult<Option<(Lease, Root)>
         })
     {
         save_root_only(&r)?;
-        return Ok(None);
-    }
-    let now = ic_cdk::api::time() / 1_000_000_000;
-    if r.source.in_flight && now.saturating_sub(r.source.started_at) < SCAN_LEASE_SECONDS {
         return Ok(None);
     }
     r.source.in_flight = true;
@@ -2708,8 +2699,8 @@ fn finish_page(lease: &Lease, page: Option<source::History>) -> AppResult<()> {
     }
     Ok(())
 }
-async fn reconcile(trigger: ScanTrigger) -> AppResult<()> {
-    let Some((lease, mut r)) = measure_cost!("source.begin", begin_reconciliation(trigger))? else {
+async fn reconcile() -> AppResult<()> {
+    let Some((lease, mut r)) = measure_cost!("source.begin", begin_reconciliation())? else {
         return Ok(());
     };
     let operation = async {
