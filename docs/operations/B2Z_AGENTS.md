@@ -45,6 +45,16 @@ and unassessed scenarios. Repeated observations of that head do not trigger
 another decision for the same player. An advancing head invalidates an
 unsubmitted choice.
 
+The executor journals the reservation before it calls the restricted signer.
+The signer must obtain permission once immediately before dispatch. If the
+executor itself rejects freshness or admission in that check, and the same
+exception returns without permission, the executor records `dispatch_denied`
+and cancels the unsigned plan. The submission attempt and original timestamp
+remain auditable. A subsequent decision needs a new plan. An unknown error,
+a signer failure after permission, a restart during submission or a missing
+Index match cannot establish cancellation. Keep the liability until reconciled.
+Never use this distinction to reclassify an earlier ambiguous row.
+
 First participation uses an affordable, single-Ball initial Cannon. The
 three scenarios must each show complete application and surviving active
 territory, a Cannon and a Ball. The recorded short-horizon utility can be
@@ -131,8 +141,10 @@ Payment preparation and receipt presentation use different observations.
 For bootstrap and exhaustive qualification, the browser must agree on the exact
 verified head. If the unsigned capture times out, the sustained runner
 checks whether the browser and a separate verified observation now agree
-on a later head in the same epoch for that plan and account. Agreement
-can only disqualify the proposal. The runner records the interruption,
+on a later head in the same epoch for that plan and account. A connected
+browser can also report lost freshness during capture on the original
+verified head. Both outcomes withhold dispatch. A stale diagnostic never
+counts as a witness. The runner records the interruption,
 retains the reservation until normal expiry and requires a new decision.
 An unexplained bootstrap or required capture timeout still stops the run.
 
@@ -140,7 +152,11 @@ After dispatch the Ledger position and authenticated
 receipt identify the action. At capped Trickle, presentation can still
 be behind that action when the next publication arrives. The witness
 can follow a continuous verified history within the same epoch while
-waiting for playback. It must still match the original account, action,
+waiting for playback. Match a delivered frame to the exact verified
+boundary requested for that capture. A newer request during file delivery
+must not invalidate the earlier frame. Recheck continuity and ownership
+through the current head. Bootstrap confirmation still requires the current
+verified head. The frame must still match the original account, action,
 receipt and resulting target. A gap, timeout or changed target leaves
 the presentation unproved. Never retry a payment to obtain a screenshot.
 

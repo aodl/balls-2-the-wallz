@@ -73,13 +73,27 @@ export function matchedObservation(sample,plan,reference){
   deploymentFields.every(k=>sample[k]===reference[k]);
 }
 
-// A later sample is evidence against dispatch only. Never use it as the
-// original plan's ready frame or as permission to retarget a payment.
-export function supersededWitness(plan,status,current,published,now){
+// These records can only explain why an unsigned plan must expire.
+// Neither a later frame nor a stale diagnostic can authorize dispatch.
+export function unsignedWitnessInterruption(plan,status,current,published,now){
   const prior=plan.identity;
-  return !!status?.sample && status.plan_id===plan.id &&
-    Number.isSafeInteger(status.at_ms) && status.at_ms>=published && status.at_ms<=now &&
-    current.head>prior.head && current.root!==prior.root &&
-    deploymentFields.every(k=>current[k]===prior[k]) &&
-    matchedObservation({...status.sample,plan_id:status.plan_id},plan,current);
+  if(!status || status.plan_id!==plan.id || !Number.isSafeInteger(status.at_ms) ||
+     status.at_ms<published || status.at_ms>now ||
+     !deploymentFields.every(k=>current[k]===prior[k]))return null;
+  if(status.sample && current.head>prior.head && current.root!==prior.root &&
+     matchedObservation({...status.sample,plan_id:status.plan_id},plan,current))
+    return 'proposal_overtaken';
+  const d=status.diagnostic;
+  if(status.sample===null && current.head===prior.head && current.root===prior.root &&
+     d?.at_ms===status.at_ms && d.visible===true && d.connected===true && d.ready===true &&
+     d.kind==='stale' && d.can_prepare===false && d.head===String(prior.head) &&
+     d.root===prior.root && d.sequence_root===prior.root && d.freshness_root===prior.root)
+    return 'browser_authority_unavailable';
+  return null;
+}
+
+export function matchedReceiptFrame(proof,plan,requested){
+  const request=requested.get(proof.root);
+  return !!request && matchedObservation(proof,plan,request.reference) &&
+    isDeepStrictEqual(proof.target,request.target);
 }

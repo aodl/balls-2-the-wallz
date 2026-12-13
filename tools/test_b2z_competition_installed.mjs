@@ -123,8 +123,8 @@ async function send(actor,to,amount,fee,memo,time){
   return result.Ok;
 }
 const ledger=new DfxGameLedger({policy,players,identityRoot:dir});
-let lost=false;
-const attempted=new Set();
+let lost=false, delayedPlan;
+const attempted=new Map();
 ledger.submit=async(plan,{canDispatch})=>{
   const build=plan.action.BuildReservoir;
   const type=Object.keys(plan.action)[0];
@@ -135,13 +135,35 @@ ledger.submit=async(plan,{canDispatch})=>{
   const identity=identities.get(plan.player);
   assert.equal(accountIdentifier(identity.getPrincipal().toText()),plan.account);
   const actor=await sender(identity);
+  // In the continuous witness rehearsal, cross the operational freshness
+  // limit once during signer setup. The existing executor must deny this
+  // attempt without sending it. The open match has no artificial delay.
+  if(!match && lost && !delayedPlan){
+    delayedPlan=policyHash(plan);
+    // An async sleep lets the pilot refresh the sample while we wait.
+    // Stall only this disposable Node process, using the real clock and
+    // the unmodified authenticated observer. No polling callback can run
+    // between measuring the age and invoking the synchronous guard.
+    const snapshot=observer.current;
+    const sampled=snapshot.operational_observed_at_ms;
+    const before=Date.now()-sampled;
+    assert(Number.isSafeInteger(before) && before>=0);
+    if(before<15000){
+      const cell=new Int32Array(new SharedArrayBuffer(4));
+      assert.equal(Atomics.wait(cell,0,0,15010-before),'timed-out');
+    }
+    const after=Date.now()-sampled;
+    assert.equal(observer.current,snapshot);
+    console.log('Pre-sign operational sample',delayedPlan,{sampled,before,after});
+    assert(after>=15000);
+  }
   assert(canDispatch());
   if(!match && build){
     assert(attempted.has(plan.player+'/entry'));
-    assert([...attempted].filter(a=>a.startsWith(plan.player+'/build-')).length<builds);
+    assert([...attempted.keys()].filter(a=>a.startsWith(plan.player+'/build-')).length<builds);
   }
   assert(!attempted.has(attempt));
-  attempted.add(attempt);
+  attempted.set(attempt,policyHash(plan));
   let block_index;
   assert.equal(plan.fee_e8s,10000n);
   if(structureAction(type)){
@@ -232,18 +254,29 @@ try{
     assert(state.verified_samples>0,'No verified routine visual sample');
   }
   const journalRows=reopened.rows();
-  // A verification fence can expire an unsigned proposal. Prove it never
-  // reached the Ledger before counting the separately prepared purchases.
-  const expired=journalRows.filter(r=>r.status==='cancelled');
-  for(const row of expired){
-    assert.equal(row.error,'unsubmitted proposal expired');
-    assert.equal(row.submitted_ns,null);
+  // Check both unsigned paths against the durable trace, bounded Index
+  // history, exact adapter call count and final balances below.
+  const unsigned=journalRows.filter(r=>r.status==='cancelled');
+  for(const row of unsigned){
+    if(row.submitted_ns===null){
+      assert.equal(row.error,'unsubmitted proposal expired');
+    }else{
+      const trace=reopened.db.prepare('SELECT kind,data FROM events WHERE plan_id=? ORDER BY seq').all(row.id);
+      assert.deepEqual(trace.map(e=>e.kind),['prepared','submitting','dispatch_denied']);
+      assert.equal(parse(trace.at(-1).data).reason,row.error);
+      assert(![...attempted.values()].includes(row.id));
+    }
     assert.equal(row.block_index,null);
     assert.equal(row.receipt,null);
     assert(!state.witnessed[row.id]);
     const history=await ledger.find(reopened.row(row.id).immutable);
     assert.equal(history.status,'not_found_in_bounded_history');
     if(!match)assert.equal(history.scanned,2+builds);
+  }
+  if(!match){
+    const delayed=unsigned.find(r=>r.id===delayedPlan);
+    assert(delayed?.submitted_ns);
+    assert(['STALE_SNAPSHOT','STALE_OPERATIONAL_SAMPLE'].includes(delayed.error));
   }
   const rows=journalRows.filter(r=>r.status!=='cancelled');
   if(!match)assert.equal(rows.length,expected);
@@ -288,7 +321,8 @@ try{
   assert(lost);
   save('competition-result.json',{status:'PASS',network:config.network,reference:observer.current.reference,
     mode:match?'open-match':'continuous-witness',
-    expired_unsigned:expired.map(r=>r.id),
+    expired_unsigned:unsigned.filter(r=>r.submitted_ns===null).map(r=>r.id),
+    denied_before_signing:unsigned.filter(r=>r.submitted_ns!==null).map(r=>r.id),
     players:rows.map(r=>({alias:r.player,plan:r.id,block:r.block_index,status:r.status})),totals});
   reopened.close();
 }finally{
