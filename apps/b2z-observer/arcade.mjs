@@ -126,15 +126,19 @@ export function createArcade(doc,{paymentCurrent=()=>true}={}){
   text('standing-status',!current?'Waiting for fresh verification.':progressBehind?'Latest verified standings. Arena playback is behind.':'Latest verified standings.');
   $('standing-table').hidden=!current;
   if(!current||!$('standings').open||tableRows===rankedRows&&tableAccount===account)return;
+  const ids=new Map(world.playability.players.map(p=>[p.account,p.id]));
   $('standing-rows').replaceChildren(...rankedRows.map(row=>{
    const tr=doc.createElement('tr');
    const own=row.account===account;
    if(own)tr.setAttribute('aria-current','true');
-   for(const value of ['#'+row.rank,(own?'You · ':'')+row.account.slice(0,6)+'…'+row.account.slice(-6),row.holdings]){
-    const td=doc.createElement('td');td.textContent=value;tr.append(td);
-   }
-   tr.cells[1].title=row.account;
-   tr.cells[1].setAttribute('aria-label',(own?'You · ':'')+row.account);
+   tr.style.setProperty('--player',accountColor(row.account));
+   tr.insertCell().textContent='#'+row.rank;
+   const identity=tr.insertCell(),label=doc.createElement('b');
+   label.textContent='Player #'+ids.get(row.account)+(own?' · You':'');
+   identity.append(label,row.account.slice(0,6)+'…'+row.account.slice(-6));
+   identity.title=row.account;
+   identity.setAttribute('aria-label',label.textContent+' · '+row.account);
+   tr.insertCell().textContent=String(row.holdings);
    return tr;
   }));
   tableRows=rankedRows;tableAccount=account;
