@@ -532,6 +532,16 @@ fn encode_publication(p: &Publication) -> Vec<u8> {
 
 #[test]
 fn upstream_index_poke_fallback_upgrade_and_replay() {
+    index_payments(false);
+}
+
+#[test]
+#[ignore = "requires B2Z_S14_WASM with capped Trickle"]
+fn capped_index_admission_precedes_publication() {
+    index_payments(true);
+}
+
+fn index_payments(capped: bool) {
     let builder = PocketIcBuilder::new()
         .with_nns_subnet()
         .with_application_subnet();
@@ -741,10 +751,10 @@ fn upstream_index_poke_fallback_upgrade_and_replay() {
     let mut last_initial = world.clone();
     let mut publications = Vec::new();
     for elapsed in 0..150 {
-        if elapsed == 80 {
+        if !capped && elapsed == 80 {
             let _: Status = get_result(&pic, id, "pause_autonomous", encode_args(()).unwrap());
         }
-        if elapsed == 82 {
+        if !capped && elapsed == 82 {
             let _: Status = get_result(
                 &pic,
                 id,
@@ -769,7 +779,7 @@ fn upstream_index_poke_fallback_upgrade_and_replay() {
             payments.insert(tx, normalized(funding, 100_000_000, *b"BTZ\x12\0\0\0\x01"));
             second = Some(tx);
         }
-        if elapsed >= 74 && !upgraded {
+        if !capped && elapsed >= 74 && !upgraded {
             #[derive(CandidType, Deserialize)]
             struct Work {
                 phase: Option<String>,
@@ -828,7 +838,26 @@ fn upstream_index_poke_fallback_upgrade_and_replay() {
             replay_head(&pic, id, &p, &mut h, &payments, &mut assigned);
             last = p.head.segment_id.clone();
         }
+        if capped {
+            // At the original pre-upgrade check both transfers must already
+            // be admitted. One Trickle tick takes 100 seconds.
+            if elapsed == 73 {
+                assert_eq!(s.run.pace.as_ref().unwrap().nominal_milli, 10);
+                assert!(s.source.admitted_to_exclusive > second.unwrap());
+                assert_eq!(s.run.completed_segments, 0);
+            }
+            if elapsed < 99 {
+                assert!(assigned.is_empty());
+            }
+            if elapsed >= 101 {
+                assert_eq!(assigned, [first, second.unwrap()]);
+            }
+        }
         trace.push(serde_json::json!({"elapsed_virtual_seconds":elapsed+1,"cursor":s.source.admitted_to_exclusive,"index_calls":s.source.index_calls,"in_flight":s.source.scan_in_flight,"pending":s.source.pending_records,"segments":s.run.completed_segments,"error":s.source.last_error}));
+    }
+    if capped {
+        assert_eq!(status(&pic, id).run.completed_segments, 1);
+        return;
     }
     assert!(upgraded, "upgrade must interrupt a staged game operation");
     let observed_segments = status(&pic, id).run.completed_segments;
@@ -1644,6 +1673,16 @@ fn slow_index_calls_coalesce_timers_and_fence_late_responses() {
 /// its pre-await durable in-flight flag must recover through ordinary fallback.
 #[test]
 fn b2z_callback_trap_recovers_through_fallback_without_reset() {
+    callback_trap_recovery(false);
+}
+
+#[test]
+#[ignore = "requires B2Z_S14_TEST_WASM with capped Trickle and test hooks"]
+fn capped_callback_trap_recovers_through_fallback() {
+    callback_trap_recovery(true);
+}
+
+fn callback_trap_recovery(capped: bool) {
     let pic = PocketIcBuilder::new()
         .with_nns_subnet()
         .with_application_subnet()
@@ -1818,12 +1857,26 @@ fn b2z_callback_trap_recovers_through_fallback_without_reset() {
         })
         .unwrap(),
     );
-    for _ in 0..50 {
+    let seconds = if capped { 180 } else { 50 };
+    for second in 1..=seconds {
         tick(&pic);
         let (_, p) = observe(&pic, id);
         if p.head.segment_id != last {
             replay_head(&pic, id, &p, &mut native, &payments, &mut assigned);
             last = p.head.segment_id.clone();
+        }
+        if capped {
+            if second == 50 {
+                let s = status(&pic, id);
+                assert_eq!(s.run.pace.unwrap().nominal_milli, 10);
+                assert_eq!(s.source.admitted_to_exclusive, 101);
+                assert_eq!(s.run.completed_segments, 0);
+            }
+            if second < 100 {
+                assert!(assigned.is_empty());
+            } else {
+                assert_eq!(assigned, [100]);
+            }
         }
     }
     assert_eq!(
