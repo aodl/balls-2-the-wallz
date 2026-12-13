@@ -81,7 +81,7 @@ in the scratch checkout and a terminated launcher. The surviving phase-zero
 test finished independently. Phase 28,000 ran separately for sampling-only
 separation. Both control and coalesced builds completed both phases in one
 run per build. The local control differs from hosted Wasm. Exact hosted
-qualification and concurrent wake, lifecycle and recovery checks remain
+qualification and integrated lifecycle checks remain
 necessary before release.
 
 ## Installed wake and recovery checks
@@ -105,8 +105,8 @@ recorded these identical observations on both builds.
 | Official disposable Ledger and Index | Cursor 9 at 74 s, zero completed segments | 7, 8 | 102 s |
 | Test-hook reply trap followed by fallback | Cursor 101 at 50 s, one queued input | 100 | 100 s |
 
-The distinct capped checks added in c7eb0984 keep the original deadlines
-for admission, reject early publication, replay the resulting segment and
+The distinct capped checks added in c7eb0984 check admission at the original
+observation times, reject early publication, replay the resulting segment and
 require the exact positions once. Both passed on both builds. The capped
 upstream case ends after ordinary publication without upgrade. The original
 public-launch case still verifies upgrade, certification and replay. The trap
