@@ -700,6 +700,8 @@ body:has(#workspace:not([hidden]) #roster-view:not([hidden])) .launcher-hint{vis
 #standing-table {width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}
 #standing-table :is(th,td) {padding:8px 4px;border-bottom:1px solid #405257;text-align:left;overflow-wrap:anywhere}
 #standing-table th {white-space:nowrap}
+#standing-table b {display:block}
+#standing-table td:first-child {border-left:3px solid var(--player)}
 #standing-table :is(th,td):last-child {text-align:right}
 #standing-table [aria-current] {color:#91e8df;background:#213a3e}
 
@@ -727,7 +729,7 @@ body:has(#workspace:not([hidden])) #activity-pin {display:none}
 .activity-actions {margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
 #menu-routes #activity-pin,#arena-activity button {min-height:44px;border:1px solid #446268;padding:6px 10px}
 #activity-list li {border-left:3px solid var(--player);padding:10px 12px;margin:0 0 12px;background:#1b2b32;border-radius:4px}
-#activity-list b {color:var(--player)}
+#standing-table b,#activity-list b {color:color-mix(in srgb,var(--player) 80%,white)}
 #activity-list em {font-style:normal;color:#bfd0d6;font-size:.84rem;font-weight:400}
 #activity-list blockquote {font-size:1.1rem;border:none;padding:0;margin:0 0 4px}
 #activity-list small {font-variant-numeric:tabular-nums}
