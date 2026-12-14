@@ -405,3 +405,81 @@ test('sustained submission rechecks admission before Ledger reads even with a re
   assert.equal(s.calls,0);
   assert.equal(e.row(p.plan_id).status,'prepared');
 });
+
+test('final stop at expiry closes only the never-submitted reservation across restart',async t=>{
+  const s=setup(t), e=s.open();
+  e.reserveAllocation(first,9000000n,0n,0n);
+  s.advance(604799);
+  const {plan_id,plan}=await e.prepare_action(first,joinAction);
+  s.advance(1);
+  assert.equal(e.isApproved(),false);
+  assert.equal(e.totals().total_e8s,plan.full_cost_e8s);
+  const stopped=e.emergency_stop();
+  e.close();
+  const next=s.open();
+  assert.equal(next.stopped(),true);
+  assert.equal(next.row(plan_id).submitted_ns,null);
+  assert.equal(next.row(plan_id).block_index,null);
+  assert.equal(next.row(plan_id).status,'cancelled');
+  assert.equal(stopped.liabilities.total_e8s,0n);
+  assert.equal(next.totals().earmarked_e8s,9000000n);
+  assert.equal(next.emergency_stop().liabilities.total_e8s,0n);
+  await assert.rejects(next.submit_action(plan_id,s.campaign.id),/CAMPAIGN_NOT_APPROVED/);
+  assert.equal(s.calls,0);
+});
+
+test('stop during final balance check prevents handoff and records one cancellation',async t=>{
+  const s=setup(t), e=s.open();
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const {plan_id}=await e.prepare_action(first,joinAction);
+  s.ledger.balance=async()=>{e.emergency_stop();return 9000000n;};
+  await assert.rejects(e.submit_action(plan_id,s.campaign.id),/EMERGENCY_STOP/);
+  e.emergency_stop();
+  assert.equal(s.calls,0);
+  assert.equal(e.action_status(plan_id).status,'cancelled');
+  assert.equal(e.db.prepare("SELECT count(*) AS n FROM events WHERE plan_id=? AND kind='proposal_stopped_before_dispatch'").get(plan_id).n,1);
+});
+
+test('a contradictory prepared record fails closeout without clearing the durable stop',async t=>{
+  const s=setup(t), e=s.open();
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const {plan_id,plan}=await e.prepare_action(first,joinAction);
+  e.db.prepare("UPDATE plans SET block_index='17' WHERE id=?").run(plan_id);
+  assert.throws(()=>e.emergency_stop(),/UNSUBMITTED_PROPOSAL_REQUIRED/);
+  const next=s.open();
+  assert.ok(next.stopped());
+  assert.equal(next.totals().total_e8s,plan.full_cost_e8s);
+  assert.equal(next.row(plan_id).block_index,'17');
+  assert.equal(s.calls,0);
+});
+
+test('a stopped handoff stays charged across restart and a delayed receipt after expiry',async t=>{
+  const s=setup(t), e=s.open();
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const {plan_id,plan}=await e.prepare_action(first,joinAction);
+  let sends=0;
+  s.ledger.submit=async(_, {canDispatch})=>{
+    assert.ok(canDispatch());
+    sends++;
+    assert.equal(e.emergency_stop().liabilities.total_e8s,plan.full_cost_e8s);
+    throw Error('lost reply');
+  };
+  assert.equal((await e.submit_action(plan_id,s.campaign.id)).status,'ambiguous');
+  e.close();
+  s.advance(604801);
+  const next=s.open();
+  assert.equal(next.emergency_stop().liabilities.total_e8s,plan.full_cost_e8s);
+  s.ledger.find=async()=>({status:'found',block_index:21n,record:{id:21n}});
+  assert.equal((await next.reconcile(plan_id)).status,'awaiting_game');
+  assert.equal(next.emergency_stop().liabilities.total_e8s,plan.full_cost_e8s);
+  s.advance(4500);
+  s.observer.current={...s.observer.current,reference:{...s.observer.current.reference,source_cursor:22n}};
+  assert.equal((await next.reconcile(plan_id)).status,'outcome_unavailable');
+  assert.equal(next.emergency_stop().liabilities.total_e8s,plan.full_cost_e8s);
+  s.observer.receipts.push({receipt:{position:21n,status:'applied',account:plan.account,
+    amount:plan.amount_e8s,transfer:{to:plan.destination,spender:null,fee:plan.fee_e8s,
+      created_at_ns:plan.created_at_time_ns,memo:null,legacy_memo:BigInt('0x'+plan.memo_hex)}}});
+  assert.equal((await next.reconcile(plan_id)).status,'applied');
+  assert.equal(next.totals().total_e8s,plan.full_cost_e8s);
+  assert.equal(sends,1);
+});
