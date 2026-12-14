@@ -816,10 +816,19 @@ impl Cursor {
                 event["launch_annotation"] = json!({"version":1,"position":self.inputs[self.input_index].position,"account":cannon.account,"cry":cry});
             }
         }
-        self.events.push(merge(
+        let event = merge(
             json!({"sequence":self.events.len(),"time":self.world.time}),
             event,
-        ));
+        );
+        // Motion is final at emission. Use the existing wire form so each
+        // continuation avoids re-encoding full Ball objects. Older snapshots
+        // can still contain expanded rows, which result() packs on publication.
+        self.events
+            .push(if self.world.version == 13 && event["kind"] == "motion" {
+                crate::deflectors_v12::pack_event(&event)?
+            } else {
+                event
+            });
         Ok(())
     }
     pub(crate) fn receipt(&mut self, p: &PaymentSaved, mut outcome: Value) -> Result<()> {
