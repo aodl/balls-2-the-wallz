@@ -264,3 +264,26 @@ test('writing the receipt proof across a publication preserves the exact request
   requested.delete(reference.root);
   assert(!matches(proof));
 });
+
+test('the existing Diverter slot can guard a nearby exposed Reservoir without changing Cannon placement',()=>{
+  const options=(state,budgetE8s=10000000n)=>actionOptions(new BoardAnalysis({...snapshot,world:state}),account,{budgetE8s,max:8}).candidates;
+  const guard=rows=>rows.find(c=>c.action.BuildDiverter);
+  const ordinary=options(world);
+  const state=structuredClone(world);
+  placeReservoir(state,4007);
+  const defended=options(state);
+  assert.equal(guard(defended).action.BuildDiverter.cell,4008);
+  assert.equal(guard(defended).quote.text_memo,'DEFLECT 4008 N');
+  const exposed=structuredClone(state);
+  placeReservoir(exposed,4011);
+  assert.deepEqual(guard(options(exposed)).action,guard(defended).action);
+  assert.equal(defended.length,ordinary.length);
+  assert.deepEqual(defended.find(c=>c.action.New).action,ordinary.find(c=>c.action.New).action);
+  assert.equal(guard(options(state,guard(defended).full_cost_e8s-1n)),undefined);
+  const blocked=structuredClone(state);
+  blocked.deflectors=[{owner:1,id:1,cell:4009,orientation:'NE'}];
+  assert.deepEqual(guard(options(blocked)).action,guard(ordinary).action);
+  const illegal=structuredClone(world);
+  placeReservoir(illegal,4009);
+  assert.deepEqual(guard(options(illegal)).action,guard(ordinary).action);
+});

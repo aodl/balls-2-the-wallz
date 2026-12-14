@@ -240,6 +240,14 @@ window can miss a legal site. The candidate still needs an exact quote,
 the fee-inclusive budget, consent screening and a positive comparison
 against Wait. No additional forecasts or transfers are reserved by the search.
 
+For the single Diverter suggestion, look for owned Reservoirs in the same
+eight rings. A rival Cannon up to 16 cells away on a clear row or column
+can suggest a guard one cell in front of the Reservoir, including across
+a map seam. An intervening Diverter interrupts the search. Keep the
+ordinary local placement if no guard fits. Alignment alone cannot predict a
+shot or whether guarding is worth its price. The usual quote, forecast,
+consent and spending checks still apply.
+
 ### Disposable competition rehearsal
 
 Use the pinned Rules21 installed case of `tools/verify_rules20_installed.py`
