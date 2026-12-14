@@ -563,6 +563,7 @@ export class GameExecutor {
     this.checkSnapshot(this.observer.current);
     this.checkAdmission(this.observer.current);
     const current = this.observer.current;
+    if (this.sustained) check(plan.identity.root===current.reference.root, "HEAD_CHANGED_REPREPARE");
     this.checkPopulation(current.world, plan.account, plan.action);
     this.checkInteraction(current, plan);
     const quote=quoteAction(current, plan.account, plan.action);
@@ -576,7 +577,6 @@ export class GameExecutor {
       "FEE_CHANGED_REPREPARE_UNSUBMITTED_ONLY",
     );
     if (this.sustained) {
-      check(plan.identity.root===current.reference.root, "HEAD_CHANGED_REPREPARE");
       const balance = await this.ledger.balance(plan.account);
       check(!this.stopped(), "EMERGENCY_STOP");
       check(typeof balance==="bigint" && balance>=plan.full_cost_e8s, "INSUFFICIENT_PLAYER_FUNDS");
@@ -605,28 +605,36 @@ export class GameExecutor {
         created_at_time_ns: plan.created_at_time_ns,
       });
     });
-    // Permit at most one handoff. Only our own pre-signing freshness
+    // Permit at most one handoff. Only our own pre-signing denial
     // exception can prove cancellation. A signer error with the same text
     // or a lost reply after permission remains ambiguous.
     let checked = false, denied, result;
     const canDispatch = () => {
       check(!checked, "DISPATCH_ALREADY_CHECKED");
       checked = true;
-      if (this.sustained && !this.tx(() => {
-        this.guardProgramme(this.clock());
+      if (!this.sustained) return this.isApproved() && !this.stopped() &&
+        this.clock() < plan.expires_ns && dispatchAllowed();
+      this.tx(() => {
         try {
+          this.guardProgramme(this.clock());
           this.checkSnapshot(this.observer.current);
           this.checkAdmission(this.observer.current);
+          check(this.observer.current.reference.root === plan.identity.root, "HEAD_CHANGED_REPREPARE");
         } catch (error) {
           if (["STALE_SNAPSHOT","STALE_OPERATIONAL_SAMPLE","AUTHORITY_NOT_SETTLED",
-              "GAME_ADMISSION_CLOSED"].includes(error.message)) denied = error;
+              "GAME_ADMISSION_CLOSED","HEAD_CHANGED_REPREPARE",
+              "PROGRAMME_EXPIRED_OR_STOPPED"].includes(error.message)) denied = error;
           throw error;
         }
-        return this.observer.current.reference.root === plan.identity.root &&
-          this.row(planId).status === "submitting";
-      })) return false;
-      return this.isApproved() && !this.stopped() &&
-        this.clock() < plan.expires_ns && dispatchAllowed();
+        check(this.row(planId).status === "submitting", "DISPATCH_STATE_CHANGED");
+      });
+      // A false return is reported by the signer as a Ledger rejection.
+      // Keep local refusals distinct without trusting any signer-provided text.
+      if (!this.isApproved() || this.stopped()) denied = new Error("PROGRAMME_EXPIRED_OR_STOPPED");
+      else if (this.clock() >= plan.expires_ns) denied = new Error("PROPOSAL_EXPIRED");
+      else if (!dispatchAllowed()) denied = new Error("PILOT_HELD_OR_STOPPING");
+      if (denied) throw denied;
+      return true;
     };
     try {
       result = await this.ledger.submit(plan, {canDispatch});
