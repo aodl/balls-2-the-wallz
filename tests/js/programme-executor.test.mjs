@@ -284,7 +284,7 @@ test('one journal survives suspension, operating credit, resumption and post-exp
       created_at_time:[{timestamp_nanos:start}],operation:{Transfer:{
         from:wallet,to:p.to,fee:{e8s:p.fee},amount:{e8s:p.amount},spender:[]}}}});
     assert.equal(ops.beginNotification(id).block_index,7n);
-    ops.settle(id,{burn:{id:8n,transaction:{operation:{Burn:{from:p.to,amount:{e8s:p.amount}}}}},
+    ops.settle(id,{burn:{id:8n,transaction:{operation:{Burn:{from:p.to,amount:{e8s:p.amount},spender:[]}}}},
       creditedCycles:100000000000n,walletAfter:189990000n,creditEvidence:{
         target,block:7n,observedCredit:100000000000n,settled:true,sha256:'2'.repeat(64)}});
   }finally{db.close();release();}

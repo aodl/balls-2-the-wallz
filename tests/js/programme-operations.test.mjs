@@ -55,7 +55,7 @@ test('interrupted transfer and notification stay reserved across both canisters 
   assert.deepEqual(s.open().beginNotification(id),{canister_id:backend,block_index:100n});
   assert.throws(()=>j.beginNotification(id),/STAGE/);
   assert.throws(()=>j.reserve(sample),/UNRESOLVED/);
-  const credit={burn:{id:101n,transaction:{operation:{Burn:{from:plan.to,amount:{e8s:plan.amount}}}}},
+  const credit={burn:{id:101n,transaction:{operation:{Burn:{from:plan.to,amount:{e8s:plan.amount},spender:[]}}}},
     creditedCycles:500000010000n,walletAfter:249989999n,creditEvidence:{
       target:backend,block:100n,observedCredit:500000010000n,settled:true,sha256:'b'.repeat(64)}};
   assert.throws(()=>j.settle(id,{...credit,creditedCycles:1n}),/SETTLEMENT/);
@@ -137,7 +137,8 @@ test('private journal provisioning refuses a partial or repeated initialization'
 
 import {fundCanister} from '../../tools/b2z_funding.mjs';
 
-for(const fault of ['transfer','index','notification','credit',null]){
+const burnFaults=['omitted spender','malformed spender','delegated burn'];
+for(const fault of ['transfer','index','notification','credit',...burnFaults,null]){
   test('operator conversion preserves the last committed stage after '+(fault??'settlement'),async t=>{
     const s=setup(t),j=s.open();
     let sent,notifications=0,transfers=0;
@@ -167,12 +168,18 @@ for(const fault of ['transfer','index','notification','credit',null]){
         return 500000010000n;
       },
       async reconcileCredit(plan,block){
-        return {burn:{id:101n,transaction:{operation:{Burn:{from:plan.to,amount:sent.amount}}}},
+        const burn={from:plan.to,amount:sent.amount,spender:[]};
+        if(fault==='omitted spender')delete burn.spender;
+        if(fault==='malformed spender')burn.spender='';
+        if(fault==='delegated burn')burn.spender=[wallet];
+        return {burn:{id:101n,transaction:{operation:{Burn:burn}}},
           walletAfter:249989999n,creditEvidence:{target:backend,block,settled:true,
             observedCredit:fault==='credit'?1n:500000010000n,sha256:'b'.repeat(64)}};
       }};
     const result=fundCanister(j,operator,sample);
-    if(fault)await assert.rejects(result,/response lost|BLOCK_MISMATCH|SETTLEMENT/);
+    if(burnFaults.includes(fault))
+      await assert.rejects(result,/CMC_BURN_MISMATCH/);
+    else if(fault)await assert.rejects(result,/response lost|BLOCK_MISMATCH|SETTLEMENT/);
     else assert.equal((await result).block,100n);
     const reopened=s.open();
     assert.equal(reopened.inventory().committed,50010001n);

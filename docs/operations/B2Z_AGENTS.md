@@ -126,6 +126,11 @@ Use `tools/b2z_funding.mjs` under the same lock with the verified operator
 account. Supply authenticated Ledger and Index access. For conversion use
 `withOperations`, a fresh reconciled preflight, the specific CMC top-up
 method and independent burn, balance and settled credit observations.
+Use the official Index Burn record in `interfaces/icp-index.exercised.did`.
+Preserve its optional spender. Settlement requires an explicit empty Candid
+option (`[]`). The browser history projection skips Burn details and cannot
+supply this evidence. Missing or malformed evidence keeps the notification
+pending for read-only reconciliation.
 Only newly reserved plans reach transfer. A missing response or mismatched
 record leaves the reservation outstanding. Inspect the original plan and
 reconcile its exact evidence through the journal. Never repeat a transfer

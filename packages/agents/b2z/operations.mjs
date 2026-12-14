@@ -167,7 +167,7 @@ export function operatingJournal(db, wallet, clock){
         const {plan,block}=active(id,'notify_pending');
         const b=burn.transaction.operation.Burn;
         check(typeof burn.id==='bigint'&&burn.id>BigInt(block)&&b?.from===plan.to&&
-          b.amount.e8s===plan.amount&&!b.spender?.length,'CMC_BURN_MISMATCH');
+          b.amount.e8s===plan.amount&&Array.isArray(b.spender)&&b.spender.length===0,'CMC_BURN_MISMATCH');
         check(walletAfter===plan.walletBalance-plan.amount-plan.fee&&
           typeof creditedCycles==='bigint'&&creditedCycles>0n&&
           creditEvidence.target===plan.target&&creditEvidence.block===BigInt(block)&&
