@@ -1,0 +1,96 @@
+{
+  "observed_at": "2026-12-14T08:32:41.225Z",
+  "origin": "https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/",
+  "rules": 21,
+  "backend_source": "596dee08ec65fd4afa455a1ddbd25055b32821dc",
+  "backend_tree": "5a7ac54f8c3bf378424dee3e129c43f26e003212",
+  "frontend_source": "e70b6ccce6dc6c10f5831776d9940733cbee210e",
+  "frontend_tree": "08f7194d7839261c2c540de6f70c78c124d5549e",
+  "installed_application": "22c1c22fa55909a7ad7c36ad8bb48d1a7c3fbba0ecf191c41b0da374b65309ec",
+  "stock_digest": "185385f09125d055dcad21e0b570a303392afe0bc37e06228d305a480b25a081",
+  "pending": null,
+  "retention": {
+    "format": 1,
+    "active": "22c1c22fa55909a7ad7c36ad8bb48d1a7c3fbba0ecf191c41b0da374b65309ec",
+    "previous": "4618dd12cc38944cb9f8ebe9ca0b593a445c370040d83db36b1c89389047e17a",
+    "observedAt": 1797235141682,
+    "legacy": null,
+    "retained": [
+      {
+        "id": "4618dd12cc38944cb9f8ebe9ca0b593a445c370040d83db36b1c89389047e17a",
+        "until": 1797322261682
+      }
+    ]
+  },
+  "compatible_application": "7d1732292add81d5d3fadbb152a18462e56aa98034863b8bcfaf0103ec62ef93",
+  "compatible_backend": "068028fade57b0c74a2130fd2ae5b3b8daa16cd3a6632c55c070a684b9ff1b64",
+  "publication": {
+    "root": "bbe9c7aa1397809866e6a17c977559640b15f6558303900036b90e5b4b3969d6",
+    "head": "29914",
+    "logical_time": "29878",
+    "source_cursor": "40647923",
+    "identity": {
+      "config_hash": "755a4eb714ebdc6ebe4e64ef6eac10e87cc509a928a2bbf8cd742726ef9c21e0",
+      "rules_hash": "639c95251ff46379a7e9ba8251ae16c742f5852a4d89e93ac4665f0614bce7d0",
+      "schema_hash": "7adb819fbb367277f6ec59515809262538c09eee71c6fa24beff596ebb88ccf7",
+      "source_id": "54d927b945f7f0e99f40544e8e909eb10a3adf93d66d59467f68c5880b3d4125"
+    },
+    "certified_operational_burn": {
+      "quality": "stale",
+      "cyclesPerDay": "825865023479",
+      "sampleCount": 12,
+      "startNs": "1797233448408511044",
+      "endNs": "1797236759234184215",
+      "detail": "55-minute sample window ending 6 minutes before certification. Approximate settled net balance decline. Last valid measurement is stale."
+    },
+    "state_sha256": "cc5db3841c4133399a207096612768773ffe3ae10ad7373d69246c5b9c88f928",
+    "accounts_with_cannons": 1,
+    "cannons": 2,
+    "balls": 2,
+    "diverters": 1,
+    "reservoirs": 4,
+    "source": {
+      "index": "qhbym-qaaaa-aaaaa-aaafq-cai",
+      "ledger": "ryjl3-tyaaa-aaaaa-aaaba-cai",
+      "subaccount": "0",
+      "network": "ic"
+    }
+  },
+  "checkpoint": "e144a84ce2293a6db2736b131e1d251bdc94199c2839bebab03b8861596f1491",
+  "backend_liquid": "2539305364585",
+  "frontend_cycles": "697955850582",
+  "pace": {
+    "nominal_milli": 10,
+    "supported_milli": 10,
+    "mode": "Trickle",
+    "admission_open": true,
+    "performance_limited": false
+  },
+  "operating_e8s": 0,
+  "gameplay_e8s": 0,
+  "paid_bootstrap": false,
+  "treasury_gate": "FAIL",
+  "diagnostic": [
+    "icrc1_balance_of: CallRejected(CallRejected { raw_reject_code: 6, reject_message: \"Call deadline has expired.\" })"
+  ],
+  "backend": {
+    "id": "s5ir5-gqaaa-aaaas-amyna-cai",
+    "module": "35561b147a5f301238143a6e1c11527501c4f53b0ee045ef42925dc6e6e3efa5",
+    "controllers": [
+      "amzih-bssz4-twanl-zf6nr-bqsnn-d7rlt-eerbc-oe7vv-uggn5-3naqo-3ae",
+      "zkkkd-i34qc-367ln-e2u7o-ezznu-dkfqh-gtfvz-cviph-6qa4v-evtfs-wqe"
+    ],
+    "chunks": [],
+    "snapshots": []
+  },
+  "frontend": {
+    "id": "s2jxj-liaaa-aaaas-amynq-cai",
+    "module": "d394ab3baaa9d6c89189c90802a77574f4147fb8f5bec0291cea3d60bf617f3b",
+    "controllers": [
+      "amzih-bssz4-twanl-zf6nr-bqsnn-d7rlt-eerbc-oe7vv-uggn5-3naqo-3ae",
+      "zkkkd-i34qc-367ln-e2u7o-ezznu-dkfqh-gtfvz-cviph-6qa4v-evtfs-wqe"
+    ],
+    "chunks": [],
+    "snapshots": []
+  }
+}
