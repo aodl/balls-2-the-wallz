@@ -6,8 +6,13 @@ export function createMinimap(canvas,camera,onNavigate=()=>{},{controller=null,o
  const ctx=canvas.getContext('2d'),image=document.createElement('canvas'),rebased=document.createElement('canvas');let revision=-1,key='',cutKey='',listeners=[],rect=canvas.getBoundingClientRect(),drag=null;
  const resize=new ResizeObserver(()=>{rect=canvas.getBoundingClientRect();key='';});resize.observe(canvas);
  const listen=(event,fn)=>{canvas.addEventListener(event,fn);listeners.push(()=>canvas.removeEventListener(event,fn));};
- const currentOrigin=()=>drag?.origin??origin(),transform=()=>diamondMap(camera.width,camera.height,rect.width,rect.height,currentOrigin(),camera.angle);
- function location(e){const map=transform(),x=e.clientX-rect.left,y=e.clientY-rect.top;return map.contains(x,y)?map.inverse(x,y):null;}
+ const currentOrigin=()=>drag?.origin??origin(),transform=(bounds=rect)=>diamondMap(camera.width,camera.height,bounds.width,bounds.height,currentOrigin(),camera.angle);
+ function location(e){
+  // ResizeObserver tracks size, but the HUD can move the canvas without resizing it.
+  const bounds=canvas.getBoundingClientRect(),map=transform(bounds);
+  const x=e.clientX-bounds.left,y=e.clientY-bounds.top;
+  return map.contains(x,y)?map.inverse(x,y):null;
+ }
  function navigate(p,immediate){if(immediate){controller?.manual();camera.centre(p.x,p.y);}else if(controller)controller.go(p,{owner:'minimap'});else camera.centre(p.x,p.y);}
  listen('pointerdown',e=>{if(e.button!==0)return;const p=location(e);if(!p)return;controller?.cancel({follow:true});drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,origin:origin(),last:p};canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});e.preventDefault();e.stopPropagation();});
  listen('pointermove',e=>{if(e.pointerId!==drag?.id)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)drag.moved=true;const p=location(e);if(drag.moved&&p){drag.last=p;navigate(p,true);}e.preventDefault();e.stopPropagation();});

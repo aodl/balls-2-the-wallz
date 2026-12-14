@@ -172,6 +172,26 @@ def suite(browser, url, out, baseline):
             after=snapshot(page)
             record(f'{size}-locate-{kind}',dict(target=target,label=label,point=point,before=before,after=after),
                    label==('Locate cannon' if kind=='cannons' else 'Locate Diverter') and all(target['hits']) and before==after and before['ready']=='true' and before['memo'] and before['handoff'] and before['copyEnabled'] and locate.is_hidden())
+            if kind=='diverters' and width in (320,360):
+                # UX-12: the canvas can move without a resize notification.
+                # Use a whole-pixel offset so pointer rounding cannot change the destination.
+                dx,dy=round(mini['width']*.74),round(mini['height']/2)
+                def pan():
+                    box=page.locator('#minimap').bounding_box()
+                    page.mouse.click(box['x']+dx,box['y']+dy)
+                    settle(page)
+                    return box,page.evaluate('[fixture.camera.x,fixture.camera.y]')
+                initial,destination=pan()
+                locate.click()
+                settle(page)
+                expect(locate).to_be_hidden()
+                other=360 if width==320 else 320
+                page.set_viewport_size(dict(width=other,height=height))
+                settle(page)
+                shifted,actual=pan()
+                record(f'{size}-overview-to-{other}',dict(before=initial,after=shifted,expected=destination,actual=actual),
+                       shifted['x']!=initial['x'] and shifted['width']==initial['width'] and shifted['height']==initial['height']
+                       and actual==destination and locate.is_visible() and snapshot(page)==before)
             page.keyboard.press('Escape')
         page.close()
     for start,end in [((844,390),(320,640)),((1528,892),(360,640))]:
