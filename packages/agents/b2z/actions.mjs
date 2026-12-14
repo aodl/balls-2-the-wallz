@@ -168,6 +168,28 @@ function reservoirSite(board, sites, account, local, offset) {
   }
 }
 
+// A straight approach is a reason to compare a guard with Wait, not a
+// prediction of an attack. Keep the existing neighbourhood and one slot.
+function guardSite(world, sites, account, local) {
+  if (!world.reservoir_ranges.length) return;
+  const rivals = new Set(world.cannons.filter(c => c.account !== account).map(c => c.cell));
+  if (!rivals.size) return;
+  const {width, height} = world;
+  for (const cell of local) {
+    if (sites.occupant(cell) !== "Reservoir" || !sites.owns(account, cell)) continue;
+    const x = cell % width, y = Math.floor(cell / width);
+    for (const [dx, dy] of [[1,0], [-1,0], [0,1], [0,-1]]) {
+      const guard = wrapSite(x + dx, y + dy, width, height);
+      if (sites.hasStructure(guard)) continue;
+      for (let distance = 2; distance <= 16; distance++) {
+        const at = wrapSite(x + dx * distance, y + dy * distance, width, height);
+        if (rivals.has(at) && !sites.reason(account, guard, {deflector: true})) return guard;
+        if (sites.occupant(at) === "Diverter") break;
+      }
+    }
+  }
+}
+
 export function candidates(
   board,
   account,
@@ -250,8 +272,12 @@ export function candidates(
       if(reservoir!==undefined)
         add("reservoir-"+reservoir,{BuildReservoir:{cell:reservoir}},"Increase current Reservoir holding on an active owned site.");
       const directions=["N","E","S","W"];
-      if(site!==undefined)
-        add("diverter-"+site,{BuildDiverter:{cell:site,direction:directions[headingOffset%4]}},"Place a Diverter clear of existing structures.");
+      const guard = guardSite(w, sites, account, local);
+      const placement = guard ?? site;
+      if (placement !== undefined)
+        add("diverter-" + placement, {BuildDiverter:{cell:placement,direction:directions[headingOffset%4]}},
+          guard === undefined ? "Place a Diverter clear of existing structures." :
+            "Guard an owned Reservoir along a nearby rival Cannon’s row or column.");
       const owned=w.deflectors.filter(d=>d.owner===sites.owner(account)&&sites.active(d.cell));
       if(owned.length){
         const d=owned[headingOffset%owned.length];
