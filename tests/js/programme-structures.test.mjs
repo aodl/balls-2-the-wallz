@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {decodeWorld,migrateCompetitiveReservoirs,migrateAuthorizationRows,migrateCompactReservoirs,
+import {decodeWorld,encodeWorld,migrateCompetitiveReservoirs,migrateAuthorizationRows,migrateCompactReservoirs,
   RULES21_CONFIG,RULES21_IDENTITY} from '../../packages/kernels/b2z/world.mjs';
 import {quoteAction,interactionIssue,typedAction,actionOptions} from '../../packages/agents/b2z/actions.mjs';
 import {evaluateActions,evaluateCompetitiveTurn} from '../../packages/agents/b2z/forecast.mjs';
@@ -80,7 +80,7 @@ test('Rules21 analysis samples legal non-adjacent sites, current prices and all 
 });
 
 import {presentationTarget} from '../../packages/agents/b2z/presentation.mjs';
-import {placeReservoir} from '../../packages/protocol/reservoir.mjs';
+import {MAX_COMPACT_RANGES,placeReservoir} from '../../packages/protocol/reservoir.mjs';
 
 test('browser targets require a current owned structure and select the actual Reservoir component',()=>{
   const receipt={status:'applied',reason:'ACCEPTED',account};
@@ -286,4 +286,22 @@ test('the existing Diverter slot can guard a nearby exposed Reservoir without ch
   const illegal=structuredClone(world);
   placeReservoir(illegal,4009);
   assert.deepEqual(guard(options(illegal)).action,guard(ordinary).action);
+});
+
+test('the same guard and quote survive the canonical Rules21 range-to-bitmap transition',()=>{
+  const state=structuredClone(world);
+  placeReservoir(state,4007);
+  // Isolated distant sites cross the encoding boundary without changing the approach.
+  for(let i=1;i<MAX_COMPACT_RANGES;i++)placeReservoir(state,100000+2*i);
+  const guard=()=>{
+    const board=new BoardAnalysis({...snapshot,world:decodeWorld(encodeWorld(state))});
+    return actionOptions(board,account,{budgetE8s:10000000n,max:8}).candidates.find(c=>c.action.BuildDiverter);
+  };
+  assert.equal(state.reservoir_ranges.length,MAX_COMPACT_RANGES);
+  const compact=guard();
+  assert.equal(compact.quote.text_memo,'DEFLECT 4008 N');
+  placeReservoir(state,100000+2*MAX_COMPACT_RANGES);
+  assert.equal(state.reservoir_ranges,undefined);
+  assert.equal(typeof state.reservoirs,'string');
+  assert.deepEqual(guard(),compact);
 });

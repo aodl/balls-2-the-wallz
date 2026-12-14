@@ -11,6 +11,7 @@ import { territoryBallCount } from "../../kernels/b2z/world.mjs";
 import { check, integer, freeze, money } from "./common.mjs";
 import { contextSites } from "../../../apps/b2z-observer/context-sites.mjs";
 import { wrapSite } from "../../protocol/structure-sites.mjs";
+import { reservoirOccupancy } from "../../protocol/reservoir.mjs";
 import { SCREEN_ORIENTATIONS, screenDirection } from "../../protocol/context-structures.mjs";
 import { deflectorDegrees } from "../../../apps/b2z-observer/deflector-policy.mjs";
 
@@ -171,7 +172,7 @@ function reservoirSite(board, sites, account, local, offset) {
 // A straight approach is a reason to compare a guard with Wait, not a
 // prediction of an attack. Keep the existing neighbourhood and one slot.
 function guardSite(world, sites, account, local) {
-  if (!world.reservoir_ranges.length) return;
+  if (!reservoirOccupancy(world).length) return;
   const rivals = new Set(world.cannons.filter(c => c.account !== account).map(c => c.cell));
   if (!rivals.size) return;
   const {width, height} = world;
