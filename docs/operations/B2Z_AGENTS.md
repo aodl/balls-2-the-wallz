@@ -121,6 +121,16 @@ conversion before resuming, then remove `RESTART`, restart with the original
 approval and confirm the hold, identities, balances and liabilities before
 removing `HOLD`. Neither marker changes the expiry. `STOP` ends authority.
 
+For the sustained runner, a supervisor `SIGTERM` requests exit and leaves
+`HOLD` in the private runner directory. Restart with the original approval
+and journal. Confirm the hold, reconcile any interrupted transfers and
+check the browser witness before removing the hold. A failed witness
+remains missing. If the worker was killed abruptly, establish the hold
+before restarting. Never infer settlement or permission to retry from exit
+status. `SIGINT`, a permanent stop, expiry or inability to establish a hold
+prevents resumption. The historical four-player pilot still treats both
+signals as permanent stops.
+
 Keep programme distribution and CMC conversion in the trusted launcher.
 Use `tools/b2z_funding.mjs` under the same lock with the verified operator
 account. Supply authenticated Ledger and Index access. For conversion use

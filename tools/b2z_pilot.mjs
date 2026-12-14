@@ -94,6 +94,31 @@ export function appendEpisode(dir,line,limit=16*1024*1024){
  appendFileSync(file,line,{mode:0o600,flush:true});
 }
 
+// A supervisor may recycle the worker. Require a deliberate release of HOLD
+// before another turn, even if the interrupted observer or witness throws.
+export function bindRunnerSignals(dir,executor,requestExit){
+ const signal=name=>{
+  const hold=join(dir,'HOLD');
+  let resume=false;
+  if(name==='SIGTERM' && executor.sustained && executor.isApproved() &&
+     !executor.stopped() && !existsSync(join(dir,'STOP'))){
+   try{
+    writeFileSync(hold,'Supervisor termination. Reconcile before resuming.\n',
+      {flag:'wx',mode:0o600,flush:true});
+    resume=true;
+   }catch(error){
+    // Never overwrite an operator hold or assume a failed write blocked dispatch.
+    resume=error.code==='EEXIST' && existsSync(hold);
+   }
+  }
+  requestExit(resume);
+  if(!resume && !executor.stopped())executor.emergency_stop();
+ };
+ process.on('SIGINT',signal);
+ process.on('SIGTERM',signal);
+ return ()=>{process.off('SIGINT',signal);process.off('SIGTERM',signal);};
+}
+
 export async function runPilot({campaign,approval,dir,browserDir,observer,ledger,qualifyEveryAction=false}){
 // The sustained executor owns this lock itself, including through its stdio route.
 const releaseRunner=campaign.schema==='b2z-campaign/2' && campaign.network==='ic'?null:acquireRunner(dir);
@@ -111,7 +136,9 @@ if(state.policy_hash!==executor.hash){
 }
 state.campaign=campaign.id;
 state.revision=campaign.revision;
-const phase=executor.sustained?RESERVOIR_POLICY_VERSION:(process.env.B2Z_PILOT_PHASE??'js-reference-1');if(state.policy_phase!==phase){episode({kind:'experiment_phase',before:state.policy_phase??'initial-js-reference',after:phase,prior_policy_state:{histories:state.histories,baselines:state.baselines,heading_cursor:state.heading_cursor??{}},note:'Planning/measurement phase changed; frozen budget, expiry, journal and private past episodes retained.'});state.policy_phase=phase;if(!executor.sustained){state.histories={};state.baselines={};state.heading_cursor={};}}let stop=false,completed=false,restart=false;process.on('SIGTERM',()=>{stop=true;});process.on('SIGINT',()=>{stop=true;});
+const phase=executor.sustained?RESERVOIR_POLICY_VERSION:(process.env.B2Z_PILOT_PHASE??'js-reference-1');if(state.policy_phase!==phase){episode({kind:'experiment_phase',before:state.policy_phase??'initial-js-reference',after:phase,prior_policy_state:{histories:state.histories,baselines:state.baselines,heading_cursor:state.heading_cursor??{}},note:'Planning/measurement phase changed; frozen budget, expiry, journal and private past episodes retained.'});state.policy_phase=phase;if(!executor.sustained){state.histories={};state.baselines={};state.heading_cursor={};}}
+let stop=false,completed=false,restart=false;
+const unbind=bindRunnerSignals(dir,executor,resume=>{stop=true;restart=resume;});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),until=async(fn,ms)=>{const end=Date.now()+ms;while(Date.now()<end&&!stop){const r=await fn();if(r)return r;await sleep(1000);}throw Error('BOUNDED_WITNESS_WAIT');};
 function totals(rows){const t=executor.totals(rows);return{...t,remaining_e8s:BigInt(campaign.total_max_e8s)-t.total_e8s};}
 function remaining(alias,t=totals(),allocations=executor.sustained?executor.allocations():null){
@@ -472,8 +499,9 @@ try{
   }
   status('running');await sleep(5000);
  }
+ if(restart && (!executor.isApproved() || executor.stopped() || existsSync(join(dir,'STOP'))))restart=false;
  if(!restart){
-  executor.emergency_stop();
+  if(!executor.stopped())executor.emergency_stop();
   // Reconcile only the original transfers. Leave any unresolved rows charged.
   for(const row of executor.rows()){
    if(terminal.has(row.status)||row.status==='prepared')continue;
@@ -483,6 +511,6 @@ try{
   await archiveCombat();
   observePlay(null,null,true);
  }
- completed=true;status(restart?'restarting':stop?'stopped':'expired');episode({kind:'end',reason:restart?'controlled restart; same approval/budgets required':stop?'stop requested':'campaign expiry',expenditure:totals(),aftermath:approval.aftermath});
-}catch(e){status('failed-safe');episode({kind:'fatal',error:e.message,expenditure:totals()});console.error(e.message);process.exitCode=1;}finally{observer.stop();executor.close();if(!restart)writeFileSync(join(browserDir,'..','browser-stop'),'stopped\n');releaseRunner?.();console.log(stringify({status:completed?(restart?'restart-ready':'complete'):'stopped-safe',directory:dir,aftermath:approval.aftermath}));}
+ completed=true;status(restart?'restarting':stop?'stopped':'expired');episode({kind:'end',reason:restart?(stop?'supervisor hold':'controlled restart; same approval/budgets required'):stop?'stop requested':'campaign expiry',expenditure:totals(),aftermath:approval.aftermath});
+}catch(e){status('failed-safe');episode({kind:'fatal',error:e.message,expenditure:totals()});console.error(e.message);process.exitCode=1;}finally{unbind();observer.stop();executor.close();if(!restart)writeFileSync(join(browserDir,'..','browser-stop'),'stopped\n');releaseRunner?.();console.log(stringify({status:completed?(restart?'restart-ready':'complete'):'stopped-safe',directory:dir,aftermath:approval.aftermath}));}
 }

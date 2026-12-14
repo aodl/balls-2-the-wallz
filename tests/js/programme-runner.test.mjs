@@ -77,3 +77,44 @@ test('restart recovers a committed result without demanding a routine visual sam
  assert.equal(needsOutcome(row,state,true),false);
  assert.equal(needsOutcome({...row,status:'ambiguous'},state,false),true);
 });
+
+test('supervisor termination leaves a hold, interrupt and expiry end authority',async t=>{
+  const dir=directory(t),module=new URL('../../tools/b2z_pilot.mjs',import.meta.url);
+  const child=spawn(process.execPath,['--input-type=module','-e',`
+    import {bindRunnerSignals} from '${module}';
+    import {once} from 'node:events';
+    import {readFileSync,writeFileSync,unlinkSync,symlinkSync} from 'node:fs';
+    import assert from 'node:assert/strict';
+    const dir=process.argv[1],hold=dir+'/HOLD',stop=dir+'/STOP';
+    let stopped=false,approved=true,resume;
+    const executor={sustained:true,stopped:()=>stopped,isApproved:()=>approved,emergency_stop(){stopped=true;}};
+    const unbind=bindRunnerSignals(dir,executor,value=>{resume=value;});
+    const send=async(name,expected)=>{
+      resume=undefined;
+      const received=once(process,name);
+      process.kill(process.pid,name);
+      await received;
+      assert.equal(resume,expected);
+      assert.equal(stopped,!expected);
+    };
+    const keepAlive=setInterval(()=>{},10000);
+    await send('SIGTERM',true);
+    assert.match(readFileSync(hold,'utf8'),/Reconcile/);
+    writeFileSync(hold,'existing');
+    await send('SIGTERM',true);
+    assert.equal(readFileSync(hold,'utf8'),'existing');
+    await send('SIGINT',false);
+    await send('SIGTERM',false);
+    stopped=false;writeFileSync(stop,'stop');
+    await send('SIGTERM',false);
+    stopped=false;unlinkSync(stop);approved=false;
+    await send('SIGTERM',false);
+    stopped=false;approved=true;executor.sustained=false;
+    await send('SIGTERM',false);
+    stopped=false;executor.sustained=true;unlinkSync(hold);symlinkSync('missing',hold);
+    await send('SIGTERM',false);
+    unbind();
+    clearInterval(keepAlive);
+  `,dir],{stdio:'inherit',timeout:15000,killSignal:'SIGKILL'});
+  assert.deepEqual(await once(child,'exit'),[0,null]);
+});
