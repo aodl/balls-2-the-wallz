@@ -49,7 +49,10 @@ follow dialogue are removed. A conspicuous 52px nonblocking spinner covers cold
 acquisition and genuine catch-up, and truthful waiting when active balls have no
 remaining verified coverage. Transient delivery retries automatically for as long
 as necessary; integrity failures remain blocking. The toroidal minimap has no
-canonical-cut border. Historical captures retain their own source identities.
+canonical-cut border. Minimap clicks and drags use the current canvas position,
+including when the HUD moves it without changing its dimensions. With the same
+map cut and orientation, the same local point must reach the same world position.
+Historical captures retain their own source identities.
 
 Latest authenticated world/financial authority, authenticated historical playback,
 missing coverage, delivery interruption, verification failure and optional public
@@ -70,7 +73,7 @@ telemetry are separate states. None is permission to calculate future gameplay.
 | UX-09 | No transaction reporting/index entry; instructions are not payment evidence. | `handoff.mjs`; legacy migration, account history and browser absence assertions |
 | UX-10 | Exact prices, fee, retention risk and restrictions at the handoff. | canonical `quoteV6`, `arcade.mjs:paymentWarning`, wallet panel; `payment-warning.test.mjs` and actual action-card narrow-screen/fee/legality checks |
 | UX-11 | Accessible/reduced-motion UI retains essential live updates. | semantic panel, `shell.mjs`; keyboard, zoom, reduced-motion browser checks |
-| UX-12 | Exact ownership at every zoom, non-repeating seamless torus, persistent overview and shared screen-heading/picking projection. | `camera.mjs`, `interaction.mjs`, `minimap-projection.mjs`, renderer/effects; `tactical-polish.test.mjs`, `verify_tactical_grid.py`, `verify_tactical_browser.py` and existing round-trip/payment/pointer checks |
+| UX-12 | Exact ownership at every zoom, non-repeating seamless torus, persistent overview and shared screen-heading/picking projection. | `camera.mjs`, `interaction.mjs`, `minimap-projection.mjs`, renderer/effects; `tactical-polish.test.mjs`, `verify_tactical_grid.py`, `verify_tactical_browser.py`, `rail_clearance_browser.py` and existing round-trip/payment/pointer checks |
 | UX-13 | Paid state, scoping, financial integrity and authentication survive releases. | unchanged backend, certificate pipeline, scoped storage; release before/after identities and existing finance/security suites |
 
 Every change to a control, flow, status label, payment handoff, renderer or playback
