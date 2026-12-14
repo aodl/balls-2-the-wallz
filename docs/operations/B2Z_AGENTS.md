@@ -127,7 +127,11 @@ signer, player command or authority to spend.
 
 Monitoring can accept a certificate up to five minutes old. Payment
 requires at most 30 seconds of certificate age and an operational sample
-younger than 15 seconds. An unchanged game head can carry a new certificate.
+younger than 15 seconds. Passive monitoring and preparation may reuse a recent
+operational sample. At submission the sustained executor requests current
+status before checking the Ledger fee and player balance. A failed read
+blocks submission. The executor checks freshness and admission again
+immediately before signer handoff. An unchanged game head can carry a new certificate.
 A successful browser observation never extends either limit. A verified
 older certificate for the identical root cannot replace or renew the
 newer signed time. During continuous browser qualification the pilot checks the publication

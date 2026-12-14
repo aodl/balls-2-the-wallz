@@ -379,3 +379,29 @@ test('a signer cannot turn an uncertain dispatch into a cancellation by echoing 
   assert.equal(result.reserved_or_spent_e8s,p.plan.full_cost_e8s);
   assert.equal((await s.open().reconcile(p.plan_id)).status,'ambiguous');
 });
+
+test('sustained submission rechecks admission before Ledger reads even with a recent cached status',async t=>{
+  const {VerifiedObserver}=await import('../../packages/agents/b2z/observer.mjs');
+  const s=setup(t), e=s.open();
+  let reads=0, open=true;
+  const status=new VerifiedObserver({connection:{async readStatus(){
+    reads++;
+    return {run:{running:true,pace:{admission_open:open},last_error:[],world_transition:false},
+      source:{binding_checked:true,last_error:[],pending_records:0,admitted_to_exclusive:0n}};
+  }}});
+  s.observer.operational=async options=>{
+    const current=s.observer.current;
+    current.operational=await status.operational(options);
+    current.operational_observed_at_ms=1000000;
+  };
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const p=await e.prepare_action(first,joinAction);
+  open=false;
+  s.ledger.fee=async()=>assert.fail('closed admission must stop before Ledger checks');
+  await s.observer.operational();
+  assert.equal(reads,1);
+  await assert.rejects(e.submit_action(p.plan_id,s.campaign.id),/GAME_ADMISSION_CLOSED/);
+  assert.equal(reads,2);
+  assert.equal(s.calls,0);
+  assert.equal(e.row(p.plan_id).status,'prepared');
+});

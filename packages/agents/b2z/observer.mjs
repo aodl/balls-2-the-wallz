@@ -167,6 +167,19 @@ export class VerifiedObserver{
  async persistFloor(ticket,raw){if(!this.store)return;await mkdir(this.store,{recursive:true,mode:0o700});await durableFile(join(this.store,'floor.json'),stringify({policy:{network:this.policy.network,canister_id:this.policy.canister_id},publication_hex:Buffer.from(raw.publication).toString('hex'),certificate_hex:Buffer.from(raw.certificate).toString('hex'),...(raw.operationalBurn?{operational_burn_hex:Buffer.from(raw.operationalBurn).toString('hex')}:{}),certificate_ns:ticket.certificate_time_ns}));}
  start(intervalMs=5000){check(intervalMs>=1000&&intervalMs<=15000,'OBSERVER_POLL_BOUND');if(this.timer)return;this.backgroundIntervalMs=intervalMs;this.timer=setInterval(()=>{this.refresh({idle:true}).then(()=>this.operational()).catch(e=>{this.fatalError=e;this.stop();});},intervalMs);}
  stop(){if(this.timer){clearInterval(this.timer);this.timer=null;}}
- async operational(){if(this.connection.readStatus){let operational=this.operCache?.value;if(!operational||Date.now()-this.operCache.at>=15000){operational=await this.#readQuery('status',()=>this.connection.readStatus());this.operCache={at:Date.now(),value:operational};}if(this.current){this.current=freeze({...this.current,operational,operational_observed_at_ms:this.operCache.at});certified.add(this.current);this.history[this.history.length-1]=this.current;}return operational;}return null;}
+ async operational({fresh=false}={}){
+  if(!this.connection.readStatus)return null;
+  if(fresh||!this.operCache?.value||Date.now()-this.operCache.at>=15000){
+   const value=await this.#readQuery('status',()=>this.connection.readStatus());
+   this.operCache={at:Date.now(),value};
+  }
+  const {at,value:operational}=this.operCache;
+  if(this.current){
+   this.current=freeze({...this.current,operational,operational_observed_at_ms:at});
+   certified.add(this.current);
+   this.history[this.history.length-1]=this.current;
+  }
+  return operational;
+ }
  analysis(local=null){check(this.current,'FRESH_OBSERVATION_REQUIRED');return new BoardAnalysis(this.current,{history:this.history,receipts:this.receipts,local});}
 }
