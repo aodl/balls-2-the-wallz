@@ -12,3 +12,36 @@ const c=f.cases.idle,short=JSON.parse(execFileSync(binary,['segment-json'],{inpu
 console.log('PASS:',comparisons,'exact fixture/forecast comparisons; native work bound returns no invented state');
 
 const w=decodeWorld(Buffer.from(f.cases.idle.state_hex,'hex'));const b=new BoardAnalysis({world:w,configuration:PLAYABILITY_CONFIG,reference:{...PLAYABILITY_IDENTITY,source_cursor:0n,head:1n,root:'native-identity-negative'},trust:'local-synthetic',events:{events:[],receipts:[]},gaps:[]});const negativeOptions={choices:[{id:'wait',action:{Wait:{}},quote:{amount_e8s:0n}}],maxCandidates:1,horizon:1,maxMs:1000};await evaluateActions(b,accounts[0],negativeOptions);process.env.B2Z_AGENT_NATIVE_SHA256='00'.repeat(32);await assert.rejects(evaluateActions(b,accounts[0],negativeOptions),/NATIVE_FORECAST_IDENTITY/);delete process.env.B2Z_AGENT_NATIVE_SHA256;console.log('PASS: native artifact mismatch fails closed');
+
+// The three Rules21 schedules share a first turn without orders. Two later
+// branches may also share the same opponent input before our own admission.
+{
+  const {migrateCompetitiveReservoirs,migrateAuthorizationRows,migrateCompactReservoirs,
+    RULES21_CONFIG,RULES21_IDENTITY} = await import('../packages/kernels/b2z/world.mjs');
+  const prior = JSON.parse(readFileSync('tests/fixtures/b2z-delegation-v18.json')).execution;
+  const world = migrateCompetitiveReservoirs(migrateAuthorizationRows(
+    migrateCompactReservoirs(decodeWorld(Buffer.from(prior.state,'hex')))));
+  const snapshot = {world,configuration:RULES21_CONFIG,reference:{...RULES21_IDENTITY,
+    root:'native-prefix',head:1n,source_cursor:100n},
+    operational:{run:{running:true,pace:{nominal_milli:10,admission_open:true}}}};
+  const board = new BoardAnalysis(snapshot), account = world.cannons[0].account;
+  const choices = [{Wait:{}},{BuildReservoir:{cell:4003}},{BuildDiverter:{cell:4008,direction:'E'}}]
+    .map(action=>({id:Object.keys(action)[0],action,quote:quoteAction(snapshot,account,action)}));
+  const options = {choices,horizon:3,maxMs:5000,includeStates:true,cacheResults:false};
+  delete process.env.B2Z_AGENT_NATIVE;
+  const reference = await evaluateActions(board,account,options);
+  process.env.B2Z_AGENT_NATIVE = binary;
+  const native = await evaluateActions(board,account,options);
+  assert.equal(reference.status,'complete');
+  assert.equal(native.status,'complete');
+  assert.deepEqual(encodeCanonical(native.forecasts),encodeCanonical(reference.forecasts));
+  assert.equal(native.measurements.total_work,reference.measurements.total_work);
+  const costs = native.measurements.scenario_costs;
+  assert.ok(costs.some(s=>s.reused_segments>0));
+  assert.ok(costs.every(s=>s.reused_segments<=2 && (!s.reused_segments || s.reported_work>0)));
+  assert.ok(reference.measurements.scenario_costs.every(s=>s.reused_segments===0));
+  const limited = await evaluateActions(board,account,{...options,maxWork:native.measurements.total_work-1});
+  assert.notEqual(limited.status,'complete');
+  assert.ok(limited.measurements.total_work<native.measurements.total_work);
+  console.log('PASS: shared native openings match JS and retain logical work limits');
+}

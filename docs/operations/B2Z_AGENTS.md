@@ -354,6 +354,15 @@ code in a terminable worker. No approximate physics or on-chain hypothetical cal
 is added. Limits are at most 16 candidates/16 ticks/1,000,000 work units/5.3 seconds.
 Results distinguish complete, bounded partial, timeout and per-scenario error.
 
+Within one comparison the native worker can reuse at most two completed
+opening segments before the player's order. The starting state, ordered inputs,
+context and elapsed observation must all match exactly. A segment is eligible
+for storage only when the combined hex lengths of its input, context and
+output fit in 1,048,576 characters. Each reuse still counts its full logical
+work against the remaining allowance. The per-scenario `reused_segments`
+count records these hits separately from whole-scenario reuse. Nothing in
+this temporary store carries across worker requests.
+
 `measurements.scenario_costs` attributes each delivered row's elapsed wall time and
 reported cursor work; `candidate_costs` sums those samples. `segment_ms` includes
 the existing segment wrapper (serialization and subprocess time on the Rust path),
