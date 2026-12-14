@@ -229,14 +229,16 @@ test('runner suspension during approval and immediately before signing can only 
  assert.equal(e.row(p.plan_id).status,'prepared');
  assert.equal(s.calls,0);
  allowed=true;
- let denied=false;
+ let dispatches=0;
  s.ledger.submit=async(plan,{canDispatch})=>{
   allowed=false;
-  denied=!canDispatch();
-  return {status:'rejected',error:'Cancelled before dispatch'};
+  if(canDispatch())dispatches++;
+  throw Error('unexpected permission result');
  };
- assert.equal((await e.submit_action(p.plan_id,s.campaign.id,{dispatchAllowed})).status,'ledger_rejected');
- assert.equal(denied,true);
+ const result=await e.submit_action(p.plan_id,s.campaign.id,{dispatchAllowed});
+ assert.equal(result.status,'cancelled');
+ assert.equal(result.error,'PILOT_HELD_OR_STOPPING');
+ assert.equal(dispatches,0);
  assert.equal(e.totals().total_e8s,0n);
 });
 
@@ -483,3 +485,83 @@ test('a stopped handoff stays charged across restart and a delayed receipt after
   assert.equal(next.totals().total_e8s,plan.full_cost_e8s);
   assert.equal(sends,1);
 });
+import {playerEligibility} from '../../tools/b2z_pilot.mjs';
+
+for(const [loss,reason] of [['head','HEAD_CHANGED_REPREPARE'],['expiry','PROPOSAL_EXPIRED'],['hold','PILOT_HELD_OR_STOPPING']]){
+ test('unsigned '+loss+' during signer lookup preserves eligibility across restart',async t=>{
+  const s=setup(t),e=s.open();
+  s.observer.current.reference.root='start';
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const p=await e.prepare_action(first,joinAction);
+  let allowed=true,dispatches=0;
+  s.ledger.submit=async(plan,{canDispatch})=>{
+    if(loss==='head')s.observer.current={...s.observer.current,
+      reference:{...s.observer.current.reference,root:'advanced'}};
+    if(loss==='expiry')s.advance(s.campaign.proposal_ttl_seconds);
+    if(loss==='hold')allowed=false;
+    if(!canDispatch())return {status:'rejected',error:'Cancelled before signing/dispatch'};
+    dispatches++;
+    throw Error('unexpected permission');
+  };
+  const result=await e.submit_action(p.plan_id,s.campaign.id,{dispatchAllowed:()=>allowed});
+  assert.equal(dispatches,0);
+  e.close();
+  const next=s.open();
+  assert.deepEqual(playerEligibility(first,next.rows(),next.allocations().get(first)),{firstEntry:true});
+  assert.equal(result.status,'cancelled');
+  assert.equal(result.error,reason);
+  assert.equal(next.totals().total_e8s,0n);
+  await assert.rejects(next.submit_action(p.plan_id,s.campaign.id),/NO_FRESH_TRANSFER/);
+  s.advance(61);
+  const fresh=await next.prepare_action(first,joinAction);
+  assert.notEqual(fresh.plan_id,p.plan_id);
+ });
+}
+
+test('a Ledger refusal after permission stays distinct from unsigned cancellation',async t=>{
+  const s=setup(t),e=s.open();
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const p=await e.prepare_action(first,joinAction);
+  s.ledger.submit=async(plan,{canDispatch})=>{
+    assert.ok(canDispatch());
+    return {status:'rejected',error:'Cancelled before signing/dispatch'};
+  };
+  assert.equal((await e.submit_action(p.plan_id,s.campaign.id)).status,'ledger_rejected');
+  assert.deepEqual(playerEligibility(first,e.rows(),e.allocations().get(first)),{blocked:'ledger_rejected'});
+});
+
+test('a superseding world invalidates the old decision before pricing or population checks',async t=>{
+  const s=setup(t),e=s.open({...s.campaign,max_cannons_per_player:1});
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const p=await e.prepare_action(first,joinAction);
+  const old=s.observer.current;
+  s.observer.current={...old,reference:{...old.reference,root:'later'},
+    world:{...old.world,cannons:[...old.world.cannons,{account:players[0].account_identifier}]}};
+  await assert.rejects(e.submit_action(p.plan_id,s.campaign.id),/HEAD_CHANGED_REPREPARE/);
+  assert.equal(e.action_status(p.plan_id).status,'prepared');
+  assert.equal(s.calls,0);
+});
+
+for(const loss of ['stop','campaign expiry']){
+ test(loss+' inside permission denies signing and cannot restart play',async t=>{
+  const s=setup(t),e=s.open();
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const p=await e.prepare_action(first,joinAction);
+  let dispatches=0;
+  s.ledger.submit=async(plan,{canDispatch})=>{
+    if(loss==='stop')e.emergency_stop();else s.advance(604800);
+    if(canDispatch())dispatches++;
+    throw Error('unexpected permission');
+  };
+  const result=await e.submit_action(p.plan_id,s.campaign.id);
+  assert.equal(dispatches,0);
+  assert.equal(result.status,'cancelled');
+  assert.equal(result.error,'PROGRAMME_EXPIRED_OR_STOPPED');
+  e.close();
+  const next=s.open();
+  assert.equal(next.totals().total_e8s,0n);
+  await assert.rejects(next.prepare_action(first,joinAction),
+    {message:loss==='stop'?'EMERGENCY_STOP':'PROGRAMME_EXPIRED_OR_STOPPED'});
+  assert.equal(next.rows().length,1);
+ });
+}

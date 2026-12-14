@@ -47,9 +47,13 @@ unsubmitted choice.
 
 The executor journals the reservation before it calls the restricted signer.
 The signer must obtain permission once immediately before dispatch. If the
-executor itself rejects freshness or admission in that check, and the same
-exception returns without permission, the executor records `dispatch_denied`
-and cancels the unsigned plan. The submission attempt and original timestamp
+executor denies that check because the verified head advanced, freshness
+or admission was lost, a hold or stop intervened, or time ran out, the exact
+denial exception must return without permission. Only then does the sustained
+executor record `dispatch_denied` and cancel the unsigned plan.
+A hold still requires deliberate release. Stop and campaign expiry still
+end play. A genuine Ledger refusal still blocks the affected player.
+The submission attempt and original timestamp
 remain auditable. A subsequent decision needs a new plan. An unknown error,
 a signer failure after permission, a restart during submission or a missing
 Index match cannot establish cancellation. Keep the liability until reconciled.
