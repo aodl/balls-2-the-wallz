@@ -395,21 +395,22 @@ export class GameExecutor {
     return this.tx(() => {
       const now=this.clock();
       this.guardProgramme(now);
-      return this.cancelExpiredProposals(now);
+      return this.#cancelUnsubmitted(now);
     });
   }
-  cancelExpiredProposals(now) {
-    const expired=[];
+  #cancelUnsubmitted(now) {
+    const stopped=this.sustained && this.stopped();
+    const cancelled=[];
     for (const row of this.rows()) {
-      if (row.status!=="prepared" || parse(row.plan).expires_ns>now) continue;
+      if (row.status!=="prepared" || (!stopped && parse(row.plan).expires_ns>now)) continue;
       const updated=this.db.prepare(
-        "UPDATE plans SET status='cancelled',error='unsubmitted proposal expired' WHERE id=? AND status='prepared' AND submitted_ns IS NULL"
-      ).run(row.id);
+        "UPDATE plans SET status='cancelled',error=? WHERE id=? AND status='prepared' AND submitted_ns IS NULL AND block_index IS NULL AND receipt IS NULL"
+      ).run(stopped ? "programme stopped before dispatch" : "unsubmitted proposal expired",row.id);
       check(updated.changes===1,"UNSUBMITTED_PROPOSAL_REQUIRED");
-      this.event(row.id,"proposal_expired_before_dispatch",{});
-      expired.push(row.id);
+      this.event(row.id,stopped ? "proposal_stopped_before_dispatch" : "proposal_expired_before_dispatch",{});
+      cancelled.push(row.id);
     }
-    return expired;
+    return cancelled;
   }
   async prepare_action(player, action, {expectedRoot}={}) {
     action = typedAction(action);
@@ -472,7 +473,7 @@ export class GameExecutor {
     this.tx(() => {
       this.guardProgramme(n);
       if (expectedRoot!==undefined) check(this.observer.current.reference.root===expectedRoot,"DECISION_HEAD_CHANGED");
-      this.cancelExpiredProposals(n);
+      this.#cancelUnsubmitted(n);
       const active = this.rows();
       // Never insert the first row that restart would refuse to reconcile.
       check(active.length < PLAN_LIMIT, "JOURNAL_PLAN_BOUND");
@@ -577,6 +578,7 @@ export class GameExecutor {
     if (this.sustained) {
       check(plan.identity.root===current.reference.root, "HEAD_CHANGED_REPREPARE");
       const balance = await this.ledger.balance(plan.account);
+      check(!this.stopped(), "EMERGENCY_STOP");
       check(typeof balance==="bigint" && balance>=plan.full_cost_e8s, "INSUFFICIENT_PLAYER_FUNDS");
       const allocation=this.allocations().get(plan.player);
       const debits=this.totals().players[plan.player]-plan.full_cost_e8s;
@@ -814,6 +816,9 @@ export class GameExecutor {
       .prepare("UPDATE campaigns SET stopped=1 WHERE id=?")
       .run(this.campaign.id);
     this.event(null, "emergency_stop");
+    // Persist the stop first. A journal inconsistency during closeout must
+    // never roll back the signing fence or release an uncertain transfer.
+    if (this.sustained) this.tx(() => this.#cancelUnsubmitted(this.clock()));
     return { stopped: true, liabilities: this.totals() };
   }
   close() {

@@ -55,6 +55,13 @@ a signer failure after permission, a restart during submission or a missing
 Index match cannot establish cancellation. Keep the liability until reconciled.
 Never use this distinction to reclassify an earlier ambiguous row.
 
+At final stop, including campaign expiry, the sustained executor records the
+stop before releasing unused reservations. Only prepared proposals with no
+submission timestamp, block or receipt are cancelled. The journal keeps the
+plan and a cancellation event. Allocations remain earmarked. Reconcile any
+submitted transfers under their original IDs even after expiry. A maintenance
+hold or controlled restart keeps the same campaign and ordinary proposal TTL.
+
 First participation uses an affordable, single-Ball initial Cannon. The
 three scenarios must each show complete application and surviving active
 territory, a Cannon and a Ball. The recorded short-horizon utility can be
