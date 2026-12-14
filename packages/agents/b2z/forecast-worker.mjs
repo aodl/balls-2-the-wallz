@@ -58,6 +58,7 @@ function simulateSegment({
   native,
   remainingWork,
   remainingMs,
+  openings,
 }) {
   if (native) {
     if (remainingMs < 10) return { status: "bounded_incomplete", used: 0 };
@@ -68,6 +69,15 @@ function simulateSegment({
       observed_ns: String(elapsed),
       max_work: Math.max(1, remainingWork),
     };
+    // Only completed segments from this comparison can be shared. The
+    // remaining budget need not be identical, but must cover all the work.
+    const saved = openings?.find(({input, result}) =>
+      result.used <= remainingWork &&
+      input.observed_ns === request.observed_ns &&
+      input.context_hex === request.context_hex &&
+      input.inputs_hex === request.inputs_hex &&
+      input.initial_hex === request.initial_hex);
+    if (saved) return {...saved.result, reused: true};
     let response;
     try {
       response = JSON.parse(
@@ -86,7 +96,7 @@ function simulateSegment({
     }
     if (response.status !== "complete")
       return { status: "bounded_incomplete", used: response.used };
-    return {
+    const result = {
       status: "complete",
       used: response.used,
       output: {
@@ -95,6 +105,12 @@ function simulateSegment({
         scores: Buffer.from(response.scores_hex, "hex"),
       },
     };
+    // Bound retained hex plus result bytes even for large worlds.
+    if (openings && openings.length < 2 &&
+        request.initial_hex.length + request.inputs_hex.length + request.context_hex.length +
+        response.state_hex.length + response.events_hex.length + response.scores_hex.length <= 1_048_576)
+      openings.push({input: request, result});
+    return result;
   }
   const cursor = new B2zCursor(encodeWorld(world), inputs, context),
     deadline = performance.now() + remainingMs;
@@ -130,7 +146,8 @@ parentPort.on(
       taskWork = 0,
       simulationMs = 0,
       summaryStart = 0;
-    const taskMetrics = [];
+    const taskMetrics = [], openings = [];
+    let reused = 0;
     const native = process.env.B2Z_AGENT_NATIVE;
     const engine = native
       ? {
@@ -156,6 +173,7 @@ parentPort.on(
         status: result.status,
         cache_hit: result.forecast_cache_hit === true,
         reported_work: totalWork - taskWork,
+        reused_segments: reused,
         elapsed_ms: elapsedMs,
         segment_ms: simulationMs,
         summary_ms: summaryStart ? performance.now() - summaryStart : 0,
@@ -181,6 +199,7 @@ parentPort.on(
       for (const scenario of scenarios) {
         taskStart = performance.now();
         taskWork = totalWork;
+        reused = 0;
         simulationMs = 0;
         summaryStart = 0;
         const before = snapshot.world;
@@ -306,12 +325,18 @@ parentPort.on(
                 context,
                 elapsed,
                 native,
+                // Before our order, scenarios can share the opening tick
+                // and the public opponent response on the following tick.
+                openings: (tick === 0 || (tick === 1 && opponent)) &&
+                  (choice.action.Wait !== undefined || tick < scenario.delay_ticks)
+                  ? openings : undefined,
                 remainingWork: maxWork - totalWork,
                 remainingMs: maxMs - (performance.now() - started),
               });
             } finally {
               simulationMs += performance.now() - segmentStart;
             }
+            if (simulated.reused) reused++;
             totalWork += simulated.used;
             if (simulated.status !== "complete") {
               status = "bounded_incomplete";
