@@ -897,6 +897,9 @@ impl Cursor {
         Ok(())
     }
     pub fn work(&mut self) -> Result<()> {
+        self.work_in_step(None)
+    }
+    fn work_in_step(&mut self, cache: Option<&mut crate::world::CheckedOwners>) -> Result<()> {
         if self.world.version >= 6 && self.v6_work()? {
             return Ok(());
         }
@@ -1080,7 +1083,7 @@ impl Cursor {
                     .collect();
                 due.sort_by_key(|p| (p.owner, p.ball, p.id));
                 if due.is_empty() {
-                    self.world.validate()?;
+                    self.world.validate_in_step(cache)?;
                     return self.restart_search();
                 }
                 let p = &due[0];
@@ -1302,11 +1305,12 @@ impl Cursor {
             return Err("work budget".into());
         }
         let mut used = 0;
+        let mut checked = Default::default();
         while self.phase != "done" && used < budget {
             let batched = (self.world.version >= 5
                 && matches!(self.phase.as_str(), "search" | "resolve"))
             .then(|| self.phase.clone());
-            self.work()?;
+            self.work_in_step(Some(&mut checked))?;
             // Preserve the v5 bounded 64-entity chunk in v6 as well. Larger
             // populations yield between chunks; the per-Step budget stays
             // unchanged and every topology/purchase continuation still yields.
@@ -1314,7 +1318,7 @@ impl Cursor {
                 if batched.as_ref() != Some(&self.phase) {
                     break;
                 }
-                self.work()?;
+                self.work_in_step(Some(&mut checked))?;
             }
             used += 1;
         }

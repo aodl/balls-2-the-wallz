@@ -287,6 +287,12 @@ fn within_cell(b: &Ball, t: &Rat, width: usize) -> bool {
     };
     inside(x, b.cell % width) && inside(y, b.cell / width)
 }
+
+/// Private to one Cursor::step call. Only the ownership checks use this
+/// entry. Time, Balls, structures and lifecycle are still checked every time.
+#[derive(Default)]
+pub(crate) struct CheckedOwners(Option<(ScaledOwnership, BTreeSet<u32>)>);
+
 impl World {
     pub fn player_for_cannon(&self, id: u32) -> Option<u32> {
         if self.version >= 6 {
@@ -565,6 +571,9 @@ impl World {
     }
     /// For resolved states only. Topology continuation snapshots may be transiently disconnected.
     pub fn validate(&self) -> Result<()> {
+        self.validate_in_step(None)
+    }
+    pub(crate) fn validate_in_step(&self, cache: Option<&mut CheckedOwners>) -> Result<()> {
         let fail = |s: &str| -> Result<()> { Err(s.into()) };
         if ![3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].contains(&self.version)
             || (self.version == 4 && (self.width != 32 || self.height != 32))
@@ -578,7 +587,14 @@ impl World {
         {
             return fail("world dimensions/version");
         }
-        if self.version >= 5 {
+        // Dimensions and format eligibility were checked above. Rules21 always
+        // uses a 1000 x 1000 grid. Compare all ownership fields, including counts.
+        let cache = cache.filter(|_| self.version == 13);
+        let prior = cache
+            .as_ref()
+            .and_then(|c| c.0.as_ref())
+            .filter(|(o, _)| self.ownership.as_ref() == Some(o));
+        if self.version >= 5 && prior.is_none() {
             let o = self.ownership.as_ref().unwrap();
             if o.format != "scaled32-v1"
                 || o.source_width != 32
@@ -690,18 +706,28 @@ impl World {
                 return fail("disconnected territory");
             }
         }
-        if self
-            .ownership_counts()
-            .iter()
-            .any(|(owner, _)| !ids.contains(owner))
-            || self.ownership.as_ref().is_some_and(|o| {
-                o.base
-                    .iter()
-                    .chain(o.overrides.iter().map(|p| &p.owner))
-                    .any(|owner| *owner != 0 && !ids.contains(owner))
-            })
-        {
-            return fail("unknown cell owner");
+        // A Cannon can move or disappear without an ownership edit.
+        // Always reconstruct the anchor IDs before reusing the owner check.
+        if !prior.is_some_and(|(_, saved)| saved == &ids) {
+            if self
+                .ownership_counts()
+                .iter()
+                .any(|(owner, _)| !ids.contains(owner))
+                || self.ownership.as_ref().is_some_and(|o| {
+                    o.base
+                        .iter()
+                        .chain(o.overrides.iter().map(|p| &p.owner))
+                        .any(|owner| *owner != 0 && !ids.contains(owner))
+                })
+            {
+                return fail("unknown cell owner");
+            }
+            if let (Some(cache), Some(o)) = (cache, self.ownership.as_ref()) {
+                // Bound scratch allocation even on highly fragmented boards.
+                if o.overrides.len() <= 4096 {
+                    cache.0 = Some((o.clone(), ids.clone()));
+                }
+            }
         }
         last = 0;
         for b in &self.balls {
@@ -892,6 +918,45 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn step_ownership_rechecks_changes_and_keeps_dynamic_validation() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../tests/fixtures/b2z-delegation-v18.json"
+        ))
+        .unwrap();
+        let original = World::decode(
+            &dtr_wire::unhex(fixture["execution"]["state"].as_str().unwrap()).unwrap(),
+        )
+        .unwrap();
+        let compact = crate::reservoirs::migrate_compact(original).unwrap();
+        let old = crate::delegation_v20::migrate(compact).unwrap();
+        let mut checked = CheckedOwners::default();
+        old.validate_in_step(Some(&mut checked)).unwrap();
+        assert!(checked.0.is_none());
+        let initial = crate::reservoirs::migrate_competitive(old).unwrap();
+        initial.validate_in_step(Some(&mut checked)).unwrap();
+        assert!(checked.0.is_some());
+
+        let mut reject = |edit: fn(&mut World)| {
+            let mut changed = initial.clone();
+            edit(&mut changed);
+            let expected = changed.validate().unwrap_err();
+            assert_eq!(
+                changed.validate_in_step(Some(&mut checked)).unwrap_err(),
+                expected
+            );
+            initial.validate_in_step(Some(&mut checked)).unwrap();
+        };
+        reject(|w| w.ownership.as_mut().unwrap().counts[0].cells += 1);
+        reject(|w| w.ownership.as_mut().unwrap().overrides[0].owner = u32::MAX);
+        reject(|w| w.ownership.as_mut().unwrap().base[0] = u32::MAX);
+        reject(|w| w.ownership.as_mut().unwrap().source_width = 0);
+        reject(|w| w.cannons.clear());
+        reject(|w| w.balls[0].owner = u32::MAX);
+        reject(|w| w.width -= 1);
+        reject(|w| w.time = Rat::integer(-1));
+    }
 
     #[test]
     fn cell_bounds_agree_with_independent_rational_positions() {
