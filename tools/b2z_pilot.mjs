@@ -28,6 +28,13 @@ export function needsOutcome(row,state,continuous){
    (continuous&&!state.witnessed[row.id]&&['applied','partially_applied'].includes(row.status));
 }
 
+// The verified head can advance during forecasting or during preparation refresh.
+export function decisionExpired(player,selectedRoot,reference,episode){
+ if(selectedRoot===reference.root)return false;
+ episode({kind:'decision_expired_before_preparation',player,selectedRoot,reference});
+ return true;
+}
+
 export function routineSampleDue(state,player,reason,now){
  const last=state.sampled[player+'/'+reason];
  // A shared long cooldown can repeatedly skip the same seats in a regular rotation.
@@ -356,15 +363,12 @@ async function archiveCombat(){
 }
 async function pay(player,action,selection,selectedRoot=observer.current.reference.root){
  canPay();
- if(selectedRoot!==observer.current.reference.root)return;
+ if(decisionExpired(player.alias,selectedRoot,observer.current.reference,episode))return;
  const continuous=continuousWitness();
  if(continuous)await warmBrowser(player);
  canPay();
  await observer.refresh({preparing:true,browserWitness:continuous});
- if(selectedRoot!==observer.current.reference.root){
-  episode({kind:'decision_expired_before_preparation',player:player.alias,selectedRoot});
-  return;
- }
+ if(decisionExpired(player.alias,selectedRoot,observer.current.reference,episode))return;
  const p=await executor.prepare_action(player.alias,action,{expectedRoot:selectedRoot});
  check(p.plan.identity.root===selectedRoot,'DECISION_HEAD_CHANGED');
  episode({kind:'prepared',player:player.alias,plan:p,selection});status('prepared');

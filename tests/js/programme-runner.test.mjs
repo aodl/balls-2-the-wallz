@@ -211,3 +211,14 @@ test('supervisor termination leaves a hold, interrupt and expiry end authority',
   `,dir],{stdio:'inherit',timeout:15000,killSignal:'SIGKILL'});
   assert.deepEqual(await once(child,'exit'),[0,null]);
 });
+
+test('a superseded decision records the chosen and replacement roots before preparation',async()=>{
+ const {decisionExpired}=await import('../../tools/b2z_pilot.mjs');
+ const recorded=[],episode=row=>recorded.push(row);
+ const selected={head:59n,root:'original'},advanced={head:60n,root:'replacement'};
+ assert.equal(decisionExpired('defender',selected.root,selected,episode),false);
+ assert.deepEqual(recorded,[]);
+ assert.equal(decisionExpired('defender',selected.root,advanced,episode),true);
+ assert.deepEqual(recorded,[{kind:'decision_expired_before_preparation',player:'defender',
+  selectedRoot:selected.root,reference:advanced}]);
+});
