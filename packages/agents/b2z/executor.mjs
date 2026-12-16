@@ -200,7 +200,7 @@ export class GameExecutor {
       const now=this.clock();
       const inventory=this.#guardSpending(now);
       let solvency;
-      if (amount>0n && inventory) {
+      if (inventory && (amount>0n || inventory.allocated!==undefined)) {
         const {remaining}=inventory;
         check(funds?.operatingReserve!==undefined,"OPERATING_PREFLIGHT_REQUIRED");
         const {operatingReserve,observedNs,preflightSha256,walletBalance,walletHead}=funds;
@@ -216,8 +216,11 @@ export class GameExecutor {
       check([...current.values()].every(row=>row.settled), "DISTRIBUTION_UNRESOLVED");
       const committed=[...current.values()].reduce((sum,row)=>sum+row.full,0n);
       check(committed+full <= money(this.campaign.total_max_e8s), "CAMPAIGN_BUDGET");
-      if(solvency)check(solvency.walletBalance>=money(this.campaign.total_max_e8s)-committed-earmark+
-        solvency.operatingReserve,"DISTRIBUTION_SOLVENCY");
+      if(solvency){
+        // A pure earmark never draws distribution cash, but still uses rolling headroom.
+        const distribution=amount>0n?money(this.campaign.total_max_e8s)-committed-earmark:0n;
+        check(solvency.walletBalance>=distribution+solvency.operatingReserve,"DISTRIBUTION_SOLVENCY");
+      }
       const plan={campaign:this.campaign.id,ledger:this.campaign.ledger,player,...(solvency?{solvency}:{}),
         from:this.campaign.distribution_account,to:p.account_identifier,existing,earmark,amount,fee,created_at_time_ns:now};
       check(canonicalAccount(plan.from)===plan.from && plan.from!==plan.to, "DISTRIBUTION_SOURCE");

@@ -153,6 +153,10 @@ through confirmation and for seven days thereafter, and longer if any
 player handoff remains unresolved. Keep historical totals even when costs
 leave the window. A fresh operating preflight must protect recovery and
 any intended additional player funding within both cash and headroom.
+Even a rolling earmark funded entirely by an existing player balance needs
+fresh shared Ledger and Index cash evidence and an operating preflight.
+Protect the recovery reserve in both remaining allowance and available
+cash. The earmark uses allowance once and sends no distribution.
 No other programme spending route is enabled by this amendment.
 
 A Linux advisory lock on `runner.lock` protects the worker for its lifetime.

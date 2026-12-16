@@ -1039,7 +1039,8 @@ test('rolling allowance counts an allocation once and retains unresolved gamepla
   initializeOperations(e.db,wallet,activation);
   activateRollingGrant(e.db,wallet,activation);
   const inventory=(db,now)=>operatingJournal(db,wallet,()=>now).inventory();
-  e.reserveAllocation(first,9000000n,0n,0n);
+  e.reserveAllocation(first,9000000n,0n,0n,{
+    walletBalance:600000000n,walletHead:1n,observedNs:activation,preflightSha256:'4'.repeat(64),operatingReserve:50000000n});
   assert.equal(inventory(e.db,activation).remaining,491000000n);
   const p=await e.prepare_action(first,joinAction);
   assert.equal((await e.submit_action(p.plan_id,s.campaign.id)).status,'ambiguous');
@@ -1072,4 +1073,28 @@ test('distribution and recovery share one rolling ceiling through late Index set
   assert.equal(inventory(later+windowNs).remaining,500000000n);
   assert.equal(e.totals().earmarked_e8s,10000000n);
   assert.equal(e.totals().distribution_fees_e8s,10000n);
+});
+
+test('rolling earmark protects recovery even when no distribution is needed',async t=>{
+  const s=setup(t,activation),e=s.open(),wallet=s.campaign.distribution_account;
+  initializeOperations(e.db,wallet,activation);
+  activateRollingGrant(e.db,wallet,activation);
+  let balance=600000000n;
+  const operator={account:wallet,ledger:{balance:async a=>a===wallet?balance:11000000n,fee:async()=>10000n},
+    index:{get_account_identifier_transactions:async()=>({Ok:{balance,transactions:[{id:9n}]}})}};
+  const reserve=(operatingReserve,observedNs=activation)=>allocatePlayer(e,operator,first,11000000n,0n,0n,{
+    operatingReserve,observedNs,preflightSha256:'d'.repeat(64)});
+  await assert.rejects(reserve(490000001n),/ROLLING_CEILING/);
+  await assert.rejects(allocatePlayer(e,operator,first,11000000n,0n,0n),/OPERATING_PREFLIGHT_REQUIRED/);
+  await assert.rejects(reserve(490000000n,activation-60000000000n),/STALE_OPERATING_PREFLIGHT/);
+  balance=489999999n;
+  await assert.rejects(reserve(490000000n),/DISTRIBUTION_SOLVENCY/);
+  assert.equal(e.allocations().size,0);
+  balance=490000000n;
+  assert.equal(await reserve(490000000n),null);
+  const a=e.allocations().get(first);
+  assert.equal(a.plan.solvency.walletHead,9n);
+  assert.equal(a.full,10000000n);
+  assert.equal(a.protected,1000000n);
+  assert.equal(operatingJournal(e.db,wallet,()=>activation).inventory().remaining,490000000n);
 });
