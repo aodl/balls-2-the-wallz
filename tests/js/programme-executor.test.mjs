@@ -319,6 +319,74 @@ test('one journal survives suspension, operating credit, resumption and post-exp
   }finally{resume();}
 });
 
+function pendingConversion(e,stage){
+  const wallet=e.campaign.distribution_account,target=e.campaign.backend;
+  const ops=operatingJournal(e.db,wallet,()=>start);
+  const {id,plan:p}=ops.reserve({target,cyclesPerIcp:1000000000000n,shortfallCycles:100000000000n,
+   walletBalance:200000000n,gameplayReserve:91000000n,recoveryReserve:10000000n,
+   fee:10000n,observedNs:start,preflightSha256:'1'.repeat(64)});
+  if(stage!=='transfer_pending')ops.recordTransfer(id,{id:7n,transaction:{memo:p.memo,icrc1_memo:[],
+   created_at_time:[{timestamp_nanos:start}],operation:{Transfer:{
+    from:wallet,to:p.to,fee:{e8s:p.fee},amount:{e8s:p.amount},spender:[]}}}});
+  if(stage==='notify_pending')ops.beginNotification(id);
+}
+for(const stage of ['transfer_pending','transferred','notify_pending']){
+ for(const prepared of [false,true]){
+  test(`restart with ${stage} blocks gameplay ${prepared?'submission':'reservation'} until settlement`,async t=>{
+   const s=setup(t,start),wallet=s.campaign.distribution_account,e=s.open();
+   initializeOperations(e.db,wallet,start);
+   e.reserveAllocation(first,9000000n,0n,0n);
+   const proposal=prepared?await e.prepare_action(first,joinAction):null;
+   pendingConversion(e,stage);
+   e.close();
+   const next=s.open();
+   await assert.rejects(proposal?next.submit_action(proposal.plan_id,s.campaign.id):
+     next.prepare_action(first,joinAction),/CONVERSION_UNRESOLVED/);
+   assert.equal(s.calls,0);
+   assert.equal(next.totals().total_e8s,proposal?.plan.full_cost_e8s??0n);
+   s.advance(1+s.campaign.proposal_ttl_seconds);
+   assert.deepEqual(next.expireUnsubmitted(),proposal?[proposal.plan_id]:[]);
+   assert.equal(next.totals().total_e8s,0n);
+   const inventory=operatingJournal(next.db,wallet,()=>start).inventory();
+   assert.equal(inventory.committed,10010000n);
+   assert.equal(inventory.pending.stage,stage);
+  });
+ }
+}
+
+test('a conversion discovered at the final guard denies permission before signing',async t=>{
+ const s=setup(t,start),e=s.open();
+ initializeOperations(e.db,s.campaign.distribution_account,start);
+ e.reserveAllocation(first,9000000n,0n,0n);
+ const {plan_id}=await e.prepare_action(first,joinAction);
+ let allowed=false;
+ s.ledger.submit=async(_, {canDispatch})=>{
+  pendingConversion(e,'transfer_pending');
+  allowed=canDispatch();
+ };
+ const result=await e.submit_action(plan_id,s.campaign.id);
+ assert.equal(allowed,false);
+ assert.equal(result.status,'cancelled');
+ assert.equal(e.row(plan_id).error,'CONVERSION_UNRESOLVED');
+ assert.equal(e.totals().total_e8s,0n);
+});
+
+test('unsettled operating spend leaves gameplay reconciliation available after restart',async t=>{
+ const s=setup(t,start),e=s.open();
+ initializeOperations(e.db,s.campaign.distribution_account,start);
+ e.reserveAllocation(first,9000000n,0n,0n);
+ const {plan_id,plan}=await e.prepare_action(first,joinAction);
+ assert.equal((await e.submit_action(plan_id,s.campaign.id)).status,'ambiguous');
+ pendingConversion(e,'notify_pending');
+ e.close();
+ const next=s.open();
+ s.ledger.find=async()=>({status:'found',block_index:21n,record:{id:21n}});
+ assert.equal((await next.reconcile(plan_id)).status,'awaiting_game');
+ assert.equal(next.totals().total_e8s,plan.full_cost_e8s);
+ assert.equal(s.calls,1);
+ assert.equal(operatingJournal(next.db,s.campaign.distribution_account,()=>start).inventory().pending.stage,'notify_pending');
+});
+
 import {allocatePlayer} from '../../tools/b2z_funding.mjs';
 
 test('shared cash must cover operating recovery as well as undistributed gameplay',async t=>{
@@ -613,71 +681,3 @@ for(const loss of ['stop','campaign expiry']){
   assert.equal(next.rows().length,1);
  });
 }
-
-function pendingConversion(e,stage){
-  const wallet=e.campaign.distribution_account,target=e.campaign.backend;
-  const ops=operatingJournal(e.db,wallet,()=>start);
-  const {id,plan:p}=ops.reserve({target,cyclesPerIcp:1000000000000n,shortfallCycles:100000000000n,
-   walletBalance:200000000n,gameplayReserve:91000000n,recoveryReserve:10000000n,
-   fee:10000n,observedNs:start,preflightSha256:'1'.repeat(64)});
-  if(stage!=='transfer_pending')ops.recordTransfer(id,{id:7n,transaction:{memo:p.memo,icrc1_memo:[],
-   created_at_time:[{timestamp_nanos:start}],operation:{Transfer:{
-    from:wallet,to:p.to,fee:{e8s:p.fee},amount:{e8s:p.amount},spender:[]}}}});
-  if(stage==='notify_pending')ops.beginNotification(id);
-}
-for(const stage of ['transfer_pending','transferred','notify_pending']){
- for(const prepared of [false,true]){
-  test(`restart with ${stage} blocks gameplay ${prepared?'submission':'reservation'} until settlement`,async t=>{
-   const s=setup(t,start),wallet=s.campaign.distribution_account,e=s.open();
-   initializeOperations(e.db,wallet,start);
-   e.reserveAllocation(first,9000000n,0n,0n);
-   const proposal=prepared?await e.prepare_action(first,joinAction):null;
-   pendingConversion(e,stage);
-   e.close();
-   const next=s.open();
-   await assert.rejects(proposal?next.submit_action(proposal.plan_id,s.campaign.id):
-     next.prepare_action(first,joinAction),/CONVERSION_UNRESOLVED/);
-   assert.equal(s.calls,0);
-   assert.equal(next.totals().total_e8s,proposal?.plan.full_cost_e8s??0n);
-   s.advance(1+s.campaign.proposal_ttl_seconds);
-   assert.deepEqual(next.expireUnsubmitted(),proposal?[proposal.plan_id]:[]);
-   assert.equal(next.totals().total_e8s,0n);
-   const inventory=operatingJournal(next.db,wallet,()=>start).inventory();
-   assert.equal(inventory.committed,10010000n);
-   assert.equal(inventory.pending.stage,stage);
-  });
- }
-}
-
-test('a conversion discovered at the final guard denies permission before signing',async t=>{
- const s=setup(t,start),e=s.open();
- initializeOperations(e.db,s.campaign.distribution_account,start);
- e.reserveAllocation(first,9000000n,0n,0n);
- const {plan_id}=await e.prepare_action(first,joinAction);
- let allowed=false;
- s.ledger.submit=async(_, {canDispatch})=>{
-  pendingConversion(e,'transfer_pending');
-  allowed=canDispatch();
- };
- const result=await e.submit_action(plan_id,s.campaign.id);
- assert.equal(allowed,false);
- assert.equal(result.status,'cancelled');
- assert.equal(e.row(plan_id).error,'CONVERSION_UNRESOLVED');
- assert.equal(e.totals().total_e8s,0n);
-});
-
-test('unsettled operating spend leaves gameplay reconciliation available after restart',async t=>{
- const s=setup(t,start),e=s.open();
- initializeOperations(e.db,s.campaign.distribution_account,start);
- e.reserveAllocation(first,9000000n,0n,0n);
- const {plan_id,plan}=await e.prepare_action(first,joinAction);
- assert.equal((await e.submit_action(plan_id,s.campaign.id)).status,'ambiguous');
- pendingConversion(e,'notify_pending');
- e.close();
- const next=s.open();
- s.ledger.find=async()=>({status:'found',block_index:21n,record:{id:21n}});
- assert.equal((await next.reconcile(plan_id)).status,'awaiting_game');
- assert.equal(next.totals().total_e8s,plan.full_cost_e8s);
- assert.equal(s.calls,1);
- assert.equal(operatingJournal(next.db,s.campaign.distribution_account,()=>start).inventory().pending.stage,'notify_pending');
-});
