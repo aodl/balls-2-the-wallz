@@ -7,7 +7,7 @@ import {acquireRunner} from './runner-lock.mjs';
 import {Principal} from '@icp-sdk/core/principal';
 import {accountIdentifier} from '../../../apps/b2z-observer/identity.mjs';
 import {check,money,parse,stringify} from './common.mjs';
-import {policyHash,grantBinding,requireGrant,programmeJournal,checkJournalFiles,start,expiry,operationsCap} from './grant.mjs';
+import {policyHash,grantBinding,requireGrant,programmeJournal,checkJournalFiles,start,expiry,checkOperatingPreflight,operatingInventory} from './grant.mjs';
 
 const CMC='rkp4c-7iaaa-aaaaa-aaaca-cai';
 const beneficiaries=['s5ir5-gqaaa-aaaas-amyna-cai','s2jxj-liaaa-aaaas-amynq-cai'];
@@ -123,19 +123,7 @@ export function operatingJournal(db, wallet, clock){
     check(now>=BigInt(grant.last_ns),'OPERATOR_CLOCK_ROLLBACK');
     db.prepare('UPDATE operator_grant SET last_ns=?').run(String(now));
   }
-  function inventory(){
-    let committed=0n,pending=null;
-    for(const row of db.prepare('SELECT * FROM conversions').all()){
-      const plan=parse(row.plan);
-      check(plan.binding===binding&&policyHash(plan)===row.id,'OPERATING_PLAN_INTEGRITY');
-      committed+=plan.amount+plan.fee;
-      if(row.stage!=='settled'){
-        check(!pending,'MULTIPLE_PENDING_CONVERSIONS');
-        pending={...row,plan};
-      }
-    }
-    return {committed,remaining:operationsCap-committed,pending};
-  }
+  const inventory=()=>operatingInventory(db,binding);
   function active(id,stage){
     const row=inventory().pending;
     check(row?.id===id&&row.stage===stage,'UNEXPECTED_CONVERSION_STAGE');
@@ -150,9 +138,7 @@ export function operatingJournal(db, wallet, clock){
       recoveryReserve,observedNs,preflightSha256,walletHead}){
       return atomic((now,grant)=>{
         guard(now,grant);
-        check(typeof observedNs==='bigint'&&now>=observedNs&&now-observedNs<60000000000n,
-          'STALE_OPERATING_PREFLIGHT');
-        check(/^[0-9a-f]{64}$/.test(preflightSha256),'PREFLIGHT_EVIDENCE');
+        checkOperatingPreflight(now,observedNs,preflightSha256);
         for(const value of [shortfallCycles,cyclesPerIcp,fee,walletBalance,gameplayReserve,recoveryReserve])
           check(typeof value==='bigint'&&money(value)===value,'OPERATING_INTEGER');
         check(shortfallCycles>0n&&cyclesPerIcp>0n&&fee>0n,'NECESSARY_CONVERSION_ONLY');

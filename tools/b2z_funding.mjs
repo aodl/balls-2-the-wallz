@@ -30,7 +30,7 @@ async function transferOnce(operator,plan,memo){
   return row;
 }
 
-export async function allocatePlayer(executor,operator,player,existing,amount,fee){
+export async function allocatePlayer(executor,operator,player,existing,amount,fee,preflight){
   check(operator.account===executor.campaign.distribution_account,'DISTRIBUTION_SOURCE');
   const recipient=executor.campaign.players.find(p=>p.alias===player);
   check(recipient,'ALLOCATION_FIELDS');
@@ -45,7 +45,9 @@ export async function allocatePlayer(executor,operator,player,existing,amount,fe
     const remaining=BigInt(executor.campaign.total_max_e8s)-executor.totals().earmarked_e8s;
     check(cash.balance>=remaining-existing&&cash.balance>=amount+fee,'DISTRIBUTION_SOLVENCY');
   }
-  const {id,plan}=executor.reserveAllocation(player,existing,amount,fee);
+  const {id,plan}=executor.reserveAllocation(player,existing,amount,fee,cash && {
+    ...preflight,walletBalance:cash.balance,walletHead:cash.rows[0].id
+  });
   if(!plan.amount)return null;
   const row=await transferOnce(operator,plan,BigInt('0x'+id.slice(0,16)));
   executor.confirmAllocation(id,row);

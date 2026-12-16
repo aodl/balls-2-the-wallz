@@ -295,6 +295,11 @@ test('one journal survives suspension, operating credit, resumption and post-exp
   try{
     const next=s.open();
     assert.equal(next.totals().total_e8s,plan.full_cost_e8s);
+    // The settled conversion and its fee remain charged even if cash is replenished.
+    assert.throws(()=>next.reserveAllocation(second,0n,9990000n,10000n,{
+      operatingReserve:189990001n,walletBalance:300000000n,walletHead:7n,
+      observedNs:start,preflightSha256:'3'.repeat(64)}),/OPERATING_CEILING/);
+    assert.equal(next.allocations().has(second),false);
     assert.equal((await next.submit_action(plan_id,s.campaign.id)).status,'ambiguous');
     next.close();
     s.advance(604801);
@@ -315,6 +320,38 @@ test('one journal survives suspension, operating credit, resumption and post-exp
 });
 
 import {allocatePlayer} from '../../tools/b2z_funding.mjs';
+
+test('shared cash must cover operating recovery as well as undistributed gameplay',async t=>{
+  const now=BigInt(Date.parse('2026-12-16T10:00:00Z'))*1000000n;
+  const s=setup(t,now),e=s.open(),wallet=s.campaign.distribution_account;
+  initializeOperations(e.db,wallet,now);
+  const preflight={operatingReserve:50000000n,observedNs:now,preflightSha256:'d'.repeat(64)};
+  let cash=149999999n,sends=0;
+  const operator={account:wallet,
+    ledger:{balance:async account=>account===wallet?cash:0n,fee:async()=>10000n},
+    index:{get_account_identifier_transactions:async()=>({Ok:{balance:cash,transactions:[{id:17n}]}})},
+    async transfer(){sends++;throw Error('response lost');}};
+  const allocate=proof=>allocatePlayer(e,operator,first,0n,9990000n,10000n,proof);
+  await assert.rejects(allocate(preflight),/DISTRIBUTION_SOLVENCY/);
+  cash++;
+  await assert.rejects(allocate(),/OPERATING_PREFLIGHT_REQUIRED/);
+  await assert.rejects(allocate({...preflight,observedNs:now-60000000000n}),/STALE_OPERATING_PREFLIGHT/);
+  await assert.rejects(allocate({...preflight,observedNs:now+1n}),/STALE_OPERATING_PREFLIGHT/);
+  await assert.rejects(allocate({...preflight,preflightSha256:''}),/PREFLIGHT_EVIDENCE/);
+  await assert.rejects(allocate({...preflight,operatingReserve:-1n}),/OPERATING_CEILING/);
+  await assert.rejects(allocate({...preflight,operatingReserve:200000001n}),/OPERATING_CEILING/);
+  assert.equal(sends,0);
+  assert.equal(e.allocations().size,0);
+  await assert.rejects(allocate(preflight),/response lost/);
+  e.close();
+  const reopened=s.open(),a=reopened.allocations().get(first);
+  assert.equal(a.settled,false);
+  assert.deepEqual(a.plan.solvency,{...preflight,walletBalance:cash,walletHead:17n});
+  assert.equal(operatingJournal(reopened.db,wallet,()=>now).inventory().committed,0n);
+  assert.equal(reopened.totals().earmarked_e8s,10000000n);
+  await assert.rejects(allocatePlayer(reopened,operator,first,0n,9990000n,10000n,preflight),/ALREADY_RESERVED/);
+  assert.equal(sends,1);
+});
 
 test('operator distributes only against a fresh reservation and never repeats a lost transfer',async t=>{
   const s=setup(t),e=s.open();

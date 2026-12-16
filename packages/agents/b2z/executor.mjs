@@ -1,7 +1,7 @@
 /** One durable restricted game-payment journal; no arbitrary transfers or controller route. */
 import { DatabaseSync } from "node:sqlite";
 import { acquireRunner } from "./runner-lock.mjs";
-import { policyHash, programmeJournal, checkJournalFiles, requireGrant, start, expiry } from "./grant.mjs";
+import { policyHash, programmeJournal, checkJournalFiles, requireGrant, grantBinding, checkOperatingPreflight, operatingInventory, start, expiry } from "./grant.mjs";
 import { mkdirSync, chmodSync } from "node:fs";
 import { dirname } from "node:path";
 import {
@@ -173,7 +173,7 @@ export class GameExecutor {
   }
   // Trusted broker only. An earmark is immutable even if dispatch is interrupted.
   // Existing player funds and distribution principal are never added to the cap.
-  reserveAllocation(player, existing, amount, fee) {
+  reserveAllocation(player, existing, amount, fee, funds) {
     check(this.sustained, "PROGRAMME_REQUIRED");
     const p = this.campaign.players.find(p=>p.alias===player);
     check(p && typeof existing==="bigint" && typeof amount==="bigint" && typeof fee==="bigint", "ALLOCATION_FIELDS");
@@ -185,14 +185,28 @@ export class GameExecutor {
     return this.tx(()=>{
       const now=this.clock();
       this.guardProgramme(now);
-      if (amount>0n && this.db.prepare("SELECT 1 FROM sqlite_master WHERE name='conversions'").get())
-        check(!this.db.prepare("SELECT 1 FROM conversions WHERE stage!='settled'").get(),"CONVERSION_UNRESOLVED");
+      let solvency;
+      if (amount>0n && (this.campaign.network==="ic" ||
+          this.db.prepare("SELECT 1 FROM sqlite_master WHERE name='conversions'").get())) {
+        const wallet=this.campaign.distribution_account;
+        requireGrant(this.db,wallet);
+        const {pending,remaining}=operatingInventory(this.db,grantBinding(wallet));
+        check(!pending,"CONVERSION_UNRESOLVED");
+        check(funds?.operatingReserve!==undefined,"OPERATING_PREFLIGHT_REQUIRED");
+        const {operatingReserve,observedNs,preflightSha256,walletBalance,walletHead}=funds;
+        checkOperatingPreflight(now,observedNs,preflightSha256);
+        check(typeof operatingReserve==="bigint" && operatingReserve>=0n && operatingReserve<=remaining,
+          "OPERATING_CEILING");
+        solvency={operatingReserve,observedNs,preflightSha256,walletBalance:money(walletBalance),walletHead:money(walletHead)};
+      }
       const current=this.allocations();
       check(!current.has(player), "ALLOCATION_ALREADY_RESERVED");
       check([...current.values()].every(row=>row.settled), "DISTRIBUTION_UNRESOLVED");
       const committed=[...current.values()].reduce((sum,row)=>sum+row.full,0n);
       check(committed+full <= money(this.campaign.total_max_e8s), "CAMPAIGN_BUDGET");
-      const plan={campaign:this.campaign.id,ledger:this.campaign.ledger,player,
+      if(solvency)check(solvency.walletBalance>=money(this.campaign.total_max_e8s)-committed-earmark+
+        solvency.operatingReserve,"DISTRIBUTION_SOLVENCY");
+      const plan={campaign:this.campaign.id,ledger:this.campaign.ledger,player,...(solvency?{solvency}:{}),
         from:this.campaign.distribution_account,to:p.account_identifier,existing,earmark,amount,fee,created_at_time_ns:now};
       check(canonicalAccount(plan.from)===plan.from && plan.from!==plan.to, "DISTRIBUTION_SOURCE");
       const id=policyHash(plan);
