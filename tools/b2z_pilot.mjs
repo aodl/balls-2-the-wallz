@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** One bounded approved pilot. Policies get public state and their own history; no controller route. */
 import {readFileSync,writeFileSync,appendFileSync,existsSync,mkdirSync,renameSync,openSync,closeSync,fsyncSync} from 'node:fs';
-import {statSync,readdirSync,truncateSync} from 'node:fs';
+import {readSync,statSync,readdirSync,unlinkSync} from 'node:fs';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {join} from 'node:path';
 import {acquireRunner} from '../packages/agents/b2z/runner-lock.mjs';
@@ -12,7 +12,7 @@ import {encodeWorld} from '../packages/kernels/b2z/world.mjs';
 import {sha256} from '@dtr/timeline-runtime/runtime/seal';
 import {BoardAnalysis} from '../packages/agents/b2z/analysis.mjs';
 import {VerifiedObserver,MAINNET} from '../packages/agents/b2z/observer.mjs';
-import {GameExecutor,policyHash} from '../packages/agents/b2z/executor.mjs';
+import {GameExecutor,policyHash,nextSubmissionNs} from '../packages/agents/b2z/executor.mjs';
 import {DfxGameLedger} from '../packages/agents/b2z/ledger-dfx.mjs';
 import {actionOptions,consentEvaluation} from '../packages/agents/b2z/actions.mjs';
 import {evaluateActions,evaluateCompetitiveTurn,comparisonWindow,measuredCapacity} from '../packages/agents/b2z/forecast.mjs';
@@ -28,27 +28,41 @@ export function needsOutcome(row,state,continuous){
    (continuous&&!state.witnessed[row.id]&&['applied','partially_applied'].includes(row.status));
 }
 
-if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
-const args=process.argv.slice(2),get=k=>{const i=args.indexOf(k);return i<0?null:args[i+1];};
-if(args.includes('--help')||!args.length){console.log('B2Z pilot: --campaign public-policy.json --approval operator-approval.json --directory private-output --store private-mirror --browser-directory witness-output --enable-approved-mainnet --ack-player-plaintext-mainnet\nB2Z_PLAYER_DFX_ROOT supplies the protected player-only signer store. No campaign approval, fund transfer destination or controller command can be supplied by a policy.');process.exit(0);}
-const campaign=parse(readFileSync(get('--campaign'),'utf8')),approval=parse(readFileSync(get('--approval'),'utf8')),dir=get('--directory'),browserDir=get('--browser-directory');check(dir&&browserDir&&get('--store'),'PRIVATE_OUTPUT_REQUIRED');mkdirSync(dir,{recursive:true,mode:0o700});mkdirSync(browserDir,{recursive:true,mode:0o700});
-const observer=await VerifiedObserver.connect({policy:MAINNET,store:get('--store'),trackAccounts:campaign.players.map(p=>p.account_identifier)}),ledger=new DfxGameLedger({policy:{...MAINNET,recipient:campaign.recipient},players:campaign.players,identityRoot:process.env.B2Z_PLAYER_DFX_ROOT,allowMainnet:args.includes('--enable-approved-mainnet'),acknowledgePlaintextMainnet:args.includes('--ack-player-plaintext-mainnet')});
-await runPilot({campaign,approval,dir,browserDir,observer,ledger});
+export function routineSampleDue(state,player,reason,now){
+ const last=state.sampled[player+'/'+reason];
+ // A shared long cooldown can repeatedly skip the same seats in a regular rotation.
+ const interval=(reason==='wait'?45:15)*60000;
+ return (last===undefined || now-last>=interval) &&
+  (state.last_sample_ms===undefined || now-state.last_sample_ms>=60000);
 }
 
 // Scheduling uses only public game facts and each player's own eligibility.
 // A single runner persists the last attempted slot before any paid preparation.
-export function competitiveTurns(campaign, state, {bootstrap, now, root}) {
+function nextTurnMs(campaign,state,rows,alias,now) {
+  const last=state.last_decision[alias];
+  const interval=Math.max(campaign.min_action_interval_seconds,campaign.decision_interval_seconds??60)*1000;
+  // Forecasting and signing can finish well after last_decision. Round up to
+  // the first scheduler millisecond allowed by the durable submission time.
+  const submitMs=Number((nextSubmissionNs(campaign,rows,alias)+999999n)/1000000n);
+  return Math.max(last===undefined?now:last+interval,submitMs);
+}
+
+export function competitiveTurns(campaign, state, {bootstrap, now, root, rows}) {
   const players = campaign.players;
   const cursor = players.findIndex(p=>p.alias===state.last_slot);
   const order = [...players.slice(cursor+1), ...players.slice(0,cursor+1)];
-  const interval = Math.max(campaign.min_action_interval_seconds,
-                            campaign.decision_interval_seconds??60)*1000;
+  // Serialize entry through settlement, even after a restart. An established
+  // player's pending order still uses the ordinary per-player and pooled gates.
+  const entered=new Set();
+  for(const row of rows)
+    if(row.status==='applied'||row.status==='partially_applied')entered.add(row.player);
+  const joining=rows.some(row=>!terminal.has(row.status)&&!entered.has(row.player));
   return order.filter(({alias})=>
     (bootstrap || alias===campaign.bootstrap_player) &&
+    (!joining || entered.has(alias)) &&
     !state.paused_players[alias] &&
     state.baselines[alias]?.root!==root &&
-    (state.last_decision[alias]===undefined || now-state.last_decision[alias]>=interval));
+    now>=nextTurnMs(campaign,state,rows,alias,now));
 }
 
 // Eligibility uses the restricted executor’s durable payment outcomes.
@@ -68,28 +82,62 @@ export function playerEligibility(alias, rows, allocation) {
 
 // One writer under the existing runner lock. Preserve every episode, including
 // failed observations. The financial journal and receipt proofs never rotate.
+const interruptedEpisode=fragment_base64=>JSON.stringify({kind:'interrupted_episode',fragment_base64})+'\n';
+const markerBytes=Buffer.byteLength(interruptedEpisode(''));
+
 export function appendEpisode(dir,line,limit=16*1024*1024){
  const file=join(dir,'episodes.jsonl');
- const size=existsSync(file)?statSync(file).size:0;
- check(Buffer.byteLength(line)<=limit,'EPISODE_TOO_LARGE');
- if(size && size+Buffer.byteLength(line)>limit){
-  const raw=readFileSync(file);
+ let size=existsSync(file)?statSync(file).size:0;
+ const bytes=Buffer.byteLength(line);
+ check(bytes<=limit,'EPISODE_TOO_LARGE');
+ const pending=join(dir,'episodes.pending.jsonl.gz');
+ const recovering=existsSync(pending);
+ const syncDir=()=>{
+  const fd=openSync(dir,'r');
+  try{fsyncSync(fd);}finally{closeSync(fd);}
+ };
+ // A process can exit between writes of one JSON line. Preserve an
+ // unterminated tail as bytes, even if it happens to parse as JSON.
+ if(size&&!recovering){
+  const fd=openSync(file,'r'),last=Buffer.alloc(1);
+  try{check(readSync(fd,last,0,1,size-1)===1,'EPISODE_READ');}finally{closeSync(fd);}
+  if(last[0]!==10){
+   check(size<=limit,'EPISODE_FRAGMENT_LIMIT');
+   const raw=readFileSync(file),start=raw.lastIndexOf(10)+1;
+   const marker=interruptedEpisode(raw.subarray(start).toString('base64'));
+   size=start+Buffer.byteLength(marker);
+   check(size<=limit,'EPISODE_FRAGMENT_LIMIT');
+   const tmp=file+'.'+randomBytes(8).toString('hex')+'.tmp';
+   writeFileSync(tmp,Buffer.concat([raw.subarray(0,start),Buffer.from(marker)]),{mode:0o600,flag:'wx',flush:true});
+   renameSync(tmp,file);
+   syncDir();
+  }
+ }
+ // A torn line can need more space than the original after base64 encoding.
+ // Rotate before writing so earlier records cannot crowd out its marker.
+ const recoveryBytes=markerBytes+4*Math.ceil((bytes-1)/3);
+ if(recovering || (size && size+recoveryBytes>limit)){
   const parts=readdirSync(dir).filter(n=>/^episodes[.]\d{4}[.]jsonl[.]gz$/.test(n)).sort();
-  const part=i=>join(dir,'episodes.'+String(i).padStart(4,'0')+'.jsonl.gz');
-  // If interrupted after persisting the segment but before clearing the
-  // active file, finish the same rotation. Never overwrite a closed part.
-  if(!parts.length || !gunzipSync(readFileSync(part(parts.length))).equals(raw)){
-   check(parts.length<256,'EPISODE_STORAGE_LIMIT');
-   const path=part(parts.length+1);
-   const tmp=path+'.'+randomBytes(8).toString('hex')+'.tmp';
+  const part=i=>'episodes.'+String(i).padStart(4,'0')+'.jsonl.gz';
+  check(parts.length<256,'EPISODE_STORAGE_LIMIT');
+  check(parts.every((name,i)=>name===part(i+1)),'EPISODE_SEQUENCE');
+  // Only a pending file identifies unfinished work. Two complete segments
+  // may contain identical observations and must keep distinct sequence IDs.
+  if(!recovering){
+   const raw=readFileSync(file);
+   const tmp=pending+'.'+randomBytes(8).toString('hex')+'.tmp';
    writeFileSync(tmp,gzipSync(raw,{level:1}),{mode:0o600,flag:'wx',flush:true});
    check(gunzipSync(readFileSync(tmp)).equals(raw),'EPISODE_COMPRESSION');
-   check(!existsSync(path),'EPISODE_SEQUENCE');
-   renameSync(tmp,path);
-   const fd=openSync(dir,'r');
-   try{fsyncSync(fd);}finally{closeSync(fd);}
+   renameSync(tmp,pending);
+  }else{
+   const raw=gunzipSync(readFileSync(pending));
+   check(raw.at(-1)===10 && (!existsSync(file)||readFileSync(file).equals(raw)),'EPISODE_CONFLICT');
   }
-  truncateSync(file,0);
+  syncDir();
+  if(existsSync(file))unlinkSync(file);
+  syncDir();
+  renameSync(pending,join(dir,part(parts.length+1)));
+  syncDir();
  }
  appendFileSync(file,line,{mode:0o600,flush:true});
 }
@@ -119,7 +167,7 @@ export function bindRunnerSignals(dir,executor,requestExit){
  return ()=>{process.off('SIGINT',signal);process.off('SIGTERM',signal);};
 }
 
-export async function runPilot({campaign,approval,dir,browserDir,observer,ledger,qualifyEveryAction=false}){
+export async function runPilot({campaign,approval,dir,browserDir,observer,ledger,store,qualifyEveryAction=false}){
 // The sustained executor owns this lock itself, including through its stdio route.
 const releaseRunner=campaign.schema==='b2z-campaign/2' && campaign.network==='ic'?null:acquireRunner(dir);
 const save=(name,v)=>{const path=join(dir,name);writeFileSync(path+'.tmp',stringify(v)+'\n',{mode:0o600});renameSync(path+'.tmp',path);},episode=v=>appendEpisode(dir,stringify({at_ns:BigInt(Date.now())*1000000n,phase:campaign.schema==='b2z-campaign/2'?RESERVOIR_POLICY_VERSION:(process.env.B2Z_PILOT_PHASE??'js-reference-1'),...v},0)+'\n');
@@ -137,7 +185,7 @@ if(state.policy_hash!==executor.hash){
 state.campaign=campaign.id;
 state.revision=campaign.revision;
 const phase=executor.sustained?RESERVOIR_POLICY_VERSION:(process.env.B2Z_PILOT_PHASE??'js-reference-1');if(state.policy_phase!==phase){episode({kind:'experiment_phase',before:state.policy_phase??'initial-js-reference',after:phase,prior_policy_state:{histories:state.histories,baselines:state.baselines,heading_cursor:state.heading_cursor??{}},note:'Planning/measurement phase changed; frozen budget, expiry, journal and private past episodes retained.'});state.policy_phase=phase;if(!executor.sustained){state.histories={};state.baselines={};state.heading_cursor={};}}
-let stop=false,completed=false,restart=false;
+let stop=false,restart=false;
 const unbind=bindRunnerSignals(dir,executor,resume=>{stop=true;restart=resume;});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),until=async(fn,ms)=>{const end=Date.now()+ms;while(Date.now()<end&&!stop){const r=await fn();if(r)return r;await sleep(1000);}throw Error('BOUNDED_WITNESS_WAIT');};
 function totals(rows){const t=executor.totals(rows);return{...t,remaining_e8s:BigInt(campaign.total_max_e8s)-t.total_e8s};}
@@ -149,12 +197,12 @@ function remaining(alias,t=totals(),allocations=executor.sustained?executor.allo
 function status(stage){
  const now=Date.now(), rows=executor.rows(), pending=rows.filter(r=>!terminal.has(r.status));
  const budgets=totals(rows), allocations=executor.sustained?executor.allocations():null;
- const interval=Math.max(campaign.decision_interval_seconds??60,campaign.min_action_interval_seconds)*1000;
  const players=campaign.players.map(p=>{
-  const last=state.last_decision[p.alias];
+  const allocation=allocations?.get(p.alias);
   return {alias:p.alias,remaining_e8s:remaining(p.alias,budgets,allocations),paused:state.paused_players[p.alias]??null,
-   next_eligible_ms:last===undefined?now:last+interval,
+   next_eligible_ms:nextTurnMs(campaign,state,rows,p.alias,now),
    last_decision_root:state.baselines[p.alias]?.root??null,
+   pending_allocation_id:allocation && !allocation.settled ? allocation.id : null,
    pending_ids:pending.filter(r=>r.player===p.alias).map(r=>r.id)};
  });
  save('status.json',{stage,at:new Date(now).toISOString(),pid:process.pid,
@@ -264,8 +312,7 @@ function observePlay(player,reason,final=false){
  if(!player || existsSync(join(browserDir,'failure.json')))return;
  const key=player.alias+'/'+reason;
  state.sampled??={};
- if(state.sampled[key] && now-state.sampled[key]<900000)return;
- if(state.last_sample_ms && now-state.last_sample_ms<60000)return;
+ if(!routineSampleDue(state,player.alias,reason,now))return;
  const id=randomBytes(32).toString('hex');
  const sample={id,account:player.account_identifier,player:player.alias,reason,since:now,until:now+120000};
  state.visual=sample;
@@ -313,7 +360,7 @@ async function pay(player,action,selection,selectedRoot=observer.current.referen
  const continuous=continuousWitness();
  if(continuous)await warmBrowser(player);
  canPay();
- await observer.refresh({preparing:continuous});
+ await observer.refresh({preparing:true,browserWitness:continuous});
  if(selectedRoot!==observer.current.reference.root){
   episode({kind:'decision_expired_before_preparation',player:player.alias,selectedRoot});
   return;
@@ -369,7 +416,7 @@ async function competitiveStep(){
  const rows=executor.rows();
  if(rows.filter(r=>!terminal.has(r.status)).length>=campaign.max_outstanding)return false;
  const allocations=executor.allocations(), budgets=totals(rows);
- const turns=competitiveTurns(campaign,state,{bootstrap:executor.bootstrapConfirmed(),now,root:snapshot.reference.root});
+ const turns=competitiveTurns(campaign,state,{bootstrap:executor.bootstrapConfirmed(),now,root:snapshot.reference.root,rows});
  for(const player of turns){
   const alias=player.alias, account=player.account_identifier;
   const allocation=allocations.get(alias);
@@ -437,7 +484,7 @@ async function competitiveStep(){
  }
  return false;
 }
-try{
+async function play(){
  check(executor.isApproved(),'PILOT_NOT_APPROVED');check(!executor.stopped(),'EMERGENCY_STOP');await observer.refresh();await observer.operational();executor.checkSnapshot(observer.current,{freshMs:300000});check(await ledger.fee()<=BigInt(campaign.max_fee_e8s),'FEE_LIMIT');observer.start();episode({kind:'start',campaign,approval,source_version:executor.sustained?RESERVOIR_POLICY_VERSION:POLICY_VERSION,reference:observer.current.reference});status('starting');
  if(executor.sustained){
   check(observer.current.world.version===13,'COMPETITIVE_RULES_REQUIRED');
@@ -499,18 +546,66 @@ try{
   }
   status('running');await sleep(5000);
  }
+}
+let resultStatus='stopped-safe';
+try{
+ if(store){
+  status('restoring');
+  await observer.restoreFloor(store);
+ }
+ // An interrupted final stop can leave an unsigned reservation alongside
+ // a submitted transfer. Reopen the same journal for closeout only.
+ if(executor.sustained && (executor.stopped() || existsSync(join(dir,'STOP'))))stop=true;
+ const expired=()=>executor.sustained && BigInt(Date.now())*1000000n>=approval.expires_ns;
+ if(!stop && !expired()){
+  try{await play();}
+  catch(error){
+   // A refresh, forecast or pre-dispatch check can cross the deadline.
+   // Keep the executor's refusal and finish reconciliation under this lock.
+   if(!expired() || !['PILOT_NOT_APPROVED','PROGRAMME_EXPIRED_OR_STOPPED',
+     'CAMPAIGN_NOT_APPROVED','CAMPAIGN_STOPPED_OR_EXPIRED'].includes(error.message))throw error;
+   episode({kind:'expiry_during_turn',error:error.message});
+  }
+ }
  if(restart && (!executor.isApproved() || executor.stopped() || existsSync(join(dir,'STOP'))))restart=false;
+ let reconciliationPending=false;
  if(!restart){
-  if(!executor.stopped())executor.emergency_stop();
+  if(!executor.stopped() || (executor.sustained && executor.rows().some(r=>r.status==='prepared')))
+   executor.emergency_stop();
+  // Only the operator can confirm a distribution. Keep it visible even
+  // when no player has submitted a gameplay action yet.
+  if(executor.sustained)reconciliationPending=[...executor.allocations().values()].some(a=>!a.settled);
   // Reconcile only the original transfers. Leave any unresolved rows charged.
   for(const row of executor.rows()){
-   if(terminal.has(row.status)||row.status==='prepared')continue;
-   const result=await executor.reconcile(row.id);
+   // A sustained runner may have committed the receipt just before it stopped.
+   // Recover unseen results locally without restarting play or requesting a witness.
+   if(!needsOutcome(row,state,false))continue;
+   const settled=terminal.has(row.status);
+   if(settled && !executor.sustained)continue;
+   const result=settled?executor.action_status(row.id):await executor.reconcile(row.id);
+   if(executor.sustained && !terminal.has(result.status))reconciliationPending=true;
    episode({kind:'final_reconciliation',plan_id:row.id,outcome:result});
+   if(executor.sustained && terminal.has(result.status))state.seen[row.id]=true;
   }
   await archiveCombat();
   observePlay(null,null,true);
  }
- completed=true;status(restart?'restarting':stop?'stopped':'expired');episode({kind:'end',reason:restart?(stop?'supervisor hold':'controlled restart; same approval/budgets required'):stop?'stop requested':'campaign expiry',expenditure:totals(),aftermath:approval.aftermath});
-}catch(e){status('failed-safe');episode({kind:'fatal',error:e.message,expenditure:totals()});console.error(e.message);process.exitCode=1;}finally{unbind();observer.stop();executor.close();if(!restart)writeFileSync(join(browserDir,'..','browser-stop'),'stopped\n');releaseRunner?.();console.log(stringify({status:completed?(restart?'restart-ready':'complete'):'stopped-safe',directory:dir,aftermath:approval.aftermath}));}
+ const stage=restart?'restarting':reconciliationPending?'reconciliation-pending':stop?'stopped':'expired';
+ status(stage);
+ episode({kind:'end',stage,reason:restart?(stop?'supervisor hold':'controlled restart; same approval/budgets required'):stop?'stop requested':'campaign expiry',expenditure:totals(),aftermath:approval.aftermath});
+ resultStatus=restart?'restart-ready':reconciliationPending?'reconciliation-pending':'complete';
+}catch(e){status('failed-safe');episode({kind:'fatal',error:e.message,expenditure:totals()});console.error(e.message);process.exitCode=1;}finally{unbind();
+ try{
+  observer.stop();
+  if(!restart)writeFileSync(join(browserDir,'..','browser-stop'),'stopped\n');
+ }finally{executor.close();releaseRunner?.();}
+ console.log(stringify({status:resultStatus,directory:dir,aftermath:approval.aftermath}));}
+}
+
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
+const args=process.argv.slice(2),get=k=>{const i=args.indexOf(k);return i<0?null:args[i+1];};
+if(args.includes('--help')||!args.length){console.log('B2Z pilot: --campaign public-policy.json --approval operator-approval.json --directory private-output --store private-mirror --browser-directory witness-output --enable-approved-mainnet --ack-player-plaintext-mainnet\nB2Z_PLAYER_DFX_ROOT supplies the protected player-only signer store. No campaign approval, fund transfer destination or controller command can be supplied by a policy.');process.exit(0);}
+const campaign=parse(readFileSync(get('--campaign'),'utf8')),approval=parse(readFileSync(get('--approval'),'utf8')),dir=get('--directory'),browserDir=get('--browser-directory');check(dir&&browserDir&&get('--store'),'PRIVATE_OUTPUT_REQUIRED');mkdirSync(dir,{recursive:true,mode:0o700});mkdirSync(browserDir,{recursive:true,mode:0o700});
+const observer=await VerifiedObserver.connect({policy:MAINNET,trackAccounts:campaign.players.map(p=>p.account_identifier)}),ledger=new DfxGameLedger({policy:{...MAINNET,recipient:campaign.recipient},players:campaign.players,identityRoot:process.env.B2Z_PLAYER_DFX_ROOT,allowMainnet:args.includes('--enable-approved-mainnet'),acknowledgePlaintextMainnet:args.includes('--ack-player-plaintext-mainnet')});
+await runPilot({campaign,approval,dir,browserDir,observer,ledger,store:get('--store')});
 }

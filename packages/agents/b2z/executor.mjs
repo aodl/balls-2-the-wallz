@@ -12,6 +12,11 @@ import { quoteAction, typedAction, structureAction, interactionIssue } from "./a
 import { requireCertified } from "./observer.mjs";
 import { check, freeze, parse, stringify, playerAliases, money, integer } from "./common.mjs";
 export { policyHash };
+// Journal rows are ordered by insertion. An unsigned preparation never starts the interval.
+export function nextSubmissionNs(campaign, rows, player) {
+  const last = rows.findLast(r => r.player === player && r.submitted_ns);
+  return last ? BigInt(last.submitted_ns) + BigInt(campaign.min_action_interval_seconds) * 1000000000n : 0n;
+}
 const PLAN_LIMIT = 16384;
 const terminal = new Set([
   "applied",
@@ -500,16 +505,7 @@ export class GameExecutor {
         (totals.players[player] ?? 0n) + full <= this.playerLimit(player),
         "PLAYER_BUDGET",
       );
-      const last = active
-        .filter((r) => r.player === player && r.submitted_ns)
-        .at(-1);
-      if (last)
-        check(
-          n >=
-            BigInt(last.submitted_ns) +
-              BigInt(this.campaign.min_action_interval_seconds) * 1000000000n,
-          "ACTION_RATE_LIMIT",
-        );
+      check(n >= nextSubmissionNs(this.campaign, active, player), "ACTION_RATE_LIMIT");
       this.db
         .prepare(
           "INSERT INTO plans(id,campaign,player,status,plan,liability) VALUES(?,?,?,?,?,?)",
