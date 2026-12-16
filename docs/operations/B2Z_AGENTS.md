@@ -121,7 +121,11 @@ directory. Confirm the hold in status and reconcile pending work. The
 runner continues recording verified checkpoints during the hold. Request
 `RESTART` and wait for the worker to exit and release its lock. Use the
 trusted operator path with the same journal. Reconcile any outstanding
-conversion before resuming, then remove `RESTART`, restart with the original
+conversion before resuming. The journal blocks new allocations, gameplay
+reservations and dispatch while a B2Z conversion is unresolved, even if
+a worker restarts without the hold. Receipt reconciliation and expiry of
+unsigned proposals remain available. Unrelated shared-wallet activity
+does not set this hold. After settlement remove `RESTART`, restart with the original
 approval and confirm the hold, identities, balances and liabilities before
 removing `HOLD`. Neither marker changes the expiry. `STOP` ends authority.
 

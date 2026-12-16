@@ -171,6 +171,18 @@ export class GameExecutor {
     check(this.isApproved() && !this.stopped(), "PROGRAMME_EXPIRED_OR_STOPPED");
     this.db.prepare("UPDATE programme SET last_ns=?").run(String(now));
   }
+  // A restarted worker may recover receipts and expire unsigned proposals
+  // while the operator reconciles a conversion. It cannot resume spending.
+  #guardSpending(now) {
+    this.guardProgramme(now);
+    if (!this.sustained || (this.campaign.network!=="ic" &&
+        !this.db.prepare("SELECT 1 FROM sqlite_master WHERE name='conversions'").get())) return;
+    const wallet=this.campaign.distribution_account;
+    requireGrant(this.db,wallet);
+    const inventory=operatingInventory(this.db,grantBinding(wallet));
+    check(!inventory.pending,"CONVERSION_UNRESOLVED");
+    return inventory;
+  }
   // Trusted broker only. An earmark is immutable even if dispatch is interrupted.
   // Existing player funds and distribution principal are never added to the cap.
   reserveAllocation(player, existing, amount, fee, funds) {
@@ -184,14 +196,10 @@ export class GameExecutor {
       (amount > 0n || fee === 0n), "ALLOCATION_LIMIT");
     return this.tx(()=>{
       const now=this.clock();
-      this.guardProgramme(now);
+      const inventory=this.#guardSpending(now);
       let solvency;
-      if (amount>0n && (this.campaign.network==="ic" ||
-          this.db.prepare("SELECT 1 FROM sqlite_master WHERE name='conversions'").get())) {
-        const wallet=this.campaign.distribution_account;
-        requireGrant(this.db,wallet);
-        const {pending,remaining}=operatingInventory(this.db,grantBinding(wallet));
-        check(!pending,"CONVERSION_UNRESOLVED");
+      if (amount>0n && inventory) {
+        const {remaining}=inventory;
         check(funds?.operatingReserve!==undefined,"OPERATING_PREFLIGHT_REQUIRED");
         const {operatingReserve,observedNs,preflightSha256,walletBalance,walletHead}=funds;
         checkOperatingPreflight(now,observedNs,preflightSha256);
@@ -485,7 +493,7 @@ export class GameExecutor {
     });
     const id = policyHash(plan);
     this.tx(() => {
-      this.guardProgramme(n);
+      this.#guardSpending(n);
       if (expectedRoot!==undefined) check(this.observer.current.reference.root===expectedRoot,"DECISION_HEAD_CHANGED");
       this.#cancelUnsubmitted(n);
       const active = this.rows();
@@ -606,7 +614,7 @@ export class GameExecutor {
         !this.stopped() && this.isApproved(),
         "CAMPAIGN_STOPPED_OR_EXPIRED",
       );
-      this.guardProgramme(this.clock());
+      this.#guardSpending(this.clock());
       check(this.clock() < plan.expires_ns, "PROPOSAL_EXPIRED");
       check(this.row(planId).status === "prepared", "ALREADY_SUBMITTED");
       check(dispatchAllowed(), "PILOT_HELD_OR_STOPPING");
@@ -630,14 +638,14 @@ export class GameExecutor {
         this.clock() < plan.expires_ns && dispatchAllowed();
       this.tx(() => {
         try {
-          this.guardProgramme(this.clock());
+          this.#guardSpending(this.clock());
           this.checkSnapshot(this.observer.current);
           this.checkAdmission(this.observer.current);
           check(this.observer.current.reference.root === plan.identity.root, "HEAD_CHANGED_REPREPARE");
         } catch (error) {
           if (["STALE_SNAPSHOT","STALE_OPERATIONAL_SAMPLE","AUTHORITY_NOT_SETTLED",
               "GAME_ADMISSION_CLOSED","HEAD_CHANGED_REPREPARE",
-              "PROGRAMME_EXPIRED_OR_STOPPED"].includes(error.message)) denied = error;
+              "PROGRAMME_EXPIRED_OR_STOPPED","CONVERSION_UNRESOLVED"].includes(error.message)) denied = error;
           throw error;
         }
         check(this.row(planId).status === "submitting", "DISPATCH_STATE_CHANGED");
