@@ -39,7 +39,12 @@ Use the [History coverage rules](../specs/B2Z_HISTORY.md#agent-evidence) before 
 The sustained runner uses the existing observer, journal and player broker.
 It considers one eligible player at a time, in rotation. Only the bootstrap
 player can act until the executor records the first verified receipt and
-browser presentation. Each policy sees public state and its own history.
+browser presentation. After that witness, one player at a time may enter.
+The runner reconstructs this queue from the existing payment journal. A
+pending order from a player with no applied or partially applied purchase
+holds subsequent entrants until settlement or cancellation. Established
+players may continue under their ordinary eligibility and outstanding limits.
+Each policy sees public state and its own history.
 A decision records its head, holdings, standing, available funds, alternatives
 and unassessed scenarios. Repeated observations of that head do not trigger
 another decision for the same player. An advancing head invalidates an
@@ -65,6 +70,20 @@ submission timestamp, block or receipt are cancelled. The journal keeps the
 plan and a cancellation event. Allocations remain earmarked. Reconcile any
 submitted transfers under their original IDs even after expiry. A maintenance
 hold or controlled restart keeps the same campaign and ordinary proposal TTL.
+
+After expiry or a permanent stop, starting the sustained runner with the
+original journal and approval performs closeout only. It skips gameplay
+startup and retries reconciliation of existing submissions. If interrupted
+after persisting the stop, it finishes cancelling only the never-submitted
+proposals. A contradictory record still blocks cancellation. Check
+`status.json` for `reconciliation-pending`. Each player's `pending_ids`
+lists gameplay plans. A non-null `pending_allocation_id` identifies an
+unconfirmed distribution, even if no gameplay plan was submitted. The
+operator must reconcile the original transfer against the official Index
+and confirm the existing allocation. Never resend it on a missing response.
+An exit does not establish settlement. Keep all liabilities charged and
+repeat closeout against the same journal when evidence becomes available.
+No new dispatch or extension of the approval window is possible in closeout.
 
 First participation uses an affordable, single-Ball initial Cannon. The
 three scenarios must each show complete application and surviving active
@@ -109,6 +128,9 @@ blocks startup. Keep this database, its SQLite sidecars, browser requests,
 approvals and unreviewed evidence outside version control.
 
 A Linux advisory lock on `runner.lock` protects the worker for its lifetime.
+The sustained pilot and stdio executor take the lock before reading the
+receipt mirror. During pilot stage `restoring`, allow time for archived
+proof verification. The supervisor hold applies during this stage too.
 Never remove the lock file to start a second writer. Read `status.json`
 for the last observed certificate time, operational observation, decision
 slot, remaining budget and pending IDs. The journal determines liabilities.
@@ -121,7 +143,11 @@ directory. Confirm the hold in status and reconcile pending work. The
 runner continues recording verified checkpoints during the hold. Request
 `RESTART` and wait for the worker to exit and release its lock. Use the
 trusted operator path with the same journal. Reconcile any outstanding
-conversion before resuming, then remove `RESTART`, restart with the original
+conversion before resuming. The journal blocks new allocations, gameplay
+reservations and dispatch while a B2Z conversion is unresolved, even if
+a worker restarts without the hold. Receipt reconciliation and expiry of
+unsigned proposals remain available. Unrelated shared-wallet activity
+does not set this hold. After settlement remove `RESTART`, restart with the original
 approval and confirm the hold, identities, balances and liabilities before
 removing `HOLD`. Neither marker changes the expiry. `STOP` ends authority.
 
@@ -151,11 +177,51 @@ reconcile its exact evidence through the journal. Never repeat a transfer
 or notification to obtain a missing response. These functions supply no
 signer, player command or authority to spend.
 
+The operator wallet is shared. Reconcile this programme by the original
+reservations and exact indexed transfers. An unrelated transfer changes
+cash available for the next order. It cannot settle a B2Z liability, consume
+a B2Z ceiling or replenish that ceiling. Keep player accounts separate and
+retain their strict balance checks.
+
+Supply the trusted Ledger reader and the matching official account Index
+as operator.ledger and operator.index. Before every funding handoff, read
+the current fee and balance and check agreement with the Index within
+15 seconds. Confirm each player's actual opening funds before earmarking
+or distributing. Reserve the remaining gameplay envelope including fees.
+For conversion, also retain the recovery allowance and original preflight
+age bound. A failed read or insufficient funds before reservation sends nothing.
+The local lock cannot prevent another project spending after the read.
+
+For a distribution from the shared programme wallet, pass the trusted
+operating preflight as the seventh argument to `allocatePlayer`. Its
+`operatingReserve` is the fee-inclusive e8s still needed for operation
+and compatible recovery. Supply the original `observedNs` and
+`preflightSha256`. The operator must authenticate the evidence and
+calculate this requirement before handoff. A hash alone cannot do that.
+The reservation checks the same one-minute age bound as conversion,
+the remaining operating ceiling after conversions, and current cash for
+both this reserve and undistributed gameplay. It records the balance,
+wallet head and preflight with the allocation. A reserve consumes no
+allowance until an operation commits. An earmark without a wallet
+transfer needs no operating preflight. A disposable game without an
+operating grant has no associated recovery budget.
+
+A new conversion binds the latest wallet block before reservation. At
+settlement verify the exact transfer in the wallet history as well as the
+destination record, burn and settled credit. Reconcile intervening transfers
+in both directions including fees. Keep only external block numbers and net
+changes in the settlement. If the bounded 100-row page cannot reach the
+anchor, the operation type is unsupported, evidence conflicts or the
+balance fails to reconcile, preserve the liability for read-only review.
+Older reservations retain their original exact balance check.
+
 Monitoring can accept a certificate up to five minutes old. Payment
 requires at most 30 seconds of certificate age and an operational sample
-younger than 15 seconds. Passive monitoring and preparation may reuse a recent
-operational sample. At submission the sustained executor requests current
-status before checking the Ledger fee and player balance. A failed read
+younger than 15 seconds, timed from the start of the successful status query.
+The observer serializes status queries so a late response cannot overwrite a
+newer admission decision. Passive monitoring and preparation may reuse a recent
+sample. At submission the sustained executor waits for any pending status read
+and requests its own fresh status before checking the Ledger fee and player balance. A failed read
 blocks submission. The executor checks freshness and admission again
 immediately before signer handoff. An unchanged game head can carry a new certificate.
 A successful browser observation never extends either limit. A verified
@@ -163,6 +229,9 @@ older certificate for the identical root cannot replace or renew the
 newer signed time. During continuous browser qualification the pilot checks the publication
 again. If that query confirms an unchanged head with less than the 20-second
 browser confirmation window left, the observer requests one atomic bundle.
+For routine preparation the pilot requests that bundle only if the unchanged
+publication's certificate is already older than 30 seconds. Passive polls
+and receipt reconciliation do not request this extra read.
 Both paths use the same verifier. A new root invalidates the decision and
 a stale observation still blocks payment. This read precedes preparation
 and cannot retry a transfer.
@@ -195,8 +264,11 @@ the presentation unproved. Never retry a payment to obtain a screenshot.
 Each submission uses the same restricted executor and fresh authority gates.
 The runner continues to other eligible players while each submitted action
 reconciles. The shared browser samples a player's board after decisions and
-outcomes, at most once a minute and once per player and reason in 15 minutes.
-A sample must match the verified history. Its screenshot documents playback
+outcomes, at most once a minute across the group. For the same player,
+allow 45 minutes between repeated Wait samples and 15 minutes between
+samples of the same outcome kind. These limits apply only to routine
+browser requests. They do not delay turns, reconciliation or the mandatory
+bootstrap witness. A sample must match the verified history. Its screenshot documents playback
 at that moment and cannot attest to a particular transaction. Inspect
 `visual_request`, `visual_result` and `visual_missing` records separately
 from the journal. Missing imagery cannot change financial outcomes.
@@ -695,16 +767,83 @@ completeness. Keep the player stopped on an unfamiliar epoch. Verify
 the checkpoint and bind an approved revision to the existing campaign,
 journal and expiry before resuming. Requote from fresh authority.
 
+New ordinary payment proofs use `proofs/<root>.json.gz` (gzip level 1).
+Lifecycle checkpoints, existing plain proofs and new proofs over 16 MiB
+remain plain JSON. The single writer publishes the proof durably before
+appending its receipt rows. Restart accepts mixed stores, with one file per
+root. Both compressed input and inflated output are limited to 16 MiB per
+packed file. A conflicting pair, missing referenced proof, corrupt stream
+or failed certificate or event check stops restoration before any receipt
+becomes available. Temporary files are not committed proofs. Preserve them
+for diagnosis. A historical restore grants no current spending authority.
+
+Older readers require plain JSON. For rollback, stop the writer, retain the
+original store, and work on a separate copy. Expand only committed gzip
+proofs into the corresponding plain paths with the same size bounds and
+no overwrites. Check byte equality against the inflated originals. Restore
+the copy with the previous reader and compare the entire receipt sequence
+and floor before use. Preserve the same campaign, journal, liabilities and
+expiry. Never fall back to an empty store.
+
 The historical pilot stops at 1,024 significant publications or 64 MiB.
 The sustained runner rotates all episode records in 16 MiB segments.
 Read the numbered `episodes.NNNN.jsonl.gz` files in order, then
 `episodes.jsonl`. Preserve every segment. At 256 sealed segments the next
 rotation stops safely. Check free space before starting or resuming.
+Before appending, rotate early if the longest possible interrupted tail
+and its base64 marker would no longer fit beside the existing records.
+An interrupted append can leave an unterminated final line. Before the
+next append the writer preserves those exact bytes in the
+`fragment_base64` field of an `interrupted_episode` record. Count this as
+incomplete evidence even if it decodes to valid JSON. Reconcile payments
+against the journal and authenticated receipts. A fragment cannot establish
+a decision or authorize another attempt. If the marker would exceed the
+segment limit, the writer stops with `EPISODE_FRAGMENT_LIMIT` and leaves
+the active file intact for review. Keep any interrupted temporary files for
+diagnosis and exclude them from the ordered stream.
+
+During rotation, preserve `episodes.pending.jsonl.gz` alongside any active
+file. The single writer finishes this rotation before its next append.
+Count matching pending and active bytes once. A conflict stops the writer
+for investigation. Identical numbered segments remain separate records.
+For an older writer interrupted during rotation without a pending file,
+preserve both copies and audit any overlap against the journal. Content
+equality alone cannot establish that one record is redundant.
 The separate payment journal and authenticated receipt archive each
 retain up to 16,384 rows. At a fee of 10,000 e8s the entire gameplay
 pool could pay fewer than 10,000 transfers. Count unsigned proposals
 and pre-existing receipts separately when checking remaining capacity.
-A missing proof for any archived receipt blocks restoration.
+Each restored row must match the verified publication reference, signed
+certificate time, source key and exact receipt. A missing proof or a
+mismatch in any row blocks restoration of the entire list.
+If local storage fills, stop the runner and preserve the mirror and journal.
+The observer finishes writing and syncing a replacement proof or certificate
+floor before renaming it. A partial temporary file cannot replace the last
+committed copy. Receipt rows are appended separately. If only the final newline is missing,
+the observer verifies every row and adds the separator on the next append.
+Restore itself leaves the files untouched. If the last complete receipt
+belongs to a publication with more tracked receipts, the observer retains
+that suffix from the verified events artifact. It finishes appending those
+rows before indexing a new payment or persisting the next certificate
+floor, even if the original publication has left live retention. The original
+source positions, certificate time and receipt bytes still apply.
+
+New proofs also record the signed certificate time before the first row.
+On startup with a verified floor, the observer checks committed proof names
+against indexed roots. An unindexed timed proof must pass the same certificate,
+clock, chain and event checks. A tracked batch must advance from the floor
+under the publication sequence rules. The single writer can leave at most
+one unfinished batch. Conflicting batches block startup. Only tracked
+receipts are queued for the next verified write. Restore itself neither
+advances the floor nor authorizes payment.
+
+An older unindexed payment proof without a recorded time cannot be recovered
+this way. Preserve it for reconciliation. A historical proof cannot fill a
+gap in observations or replace live authority or the official Index match.
+A truncated JSON record or a nonempty receipt file without its certificate
+floor blocks startup. Preserve
+the mirror, proofs and journal for reconciliation. Never clear the archive
+or resubmit an action to recover its receipt.
 Ordinary motion and individual cell captures are outside this archive. Introduction of recording, missed heads and retention gaps are explicitly
 logged. Earlier expired combat cannot be reconstructed from entity counts.
 Phase changes preserve prior adaptive histories/baselines in the private episode

@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Principal} from '@icp-sdk/core/principal';
 import {accountIdentifier} from '../../apps/b2z-observer/identity.mjs';
-import {playerAliases} from '../../packages/agents/b2z/common.mjs';
+import {parse,playerAliases} from '../../packages/agents/b2z/common.mjs';
 import {GameExecutor,policyHash} from '../../packages/agents/b2z/executor.mjs';
 import {decodeWorld,migrateCompetitiveReservoirs,migrateAuthorizationRows,migrateCompactReservoirs,
   RULES21_CONFIG,RULES21_IDENTITY} from '../../packages/kernels/b2z/world.mjs';
@@ -295,6 +295,11 @@ test('one journal survives suspension, operating credit, resumption and post-exp
   try{
     const next=s.open();
     assert.equal(next.totals().total_e8s,plan.full_cost_e8s);
+    // The settled conversion and its fee remain charged even if cash is replenished.
+    assert.throws(()=>next.reserveAllocation(second,0n,9990000n,10000n,{
+      operatingReserve:189990001n,walletBalance:300000000n,walletHead:7n,
+      observedNs:start,preflightSha256:'3'.repeat(64)}),/OPERATING_CEILING/);
+    assert.equal(next.allocations().has(second),false);
     assert.equal((await next.submit_action(plan_id,s.campaign.id)).status,'ambiguous');
     next.close();
     s.advance(604801);
@@ -314,12 +319,117 @@ test('one journal survives suspension, operating credit, resumption and post-exp
   }finally{resume();}
 });
 
+function pendingConversion(e,stage){
+  const wallet=e.campaign.distribution_account,target=e.campaign.backend;
+  const ops=operatingJournal(e.db,wallet,()=>start);
+  const {id,plan:p}=ops.reserve({target,cyclesPerIcp:1000000000000n,shortfallCycles:100000000000n,
+   walletBalance:200000000n,gameplayReserve:91000000n,recoveryReserve:10000000n,
+   fee:10000n,observedNs:start,preflightSha256:'1'.repeat(64)});
+  if(stage!=='transfer_pending')ops.recordTransfer(id,{id:7n,transaction:{memo:p.memo,icrc1_memo:[],
+   created_at_time:[{timestamp_nanos:start}],operation:{Transfer:{
+    from:wallet,to:p.to,fee:{e8s:p.fee},amount:{e8s:p.amount},spender:[]}}}});
+  if(stage==='notify_pending')ops.beginNotification(id);
+}
+for(const stage of ['transfer_pending','transferred','notify_pending']){
+ for(const prepared of [false,true]){
+  test(`restart with ${stage} blocks gameplay ${prepared?'submission':'reservation'} until settlement`,async t=>{
+   const s=setup(t,start),wallet=s.campaign.distribution_account,e=s.open();
+   initializeOperations(e.db,wallet,start);
+   e.reserveAllocation(first,9000000n,0n,0n);
+   const proposal=prepared?await e.prepare_action(first,joinAction):null;
+   pendingConversion(e,stage);
+   e.close();
+   const next=s.open();
+   await assert.rejects(proposal?next.submit_action(proposal.plan_id,s.campaign.id):
+     next.prepare_action(first,joinAction),/CONVERSION_UNRESOLVED/);
+   assert.equal(s.calls,0);
+   assert.equal(next.totals().total_e8s,proposal?.plan.full_cost_e8s??0n);
+   s.advance(1+s.campaign.proposal_ttl_seconds);
+   assert.deepEqual(next.expireUnsubmitted(),proposal?[proposal.plan_id]:[]);
+   assert.equal(next.totals().total_e8s,0n);
+   const inventory=operatingJournal(next.db,wallet,()=>start).inventory();
+   assert.equal(inventory.committed,10010000n);
+   assert.equal(inventory.pending.stage,stage);
+  });
+ }
+}
+
+test('a conversion discovered at the final guard denies permission before signing',async t=>{
+ const s=setup(t,start),e=s.open();
+ initializeOperations(e.db,s.campaign.distribution_account,start);
+ e.reserveAllocation(first,9000000n,0n,0n);
+ const {plan_id}=await e.prepare_action(first,joinAction);
+ let allowed=false;
+ s.ledger.submit=async(_, {canDispatch})=>{
+  pendingConversion(e,'transfer_pending');
+  allowed=canDispatch();
+ };
+ const result=await e.submit_action(plan_id,s.campaign.id);
+ assert.equal(allowed,false);
+ assert.equal(result.status,'cancelled');
+ assert.equal(e.row(plan_id).error,'CONVERSION_UNRESOLVED');
+ assert.equal(e.totals().total_e8s,0n);
+});
+
+test('unsettled operating spend leaves gameplay reconciliation available after restart',async t=>{
+ const s=setup(t,start),e=s.open();
+ initializeOperations(e.db,s.campaign.distribution_account,start);
+ e.reserveAllocation(first,9000000n,0n,0n);
+ const {plan_id,plan}=await e.prepare_action(first,joinAction);
+ assert.equal((await e.submit_action(plan_id,s.campaign.id)).status,'ambiguous');
+ pendingConversion(e,'notify_pending');
+ e.close();
+ const next=s.open();
+ s.ledger.find=async()=>({status:'found',block_index:21n,record:{id:21n}});
+ assert.equal((await next.reconcile(plan_id)).status,'awaiting_game');
+ assert.equal(next.totals().total_e8s,plan.full_cost_e8s);
+ assert.equal(s.calls,1);
+ assert.equal(operatingJournal(next.db,s.campaign.distribution_account,()=>start).inventory().pending.stage,'notify_pending');
+});
+
 import {allocatePlayer} from '../../tools/b2z_funding.mjs';
+
+test('shared cash must cover operating recovery as well as undistributed gameplay',async t=>{
+  const now=BigInt(Date.parse('2026-12-16T10:00:00Z'))*1000000n;
+  const s=setup(t,now),e=s.open(),wallet=s.campaign.distribution_account;
+  initializeOperations(e.db,wallet,now);
+  const preflight={operatingReserve:50000000n,observedNs:now,preflightSha256:'d'.repeat(64)};
+  let cash=149999999n,sends=0;
+  const operator={account:wallet,
+    ledger:{balance:async account=>account===wallet?cash:0n,fee:async()=>10000n},
+    index:{get_account_identifier_transactions:async()=>({Ok:{balance:cash,transactions:[{id:17n}]}})},
+    async transfer(){sends++;throw Error('response lost');}};
+  const allocate=proof=>allocatePlayer(e,operator,first,0n,9990000n,10000n,proof);
+  await assert.rejects(allocate(preflight),/DISTRIBUTION_SOLVENCY/);
+  cash++;
+  await assert.rejects(allocate(),/OPERATING_PREFLIGHT_REQUIRED/);
+  await assert.rejects(allocate({...preflight,observedNs:now-60000000000n}),/STALE_OPERATING_PREFLIGHT/);
+  await assert.rejects(allocate({...preflight,observedNs:now+1n}),/STALE_OPERATING_PREFLIGHT/);
+  await assert.rejects(allocate({...preflight,preflightSha256:''}),/PREFLIGHT_EVIDENCE/);
+  await assert.rejects(allocate({...preflight,operatingReserve:-1n}),/OPERATING_CEILING/);
+  await assert.rejects(allocate({...preflight,operatingReserve:200000001n}),/OPERATING_CEILING/);
+  assert.equal(sends,0);
+  assert.equal(e.allocations().size,0);
+  await assert.rejects(allocate(preflight),/response lost/);
+  e.close();
+  const reopened=s.open(),a=reopened.allocations().get(first);
+  assert.equal(a.settled,false);
+  assert.deepEqual(a.plan.solvency,{...preflight,walletBalance:cash,walletHead:17n});
+  assert.equal(operatingJournal(reopened.db,wallet,()=>now).inventory().committed,0n);
+  assert.equal(reopened.totals().earmarked_e8s,10000000n);
+  await assert.rejects(allocatePlayer(reopened,operator,first,0n,9990000n,10000n,preflight),/ALREADY_RESERVED/);
+  assert.equal(sends,1);
+});
 
 test('operator distributes only against a fresh reservation and never repeats a lost transfer',async t=>{
   const s=setup(t),e=s.open();
   let sends=0;
-  const operator={account:s.campaign.distribution_account,async transfer(args){
+  let cash=89999999n;
+  const operator={account:s.campaign.distribution_account,
+    ledger:{balance:async account=>account===operator.account?cash:
+      account===players[0].account_identifier?11000000n:0n,fee:async()=>10000n},
+    index:{get_account_identifier_transactions:async()=>({Ok:{balance:cash,transactions:[{id:1n}]}})},
+    async transfer(args){
     sends++;
     const a=e.allocations().get(second);
     assert.equal(a.settled,false);
@@ -330,10 +440,41 @@ test('operator distributes only against a fresh reservation and never repeats a 
     assert.equal(args.created_at_time[0].timestamp_nanos,a.plan.created_at_time_ns);
     throw Error('response lost');
   }};
+  await assert.rejects(allocatePlayer(e,operator,first,12000000n,0n,0n),/ALLOCATION_BALANCE/);
+  assert.equal(e.allocations().size,0);
   assert.equal(await allocatePlayer(e,operator,first,11000000n,0n,0n),null);
+  await assert.rejects(allocatePlayer(e,operator,second,0n,9990000n,10000n),/DISTRIBUTION_SOLVENCY/);
+  assert.equal(e.allocations().has(second),false);
+  assert.equal(sends,0);
+  cash=90000000n;
   await assert.rejects(allocatePlayer(e,operator,second,0n,9990000n,10000n),/response lost/);
   e.close();
-  await assert.rejects(allocatePlayer(s.open(),operator,second,0n,9990000n,10000n),/ALREADY_RESERVED/);
+  const restart=s.open();
+  await assert.rejects(allocatePlayer(restart,operator,second,0n,9990000n,10000n),/ALREADY_RESERVED/);
+  const {id,plan}=restart.allocations().get(second);
+  restart.close();
+  s.advance(604801);
+  const options={campaign:s.campaign,approval:e.approval,dir:s.dir,browserDir:join(s.dir,'browser'),
+    observer:{history:[],stop(){}},ledger:{policy:{network:s.campaign.network}}};
+  const status=()=>parse(readFileSync(join(s.dir,'status.json'),'utf8'));
+  await runPilot(options);
+  assert.equal(status().stage,'reconciliation-pending');
+  assert.equal(status().players[1].pending_allocation_id,id);
+  assert.deepEqual(status().players[1].pending_ids,[]);
+  assert.equal(status().budgets.earmarked_e8s,20000000n);
+  assert.equal(status().budgets.total_e8s,10000n);
+
+  // Only the operator can supply the original distribution evidence.
+  const settled=s.open();
+  settled.confirmAllocation(id,{id:7n,transaction:{memo:BigInt('0x'+id.slice(0,16)),icrc1_memo:[],
+    created_at_time:[{timestamp_nanos:plan.created_at_time_ns}],operation:{Transfer:{
+      from:plan.from,to:plan.to,amount:{e8s:plan.amount},fee:{e8s:plan.fee},spender:[]}}}});
+  settled.close();
+  await runPilot(options);
+  assert.equal(status().stage,'stopped');
+  assert.equal(status().players[1].pending_allocation_id,null);
+  assert.equal(status().budgets.earmarked_e8s,20000000n);
+  assert.equal(status().budgets.total_e8s,10000n);
   assert.equal(sends,1);
 });
 
@@ -485,7 +626,7 @@ test('a stopped handoff stays charged across restart and a delayed receipt after
   assert.equal(next.totals().total_e8s,plan.full_cost_e8s);
   assert.equal(sends,1);
 });
-import {playerEligibility} from '../../tools/b2z_pilot.mjs';
+import {competitiveTurns,playerEligibility,runPilot} from '../../tools/b2z_pilot.mjs';
 
 for(const [loss,reason] of [['head','HEAD_CHANGED_REPREPARE'],['expiry','PROPOSAL_EXPIRED'],['hold','PILOT_HELD_OR_STOPPING']]){
  test('unsigned '+loss+' during signer lookup preserves eligibility across restart',async t=>{
@@ -565,3 +706,305 @@ for(const loss of ['stop','campaign expiry']){
   assert.equal(next.rows().length,1);
  });
 }
+
+test('a late submission defers only its player until the executor interval after restart',async t=>{
+  const s=setup(t);
+  s.campaign.min_action_interval_seconds=90;
+  const e=s.open();
+  e.reserveAllocation(first,9000000n,0n,0n);
+  s.ledger.submit=async()=>({status:'accepted',block_index:21n});
+  s.ledger.find=async()=>({status:'found',block_index:21n,record:{id:21n}});
+  const decision=1000000;
+  s.advance(10); // observation and forecast before preparation
+  const {plan_id,plan}=await e.prepare_action(first,joinAction);
+  await e.submit_action(plan_id,s.campaign.id);
+  s.observer.receipts.push({receipt:{position:21n,status:'rejected',account:plan.account,amount:plan.amount_e8s,
+    transfer:{to:plan.destination,spender:null,fee:plan.fee_e8s,created_at_ns:plan.created_at_time_ns,
+      memo:null,legacy_memo:BigInt('0x'+plan.memo_hex)}}});
+  s.observer.current={...s.observer.current,reference:{...s.observer.current.reference,source_cursor:22n}};
+  assert.equal((await e.reconcile(plan_id)).status,'game_rejected');
+  e.close();
+  const next=s.open();
+  const state={last_decision:{[first]:decision},paused_players:{},baselines:{[first]:{root:'before'}}};
+  const turns=elapsed=>competitiveTurns(s.campaign,state,{bootstrap:true,root:'after',
+    now:decision+elapsed,rows:next.rows()}).map(p=>p.alias);
+  s.advance(82);
+  await assert.rejects(next.prepare_action(first,joinAction),/ACTION_RATE_LIMIT/);
+  assert.equal(next.rows().length,1);
+  assert.equal(next.totals().total_e8s,plan.full_cost_e8s);
+  assert.ok(turns(92000).includes(second));
+  assert.ok(!turns(92000).includes(first));
+  assert.ok(!turns(99999).includes(first));
+  s.advance(8);
+  assert.ok(turns(100000).includes(first));
+  await next.prepare_action(first,joinAction);
+  assert.equal(next.rows().length,2);
+});
+
+test('runner restarted after expiry stops and reconciles without reopening play',async t=>{
+  const s=setup(t),e=s.open(),approval=e.approval;
+  e.reserveAllocation(first,9000000n,0n,0n);
+  e.reserveAllocation(second,9000000n,0n,0n);
+  const paid=await e.prepare_action(first,joinAction);
+  assert.equal((await e.submit_action(paid.plan_id,s.campaign.id)).status,'ambiguous');
+  const unused=await e.prepare_action(second,joinAction);
+  e.close();
+  s.advance(604801);
+  let reads=0;
+  const ledger={policy:{network:s.campaign.network},async find(plan){
+    assert.equal(plan.player,first);
+    reads++;
+    return {status:'not_found_in_bounded_history'};
+  }};
+  const options={campaign:s.campaign,approval,dir:s.dir,browserDir:join(s.dir,'browser'),
+    observer:{history:[],stop(){}},ledger};
+  await runPilot(options);
+  const next=s.open();
+  assert.equal(next.stopped(),true);
+  assert.equal(next.action_status(unused.plan_id).status,'cancelled');
+  assert.equal(next.action_status(paid.plan_id).status,'ambiguous');
+  assert.equal(next.totals().total_e8s,paid.plan.full_cost_e8s);
+  assert.equal(reads,1);
+  assert.equal(s.calls,1);
+
+  const status=()=>JSON.parse(readFileSync(join(s.dir,'status.json'),'utf8'));
+  assert.equal(status().stage,'reconciliation-pending');
+  assert.deepEqual(status().players[0].pending_ids,[paid.plan_id]);
+  // The existing executor can settle the original payment after expiry.
+  const {plan}=paid;
+  s.ledger.find=async()=>({status:'found',block_index:21n,record:{id:21n}});
+  s.observer.current={...s.observer.current,reference:{...s.observer.current.reference,source_cursor:22n}};
+  s.observer.receipts.push({receipt:{position:21n,status:'rejected',account:plan.account,
+    amount:plan.amount_e8s,transfer:{to:plan.destination,spender:null,fee:plan.fee_e8s,
+      created_at_ns:plan.created_at_time_ns,memo:null,legacy_memo:BigInt('0x'+plan.memo_hex)}}});
+  // Simulate a stop after the journal commits but before the runner logs the result.
+  const settled=await next.reconcile(paid.plan_id);
+  assert.equal(settled.status,'game_rejected');
+  next.close();
+  await runPilot(options);
+  await runPilot(options);
+  const results=readFileSync(join(s.dir,'episodes.jsonl'),'utf8').trim().split('\n')
+    .map(line=>parse(line)).filter(row=>row.kind==='final_reconciliation');
+  assert.deepEqual(results.map(row=>row.outcome.status),['ambiguous','game_rejected']);
+  assert.equal(results[1].plan_id,paid.plan_id);
+  assert.deepEqual(results[1].outcome,settled);
+  assert.equal(status().stage,'stopped');
+  assert.deepEqual(status().players[0].pending_ids,[]);
+  assert.equal(s.open().totals().total_e8s,paid.plan.full_cost_e8s);
+  assert.equal(s.calls,1);
+  assert.equal(reads,1);
+});
+
+test('runner resumes an interrupted durable stop before approval expiry',async t=>{
+  const s=setup(t,BigInt(Date.now())*1000000n),e=s.open();
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const unused=await e.prepare_action(first,joinAction);
+  e.event=()=>{throw Error('interrupted after stop commit');};
+  assert.throws(()=>e.emergency_stop(),/interrupted/);
+  assert.ok(e.stopped() && e.isApproved());
+  assert.equal(e.row(unused.plan_id).status,'prepared');
+  e.close();
+  await runPilot({campaign:s.campaign,approval:e.approval,dir:s.dir,browserDir:join(s.dir,'browser'),
+    observer:{history:[],stop(){}},ledger:{policy:{network:s.campaign.network}}});
+  const next=s.open();
+  assert.ok(next.stopped());
+  assert.equal(next.row(unused.plan_id).status,'cancelled');
+  assert.equal(next.totals().total_e8s,0n);
+  assert.equal(s.calls,0);
+});
+
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {existsSync,writeFileSync} from 'node:fs';
+
+for(const tool of ['pilot','executor'])test(tool+' rejects an invalid live journal before reading the receipt mirror',t=>{
+  const s=setup(t),path=name=>join(s.dir,name);
+  writeFileSync(path('campaign.json'),JSON.stringify({...s.campaign,network:'ic'}));
+  writeFileSync(path('approval.json'),'{}');
+  writeFileSync(path('floor.json'),'{');
+  const launch=()=>spawnSync(process.execPath,[
+    '--import','data:text/javascript,globalThis.fetch=()=>{throw Error("NETWORK_DISABLED")}',
+    fileURLToPath(new URL('../../tools/b2z_'+tool+'.mjs',import.meta.url)),
+    '--campaign',path('campaign.json'),'--approval',path('approval.json'),
+    '--directory',s.dir,'--browser-directory',path('browser'),'--store',s.dir,
+    '--journal',path('journal.db'),'--stdio'],
+    {encoding:'utf8',timeout:15000,env:{PATH:process.env.PATH,DFX_IDENTITY:'codex_local',
+      B2Z_PLAYER_DFX_ROOT:'/home/disabled-player-store'}});
+  const result=launch();
+  assert.ifError(result.error);
+  assert.equal(result.status,1);
+  assert.match(result.stderr,/FIXED_PROGRAMME_JOURNAL/);
+  assert.ok(!existsSync(path('journal.db')));
+  if(tool==='pilot'){
+    writeFileSync(path('campaign.json'),JSON.stringify(load('../../config/agents/pilot.proposed.json')));
+    const release=acquireRunner(s.dir);
+    try{assert.match(launch().stderr,/RUNNER_ALREADY_ACTIVE/);}finally{release();}
+    assert.ok(!existsSync(path('journal.db')));
+    const owner=launch();
+    assert.equal(owner.status,1);
+    assert.match(owner.stderr,/JSON/);
+    assert.equal(parse(readFileSync(path('status.json'),'utf8')).stage,'failed-safe');
+    acquireRunner(s.dir)();
+  }
+});
+
+test('termination while restoring the mirror holds the same campaign before any turn',async t=>{
+  const s=setup(t,BigInt(Date.now())*1000000n),e=s.open();
+  e.close();
+  let locked=false;
+  await runPilot({campaign:s.campaign,approval:e.approval,dir:s.dir,browserDir:join(s.dir,'browser'),
+    store:s.dir,observer:{history:[],stop(){},async restoreFloor(store){
+      assert.equal(store,s.dir);
+      assert.throws(()=>acquireRunner(s.dir),/RUNNER_ALREADY_ACTIVE/);
+      locked=true;
+      process.emit('SIGTERM','SIGTERM');
+    }},ledger:{policy:{network:s.campaign.network}}});
+  assert.ok(locked && existsSync(join(s.dir,'HOLD')));
+  assert.equal(parse(readFileSync(join(s.dir,'status.json'),'utf8')).stage,'restarting');
+  assert.ok(!existsSync(join(s.dir,'browser-stop')));
+  acquireRunner(s.dir)();
+  assert.equal(s.calls,0);
+});
+
+test('a 15-second operational query cannot create a new signing window on arrival',async t=>{
+  const {VerifiedObserver}=await import('../../packages/agents/b2z/observer.mjs');
+  t.mock.timers.enable({apis:['Date'],now:1000000});
+  const s=setup(t),e=s.open(),world=s.observer.current;
+  let reads=0;
+  const status=new VerifiedObserver({connection:{async readStatus(){
+    if(++reads===2){
+      t.mock.timers.tick(15000);
+      s.advance(15);
+    }
+    return {run:{running:true,pace:{admission_open:true},last_error:[],world_transition:false},
+      source:{binding_checked:true,last_error:[],pending_records:0,admitted_to_exclusive:0n}};
+  }}});
+  s.observer.operational=async options=>{
+    world.operational=await status.operational(options);
+    world.operational_observed_at_ms=status.operCache.at;
+  };
+  e.reserveAllocation(first,9000000n,0n,0n);
+  const p=await e.prepare_action(first,joinAction);
+  const attempt=await e.submit_action(p.plan_id,s.campaign.id).catch(error=>error);
+  assert.equal(s.calls,0,'the Ledger signer must not receive this proposal');
+  assert.equal(attempt.message,'STALE_OPERATIONAL_SAMPLE');
+  assert.equal(e.row(p.plan_id).status,'prepared');
+  assert.equal(e.totals().total_e8s,p.plan.full_cost_e8s);
+  e.close();
+  const next=s.open();
+  s.advance(16);
+  next.expireUnsubmitted();
+  assert.equal(next.row(p.plan_id).status,'cancelled');
+  assert.equal(next.totals().total_e8s,0n);
+});
+
+import {RESERVOIR_PROFILES} from '../../packages/agents/b2z/policies.mjs';
+
+async function expiryFixture(t,ambiguous){
+  t.mock.timers.enable({apis:['Date'],now:1000000});
+  const s=setup(t);
+  const profiles=Object.keys(RESERVOIR_PROFILES);
+  const campaign={...s.campaign,players:players.map((p,i)=>({...p,strategy:profiles[i]}))};
+  const e=s.open(campaign);
+  e.reserveAllocation(first,9000000n,0n,0n);
+  e.reserveAllocation(second,9000000n,0n,0n);
+  const paid=ambiguous?await e.prepare_action(first,joinAction):null;
+  if(paid)assert.equal((await e.submit_action(paid.plan_id,campaign.id)).status,'ambiguous');
+  const pending=await e.prepare_action(second,joinAction);
+  e.close();
+  // Use the test executor's local snapshot checks only for this mock observer.
+  const checkSnapshot=e.checkSnapshot.bind(e);
+  t.mock.method(GameExecutor.prototype,'checkSnapshot',function(snapshot,opts){
+    assert.equal(this.campaign.network,'mock-local');
+    checkSnapshot(snapshot,opts);
+  });
+  const observer=s.observer;
+  return {s,campaign,paid,pending,observer,run:()=>runPilot({
+    campaign,approval:e.approval,dir:s.dir,browserDir:join(s.dir,'browser'),
+    observer,ledger:{...s.ledger,policy:{network:campaign.network}}
+  })};
+}
+
+for(const ambiguous of [false,true])test(
+ 'expiry during an operational refresh closes unsigned work and '+
+ (ambiguous?'retains the ambiguous transfer':'finishes without restarting'),async t=>{
+  const {s,campaign,paid,pending,observer,run}=await expiryFixture(t,ambiguous);
+  let reads=0;
+  Object.assign(observer,{history:[],start(){},stop(){},analysis:()=>({observe_game:()=>({})}),
+    async operational(){
+      if(++reads===2)t.mock.timers.tick(604800000);
+      observer.current.operational_observed_at_ms=Date.now();
+      observer.current.operational={run:{running:true,last_error:[],pace:{admission_open:true}},
+        source:{binding_checked:true,pending_records:0,admitted_to_exclusive:0n,last_error:[]}};
+    }});
+  await run();
+  assert.equal(reads,2);
+  assert.equal(s.calls,ambiguous?1:0);
+  const status=parse(readFileSync(join(s.dir,'status.json'),'utf8'));
+  assert.equal(status.stage,ambiguous?'reconciliation-pending':'expired');
+  const episodes=readFileSync(join(s.dir,'episodes.jsonl'),'utf8').trim().split('\n').map(parse);
+  assert.equal(episodes.find(row=>row.kind==='expiry_during_turn').error,'PROGRAMME_EXPIRED_OR_STOPPED');
+  assert.deepEqual(episodes.filter(row=>row.kind==='final_reconciliation').map(row=>row.plan_id),
+    paid?[paid.plan_id]:[]);
+  assert.ok(status.stopped);
+  const next=s.open(campaign);
+  assert.equal(next.row(pending.plan_id).status,'cancelled');
+  if(paid)assert.equal(next.row(paid.plan_id).status,'ambiguous');
+  assert.equal(next.totals().total_e8s,paid?.plan.full_cost_e8s??0n);
+});
+
+for(const stage of ['game-admission-closed','awaiting-authority','operator-compute-hold'])test(
+ 'unsigned work expires during '+stage+' without releasing ambiguous spending',async t=>{
+  const {s,campaign,paid,pending,observer,run}=await expiryFixture(t,true);
+  if(stage==='operator-compute-hold')writeFileSync(join(s.dir,'HOLD'),'operator hold');
+  Object.assign(observer,{history:[],start(){},stop(){},passiveCadence:()=>15000,
+    analysis:()=>({observe_game:()=>({})}),
+    async operational(){
+      observer.current.operational_observed_at_ms=Date.now();
+      observer.current.operational={
+        run:{running:true,last_error:[],pace:{admission_open:stage!=='game-admission-closed'}},
+        source:{binding_checked:true,pending_records:stage==='awaiting-authority'?1:0,
+          admitted_to_exclusive:0n,last_error:[]}};
+    }});
+  const samples=[];
+  t.mock.method(globalThis,'setTimeout',fn=>{
+    samples.push(parse(readFileSync(join(s.dir,'status.json'),'utf8')));
+    if(samples.length===1)t.mock.timers.tick(campaign.proposal_ttl_seconds*1000);
+    else writeFileSync(join(s.dir,'RESTART'),'controlled restart');
+    fn();
+  });
+  await run();
+  assert.equal(s.calls,1);
+  assert.deepEqual(samples.map(x=>x.stage),[stage,stage]);
+  assert.deepEqual(samples.map(x=>x.players[0].pending_ids),[[paid.plan_id],[paid.plan_id]]);
+  assert.deepEqual(samples.map(x=>x.players[1].pending_ids),[[pending.plan_id],[]]);
+  const next=s.open(campaign);
+  assert.equal(next.row(pending.plan_id).status,'cancelled');
+  assert.equal(next.row(paid.plan_id).status,'ambiguous');
+  assert.equal(next.totals().total_e8s,paid.plan.full_cost_e8s);
+});
+
+test('a failed runner startup releases ownership without releasing financial reservations',async t=>{
+  const s=setup(t,BigInt(Date.now())*1000000n),e=s.open();
+  const {id}=e.reserveAllocation(first,0n,9990000n,10000n);
+  const totals=e.totals();
+  e.close();
+  const options={campaign:s.campaign,approval:e.approval,dir:s.dir,browserDir:join(s.dir,'browser'),
+    observer:s.observer,ledger:{...s.ledger,policy:{network:s.campaign.network}}};
+  const close=t.mock.method(GameExecutor.prototype,'close');
+  const file=join(s.dir,'state.json');
+  writeFileSync(file,'{"interrupted":');
+  await assert.rejects(runPilot(options),SyntaxError);
+  assert.equal(close.mock.callCount(),1);
+  assert.equal(close.mock.calls[0].this.db.isOpen,false);
+  acquireRunner(s.dir)();
+  assert.equal(readFileSync(file,'utf8'),'{"interrupted":');
+  assert.equal(s.observer.onQueryTimeout,undefined);
+  await assert.rejects(runPilot({...options,ledger:s.ledger}),/LEDGER_NETWORK/);
+  acquireRunner(s.dir)();
+  const recovered=s.open();
+  assert.deepEqual(recovered.totals(),totals);
+  assert.equal(recovered.allocations().get(first).id,id);
+  assert.equal(recovered.allocations().get(first).settled,false);
+  assert.equal(s.calls,0);
+});

@@ -43,7 +43,6 @@ if (get("--local-config")) {
 }
 const observer = await VerifiedObserver.connect({
     policy,
-    store: get("--store"),
     trackAccounts: campaign.players.map((p) => p.account_identifier),
   }),
   ledger = new DfxGameLedger({
@@ -62,12 +61,6 @@ const observer = await VerifiedObserver.connect({
     observer,
     ledger,
   });
-// Trusted launcher only: evidence must come from an actual observed browser, never policy JSON.
-if (get("--bootstrap-evidence")) {
-  const witness = await load(get("--bootstrap-evidence"));
-  await observer.refresh();
-  executor.confirm_bootstrap_presentation(witness.plan_id, witness);
-}
 const scoped = caller ? playerProposalInterface(executor, caller) : null;
 const allowed = {
   prepare_action: ["player", "action"],
@@ -117,6 +110,13 @@ async function request(r) {
   }
 }
 try {
+  if (get("--store")) await observer.restoreFloor(get("--store"));
+  // Trusted launcher only: evidence must come from an actual observed browser, never policy JSON.
+  if (get("--bootstrap-evidence")) {
+    const witness = await load(get("--bootstrap-evidence"));
+    await observer.refresh();
+    executor.confirm_bootstrap_presentation(witness.plan_id, witness);
+  }
   if (args.includes("--stdio")) {
     observer.start();
     for await (const line of createInterface({

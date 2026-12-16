@@ -4,7 +4,7 @@ import {lstatSync,realpathSync} from 'node:fs';
 import {userInfo} from 'node:os';
 import {dirname,join} from 'node:path';
 import {canonicalAccount} from '../../../apps/b2z-observer/identity.mjs';
-import {check,stringify} from './common.mjs';
+import {check,parse,stringify} from './common.mjs';
 
 export const operationsCap=200000000n;
 export const start=BigInt(Date.parse('2026-12-11T19:53:40Z'))*1000000n;
@@ -37,4 +37,25 @@ export function requireGrant(db,wallet){
   const grant=db.prepare('SELECT binding FROM operator_grant WHERE singleton=1').get();
   check(grant?.binding===grantBinding(wallet),'IMMUTABLE_OPERATING_GRANT');
   db.prepare('SELECT id,plan,stage FROM conversions LIMIT 0').get();
+}
+
+// Both operator directions must use the same fee-inclusive committed spend.
+export function operatingInventory(db,binding){
+  let committed=0n,pending=null;
+  for(const row of db.prepare('SELECT * FROM conversions').all()){
+    const plan=parse(row.plan);
+    check(plan.binding===binding&&policyHash(plan)===row.id,'OPERATING_PLAN_INTEGRITY');
+    committed+=plan.amount+plan.fee;
+    if(row.stage!=='settled'){
+      check(!pending,'MULTIPLE_PENDING_CONVERSIONS');
+      pending={...row,plan};
+    }
+  }
+  return {committed,remaining:operationsCap-committed,pending};
+}
+
+export function checkOperatingPreflight(now,observedNs,preflightSha256){
+  check(typeof observedNs==='bigint'&&now>=observedNs&&now-observedNs<60000000000n,
+    'STALE_OPERATING_PREFLIGHT');
+  check(typeof preflightSha256==='string'&&/^[0-9a-f]{64}$/.test(preflightSha256),'PREFLIGHT_EVIDENCE');
 }
