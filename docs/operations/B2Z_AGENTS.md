@@ -122,10 +122,33 @@ The sustained mainnet pilot and the restricted executor share one private
 journal in the operator's home directory at
 `.local/share/b2z-goal-20261211/journal.db`. The operator initializes
 the programme once. A worker requires the existing grant bound to the
-charter, fixed window, operating ceiling and distribution account. A missing
+original charter, financial authority and distribution account. A missing
 database, mismatched wallet, linked file or loose directory permissions
 blocks startup. Keep this database, its SQLite sidecars, browser requests,
 approvals and unreviewed evidence outside version control.
+
+The owner amendment effective 16 December 2026 at 21:21:12 UTC replaces
+the original programme expiry and separate spending limits. Count all
+programme costs and fees against 500,000,000 e8s in any trailing 604,800
+seconds. There is no carry. Keep short, explicitly bounded player approvals.
+Amending the operating grant cannot extend a player approval or remove a stop.
+
+With the runner stopped and its lock held, the trusted operator can apply
+`activateRollingGrant` once to the original database after reconciliation.
+It binds the amendment to the original grant and keeps all original plan
+hashes. Older workers refuse the revised binding. Verify the grant and
+inventory after reopening. Never provision a new journal for a new week.
+
+Charge each conversion from reservation until seven days after settlement.
+Keep unresolved costs regardless of age. For historical settlements without
+a local timestamp use activation as the conservative starting point.
+Charge the full player allocation including distribution fees or earmarked
+funds. Gameplay uses that allocation once. Keep the allocation charged
+through confirmation and for seven days thereafter, and longer if any
+player handoff remains unresolved. Keep historical totals even when costs
+leave the window. A fresh operating preflight must protect recovery and
+any intended additional player funding within both cash and headroom.
+No other programme spending route is enabled by this amendment.
 
 A Linux advisory lock on `runner.lock` protects the worker for its lifetime.
 The sustained pilot and stdio executor take the lock before reading the
@@ -199,7 +222,7 @@ and compatible recovery. Supply the original `observedNs` and
 `preflightSha256`. The operator must authenticate the evidence and
 calculate this requirement before handoff. A hash alone cannot do that.
 The reservation checks the same one-minute age bound as conversion,
-the remaining operating ceiling after conversions, and current cash for
+the remaining ceiling after commitments, and current cash for
 both this reserve and undistributed gameplay. It records the balance,
 wallet head and preflight with the allocation. A reserve consumes no
 allowance until an operation commits. An earmark without a wallet
