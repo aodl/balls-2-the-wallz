@@ -829,3 +829,28 @@ for(const ambiguous of [false,true])test(
   if(paid)assert.equal(next.row(paid.plan_id).status,'ambiguous');
   assert.equal(next.totals().total_e8s,paid?.plan.full_cost_e8s??0n);
 });
+
+test('a failed runner startup releases ownership without releasing financial reservations',async t=>{
+  const s=setup(t,BigInt(Date.now())*1000000n),e=s.open();
+  const {id}=e.reserveAllocation(first,0n,9990000n,10000n);
+  const totals=e.totals();
+  e.close();
+  const options={campaign:s.campaign,approval:e.approval,dir:s.dir,browserDir:join(s.dir,'browser'),
+    observer:s.observer,ledger:{...s.ledger,policy:{network:s.campaign.network}}};
+  const close=t.mock.method(GameExecutor.prototype,'close');
+  const file=join(s.dir,'state.json');
+  writeFileSync(file,'{"interrupted":');
+  await assert.rejects(runPilot(options),SyntaxError);
+  assert.equal(close.mock.callCount(),1);
+  assert.equal(close.mock.calls[0].this.db.isOpen,false);
+  acquireRunner(s.dir)();
+  assert.equal(readFileSync(file,'utf8'),'{"interrupted":');
+  assert.equal(s.observer.onQueryTimeout,undefined);
+  await assert.rejects(runPilot({...options,ledger:s.ledger}),/LEDGER_NETWORK/);
+  acquireRunner(s.dir)();
+  const recovered=s.open();
+  assert.deepEqual(recovered.totals(),totals);
+  assert.equal(recovered.allocations().get(first).id,id);
+  assert.equal(recovered.allocations().get(first).settled,false);
+  assert.equal(s.calls,0);
+});

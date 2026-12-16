@@ -177,9 +177,11 @@ export function bindRunnerSignals(dir,executor,requestExit){
 export async function runPilot({campaign,approval,dir,browserDir,observer,ledger,store,qualifyEveryAction=false}){
 // The sustained executor owns this lock itself, including through its stdio route.
 const releaseRunner=campaign.schema==='b2z-campaign/2' && campaign.network==='ic'?null:acquireRunner(dir);
+// State loading can fail before the play loop installs its cleanup.
+let executor;
+try {
 const save=(name,v)=>{const path=join(dir,name);writeFileSync(path+'.tmp',stringify(v)+'\n',{mode:0o600});renameSync(path+'.tmp',path);},episode=v=>appendEpisode(dir,stringify({at_ns:BigInt(Date.now())*1000000n,phase:campaign.schema==='b2z-campaign/2'?RESERVOIR_POLICY_VERSION:(process.env.B2Z_PILOT_PHASE??'js-reference-1'),...v},0)+'\n');
-observer.onQueryTimeout=event=>episode({kind:'query_timeout',...event});
-const executor=new GameExecutor({campaign,approval,journal:join(dir,'journal.db'),observer,ledger});
+executor=new GameExecutor({campaign,approval,journal:join(dir,'journal.db'),observer,ledger});
 const state=existsSync(join(dir,'state.json'))?parse(readFileSync(join(dir,'state.json'),'utf8')):{policy_hash:policyHash(campaign),last_decision:{},histories:{},paused_players:{},seen:{},witnessed:{},baselines:{},cycles:0};
 if(state.policy_hash!==executor.hash){
  // The executor already verified the same campaign, fixed budget and exact window
@@ -193,6 +195,7 @@ state.campaign=campaign.id;
 state.revision=campaign.revision;
 const phase=executor.sustained?RESERVOIR_POLICY_VERSION:(process.env.B2Z_PILOT_PHASE??'js-reference-1');if(state.policy_phase!==phase){episode({kind:'experiment_phase',before:state.policy_phase??'initial-js-reference',after:phase,prior_policy_state:{histories:state.histories,baselines:state.baselines,heading_cursor:state.heading_cursor??{}},note:'Planning/measurement phase changed; frozen budget, expiry, journal and private past episodes retained.'});state.policy_phase=phase;if(!executor.sustained){state.histories={};state.baselines={};state.heading_cursor={};}}
 let stop=false,restart=false;
+const previousTimeout=observer.onQueryTimeout;
 const unbind=bindRunnerSignals(dir,executor,resume=>{stop=true;restart=resume;});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),until=async(fn,ms)=>{const end=Date.now()+ms;while(Date.now()<end&&!stop){const r=await fn();if(r)return r;await sleep(1000);}throw Error('BOUNDED_WITNESS_WAIT');};
 function totals(rows){const t=executor.totals(rows);return{...t,remaining_e8s:BigInt(campaign.total_max_e8s)-t.total_e8s};}
@@ -553,6 +556,7 @@ async function play(){
 }
 let resultStatus='stopped-safe';
 try{
+ observer.onQueryTimeout=event=>episode({kind:'query_timeout',...event});
  if(store){
   status('restoring');
   await observer.restoreFloor(store);
@@ -602,8 +606,11 @@ try{
  try{
   observer.stop();
   if(!restart)writeFileSync(join(browserDir,'..','browser-stop'),'stopped\n');
- }finally{executor.close();releaseRunner?.();}
+ }finally{observer.onQueryTimeout=previousTimeout;}
  console.log(stringify({status:resultStatus,directory:dir,aftermath:approval.aftermath}));}
+} finally {
+ try { executor?.close(); } finally { releaseRunner?.(); }
+}
 }
 
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
