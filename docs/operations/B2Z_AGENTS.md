@@ -224,8 +224,8 @@ For conversion, also retain the recovery allowance and original preflight
 age bound. A failed read or insufficient funds before reservation sends nothing.
 The local lock cannot prevent another project spending after the read.
 
-For a distribution from the shared programme wallet, pass the trusted
-operating preflight as the seventh argument to `allocatePlayer`. Its
+For a distribution or any rolling allocation, pass the trusted operating
+preflight as the seventh argument to `allocatePlayer`. Its
 `operatingReserve` is the fee-inclusive e8s still needed for operation
 and compatible recovery. Supply the original `observedNs` and
 `preflightSha256`. The operator must authenticate the evidence and
@@ -234,8 +234,9 @@ The reservation checks the same one-minute age bound as conversion,
 the remaining ceiling after commitments, and current cash for
 both this reserve and undistributed gameplay. It records the balance,
 wallet head and preflight with the allocation. A reserve consumes no
-allowance until an operation commits. An earmark without a wallet
-transfer needs no operating preflight. A disposable game without an
+allowance until an operation commits. For a rolling earmark without a
+transfer, require cash for recovery and charge the earmark against
+headroom. No distribution cash is drawn. A disposable game without an
 operating grant has no associated recovery budget.
 
 A new conversion binds the latest wallet block before reservation. At
