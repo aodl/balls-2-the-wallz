@@ -400,6 +400,27 @@ mod compact_tests {
             .collect();
         assert!(Cursor::begin(&old.encode().unwrap(), vec![], &context).is_err());
         let mut cursor = Cursor::begin(&world.encode().unwrap(), inputs, &context).unwrap();
+        // Recreate the first motion as stored by the previous Rules21 host.
+        let initial_cell = world.balls[0].cell;
+        while cursor.events.len() < 2 {
+            assert!(!cursor.step(1).unwrap().1);
+        }
+        let ball = &cursor.world.balls[0];
+        let expanded = json!({
+            "kind":"motion", "sequence":1, "time":cursor.world.time,
+            "ball":ball.id, "from_cell":initial_cell, "ball_state":ball,
+            "vertex_blocked":false
+        });
+        assert_eq!(
+            cursor.events[1],
+            crate::deflectors_v12::pack_event(&expanded).unwrap()
+        );
+        let compact_len = cursor.snapshot().unwrap().len();
+        cursor.events[1] = expanded;
+        let legacy = cursor.snapshot().unwrap();
+        assert!(compact_len < legacy.len());
+        cursor = Cursor::restore(&legacy, &hash(&legacy)).unwrap();
+
         for _ in 0..20000 {
             if cursor.step(89).unwrap().1 {
                 break;
@@ -407,6 +428,8 @@ mod compact_tests {
             let image = cursor.snapshot().unwrap();
             cursor = Cursor::restore(&image, &hash(&image)).unwrap();
         }
+        assert_eq!(cursor.events[1]["kind"], "motion");
+        assert!(cursor.events[2..].iter().any(serde_json::Value::is_array));
         cursor
             .finalize_elapsed(vector["elapsed"].as_str().unwrap().parse().unwrap())
             .unwrap();

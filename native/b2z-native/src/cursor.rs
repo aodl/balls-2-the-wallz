@@ -816,10 +816,19 @@ impl Cursor {
                 event["launch_annotation"] = json!({"version":1,"position":self.inputs[self.input_index].position,"account":cannon.account,"cry":cry});
             }
         }
-        self.events.push(merge(
+        let event = merge(
             json!({"sequence":self.events.len(),"time":self.world.time}),
             event,
-        ));
+        );
+        // Motion is final at emission. Use the existing wire form so each
+        // continuation avoids re-encoding full Ball objects. Older snapshots
+        // can still contain expanded rows, which result() packs on publication.
+        self.events
+            .push(if self.world.version == 13 && event["kind"] == "motion" {
+                crate::deflectors_v12::pack_event(&event)?
+            } else {
+                event
+            });
         Ok(())
     }
     pub(crate) fn receipt(&mut self, p: &PaymentSaved, mut outcome: Value) -> Result<()> {
@@ -897,6 +906,9 @@ impl Cursor {
         Ok(())
     }
     pub fn work(&mut self) -> Result<()> {
+        self.work_in_step(None)
+    }
+    fn work_in_step(&mut self, cache: Option<&mut crate::world::CheckedOwners>) -> Result<()> {
         if self.world.version >= 6 && self.v6_work()? {
             return Ok(());
         }
@@ -1080,7 +1092,7 @@ impl Cursor {
                     .collect();
                 due.sort_by_key(|p| (p.owner, p.ball, p.id));
                 if due.is_empty() {
-                    self.world.validate()?;
+                    self.world.validate_in_step(cache)?;
                     return self.restart_search();
                 }
                 let p = &due[0];
@@ -1297,16 +1309,75 @@ impl Cursor {
         }
         Ok(())
     }
+    // Only a whole search with its reduction in the same work unit.
+    // Min over Balls of min over moving axes == min over all moving axes.
+    // Keep equal times, then use the ordinary crossing and deadline logic.
+    fn first_walls(&self) -> Option<u64> {
+        if self.world.version != 13
+            || self.scan != 0
+            || !self.candidates.is_empty()
+            || self.world.width != 1000
+            || self.world.balls.len() > 64
+        {
+            return None;
+        }
+        let mut mask = 0;
+        let mut best = (0i128, 0i128);
+        for (i, b) in self.world.balls.iter().enumerate() {
+            let d = b.den.as_ref()?.0.to_i64()?;
+            if !(1..=65536).contains(&d)
+                || b.cell >= 1000000
+                || (b.vx == 0 && b.vy == 0)
+                || b.vx.unsigned_abs() > 65536
+                || b.vy.unsigned_abs() > 65536
+            {
+                return None;
+            }
+            for (cell, origin, v) in [(b.cell % 1000, &b.x0, b.vx), (b.cell / 1000, &b.y0, b.vy)] {
+                if v == 0 {
+                    continue;
+                }
+                // Wall below 2^37, origin fits signed 64, denominator <= 2^32.
+                let wall = (cell as i64 + i64::from(v > 0)) * Q * d;
+                let n =
+                    (i128::from(wall) - i128::from(origin.0.to_i64()?)) * i128::from(v.signum());
+                let den = i128::from(d) * i128::from(v.unsigned_abs());
+                let lhs = n * best.1;
+                let rhs = best.0 * den;
+                if mask == 0 || lhs < rhs {
+                    mask = 1u64 << i;
+                    best = (n, den);
+                } else if lhs == rhs {
+                    mask |= 1u64 << i;
+                }
+            }
+        }
+        Some(mask)
+    }
     pub fn step(&mut self, budget: usize) -> Result<(usize, bool)> {
         if budget == 0 || budget > 1_000_000 {
             return Err("work budget".into());
         }
         let mut used = 0;
+        let mut checked = Default::default();
         while self.phase != "done" && used < budget {
+            if self.phase == "search" {
+                if let Some(mut mask) = self.first_walls() {
+                    while mask != 0 {
+                        self.scan = mask.trailing_zeros() as usize;
+                        self.work_in_step(Some(&mut checked))?;
+                        mask &= mask - 1;
+                    }
+                    self.scan = self.world.balls.len();
+                    self.work_in_step(Some(&mut checked))?;
+                    used += 1;
+                    continue;
+                }
+            }
             let batched = (self.world.version >= 5
                 && matches!(self.phase.as_str(), "search" | "resolve"))
             .then(|| self.phase.clone());
-            self.work()?;
+            self.work_in_step(Some(&mut checked))?;
             // Preserve the v5 bounded 64-entity chunk in v6 as well. Larger
             // populations yield between chunks; the per-Step budget stays
             // unchanged and every topology/purchase continuation still yields.
@@ -1314,7 +1385,7 @@ impl Cursor {
                 if batched.as_ref() != Some(&self.phase) {
                     break;
                 }
-                self.work()?;
+                self.work_in_step(Some(&mut checked))?;
             }
             used += 1;
         }
