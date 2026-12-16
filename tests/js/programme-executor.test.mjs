@@ -46,6 +46,29 @@ function setup(t,now=1000000000000n) {
   }
   return {dir,campaign,observer,ledger,open,advance:n=>now+=BigInt(n)*1000000000n,get calls(){return calls;}};
 }
+for(const size of [1,2,4,7])test('bounded sustained roster of '+size+' without placeholder identities',async t=>{
+  const s=setup(t),subset=players.slice(-size);
+  const c={...s.campaign,players:subset,bootstrap_player:subset[0].alias,max_outstanding:1,
+    total_max_e8s:String(size*10000000)};
+  const e=s.open(c);
+  const player=c.bootstrap_player;
+  e.reserveAllocation(player,9000000n,0n,0n);
+  const p=await e.prepare_action(player,joinAction);
+  assert.equal(p.plan.account,subset[0].account_identifier);
+  e.close();
+  assert.throws(()=>s.open({...c,revision:2,players:[players[0],...subset.slice(1)],bootstrap_player:first}),/IMMUTABLE_PROGRAMME/);
+  assert.equal(s.open(c).action_status(p.plan_id).status,'prepared');
+  assert.equal(s.calls,0);
+});
+test('smaller rosters retain the closed signer set, distinct accounts and proposal bound',t=>{
+  const s=setup(t),c={...s.campaign,players:players.slice(0,2),max_outstanding:2};
+  assert.throws(()=>s.open({...c,players:[]}),/PLAYER_COUNT/);
+  assert.throws(()=>s.open({...c,players:[...players,players[0]]}),/PLAYER_COUNT/);
+  assert.throws(()=>s.open({...c,max_outstanding:3}),/OUTSTANDING_LIMIT/);
+  assert.throws(()=>s.open({...c,players:[players[0],{...players[1],alias:'operator'}]}),/PLAYER_ALIAS/);
+  assert.throws(()=>s.open({...c,players:[players[0],{...players[0],alias:second}]}),/DISTINCT/);
+});
+
 test('ten immutable account bindings and one nonrenewable root across policy changes',async t=>{
   const s=setup(t),e=s.open(),c=s.campaign;
   assert.equal(c.players.length,10);
@@ -1007,27 +1030,4 @@ test('a failed runner startup releases ownership without releasing financial res
   assert.equal(recovered.allocations().get(first).id,id);
   assert.equal(recovered.allocations().get(first).settled,false);
   assert.equal(s.calls,0);
-});
-
-for(const size of [1,2,4,7])test('bounded sustained roster of '+size+' without placeholder identities',async t=>{
-  const s=setup(t),subset=players.slice(-size);
-  const c={...s.campaign,players:subset,bootstrap_player:subset[0].alias,max_outstanding:1,
-    total_max_e8s:String(size*10000000)};
-  const e=s.open(c);
-  const player=c.bootstrap_player;
-  e.reserveAllocation(player,9000000n,0n,0n);
-  const p=await e.prepare_action(player,joinAction);
-  assert.equal(p.plan.account,subset[0].account_identifier);
-  e.close();
-  assert.throws(()=>s.open({...c,revision:2,players:[players[0],...subset.slice(1)],bootstrap_player:first}),/IMMUTABLE_PROGRAMME/);
-  assert.equal(s.open(c).action_status(p.plan_id).status,'prepared');
-  assert.equal(s.calls,0);
-});
-test('smaller rosters retain the closed signer set, distinct accounts and proposal bound',t=>{
-  const s=setup(t),c={...s.campaign,players:players.slice(0,2),max_outstanding:2};
-  assert.throws(()=>s.open({...c,players:[]}),/PLAYER_COUNT/);
-  assert.throws(()=>s.open({...c,players:[...players,players[0]]}),/PLAYER_COUNT/);
-  assert.throws(()=>s.open({...c,max_outstanding:3}),/OUTSTANDING_LIMIT/);
-  assert.throws(()=>s.open({...c,players:[players[0],{...players[1],alias:'operator'}]}),/PLAYER_ALIAS/);
-  assert.throws(()=>s.open({...c,players:[players[0],{...players[0],alias:second}]}),/DISTINCT/);
 });
