@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {decideReservoir,RESERVOIR_PROFILES} from '../../packages/agents/b2z/policies.mjs';
-import {competitiveTurns,playerEligibility} from '../../tools/b2z_pilot.mjs';
+import {competitiveTurns,playerEligibility,routineSampleDue} from '../../tools/b2z_pilot.mjs';
 import {consentEvaluation} from '../../packages/agents/b2z/actions.mjs';
 
 const evaluate=()=>{
@@ -57,8 +57,9 @@ test('sequential bootstrap and round robin survive interrupted rounds, held play
   const players=Object.keys(RESERVOIR_PROFILES).map((strategy,i)=>({alias:String(i),strategy}));
   const campaign={players,bootstrap_player:'3',min_action_interval_seconds:90};
   const state={last_slot:'1',paused_players:{'2':'missing outcome'},baselines:{},last_decision:{}};
+  const rows=[];
   const turns=(bootstrap=true,now=100000,root='head-one')=>
-    competitiveTurns(campaign,structuredClone(state),{bootstrap,now,root}).map(p=>p.alias);
+    competitiveTurns(campaign,structuredClone(state),{bootstrap,now,root,rows}).map(p=>p.alias);
   assert.deepEqual(turns(false),['3']);
   assert.deepEqual(turns(),['3','4','5','6','7','8','9','0','1']);
   state.last_slot='4';
@@ -68,6 +69,12 @@ test('sequential bootstrap and round robin survive interrupted rounds, held play
   assert.ok(!turns(true,189999,'head-two').includes('4'));
   assert.equal(turns(true,190000,'head-two').at(-1),'4');
   assert.ok(!turns(true,99999,'head-two').includes('4'));
+  rows.push({player:'4',status:'applied',submitted_ns:'100000000001'},{player:'4',status:'cancelled',submitted_ns:null});
+  assert.ok(!turns(true,190000,'head-two').includes('4'));
+  assert.equal(turns(true,190001,'head-two').at(-1),'4');
+  campaign.decision_interval_seconds=120;
+  assert.ok(!turns(true,219999,'head-two').includes('4'));
+  assert.equal(turns(true,220000,'head-two').at(-1),'4');
 });
 
 test('first participation requires affordable, complete one-ball entries with a surviving active position',()=>{
@@ -212,5 +219,55 @@ test('bounded comparisons cover all eight coarse headings in every stable paid s
       }
       for(const headings of seen)assert.equal(headings.size,8,'rotating pool size '+size);
     }
+  }
+});
+
+test('routine waits leave room for outcomes and independent players across restart',()=>{
+  const minute=60000, now=100*minute;
+  const state={last_sample_ms:now,sampled:{'one/wait':now,'one/reservoir_built':now-10*minute}};
+  const saved=JSON.stringify(state);
+  assert.equal(routineSampleDue(state,'two','wait',now+minute-1),false);
+  assert.equal(routineSampleDue(state,'two','wait',now+minute),true);
+  assert.equal(routineSampleDue(state,'one','cannon_moved',now+minute),true);
+  assert.equal(routineSampleDue(state,'one','reservoir_built',now+5*minute-1),false);
+  assert.equal(routineSampleDue(state,'one','reservoir_built',now+5*minute),true);
+  assert.equal(routineSampleDue(state,'one','wait',now+45*minute-1),false);
+  assert.equal(routineSampleDue(JSON.parse(saved),'one','wait',now+45*minute),true);
+  assert.equal(JSON.stringify(state),saved);
+});
+
+test('a regular ten-player rotation keeps every player in the routine browser sample',()=>{
+  const minute=60000;
+  for(const [reason,expected] of [['wait',168],['reservoir_built',336]]){
+    const state={sampled:{}},counts=Array(10).fill(0);
+    for(let i=0;i<3360;i++){
+      const seat=i%10,player='player-'+seat,now=(1+3*i)*minute;
+      if(!routineSampleDue(state,player,reason,now))continue;
+      state.last_sample_ms=state.sampled[player+'/'+reason]=now;
+      counts[seat]++;
+    }
+    assert.deepEqual(counts,Array(10).fill(expected));
+  }
+});
+
+test('only first entries queue behind an unresolved join across runner restarts',()=>{
+  const campaign={players:['A','B','C','D'].map(alias=>({alias})),
+    bootstrap_player:'A',min_action_interval_seconds:30};
+  const state={last_slot:'B',paused_players:{},baselines:{},last_decision:{}};
+  const turns=(history,bootstrap=true)=>competitiveTurns(campaign,structuredClone(state),
+    {bootstrap,now:100000,root:'fresh',rows:structuredClone(history)}).map(p=>p.alias);
+  const first={player:'A',status:'applied'};
+  const rejected={player:'C',status:'game_rejected'};
+  const join=status=>({player:'B',status});
+  assert.deepEqual(turns([first],false),['A']);
+  for(const status of ['prepared','submitting','ambiguous','ledger_accepted','awaiting_game','outcome_unavailable']){
+    assert.deepEqual(turns([first,join(status),rejected]),['A']);
+    // An established player's pending action only blocks its own eligibility.
+    const routine=[first,join('applied'),join(status)];
+    assert.ok(turns(routine).includes('D'));
+    assert.ok(playerEligibility('B',routine,{settled:true}).blocked);
+  }
+  for(const status of ['applied','partially_applied','game_rejected','ledger_rejected','cancelled']){
+    assert.ok(turns([first,join(status),rejected]).includes('D'));
   }
 });
