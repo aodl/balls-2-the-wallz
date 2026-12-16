@@ -708,7 +708,7 @@ impl World {
         }
         // A Cannon can move or disappear without an ownership edit.
         // Always reconstruct the anchor IDs before reusing the owner check.
-        if !prior.is_some_and(|(_, saved)| saved == &ids) {
+        if prior.is_none_or(|(_, saved)| saved != &ids) {
             if self
                 .ownership_counts()
                 .iter()
