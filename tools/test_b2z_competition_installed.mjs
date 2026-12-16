@@ -195,7 +195,7 @@ assert.equal(await ledger.balance(campaign.distribution_account),100000000n);
 const fee=await ledger.fee();
 assert.equal(fee,10000n);
 const operator={
-  account:campaign.distribution_account,
+  ledger,index,account:campaign.distribution_account,
   transfer:async args=>(await broker.transfer(args)).Ok,
   indexed:(account_identifier,block)=>until(async function indexed(){
     const result=await index.get_account_identifier_transactions({account_identifier,start:[],max_results:4n});

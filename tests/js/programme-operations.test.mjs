@@ -142,7 +142,14 @@ for(const fault of ['transfer','index','notification','credit',...burnFaults,nul
   test('operator conversion preserves the last committed stage after '+(fault??'settlement'),async t=>{
     const s=setup(t),j=s.open();
     let sent,notifications=0,transfers=0;
-    const operator={account:wallet,
+    const ledger={balance:async()=>sent?249989999n:sample.walletBalance,fee:async()=>sample.fee};
+    const operator={account:wallet,ledger,
+      index:{async get_account_identifier_transactions({account_identifier}){
+        assert.equal(account_identifier,wallet);
+        const transactions=[{id:96n}];
+        if(sent)transactions.unshift(await operator.indexed(cmcRoute(backend),100n));
+        return {Ok:{balance:await ledger.balance(),transactions}};
+      }},
       async transfer(args){
         transfers++;
         assert.equal(j.inventory().pending.stage,'transfer_pending');
@@ -191,3 +198,53 @@ for(const fault of ['transfer','index','notification','credit',...burnFaults,nul
     assert.equal(notifications,Number(notified));
   });
 }
+
+test('shared pool activity changes cash without changing the exact B2Z conversion liability', t=>{
+  const s=setup(t),j=s.open();
+  const {id,plan}=j.reserve({...sample,walletHead:96n});
+  const transfer=(id,from,to,amount,fee=10000n)=>({id,transaction:{memo:0n,icrc1_memo:[],
+    created_at_time:[{timestamp_nanos:start}],operation:{Transfer:{from,to,
+      fee:{e8s:fee},amount:{e8s:amount},spender:[]}}}});
+  const paid=transfer(100n,wallet,plan.to,plan.amount);
+  paid.transaction.memo=plan.memo;
+  assert.throws(()=>j.recordTransfer(id,{...paid,id:96n}),/CMC_LEDGER_MISMATCH/);
+  j.recordTransfer(id,paid);
+  j.beginNotification(id);
+  const external=accountIdentifier('2vxsx-fae');
+  const rows=[transfer(102n,wallet,external,1n),paid,transfer(98n,external,wallet,50000n),
+    transfer(96n,wallet,external,123n)];
+  const evidence={burn:{id:101n,transaction:{operation:{Burn:{from:plan.to,amount:{e8s:plan.amount},spender:[]}}}},
+    creditedCycles:500000010000n,walletAfter:250029998n,walletHistory:rows,creditEvidence:{
+      target:backend,block:100n,observedCredit:500000010000n,settled:true,sha256:'b'.repeat(64)}};
+  const refused=patch=>{
+    assert.throws(()=>s.open().settle(id,{...evidence,...patch}),/WALLET|SETTLEMENT/);
+    assert.equal(j.inventory().pending.stage,'notify_pending');
+  };
+  refused({walletAfter:evidence.walletAfter+1n});
+  refused({walletHistory:rows.slice(0,-1)});
+  refused({walletHistory:rows.slice(1)});
+  refused({walletHistory:[rows[0],rows[2],paid,rows[3]]});
+  refused({walletHistory:[rows[0],paid,...rows.slice(1)]});
+  refused({walletHistory:[rows[0],transfer(100n,wallet,external,plan.amount),...rows.slice(2)]});
+  refused({walletHistory:[{...paid,id:103n},...rows],walletAfter:evidence.walletAfter-plan.amount-plan.fee});
+  s.open().settle(id,evidence);
+  assert.equal(j.inventory().pending,null);
+  assert.equal(j.inventory().committed,50010001n);
+  assert.equal(j.inventory().remaining,149989999n);
+});
+
+test('conversion rechecks shared funds and fee before reserving or calling the signer',async t=>{
+  const s=setup(t),j=s.open();
+  let cash=200010000n,fee=sample.fee,calls=0;
+  const operator={account:wallet,ledger:{balance:async()=>cash,fee:async()=>fee},
+    index:{get_account_identifier_transactions:async()=>({Ok:{balance:cash,transactions:[{id:96n}]}})},
+    transfer:async()=>{calls++;throw Error('unexpected call');}};
+  await assert.rejects(fundCanister(j,operator,sample),/SOLVENCY/);
+  cash=sample.walletBalance;fee++;
+  await assert.rejects(fundCanister(j,operator,sample),/FUNDING_FEE/);
+  fee=sample.fee;
+  operator.ledger.balance=async()=>cash+1n;
+  await assert.rejects(fundCanister(j,operator,sample),/FUNDING_BALANCE/);
+  assert.equal(calls,0);
+  assert.equal(j.inventory().committed,0n);
+});

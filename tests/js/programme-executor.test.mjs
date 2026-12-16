@@ -319,7 +319,12 @@ import {allocatePlayer} from '../../tools/b2z_funding.mjs';
 test('operator distributes only against a fresh reservation and never repeats a lost transfer',async t=>{
   const s=setup(t),e=s.open();
   let sends=0;
-  const operator={account:s.campaign.distribution_account,async transfer(args){
+  let cash=89999999n;
+  const operator={account:s.campaign.distribution_account,
+    ledger:{balance:async account=>account===operator.account?cash:
+      account===players[0].account_identifier?11000000n:0n,fee:async()=>10000n},
+    index:{get_account_identifier_transactions:async()=>({Ok:{balance:cash,transactions:[{id:1n}]}})},
+    async transfer(args){
     sends++;
     const a=e.allocations().get(second);
     assert.equal(a.settled,false);
@@ -330,7 +335,13 @@ test('operator distributes only against a fresh reservation and never repeats a 
     assert.equal(args.created_at_time[0].timestamp_nanos,a.plan.created_at_time_ns);
     throw Error('response lost');
   }};
+  await assert.rejects(allocatePlayer(e,operator,first,12000000n,0n,0n),/ALLOCATION_BALANCE/);
+  assert.equal(e.allocations().size,0);
   assert.equal(await allocatePlayer(e,operator,first,11000000n,0n,0n),null);
+  await assert.rejects(allocatePlayer(e,operator,second,0n,9990000n,10000n),/DISTRIBUTION_SOLVENCY/);
+  assert.equal(e.allocations().has(second),false);
+  assert.equal(sends,0);
+  cash=90000000n;
   await assert.rejects(allocatePlayer(e,operator,second,0n,9990000n,10000n),/response lost/);
   e.close();
   await assert.rejects(allocatePlayer(s.open(),operator,second,0n,9990000n,10000n),/ALREADY_RESERVED/);

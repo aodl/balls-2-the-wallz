@@ -151,6 +151,30 @@ reconcile its exact evidence through the journal. Never repeat a transfer
 or notification to obtain a missing response. These functions supply no
 signer, player command or authority to spend.
 
+The operator wallet is shared. Reconcile this programme by the original
+reservations and exact indexed transfers. An unrelated transfer changes
+cash available for the next order. It cannot settle a B2Z liability, consume
+a B2Z ceiling or replenish that ceiling. Keep player accounts separate and
+retain their strict balance checks.
+
+Supply the trusted Ledger reader and the matching official account Index
+as operator.ledger and operator.index. Before every funding handoff, read
+the current fee and balance and check agreement with the Index within
+15 seconds. Confirm each player's actual opening funds before earmarking
+or distributing. Reserve the remaining gameplay envelope including fees.
+For conversion, also retain the recovery allowance and original preflight
+age bound. A failed read or insufficient funds before reservation sends nothing.
+The local lock cannot prevent another project spending after the read.
+
+A new conversion binds the latest wallet block before reservation. At
+settlement verify the exact transfer in the wallet history as well as the
+destination record, burn and settled credit. Reconcile intervening transfers
+in both directions including fees. Keep only external block numbers and net
+changes in the settlement. If the bounded 100-row page cannot reach the
+anchor, the operation type is unsupported, evidence conflicts or the
+balance fails to reconcile, preserve the liability for read-only review.
+Older reservations retain their original exact balance check.
+
 Monitoring can accept a certificate up to five minutes old. Payment
 requires at most 30 seconds of certificate age and an operational sample
 younger than 15 seconds. Passive monitoring and preparation may reuse a recent
