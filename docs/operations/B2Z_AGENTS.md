@@ -143,7 +143,11 @@ directory. Confirm the hold in status and reconcile pending work. The
 runner continues recording verified checkpoints during the hold. Request
 `RESTART` and wait for the worker to exit and release its lock. Use the
 trusted operator path with the same journal. Reconcile any outstanding
-conversion before resuming, then remove `RESTART`, restart with the original
+conversion before resuming. The journal blocks new allocations, gameplay
+reservations and dispatch while a B2Z conversion is unresolved, even if
+a worker restarts without the hold. Receipt reconciliation and expiry of
+unsigned proposals remain available. Unrelated shared-wallet activity
+does not set this hold. After settlement remove `RESTART`, restart with the original
 approval and confirm the hold, identities, balances and liabilities before
 removing `HOLD`. Neither marker changes the expiry. `STOP` ends authority.
 
@@ -172,6 +176,44 @@ record leaves the reservation outstanding. Inspect the original plan and
 reconcile its exact evidence through the journal. Never repeat a transfer
 or notification to obtain a missing response. These functions supply no
 signer, player command or authority to spend.
+
+The operator wallet is shared. Reconcile this programme by the original
+reservations and exact indexed transfers. An unrelated transfer changes
+cash available for the next order. It cannot settle a B2Z liability, consume
+a B2Z ceiling or replenish that ceiling. Keep player accounts separate and
+retain their strict balance checks.
+
+Supply the trusted Ledger reader and the matching official account Index
+as operator.ledger and operator.index. Before every funding handoff, read
+the current fee and balance and check agreement with the Index within
+15 seconds. Confirm each player's actual opening funds before earmarking
+or distributing. Reserve the remaining gameplay envelope including fees.
+For conversion, also retain the recovery allowance and original preflight
+age bound. A failed read or insufficient funds before reservation sends nothing.
+The local lock cannot prevent another project spending after the read.
+
+For a distribution from the shared programme wallet, pass the trusted
+operating preflight as the seventh argument to `allocatePlayer`. Its
+`operatingReserve` is the fee-inclusive e8s still needed for operation
+and compatible recovery. Supply the original `observedNs` and
+`preflightSha256`. The operator must authenticate the evidence and
+calculate this requirement before handoff. A hash alone cannot do that.
+The reservation checks the same one-minute age bound as conversion,
+the remaining operating ceiling after conversions, and current cash for
+both this reserve and undistributed gameplay. It records the balance,
+wallet head and preflight with the allocation. A reserve consumes no
+allowance until an operation commits. An earmark without a wallet
+transfer needs no operating preflight. A disposable game without an
+operating grant has no associated recovery budget.
+
+A new conversion binds the latest wallet block before reservation. At
+settlement verify the exact transfer in the wallet history as well as the
+destination record, burn and settled credit. Reconcile intervening transfers
+in both directions including fees. Keep only external block numbers and net
+changes in the settlement. If the bounded 100-row page cannot reach the
+anchor, the operation type is unsupported, evidence conflicts or the
+balance fails to reconcile, preserve the liability for read-only review.
+Older reservations retain their original exact balance check.
 
 Monitoring can accept a certificate up to five minutes old. Payment
 requires at most 30 seconds of certificate age and an operational sample
