@@ -784,9 +784,7 @@ test('a 15-second operational query cannot create a new signing window on arriva
 
 import {RESERVOIR_PROFILES} from '../../packages/agents/b2z/policies.mjs';
 
-for(const ambiguous of [false,true])test(
- 'expiry during an operational refresh closes unsigned work and '+
- (ambiguous?'retains the ambiguous transfer':'finishes without restarting'),async t=>{
+async function expiryFixture(t,ambiguous){
   t.mock.timers.enable({apis:['Date'],now:1000000});
   const s=setup(t);
   const profiles=Object.keys(RESERVOIR_PROFILES);
@@ -805,6 +803,16 @@ for(const ambiguous of [false,true])test(
     checkSnapshot(snapshot,opts);
   });
   const observer=s.observer;
+  return {s,campaign,paid,pending,observer,run:()=>runPilot({
+    campaign,approval:e.approval,dir:s.dir,browserDir:join(s.dir,'browser'),
+    observer,ledger:{...s.ledger,policy:{network:campaign.network}}
+  })};
+}
+
+for(const ambiguous of [false,true])test(
+ 'expiry during an operational refresh closes unsigned work and '+
+ (ambiguous?'retains the ambiguous transfer':'finishes without restarting'),async t=>{
+  const {s,campaign,paid,pending,observer,run}=await expiryFixture(t,ambiguous);
   let reads=0;
   Object.assign(observer,{history:[],start(){},stop(){},analysis:()=>({observe_game:()=>({})}),
     async operational(){
@@ -813,8 +821,7 @@ for(const ambiguous of [false,true])test(
       observer.current.operational={run:{running:true,last_error:[],pace:{admission_open:true}},
         source:{binding_checked:true,pending_records:0,admitted_to_exclusive:0n,last_error:[]}};
     }});
-  await runPilot({campaign,approval:e.approval,dir:s.dir,browserDir:join(s.dir,'browser'),
-    observer,ledger:{...s.ledger,policy:{network:campaign.network}}});
+  await run();
   assert.equal(reads,2);
   assert.equal(s.calls,ambiguous?1:0);
   const status=parse(readFileSync(join(s.dir,'status.json'),'utf8'));
@@ -828,6 +835,37 @@ for(const ambiguous of [false,true])test(
   assert.equal(next.row(pending.plan_id).status,'cancelled');
   if(paid)assert.equal(next.row(paid.plan_id).status,'ambiguous');
   assert.equal(next.totals().total_e8s,paid?.plan.full_cost_e8s??0n);
+});
+
+for(const stage of ['game-admission-closed','awaiting-authority','operator-compute-hold'])test(
+ 'unsigned work expires during '+stage+' without releasing ambiguous spending',async t=>{
+  const {s,campaign,paid,pending,observer,run}=await expiryFixture(t,true);
+  if(stage==='operator-compute-hold')writeFileSync(join(s.dir,'HOLD'),'operator hold');
+  Object.assign(observer,{history:[],start(){},stop(){},passiveCadence:()=>15000,
+    analysis:()=>({observe_game:()=>({})}),
+    async operational(){
+      observer.current.operational_observed_at_ms=Date.now();
+      observer.current.operational={
+        run:{running:true,last_error:[],pace:{admission_open:stage!=='game-admission-closed'}},
+        source:{binding_checked:true,pending_records:stage==='awaiting-authority'?1:0,
+          admitted_to_exclusive:0n,last_error:[]}};
+    }});
+  const samples=[];
+  t.mock.method(globalThis,'setTimeout',fn=>{
+    samples.push(parse(readFileSync(join(s.dir,'status.json'),'utf8')));
+    if(samples.length===1)t.mock.timers.tick(campaign.proposal_ttl_seconds*1000);
+    else writeFileSync(join(s.dir,'RESTART'),'controlled restart');
+    fn();
+  });
+  await run();
+  assert.equal(s.calls,1);
+  assert.deepEqual(samples.map(x=>x.stage),[stage,stage]);
+  assert.deepEqual(samples.map(x=>x.players[0].pending_ids),[[paid.plan_id],[paid.plan_id]]);
+  assert.deepEqual(samples.map(x=>x.players[1].pending_ids),[[pending.plan_id],[]]);
+  const next=s.open(campaign);
+  assert.equal(next.row(pending.plan_id).status,'cancelled');
+  assert.equal(next.row(paid.plan_id).status,'ambiguous');
+  assert.equal(next.totals().total_e8s,paid.plan.full_cost_e8s);
 });
 
 test('a failed runner startup releases ownership without releasing financial reservations',async t=>{

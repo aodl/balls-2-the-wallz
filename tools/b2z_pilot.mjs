@@ -419,7 +419,6 @@ async function pay(player,action,selection,selectedRoot=observer.current.referen
  const end=Date.now()+240000;let outcome=r;while(!terminal.has(outcome.status)&&Date.now()<end&&!stop){await sleep(5000);outcome=await finish(executor.row(p.plan_id));signalWitness({id:p.plan_id,...p.plan},outcome);status('reconciling');}if(terminal.has(outcome.status))await finish(executor.row(p.plan_id));else state.paused_players[player.alias]='unresolved; original transaction retained';status('observing');}
 async function competitiveStep(){
  const now=Date.now(), snapshot=observer.current;
- executor.expireUnsubmitted();
  const rows=executor.rows();
  if(rows.filter(r=>!terminal.has(r.status)).length>=campaign.max_outstanding)return false;
  const allocations=executor.allocations(), budgets=totals(rows);
@@ -511,8 +510,9 @@ async function play(){
   // Reconciliation may add a receipt during HOLD. Keep its public
   // checkpoint and event proof even when no further turn will be taken.
   await archiveCombat();
+  // Unsigned proposals expire even when protection prevents the next turn.
+  if(executor.sustained)executor.expireUnsubmitted();
   if(existsSync(join(dir,'HOLD'))){
-   if(executor.sustained&&executor.isApproved())executor.expireUnsubmitted();
    status('operator-compute-hold');await sleep(observer.passiveCadence());continue;
   }
   const s=observer.current;save('latest-observation.json',observer.analysis({budgets:totals()}).observe_game({limit:16}));
