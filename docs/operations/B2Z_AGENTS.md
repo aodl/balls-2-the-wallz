@@ -25,7 +25,12 @@ actions, maximum spend including fees, expiry, revocation and activity review.
 Revocation must stop new dispatch while allowing reconciliation of payments
 already sent. These are design requirements for future delegation.
 
-The current supervised trial adds rotation among ten players, experimental
+The sustained runner accepts a fixed subset of the ten known player aliases.
+Choose one for a solo measurement or several for competition. Bind distinct
+accounts and strategies in the approved roster. Never replace participants
+inside a running approval. The historical four-player pilot stays fixed.
+
+The supervised trial adds rotation among the selected players, experimental
 consent checks, pooled limits, bootstrap and release witnesses, and visual
 feedback for developers. Keep those responsibilities with the campaign.
 Controller operations and operating funds stay outside the player path.

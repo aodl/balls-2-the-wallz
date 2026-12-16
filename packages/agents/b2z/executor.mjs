@@ -38,13 +38,13 @@ export class GameExecutor {
     localMock = false,
   }) {
     this.sustained = campaign.schema === "b2z-campaign/2";
-    const count = this.sustained ? 10 : 4;
+    const count = campaign.players.length;
     check(
       (this.sustained || campaign.schema === "b2z-campaign/1") &&
         /^[a-z0-9-]{1,64}$/.test(campaign.id),
       "CAMPAIGN_SCHEMA",
     );
-    check(campaign.players.length === count, "PLAYER_COUNT");
+    check(this.sustained ? count >= 1 && count <= playerAliases.length : count === 4, "PLAYER_COUNT");
     if (this.sustained) {
       integer(campaign.revision, 1, 10000, "POLICY_REVISION");
       integer(campaign.duration_seconds, 1, 604800, "TRIAL_DURATION");
@@ -63,7 +63,7 @@ export class GameExecutor {
     );
     for (const p of campaign.players) {
       check(
-        playerAliases.slice(0, count).includes(p.alias),
+        (this.sustained ? playerAliases : playerAliases.slice(0, 4)).includes(p.alias),
         "PLAYER_ALIAS",
       );
       check(
