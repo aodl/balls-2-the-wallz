@@ -1,7 +1,7 @@
 /** One durable restricted game-payment journal; no arbitrary transfers or controller route. */
 import { DatabaseSync } from "node:sqlite";
 import { acquireRunner } from "./runner-lock.mjs";
-import { policyHash, programmeJournal, checkJournalFiles, requireGrant, grantBinding, checkOperatingPreflight, operatingInventory, start, expiry } from "./grant.mjs";
+import { policyHash, programmeJournal, checkJournalFiles, requireGrant, isTerminal, rollingCap, checkOperatingPreflight, operatingInventory, start, expiry } from "./grant.mjs";
 import { mkdirSync, chmodSync } from "node:fs";
 import { dirname } from "node:path";
 import {
@@ -18,14 +18,6 @@ export function nextSubmissionNs(campaign, rows, player) {
   return last ? BigInt(last.submitted_ns) + BigInt(campaign.min_action_interval_seconds) * 1000000000n : 0n;
 }
 const PLAN_LIMIT = 16384;
-const terminal = new Set([
-  "applied",
-  "partially_applied",
-  "game_rejected",
-  "duplicate",
-  "ledger_rejected",
-  "cancelled",
-]);
 const chargeable = (r) => !["ledger_rejected", "cancelled"].includes(r.status);
 export class GameExecutor {
   constructor({
@@ -51,7 +43,7 @@ export class GameExecutor {
       integer(campaign.proposal_ttl_seconds, 1, 30, "PROPOSAL_TTL");
       integer(campaign.min_action_interval_seconds, 30, 604800, "ACTION_INTERVAL");
       integer(campaign.max_outstanding, 1, count, "OUTSTANDING_LIMIT");
-      check(money(campaign.total_max_e8s) <= 100000000n &&
+      check(money(campaign.total_max_e8s) <= (campaign.network==="ic"?rollingCap:100000000n) &&
         money(campaign.per_action_max_e8s) <= 10000000n, "PROGRAMME_CEILING");
       check(campaign.players.some(p=>p.alias===campaign.bootstrap_player), "BOOTSTRAP_PLAYER");
     }
@@ -146,8 +138,9 @@ export class GameExecutor {
       a.aftermath === "leave_running", "PROGRAMME_APPROVAL");
     const limits = policyHash({fixed, started_ns:a.started_ns, expires_ns:a.expires_ns});
     if (!this.localMock && fixed.network === "ic") {
-      check(a.started_ns >= start &&
-        a.expires_ns <= expiry, "PROGRAMME_WINDOW");
+      const grant=requireGrant(this.db,fixed.distribution_account);
+      check(a.started_ns >= start && (grant.rolling ||
+        (a.expires_ns <= expiry && money(fixed.total_max_e8s)<=100000000n)), "PROGRAMME_WINDOW");
     }
     if (!root) {
       check(revision === 1 && !this.db.prepare("SELECT 1 FROM campaigns LIMIT 1").get(), "INITIAL_PROGRAMME_REQUIRED");
@@ -183,8 +176,12 @@ export class GameExecutor {
     if (!this.sustained || (this.campaign.network!=="ic" &&
         !this.db.prepare("SELECT 1 FROM sqlite_master WHERE name='conversions'").get())) return;
     const wallet=this.campaign.distribution_account;
-    requireGrant(this.db,wallet);
-    const inventory=operatingInventory(this.db,grantBinding(wallet));
+    const grant=requireGrant(this.db,wallet);
+    if(grant.rolling){
+      check(now>=BigInt(grant.last_ns),"OPERATOR_CLOCK_ROLLBACK");
+      this.db.prepare("UPDATE operator_grant SET last_ns=?").run(String(now));
+    }
+    const inventory=operatingInventory(this.db,grant,now);
     check(!inventory.pending,"CONVERSION_UNRESOLVED");
     return inventory;
   }
@@ -212,6 +209,8 @@ export class GameExecutor {
           "OPERATING_CEILING");
         solvency={operatingReserve,observedNs,preflightSha256,walletBalance:money(walletBalance),walletHead:money(walletHead)};
       }
+      if(inventory?.allocated!==undefined)
+        check(full+(solvency?.operatingReserve??0n)<=inventory.remaining,"ROLLING_CEILING");
       const current=this.allocations();
       check(!current.has(player), "ALLOCATION_ALREADY_RESERVED");
       check([...current.values()].every(row=>row.settled), "DISTRIBUTION_UNRESOLVED");
@@ -505,11 +504,11 @@ export class GameExecutor {
       // Never insert the first row that restart would refuse to reconcile.
       check(active.length < PLAN_LIMIT, "JOURNAL_PLAN_BOUND");
       check(
-        !active.some((r) => r.player === player && !terminal.has(r.status)),
+        !active.some((r) => r.player === player && !isTerminal(r.status)),
         "PLAYER_UNRESOLVED_ACTION",
       );
       check(
-        active.filter((r) => !terminal.has(r.status)).length <
+        active.filter((r) => !isTerminal(r.status)).length <
           this.campaign.max_outstanding,
         "OUTSTANDING_LIMIT",
       );

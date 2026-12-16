@@ -1031,3 +1031,45 @@ test('a failed runner startup releases ownership without releasing financial res
   assert.equal(recovered.allocations().get(first).settled,false);
   assert.equal(s.calls,0);
 });
+
+import {activateRollingGrant,activation,windowNs} from '../../packages/agents/b2z/grant.mjs';
+
+test('rolling allowance counts an allocation once and retains unresolved gameplay after delegation expiry',async t=>{
+  const s=setup(t,activation),e=s.open(),wallet=s.campaign.distribution_account;
+  initializeOperations(e.db,wallet,activation);
+  activateRollingGrant(e.db,wallet,activation);
+  const inventory=(db,now)=>operatingJournal(db,wallet,()=>now).inventory();
+  e.reserveAllocation(first,9000000n,0n,0n);
+  assert.equal(inventory(e.db,activation).remaining,491000000n);
+  const p=await e.prepare_action(first,joinAction);
+  assert.equal((await e.submit_action(p.plan_id,s.campaign.id)).status,'ambiguous');
+  assert.equal(inventory(e.db,activation).remaining,491000000n);
+  e.close();
+  s.advance(604801);
+  const next=s.open();
+  await assert.rejects(next.prepare_action(second,joinAction),/PROGRAMME_EXPIRED/);
+  assert.equal(inventory(next.db,activation+windowNs+1000000000n).remaining,491000000n);
+  assert.equal(next.totals().total_e8s,p.plan.full_cost_e8s);
+  assert.equal(s.calls,1);
+});
+
+test('distribution and recovery share one rolling ceiling through late Index settlement',t=>{
+  const s=setup(t,activation),e=s.open(),wallet=s.campaign.distribution_account;
+  initializeOperations(e.db,wallet,activation);
+  activateRollingGrant(e.db,wallet,activation);
+  const reserve=operatingReserve=>e.reserveAllocation(first,0n,9990000n,10000n,{
+    walletBalance:600000000n,walletHead:1n,observedNs:activation,preflightSha256:'4'.repeat(64),operatingReserve});
+  assert.throws(()=>reserve(490000001n),/ROLLING_CEILING/);
+  const {id,plan}=reserve(490000000n);
+  const inventory=now=>operatingJournal(e.db,wallet,()=>now).inventory();
+  s.advance(604801);
+  const later=activation+windowNs+1000000000n;
+  assert.equal(inventory(later).remaining,490000000n);
+  e.confirmAllocation(id,{id:7n,transaction:{memo:BigInt('0x'+id.slice(0,16)),icrc1_memo:[],
+    created_at_time:[{timestamp_nanos:plan.created_at_time_ns}],operation:{Transfer:{
+      from:wallet,to:plan.to,amount:{e8s:plan.amount},fee:{e8s:plan.fee},spender:[]}}}});
+  assert.equal(inventory(later+windowNs-1n).allocated,10000000n);
+  assert.equal(inventory(later+windowNs).remaining,500000000n);
+  assert.equal(e.totals().earmarked_e8s,10000000n);
+  assert.equal(e.totals().distribution_fees_e8s,10000n);
+});
