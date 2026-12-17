@@ -30,6 +30,18 @@ Twelve Balls, eleven participants. Independent replay passed for each arm using 
 
 Four-Ball admission closed at second 25,121 versus 29,200. Both stayed closed through 300 further seconds. The incumbent balance rose by 42,088,189,255 cycles one second after closure. Using the closure sample as settled cost would misprice the interval. Do not equate the difference in open duration with savings.
 
+## Incoming Reservoir orders
+
+A separate disposable comparison used only the installed module, with the same four-Ball world in each arm. At virtual second 201 one arm submitted one Reservoir order and another submitted four. The control submitted zero. All five orders used the ordinary 10,000 e8s construction price and 10,000 e8s Ledger fee on the valueless local Ledger. The Index advanced at second 221 in both order arms. Every order was accepted on head 13.
+
+| Orders | Total cycle debit, seconds 200–1,200 | Increase over control | Additional freezing requirement |
+|---:|---:|---:|---:|
+| 0 | 7,645,768,733 | 0 | 0 |
+| 1 | 7,727,753,700 | 81,984,967 | 0 |
+| 4 | 7,774,794,182 | 129,025,449 | 251,147,460 |
+
+Each arm had ten driver callbacks and seventeen Index increments. Independent replay verified all three input schedules, receipts and original resulting states, events and scores. The first motion equality check failed because the accepted orders shifted event ordinals on the receipt-bearing head. The follow-up verified the expected offset and exact equality of all other motion fields. The measured difference includes source processing, receipt handling and the change in holdings. This single small batch does not establish a per-order cost or an active-world mainnet rate. Treat the change in freezing requirements separately from billed consumption.
+
 ## Next live question
 
 Measure the installed world's light baseline and the incremental debit after a legal entry, including the ongoing cost after orders stop. Reconcile source progress, receipts, active Balls, work and settlement before adding another independent player. Stop new exposure on lost authority, unresolved payment, insufficient recovery headroom or uncertain admission. Preserve the protected maintenance allowance even when entry itself is inexpensive. Neither disposable run measures incoming paid competition or authorizes a deployment.

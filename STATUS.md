@@ -1,6 +1,6 @@
 # B2Z current status
 
-**17 December 2026.** [European mainnet](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/) remains on Rules21. At 00:28 UTC Reserve Protection had closed admission. Verified publication 31417 retained logical time 31378. Source binding was healthy. Recheck settled liquid cycles, freezing requirements and recovery capacity before any commitment. The [disposable workload comparisons](evidence/B2Z/development-programme/RULES21_WORKLOAD_2026-12-17.md) do not establish live savings.
+**17 December 2026.** [European mainnet](https://s2jxj-liaaa-aaaas-amynq-cai.icp0.io/) remains on Rules21. At 06:23 UTC Reserve Protection had closed admission, with 885.229 billion liquid backend cycles. Verified publication 31417 retained logical time 31378. Source binding was healthy. Recheck settled liquid cycles, freezing requirements and recovery capacity before any commitment. The [disposable workload comparisons](evidence/B2Z/development-programme/RULES21_WORKLOAD_2026-12-17.md) do not establish live savings.
 
 The ongoing programme replaces the fixed campaign and player target. From 16 December 2026 at 21:21:12 UTC, all B2Z commitments share one fee-inclusive 5 ICP ceiling over any trailing seven days. No carryover. Preserve the original journal, prior charges and unresolved liabilities. Count player allocations once. Reconcile actual shared cash and protect maintenance and recovery before spending. The mandate does not renew an individual player's approval.
 
