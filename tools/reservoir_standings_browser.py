@@ -284,6 +284,26 @@ def verify(browser, origin, out):
     settle(page)
     expect(upper).to_be_disabled()
     assert page.evaluate('activityReads')==5
+    toggle.focus()
+    target = feed.get_by_role('button', name='Find Cannon #1')
+    for _ in range(6):
+        if target.evaluate('node=>node===document.activeElement'):
+            break
+        page.keyboard.press('Tab')
+    expect(target).to_be_focused()
+    page.evaluate("()=>{activitySession.root='same-cursor';activityFresh(true)}")
+    expect(target).to_be_focused()
+    page.evaluate("()=>activityFresh(false)")
+    expect(target).to_have_count(0)
+    expect(page.locator('#activity-note')).to_have_text('Waiting for fresh verification.')
+    expect(toggle).to_be_focused()
+    page.screenshot(path=out/'activity-unavailable-focus.png')
+    page.keyboard.press('Enter')
+    expect(feed).to_be_hidden()
+    page.evaluate("()=>activityFresh(true)")
+    page.keyboard.press('Enter')
+    expect(target).to_be_visible()
+    assert not page.evaluate('fixture.records().length')
     page.set_viewport_size(dict(width=320,height=640))
     expect(page.locator('#activity-dock')).to_be_hidden()
     menu.click()

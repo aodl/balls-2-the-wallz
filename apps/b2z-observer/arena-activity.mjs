@@ -130,11 +130,20 @@ export function activityDrawer(doc,visible,account) {
   };
   function render() {
     const focus=list.contains(doc.activeElement)?doc.activeElement.dataset.position:null;
+    const restoreFocus=()=>{
+      if(!focus)return;
+      const replacement=list.querySelector('button[data-position="'+focus+'"]');
+      (replacement??panel.querySelector('summary')).focus({preventScroll:true});
+    };
+    const showStatus=text=>{
+      message.textContent=text;
+      restoreFocus();
+    };
     list.replaceChildren();
     refresh.disabled = !usable || pending;
-    if (!usable) {message.textContent='Waiting for fresh verification.';return;}
-    if (pending && !transactions) {message.textContent='Reading the game account…';return;}
-    if (!transactions) {message.textContent='History unavailable. Refresh to retry.';return;}
+    if (!usable) return showStatus('Waiting for fresh verification.');
+    if (pending && !transactions) return showStatus('Reading the game account…');
+    if (!transactions) return showStatus('History unavailable. Refresh to retry.');
     let rows;
     try {
       rows=activityRows(transactions,session.source.recipient,{
@@ -142,8 +151,7 @@ export function activityDrawer(doc,visible,account) {
         cursor:session.sequence.last.publication.head.source_to_exclusive,
       });
     } catch {
-      message.textContent='History could not be reconciled. Outcomes withheld.';
-      return;
+      return showStatus('History could not be reconciled. Outcomes withheld.');
     }
     const world=session.referenceWorld;
     message.textContent=(rows.length?'Newest first. ':'No game requests found. ')+
@@ -182,7 +190,7 @@ export function activityDrawer(doc,visible,account) {
       }
       list.append(li);
     }
-    if(focus)list.querySelector('button[data-position="'+focus+'"]')?.focus({preventScroll:true});
+    restoreFocus();
   }
   async function read() {
     const owner=session;
