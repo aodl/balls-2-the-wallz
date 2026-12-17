@@ -37,10 +37,10 @@ export async function allocatePlayer(executor,operator,player,existing,amount,fe
   const started=performance.now();
   const [opening,cash]=await Promise.all([
     operator.ledger.balance(recipient.account_identifier),
-    amount>0n?sharedFunds(operator,1n):null
+    (amount>0n||preflight)?sharedFunds(operator,1n):null
   ]);
   check(performance.now()-started<15000&&opening===existing,'ALLOCATION_BALANCE');
-  if(cash){
+  if(amount>0n){
     check(cash.fee===fee,'FUNDING_FEE');
     const remaining=BigInt(executor.campaign.total_max_e8s)-executor.totals().earmarked_e8s;
     check(cash.balance>=remaining-existing&&cash.balance>=amount+fee,'DISTRIBUTION_SOLVENCY');

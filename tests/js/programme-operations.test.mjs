@@ -18,7 +18,7 @@ function setup(t){
   let now=start;
   const dir=mkdtempSync(join(tmpdir(),'operations-')),dbs=[];
   t.after(()=>{dbs.forEach(db=>db.close());rmSync(dir,{recursive:true,force:true});});
-  return {advance:n=>now+=n,open:(payer=wallet)=>{
+  return {amend:()=>activateRollingGrant(dbs.at(-1),wallet,now),advance:n=>now+=n,open:(payer=wallet)=>{
     const db=new DatabaseSync(join(dir,'journal.db'));dbs.push(db);
     if(dbs.length===1)initializeOperations(db,wallet,now);
     return operatingJournal(db,payer,()=>now);
@@ -247,4 +247,61 @@ test('conversion rechecks shared funds and fee before reserving or calling the s
   await assert.rejects(fundCanister(j,operator,sample),/FUNDING_BALANCE/);
   assert.equal(calls,0);
   assert.equal(j.inventory().committed,0n);
+});
+
+import {activateRollingGrant,activation,windowNs,rollingCap} from '../../packages/agents/b2z/grant.mjs';
+
+test('rolling amendment retains the original unresolved transfer and fences prior writers',t=>{
+  const s=setup(t),old=s.open(),{id,plan}=old.reserve(sample);
+  assert.throws(()=>s.amend(),/AMENDMENT_CLOCK/);
+  s.advance(activation-start);
+  s.amend();
+  assert.throws(()=>s.amend(),/ALREADY_AMENDED/);
+  assert.throws(()=>old.reserve(sample),/IMMUTABLE/);
+  s.advance(2n*windowNs);
+  const j=s.open(),now=activation+2n*windowNs;
+  assert.equal(j.inventory().pending.id,id);
+  assert.equal(j.inventory().remaining,500000000n-plan.amount-plan.fee);
+  assert.throws(()=>j.reserve({...sample,observedNs:now}),/UNRESOLVED/);
+  j.recordTransfer(id,{id:10n,transaction:{memo:plan.memo,icrc1_memo:[],
+    created_at_time:[{timestamp_nanos:start}],operation:{Transfer:{
+      from:wallet,to:plan.to,fee:{e8s:plan.fee},amount:{e8s:plan.amount},spender:[]}}}});
+  s.open().beginNotification(id);
+  s.open().settle(id,{burn:{id:11n,transaction:{operation:{Burn:{from:plan.to,amount:{e8s:plan.amount},spender:[]}}}},
+    creditedCycles:500000010000n,walletAfter:249989999n,creditEvidence:{
+      target:backend,block:10n,observedCredit:500000010000n,settled:true,sha256:'b'.repeat(64)}});
+  s.advance(windowNs-1n);
+  assert.equal(s.open().inventory().remaining,449989999n);
+  s.advance(1n);
+  assert.equal(s.open().inventory().remaining,rollingCap);
+  s.advance(2n*windowNs);
+  assert.equal(s.open().inventory().remaining,500000000n);
+});
+
+test('operations can use flexible headroom but cannot spend fees or recovery twice',t=>{
+  const s=setup(t);s.open();s.advance(activation-start);s.amend();
+  const j=s.open(),exact={...sample,observedNs:activation,walletBalance:500000000n,
+    gameplayReserve:0n,shortfallCycles:4499900000000n};
+  assert.throws(()=>j.reserve({...exact,shortfallCycles:exact.shortfallCycles+1n}),/CEILING/);
+  assert.throws(()=>j.reserve({...exact,walletBalance:499999999n}),/SOLVENCY/);
+  assert.throws(()=>j.reserve({...exact,gameplayReserve:1n}),/CEILING/);
+  const {plan}=j.reserve(exact);
+  assert.equal(plan.amount+plan.fee+plan.recoveryReserve,500000000n);
+  assert.equal(s.open().inventory().remaining,exact.recoveryReserve);
+});
+
+test('failed amendment rolls back atomically and the original reservation remains necessary',t=>{
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  initializeOperations(db,wallet,start);
+  const {id,plan}=operatingJournal(db,wallet,()=>start).reserve(sample);
+  const before=db.prepare('SELECT * FROM operator_grant').get();
+  db.prepare('UPDATE conversions SET id=?').run('altered');
+  assert.throws(()=>activateRollingGrant(db,wallet,activation),/OPERATING_PLAN_INTEGRITY/);
+  assert.deepEqual(db.prepare('SELECT * FROM operator_grant').get(),before);
+  db.prepare('UPDATE conversions SET id=?').run(id);
+  activateRollingGrant(db,wallet,activation);
+  assert.deepEqual(operatingJournal(db,wallet,()=>activation).inventory().pending.plan,plan);
+  db.exec("UPDATE operator_grant SET amendment='{}'");
+  assert.throws(()=>requireGrant(db,wallet),/IMMUTABLE_OPERATING_GRANT/);
 });
