@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Principal} from '@icp-sdk/core/principal';
 import {accountIdentifier} from '../../apps/b2z-observer/identity.mjs';
-import {parse,playerAliases} from '../../packages/agents/b2z/common.mjs';
+import {parse,playerAliases,stringify} from '../../packages/agents/b2z/common.mjs';
 import {GameExecutor,policyHash} from '../../packages/agents/b2z/executor.mjs';
 import {decodeWorld,migrateCompetitiveReservoirs,migrateAuthorizationRows,migrateCompactReservoirs,
   RULES21_CONFIG,RULES21_IDENTITY} from '../../packages/kernels/b2z/world.mjs';
@@ -1097,4 +1097,39 @@ test('rolling earmark protects recovery even when no distribution is needed',asy
   assert.equal(a.full,10000000n);
   assert.equal(a.protected,1000000n);
   assert.equal(operatingJournal(e.db,wallet,()=>activation).inventory().remaining,490000000n);
+});
+
+test('rolling ceiling is enforced if reconciled exposure changes before signing', async t => {
+  const fixture = setup(t, activation);
+  const executor = fixture.open();
+  const wallet = fixture.campaign.distribution_account;
+  initializeOperations(executor.db, wallet, activation);
+  activateRollingGrant(executor.db, wallet, activation);
+  executor.reserveAllocation(first, 9000000n, 0n, 0n, {
+    walletBalance: 600000000n,
+    walletHead: 1n,
+    observedNs: activation,
+    preflightSha256: '4'.repeat(64),
+    operatingReserve: 0n,
+  });
+  const prepared = await executor.prepare_action(first, joinAction);
+  const { binding } = executor.db.prepare('SELECT binding FROM operator_grant').get();
+  // Inject a settled record to model an inventory correction between the
+  // dispatch transaction and signer handoff. The normal reserve path would refuse it.
+  const corrected = { binding, created_at_time_ns: activation, amount: 494990000n, fee: 10000n };
+  let signed = false;
+  fixture.ledger.submit = async (_plan, { canDispatch }) => {
+    executor.db.prepare('INSERT INTO conversions(id,preflight,plan,stage,settlement) VALUES(?,?,?,?,?)')
+      .run(policyHash(corrected), 'fixture', stringify(corrected, 0), 'settled',
+        stringify({ settledNs: activation }, 0));
+    canDispatch();
+    signed = true;
+    throw new Error('unexpected mock signature');
+  };
+  const result = await executor.submit_action(prepared.plan_id, fixture.campaign.id);
+  assert.equal(result.status, 'cancelled');
+  assert.equal(executor.row(prepared.plan_id).error, 'ROLLING_CEILING');
+  assert.equal(signed, false);
+  assert.equal(operatingJournal(executor.db, wallet, () => activation).inventory().remaining, -4000000n);
+  assert.equal(executor.db.prepare('SELECT count(*) AS count FROM conversions').get().count, 1);
 });
