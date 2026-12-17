@@ -67,3 +67,19 @@ test('v6 references price the current island pool and dormant-only state can dra
 import{retainLatestVerifiedInterval,resumeVerifiedClock}from'../../apps/b2z-observer/warm-return.mjs';
 import{LIVE_BUFFER_LIMITS}from'../../apps/b2z-observer/model.mjs';
 test('UX-05 retained expiry checkpoint is applied at its authenticated boundary without inventing motion',async()=>{const{prior,initial,artifacts,p}=expiry(),segment=await prepareCheckpoint(initial,artifacts,p,prior),clock=new PlayoutClock({start:segment.start,target:1,low:.01}),q={segment,player:new CheckpointPlayer(segment),checkpoint:true},packet=Object.freeze({memo:'MOVE 1 0',amount:10000n}),s={clock,queue:[q],bytes:segment.bytes,packet};retainLatestVerifiedInterval(s,LIVE_BUFFER_LIMITS);assert.equal(resumeVerifiedClock(s),false);assert.equal(clock.available,clock.playhead);assert.equal(clock.sample(.01).playhead,segment.start);q.player.advance(segment.start).matches(decodeWorld(artifacts.state));assert.equal(s.packet,packet);});
+
+import {replayNoInput} from '../../tools/lib/replay_no_input.mjs';
+test('bounded retained replay executes lifecycle checkpoints and refuses migrations and source changes',async()=>{
+ const {prior,p,initial,artifacts}=expiry();
+ await replayNoInput(prior,p,initial,artifacts);
+ const migration=activation();
+ await assert.rejects(replayNoInput(migration.prior,migration.p,migration.initial,migration.artifacts),/lifecycle checkpoint/);
+ const moved={...p,head:{...p.head,source_to_exclusive:p.head.source_to_exclusive+1n}};
+ await assert.rejects(replayNoInput(prior,moved,initial,artifacts),/checkpoint source changed/);
+ const paid={...p,head:{...p.head,seal:{input_count:1}}};
+ await assert.rejects(replayNoInput(prior,paid,initial,artifacts),/no-input publications/);
+ for(const kind of ['state','events','scores']){
+  const changed={...artifacts,[kind]:artifacts[kind].slice(1)};
+  await assert.rejects(replayNoInput(prior,p,initial,changed));
+ }
+});

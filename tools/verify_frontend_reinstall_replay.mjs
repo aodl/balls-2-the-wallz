@@ -1,15 +1,13 @@
-/** Independently replay two authenticated, no-input European Rules20 publications. */
+/** Independently replay two authenticated, no-input European publications. */
 import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {boundedObservationClient} from '../apps/b2z-observer/bounded-observation.mjs';
 import {bindOperationalBurn} from '../apps/b2z-observer/operational-burn.mjs';
 import {certifiedSource} from '../apps/b2z-observer/mainnet.mjs';
-import {prepareDerivedSegment} from '../apps/b2z-observer/model.mjs';
-import {B2zKernel} from '../packages/kernels/b2z/kernel.mjs';
+import {replayNoInput} from './lib/replay_no_input.mjs';
 import {certificateVerifier} from '@dtr/timeline-runtime/client/ic-certificate';
 import {verifyCertificatePublication, verifyRetainedPredecessor, ArtifactAssembler} from '@dtr/timeline-runtime/client/verification';
-import {decodeCanonical} from '@dtr/timeline-runtime/runtime/canonical';
 
 const [output] = process.argv.slice(2);
 assert(output,'provide an output JSON file');
@@ -43,22 +41,14 @@ async function artifact(ticket,kind) {
   return Buffer.from(await assembler.finish());
 }
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-let start = await artifact(chain.pop(),'state');
+let prior = chain.pop();
+let start = await artifact(prior,'state');
 const rows = [];
 for (const ticket of chain.reverse()) {
   const publication = ticket.publication;
-  assert.equal(Number(publication.head.seal.input_count),0,'this bounded replay requires no-input publications');
   const [end,events,scores] = await Promise.all(['state','events','scores'].map(kind=>artifact(ticket,kind)));
-  await prepareDerivedSegment(start,end,events,publication);
-  const elapsed = decodeCanonical(events).events.at(-1)?.observed_ns;
-  assert.equal(typeof elapsed,'bigint');
-  const cursor = B2zKernel.begin(start,[],publication.head.seal);
-  for (;;) if (cursor.step(113).complete) break;
-  cursor.finalizeElapsed(elapsed);
-  const actual = cursor.result();
-  for (const [kind,expected] of Object.entries({state:end,events,scores})) {
-    assert.deepEqual(Buffer.from(actual[kind]),expected,kind);
-  }
+  await replayNoInput(prior.publication,publication,start,{state:end,events,scores});
+  prior = ticket;
   rows.push({segment:publication.head.segment_id,certified_root:ticket.root_hash,
     source_cursor:publication.head.source_to_exclusive,state_sha256:sha(end),
     events_sha256:sha(events),scores_sha256:sha(scores)});
