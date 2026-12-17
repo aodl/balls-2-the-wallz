@@ -212,3 +212,21 @@ test('a higher current tariff only uses the outgoing tariff if it buys a larger 
     assert.deepEqual([r.price_multiplier,r.amount_used,r.actual_quantity],[rate,used,count]);
   }
 });
+
+import {replayNoInput} from '../../tools/lib/replay_no_input.mjs';
+test('bounded replay verifies a daily checkpoint without a tick, then a sealed interval',async()=>{
+  const old=initial(),world=migrateEconomy(old,at-20n,sha256(encodeWorld(old)));
+  const initialState=encodeWorld(world),time=world.time[0],identity=ECONOMY_IDENTITY;
+  const prior={identity,head:{logical_end:time,source_to_exclusive:3n,state_hash:sha256(initialState)}};
+  const {output,metadata}=expireV6(world,at,[]);
+  const checkpoint={version:9,identity,head:{seal:null,logical_end:time,source_to_exclusive:3n,state_hash:sha256(output.state)},
+    epoch:{version:3,metadata_hash:sha256(metadata)},
+    artifacts:Object.entries(output).map(([kind,bytes])=>({kind,sha256:sha256(bytes)}))};
+  await replayNoInput(prior,checkpoint,initialState,output);
+  const next=decodeWorld(output.state),result=run(next,[],at+1n);
+  const interval={version:8,identity,render_format:null,
+    head:{seal:{...identity,logical_start:time,logical_end:time+1n,previous_state:sha256(output.state),input_count:0},state_hash:sha256(result.state)},
+    artifacts:[{kind:'events',sha256:sha256(result.events)}]};
+  await replayNoInput(checkpoint,interval,output.state,result);
+  await assert.rejects(replayNoInput(checkpoint,interval,output.state,{...result,scores:output.events}),/scores/);
+});
