@@ -183,6 +183,7 @@ export class GameExecutor {
     }
     const inventory=operatingInventory(this.db,grant,now);
     check(!inventory.pending,"CONVERSION_UNRESOLVED");
+    if (grant.rolling) check(inventory.remaining >= 0n, "ROLLING_CEILING");
     return inventory;
   }
   // Trusted broker only. An earmark is immutable even if dispatch is interrupted.
@@ -500,7 +501,7 @@ export class GameExecutor {
     });
     const id = policyHash(plan);
     this.tx(() => {
-      this.#guardSpending(n);
+      const inventory = this.#guardSpending(n);
       if (expectedRoot!==undefined) check(this.observer.current.reference.root===expectedRoot,"DECISION_HEAD_CHANGED");
       this.#cancelUnsubmitted(n);
       const active = this.rows();
@@ -542,6 +543,8 @@ export class GameExecutor {
           stringify(plan, 0),
           String(full),
         );
+      // A prepared handoff can bring an aged allocation back into the rolling inventory.
+      if (inventory?.allocated !== undefined) this.#guardSpending(n);
       this.event(id, "prepared", { state: s.reference, full_cost_e8s: full });
     });
     return {
@@ -643,7 +646,7 @@ export class GameExecutor {
         } catch (error) {
           if (["STALE_SNAPSHOT","STALE_OPERATIONAL_SAMPLE","AUTHORITY_NOT_SETTLED",
               "GAME_ADMISSION_CLOSED","HEAD_CHANGED_REPREPARE",
-              "PROGRAMME_EXPIRED_OR_STOPPED","CONVERSION_UNRESOLVED"].includes(error.message)) denied = error;
+              "PROGRAMME_EXPIRED_OR_STOPPED","CONVERSION_UNRESOLVED","ROLLING_CEILING"].includes(error.message)) denied = error;
           throw error;
         }
         check(this.row(planId).status === "submitting", "DISPATCH_STATE_CHANGED");
