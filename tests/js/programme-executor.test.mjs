@@ -46,6 +46,29 @@ function setup(t,now=1000000000000n) {
   }
   return {dir,campaign,observer,ledger,open,advance:n=>now+=BigInt(n)*1000000000n,get calls(){return calls;}};
 }
+for(const size of [1,2,4,7])test('bounded sustained roster of '+size+' without placeholder identities',async t=>{
+  const s=setup(t),subset=players.slice(-size);
+  const c={...s.campaign,players:subset,bootstrap_player:subset[0].alias,max_outstanding:1,
+    total_max_e8s:String(size*10000000)};
+  const e=s.open(c);
+  const player=c.bootstrap_player;
+  e.reserveAllocation(player,9000000n,0n,0n);
+  const p=await e.prepare_action(player,joinAction);
+  assert.equal(p.plan.account,subset[0].account_identifier);
+  e.close();
+  assert.throws(()=>s.open({...c,revision:2,players:[players[0],...subset.slice(1)],bootstrap_player:first}),/IMMUTABLE_PROGRAMME/);
+  assert.equal(s.open(c).action_status(p.plan_id).status,'prepared');
+  assert.equal(s.calls,0);
+});
+test('smaller rosters retain the closed signer set, distinct accounts and proposal bound',t=>{
+  const s=setup(t),c={...s.campaign,players:players.slice(0,2),max_outstanding:2};
+  assert.throws(()=>s.open({...c,players:[]}),/PLAYER_COUNT/);
+  assert.throws(()=>s.open({...c,players:[...players,players[0]]}),/PLAYER_COUNT/);
+  assert.throws(()=>s.open({...c,max_outstanding:3}),/OUTSTANDING_LIMIT/);
+  assert.throws(()=>s.open({...c,players:[players[0],{...players[1],alias:'operator'}]}),/PLAYER_ALIAS/);
+  assert.throws(()=>s.open({...c,players:[players[0],{...players[0],alias:second}]}),/DISTINCT/);
+});
+
 test('ten immutable account bindings and one nonrenewable root across policy changes',async t=>{
   const s=setup(t),e=s.open(),c=s.campaign;
   assert.equal(c.players.length,10);
@@ -1007,4 +1030,71 @@ test('a failed runner startup releases ownership without releasing financial res
   assert.equal(recovered.allocations().get(first).id,id);
   assert.equal(recovered.allocations().get(first).settled,false);
   assert.equal(s.calls,0);
+});
+
+import {activateRollingGrant,activation,windowNs} from '../../packages/agents/b2z/grant.mjs';
+
+test('rolling allowance counts an allocation once and retains unresolved gameplay after delegation expiry',async t=>{
+  const s=setup(t,activation),e=s.open(),wallet=s.campaign.distribution_account;
+  initializeOperations(e.db,wallet,activation);
+  activateRollingGrant(e.db,wallet,activation);
+  const inventory=(db,now)=>operatingJournal(db,wallet,()=>now).inventory();
+  e.reserveAllocation(first,9000000n,0n,0n,{
+    walletBalance:600000000n,walletHead:1n,observedNs:activation,preflightSha256:'4'.repeat(64),operatingReserve:50000000n});
+  assert.equal(inventory(e.db,activation).remaining,491000000n);
+  const p=await e.prepare_action(first,joinAction);
+  assert.equal((await e.submit_action(p.plan_id,s.campaign.id)).status,'ambiguous');
+  assert.equal(inventory(e.db,activation).remaining,491000000n);
+  e.close();
+  s.advance(604801);
+  const next=s.open();
+  await assert.rejects(next.prepare_action(second,joinAction),/PROGRAMME_EXPIRED/);
+  assert.equal(inventory(next.db,activation+windowNs+1000000000n).remaining,491000000n);
+  assert.equal(next.totals().total_e8s,p.plan.full_cost_e8s);
+  assert.equal(s.calls,1);
+});
+
+test('distribution and recovery share one rolling ceiling through late Index settlement',t=>{
+  const s=setup(t,activation),e=s.open(),wallet=s.campaign.distribution_account;
+  initializeOperations(e.db,wallet,activation);
+  activateRollingGrant(e.db,wallet,activation);
+  const reserve=operatingReserve=>e.reserveAllocation(first,0n,9990000n,10000n,{
+    walletBalance:600000000n,walletHead:1n,observedNs:activation,preflightSha256:'4'.repeat(64),operatingReserve});
+  assert.throws(()=>reserve(490000001n),/ROLLING_CEILING/);
+  const {id,plan}=reserve(490000000n);
+  const inventory=now=>operatingJournal(e.db,wallet,()=>now).inventory();
+  s.advance(604801);
+  const later=activation+windowNs+1000000000n;
+  assert.equal(inventory(later).remaining,490000000n);
+  e.confirmAllocation(id,{id:7n,transaction:{memo:BigInt('0x'+id.slice(0,16)),icrc1_memo:[],
+    created_at_time:[{timestamp_nanos:plan.created_at_time_ns}],operation:{Transfer:{
+      from:wallet,to:plan.to,amount:{e8s:plan.amount},fee:{e8s:plan.fee},spender:[]}}}});
+  assert.equal(inventory(later+windowNs-1n).allocated,10000000n);
+  assert.equal(inventory(later+windowNs).remaining,500000000n);
+  assert.equal(e.totals().earmarked_e8s,10000000n);
+  assert.equal(e.totals().distribution_fees_e8s,10000n);
+});
+
+test('rolling earmark protects recovery even when no distribution is needed',async t=>{
+  const s=setup(t,activation),e=s.open(),wallet=s.campaign.distribution_account;
+  initializeOperations(e.db,wallet,activation);
+  activateRollingGrant(e.db,wallet,activation);
+  let balance=600000000n;
+  const operator={account:wallet,ledger:{balance:async a=>a===wallet?balance:11000000n,fee:async()=>10000n},
+    index:{get_account_identifier_transactions:async()=>({Ok:{balance,transactions:[{id:9n}]}})}};
+  const reserve=(operatingReserve,observedNs=activation)=>allocatePlayer(e,operator,first,11000000n,0n,0n,{
+    operatingReserve,observedNs,preflightSha256:'d'.repeat(64)});
+  await assert.rejects(reserve(490000001n),/ROLLING_CEILING/);
+  await assert.rejects(allocatePlayer(e,operator,first,11000000n,0n,0n),/OPERATING_PREFLIGHT_REQUIRED/);
+  await assert.rejects(reserve(490000000n,activation-60000000000n),/STALE_OPERATING_PREFLIGHT/);
+  balance=489999999n;
+  await assert.rejects(reserve(490000000n),/DISTRIBUTION_SOLVENCY/);
+  assert.equal(e.allocations().size,0);
+  balance=490000000n;
+  assert.equal(await reserve(490000000n),null);
+  const a=e.allocations().get(first);
+  assert.equal(a.plan.solvency.walletHead,9n);
+  assert.equal(a.full,10000000n);
+  assert.equal(a.protected,1000000n);
+  assert.equal(operatingJournal(e.db,wallet,()=>activation).inventory().remaining,490000000n);
 });

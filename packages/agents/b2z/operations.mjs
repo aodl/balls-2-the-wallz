@@ -103,13 +103,12 @@ export async function withOperations(wallet,clock,run){
 }
 
 export function operatingJournal(db, wallet, clock){
-  requireGrant(db,wallet);
-  const binding=grantBinding(wallet);
+  const {binding}=requireGrant(db,wallet);
   db.exec(configure);
   function atomic(fn){
     db.exec('BEGIN IMMEDIATE');
     try{
-      const grant=db.prepare('SELECT * FROM operator_grant').get();
+      const grant=requireGrant(db,wallet);
       check(grant?.binding===binding,'IMMUTABLE_OPERATING_GRANT');
       const now=clock();
       check(typeof now==='bigint','OPERATOR_CLOCK');
@@ -119,11 +118,11 @@ export function operatingJournal(db, wallet, clock){
     }catch(e){db.exec('ROLLBACK');throw e;}
   }
   function guard(now,grant){
-    check(now>=start&&now<expiry,'OPERATING_GRANT_EXPIRED');
+    check(now>=start&&(grant.rolling||now<expiry),'OPERATING_GRANT_EXPIRED');
     check(now>=BigInt(grant.last_ns),'OPERATOR_CLOCK_ROLLBACK');
     db.prepare('UPDATE operator_grant SET last_ns=?').run(String(now));
   }
-  const inventory=()=>operatingInventory(db,binding);
+  const inventory=()=>operatingInventory(db,requireGrant(db,wallet),clock());
   function active(id,stage){
     const row=inventory().pending;
     check(row?.id===id&&row.stage===stage,'UNEXPECTED_CONVERSION_STAGE');
@@ -142,21 +141,21 @@ export function operatingJournal(db, wallet, clock){
         for(const value of [shortfallCycles,cyclesPerIcp,fee,walletBalance,gameplayReserve,recoveryReserve])
           check(typeof value==='bigint'&&money(value)===value,'OPERATING_INTEGER');
         check(shortfallCycles>0n&&cyclesPerIcp>0n&&fee>0n,'NECESSARY_CONVERSION_ONLY');
-        const {pending,remaining}=inventory();
+        const {pending,remaining}=operatingInventory(db,grant,now);
         check(!pending,'CONVERSION_UNRESOLVED');
         check(!db.prepare("SELECT 1 FROM conversions WHERE preflight=?").get(preflightSha256),'PREFLIGHT_ALREADY_USED');
-        let unallocated=100000000n;
+        let unallocated=grant.rolling?0n:100000000n;
         if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='allocations'").get()){
           for (const row of db.prepare("SELECT * FROM allocations").all()) {
             const a=parse(row.plan);
             check(a.from===wallet&&policyHash(a)===row.id,'PROGRAMME_WALLET_BINDING');
             check(a.amount===0n||row.block_index!==null,'DISTRIBUTION_UNRESOLVED');
-            unallocated-=(a.earmark??a.existing)+a.amount+a.fee;
+            if(!grant.rolling)unallocated-=(a.earmark??a.existing)+a.amount+a.fee;
           }
         }
         const amount=(shortfallCycles*100000000n+cyclesPerIcp-1n)/cyclesPerIcp;
-        check(amount+fee+recoveryReserve<=remaining,'OPERATING_CEILING');
-        check(unallocated>=0n&&gameplayReserve>=unallocated&&gameplayReserve<=100000000n&&amount+fee+recoveryReserve+gameplayReserve<=walletBalance,
+        check(amount+fee+recoveryReserve+(grant.rolling?gameplayReserve:0n)<=remaining,'OPERATING_CEILING');
+        check(unallocated>=0n&&gameplayReserve>=unallocated&&(grant.rolling||gameplayReserve<=100000000n)&&amount+fee+recoveryReserve+gameplayReserve<=walletBalance,
           'AGGREGATE_SOLVENCY');
         const plan=Object.freeze({binding,preflightSha256,observedNs,target,from:wallet,to:cmcRoute(target),
           amount,fee,memo:1347768404n,created_at_time_ns:now,shortfallCycles,cyclesPerIcp,
@@ -187,7 +186,8 @@ export function operatingJournal(db, wallet, clock){
       });
     },
     settle(id,{burn,creditedCycles,walletAfter,creditEvidence,walletHistory}){
-      atomic(()=>{
+      atomic((settledNs,grant)=>{
+        if(grant.rolling)guard(settledNs,grant);
         const {plan,block,transfer}=active(id,'notify_pending');
         const b=burn.transaction.operation.Burn;
         check(typeof burn.id==='bigint'&&burn.id>BigInt(block)&&b?.from===plan.to&&
@@ -198,7 +198,7 @@ export function operatingJournal(db, wallet, clock){
           creditEvidence.settled===true&&creditEvidence.observedCredit===creditedCycles&&
           /^[0-9a-f]{64}$/.test(creditEvidence.sha256),'CMC_SETTLEMENT_MISMATCH');
         db.prepare("UPDATE conversions SET burn=?,credit=?,settlement=?,stage='settled' WHERE id=?")
-          .run(String(burn.id),String(creditedCycles),stringify({burn,creditEvidence,walletAfter,external},0),id);
+          .run(String(burn.id),String(creditedCycles),stringify({burn,creditEvidence,walletAfter,external,settledNs},0),id);
       });
     },
   };

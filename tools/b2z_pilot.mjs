@@ -494,7 +494,7 @@ async function play(){
  check(executor.isApproved(),'PILOT_NOT_APPROVED');check(!executor.stopped(),'EMERGENCY_STOP');await observer.refresh();await observer.operational();executor.checkSnapshot(observer.current,{freshMs:300000});check(await ledger.fee()<=BigInt(campaign.max_fee_e8s),'FEE_LIMIT');observer.start();episode({kind:'start',campaign,approval,source_version:executor.sustained?RESERVOIR_POLICY_VERSION:POLICY_VERSION,reference:observer.current.reference});status('starting');
  if(executor.sustained){
   check(observer.current.world.version===13,'COMPETITIVE_RULES_REQUIRED');
-  check(new Set(campaign.players.map(p=>p.strategy)).size===10 &&
+  check(new Set(campaign.players.map(p=>p.strategy)).size===campaign.players.length &&
    campaign.players.every(p=>Object.hasOwn(RESERVOIR_PROFILES,p.strategy)), 'INDEPENDENT_PROFILES_REQUIRED');
  }else{
  // Historical four-player campaign only.
